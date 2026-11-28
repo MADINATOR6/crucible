@@ -105,11 +105,14 @@ try {
     $wt = Join-Path $repo '.ccx-worktrees\claude-T3'
     $null = Git "worktree add -q -b claude/t3 `"$wt`""
     Invoke-CcxLocked { param($s) $s.tasks.T3.status = 'active'; $s.tasks.T3.worktree = $wt; $s.tasks.T3.branch = 'claude/t3'; $s.tasks.T3.worktreeCreatedBy = 'ccx' } | Out-Null
-    [IO.Directory]::Delete($wt, $true)
-    foreach ($i in 1..25) { [IO.File]::WriteAllText((Join-Path $repo "loose$i.txt"), 'x', $utf8) }
+    # Pruned from Git too: only the task record still knows the worktree (Codex review, DOCTOR-PV).
+    [IO.Directory]::Delete($wt, $true); $null = Git 'worktree prune'
+    # In one new folder, which git status --untracked-files=normal would count as a single entry.
+    $sub = Join-Path $repo 'new-folder'; [void][IO.Directory]::CreateDirectory($sub)
+    foreach ($i in 1..25) { [IO.File]::WriteAllText((Join-Path $sub "loose$i.txt"), 'x', $utf8) }
     $d = Doctor
     Assert ($d.code -eq 1 -and $d.verdict -like 'clean up first: *') "verdict: $($d.verdict) exit $($d.code)"
-    Assert ((Check $d 'base-checkout').result -eq 'FAIL') 'loose files not FAIL'
+    Assert ((Check $d 'base-checkout').result -eq 'FAIL' -and (Check $d 'base-checkout').detail -match '^25 ') "loose files not counted one by one: $((Check $d 'base-checkout').detail)"
     Assert ((Check $d 'worktree-missing').result -eq 'FAIL' -and (Check $d 'worktree-missing').detail -match 'T3') 'missing live worktree not FAIL'
     $text = Ccx 'doctor'
     Assert ($text.Code -eq 1 -and ($text.Out -split "`r?`n")[0] -like 'clean up first: *') "first text line: $(($text.Out -split "`r?`n")[0])"

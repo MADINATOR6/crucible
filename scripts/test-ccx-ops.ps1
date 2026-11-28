@@ -12,7 +12,7 @@ $powershell = Join-Path $PSHOME 'powershell.exe'
 $scratch = Join-Path $env:TEMP ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
 $originalLocation = (Get-Location).ProviderPath
 $oldEnv = @{}
-foreach ($name in @('CCX_STATE_DIR','CCX_POLICY','CODEX_HOME','PATH')) { $oldEnv[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
+foreach ($name in @('CCX_STATE_DIR','CCX_POLICY','CODEX_HOME','PATH','CCX_VERIFY_PARALLEL')) { $oldEnv[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 $children = New-Object 'Collections.Generic.List[object]'
 $failures = New-Object 'Collections.Generic.List[string]'
 $total = 0; $passed = 0; $skipped = 0; $created = $false
@@ -68,6 +68,8 @@ function Fixture {
   $env:CCX_STATE_DIR = Join-Path $caseRoot 'state'
   $env:CCX_POLICY = Join-Path $caseRoot 'policy.json'
   $env:CODEX_HOME = Join-Path $caseRoot 'codex'
+  # A shell-wide CCX_VERIFY_PARALLEL=1 would turn every serial case parallel; cases opt in themselves.
+  $env:CCX_VERIFY_PARALLEL = $null
   [void][IO.Directory]::CreateDirectory($env:CODEX_HOME)
   $script:policy = Read-Json $sourcePolicy
   $script:policy.verify.stages = @(
@@ -281,6 +283,9 @@ try {
     Assert ($record.parallel -and $record.status -eq 'PASS' -and $record.full) 'parallel PASS not recorded as a full run'
     Assert ((@($record.stages | ForEach-Object { $_.name }) -join ',') -eq (@($policy.verify.stages | ForEach-Object { $_.name }) -join ',')) 'parallel results are not in policy order'
     Assert ($parallel + 7 -lt $serial) "parallel ${parallel}s is not clearly faster than serial ${serial}s"
+    $env:CCX_VERIFY_PARALLEL = '1'
+    try { Check-Code (Run-Cli @('verify','-TaskId','T1')) 0 } finally { $env:CCX_VERIFY_PARALLEL = $null }
+    Assert ((Task).verification.parallel) 'CCX_VERIFY_PARALLEL=1 did not turn parallel verify on'
   }
   Case 'parallel verify fails on a failing stage and catches a timeout, leaving the others alone (DOCTOR-PV)' {
     if (Test-TaskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
