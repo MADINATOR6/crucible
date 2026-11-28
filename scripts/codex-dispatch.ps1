@@ -295,16 +295,21 @@ try {
     $runnable = ($decision.agent -eq 'codex' -and $decision.route -in @('worker','cheap','script')) -or
                 ($decision.agent -in @('gemini','claude') -and $decision.route -eq 'worker' -and $Role -eq 'implement' -and $task.owner -eq $decision.agent) -or
                 ($Reviewer -eq 'gemini' -and $decision.agent -eq 'gemini')
+    # Claude at its limit with no Antigravity backup is a usage limit, like Codex's (AGY-LANES-1).
+    if ($decision.agent -eq 'claude' -and $decision.route -eq 'defer') {
+      throw (New-CcxError ('USAGE LIMIT (recorded): ' + ($decision.reasons -join '; ')) 4)
+    }
     if (-not $runnable) {
       throw (New-CcxError ("Route: $($decision.route) $($decision.agent) - " + ($decision.reasons -join '; ')) 8)
     }
-    if ($decision.agent -eq 'claude') {
+    # A Claude route on provider gemini is the Claude backup through Antigravity: agy runs it, not claude.exe.
+    if ($decision.agent -eq 'claude' -and $decision.provider -ne 'gemini') {
       $providerName = 'claude'
       if (-not $policy.models.claude.headless -or [string]$policy.models.claude.headless.command -notmatch '^[A-Za-z0-9._-]{1,64}$') { throw 'Policy models.claude.headless.command is missing or invalid.' }
       # Before the lock and the attempt count: a missing CLI must not leave a run that never started.
       if (-not (Get-Command $policy.models.claude.headless.command -CommandType Application -ErrorAction SilentlyContinue)) { throw (New-CcxError "$($policy.models.claude.headless.command) not found on PATH" 8) }
     }
-    if ($decision.agent -eq 'gemini') { $providerName = 'gemini'; $providerPolicy = $policy.providers.gemini }
+    if ($decision.agent -eq 'gemini' -or ($decision.agent -eq 'claude' -and $decision.provider -eq 'gemini')) { $providerName = 'gemini'; $providerPolicy = $policy.providers.gemini }
     if (-not $explicit) {
       $Model = $decision.model; $Effort = $decision.effort
       if ($Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$' -or $Effort -notin @('low','medium','high','xhigh','max')) {

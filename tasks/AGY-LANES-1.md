@@ -1,0 +1,22 @@
+# AGY-LANES-1: Claude backup through Antigravity, and a per-job Gemini model map
+
+Owner: claude. Plan written by Claude (Codex at its usage limit until 21:23; AGENTS.md Roles allows it, Codex reviews the result). Approved by the user in chat ("build both"). Evidence: the 2026-11-28 model trial (`handoffs/TRIAL-AGY-*-report.md`): `claude-opus-5-5-high` and `gemini-pro-orchestrator-neon` both ran headless through the launcher, stayed in their owns and wrote accurate reports. Gemini authored none of this and may not review it.
+
+## Lane 1: Claude backup
+- Signal: `state.providerLimits.claude` in the future. The launcher already sets it when a headless Claude run ends on a usage limit (`codex-dispatch.ps1`, providerLimits recording).
+- Router (`Invoke-CcxRoute`, agent `claude`): when that limit is active and `models.claude.headless.antigravityModel` is set, route provider `gemini` with that model if the gemini provider is not blocked; otherwise route `defer`. The agent and owner stay `claude`.
+- Launcher: a `claude` route on provider `gemini` runs agy (no `claude.exe` needed); a deferred `claude` route exits 4 (usage limit), not 8.
+- Independence (unchanged rules): the agy implement run sets the sticky Gemini-implemented mark, so Gemini may not review the task, and `task review` refuses its owner, Claude. The reviewer is Codex or the user.
+
+## Lane 2: per-job model map
+- Policy: optional `taskTypes.<type>.geminiModels` = `{ "<class>": "<agy slug>" }`, validated like the class `geminiModel`.
+- Router: a Gemini route (Gemini-owned work, or Codex work falling back to Gemini) takes the type's model for the class when set, else the class `geminiModel`. Explicit `-Model` and `-Reviewer gemini` are unchanged (the reviewer stays on the class Gemini model).
+- Entries: `source-research` complex/critical/exceptional → `gemini-pro-orchestrator-neon`; `research` (Codex's planning when it falls back) complex/critical/exceptional → `claude-opus-5-5-high`. `verify` and `review` get no entry, so no Claude model ever reviews Claude's work.
+- The retry tier step-up only rewrites flash/neon/hydrogen slugs, so mapped Orchestrator and Claude slugs pass through unchanged.
+
+## Write allowlist
+`scripts/ccx-core.ps1`, `scripts/codex-dispatch.ps1`, `scripts/test-codex-dispatch.ps1`, `ccx/policy.json`, `AGENTS.md`, `CLAUDE.md`, `tasks/AGY-LANES-1.md`.
+
+## Done When
+- test-codex-dispatch: with a Claude limit recorded, a claude-owned implement runs fake agy with `claude-opus-5-5-high` (no `claude.exe` on PATH) and the task is marked Gemini-implemented; with Gemini also disabled it exits 4. A complex gemini-owned `source-research` task runs `gemini-pro-orchestrator-neon` with no `--effort`; a complex research dispatch falling back while Codex is out runs `claude-opus-5-5-high`; a normal one keeps the class model.
+- `ccx verify -TaskId AGY-LANES-1` passes; Codex reviews the diff.

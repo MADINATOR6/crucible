@@ -16,7 +16,7 @@
       "cheap": "claude-haiku-4-5-20251001",
       "cheapSubagent": "ccx-scout",
       "reviewSubagent": "ccx-reviewer",
-      "headless": { "command": "claude.exe", "note": "A claude-owned task launched through codex-dispatch.ps1 (for example from Obsidian) runs claude -p: acceptEdits for implement (file edits, no shell except the permitted checks), plan mode otherwise. Interactive Claude sessions are unchanged." }
+      "headless": { "command": "claude.exe", "antigravityModel": "claude-opus-5-5-high", "note": "A claude-owned task launched through codex-dispatch.ps1 (for example from Obsidian) runs claude -p: acceptEdits for implement (file edits, no shell except the permitted checks), plan mode otherwise. Interactive Claude sessions are unchanged. While a recorded Claude limit lasts, it runs antigravityModel through agy on the Google AI Pro quota instead (AGY-LANES-1); the owner stays claude and Codex or the user reviews." }
     },
     "codex": {
       "default": "gpt-6.2-astra",
@@ -117,7 +117,7 @@
     "health": { "route": "tool", "level": "L2", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\ccx.ps1 health" },
     "mechanical-migration": { "route": "script", "agent": "codex", "level": "L1", "note": "The agent writes or reuses a deterministic script; the script makes the edits." },
     "extract": { "route": "cheap", "agent": "claude-subagent", "level": "L0" },
-    "research": { "route": "cheap", "agent": "codex", "codexRole": "research", "level": "L0" },
+    "research": { "route": "cheap", "agent": "codex", "codexRole": "research", "level": "L0", "geminiModels": { "complex": "claude-opus-5-5-high", "critical": "claude-opus-5-5-high", "exceptional": "claude-opus-5-5-high" }, "note": "geminiModels (AGY-LANES-1): Codex's planning, when it falls back to Antigravity, runs Claude Opus at complex and up (model trial 2026-11-28)." },
     "docs": { "route": "worker", "agent": "gemini", "level": "L1", "addVerification": ["cross-model-review"] },
     "implement": { "route": "worker", "agent": "gemini", "codexRole": "implement", "level": "L1", "addVerification": ["cross-model-review"] },
     "media-generate": { "route": "worker", "agent": "codex", "codexRole": "implement", "level": "L4", "gates": ["paid-action"], "ledger": "media-out/higgsfield/", "note": "Spends Higgsfield credits: task add needs -CreditCap and one owned media-out/higgsfield/<project>/ folder; the launcher consumes a paid-action approval; task done checks it and the ledger." },
@@ -129,7 +129,7 @@
     "review": { "route": "worker", "agent": "cross-model", "level": "L0" },
     "architecture": { "route": "premium", "agent": "claude", "level": "L0" },
     "plan": { "route": "premium", "agent": "claude", "level": "L0" },
-    "source-research": { "route": "worker", "agent": "gemini", "level": "L1", "note": "Research or source synthesis that ends in a deliverable file; quotes source passages (check: sources)." },
+    "source-research": { "route": "worker", "agent": "gemini", "level": "L1", "geminiModels": { "complex": "gemini-pro-orchestrator-neon", "critical": "gemini-pro-orchestrator-neon", "exceptional": "gemini-pro-orchestrator-neon" }, "note": "Research or source synthesis that ends in a deliverable file; quotes source passages (check: sources). Complex and up run the Orchestrator (plans, then executes; AGY-LANES-1 model trial)." },
     "creative": { "route": "worker", "agent": "gemini", "level": "L1", "note": "Creative development, scripts and storyboards that end in a deliverable file." },
     "ux-review": { "route": "worker", "agent": "gemini", "level": "L1", "note": "Visual, video or user-experience review of shareable material; findings carry frames or timestamps." }
   },

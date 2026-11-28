@@ -103,6 +103,18 @@ function Get-CcxPolicy {
                 if ($null -eq $number -or $number -is [string] -or $number -is [bool] -or $number -isnot [ValueType] -or [double]$number -lt 0) { throw "Invalid budget $className.$field" }
             }
         }
+        # Per-job Gemini models (AGY-LANES-1): taskTypes.<type>.geminiModels = { <class>: <agy slug> }. Slugs reach the agy
+        # command line like a class geminiModel. verify and review may name no model, so a Claude slug never reviews.
+        foreach ($typeName in @($policy.taskTypes.Keys)) {
+            $typePolicy = $policy.taskTypes[$typeName]
+            if (-not ($typePolicy -is [Collections.IDictionary] -and $typePolicy.ContainsKey('geminiModels'))) { continue }
+            if ($typeName -in @('verify','review') -or $typePolicy.geminiModels -isnot [Collections.IDictionary]) { throw "Invalid geminiModels in $typeName" }
+            foreach ($className in @($typePolicy.geminiModels.Keys)) {
+                if (-not $policy.classes.ContainsKey($className) -or [string]$typePolicy.geminiModels[$className] -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$') { throw "Invalid geminiModels in $typeName.$className" }
+            }
+        }
+        if ($policy.models.claude.headless -and $policy.models.claude.headless.ContainsKey('antigravityModel') -and
+            [string]$policy.models.claude.headless.antigravityModel -notmatch '^claude-[A-Za-z0-9._:-]{1,57}$') { throw 'Invalid models.claude.headless.antigravityModel' }
         if ($policy.ContainsKey('providers')) {
             foreach ($name in @($policy.providers.Keys)) {
                 $provider = $policy.providers[$name]
@@ -824,6 +836,16 @@ function Get-CcxProviderKey([string]$Name) {
     return $value
 }
 
+function Get-CcxGeminiModel {
+    # The agy model for a Gemini route: the task type's own model for the class (policy taskTypes.<type>.geminiModels,
+    # AGY-LANES-1), else the class geminiModel. Explicit -Model and -Reviewer gemini do not come through here.
+    param($Policy, [string]$Type, [string]$Class)
+    $typePolicy = $Policy.taskTypes[$Type]
+    if ($typePolicy -is [Collections.IDictionary] -and $typePolicy.geminiModels -is [Collections.IDictionary] -and $typePolicy.geminiModels[$Class]) {
+        return [string]$typePolicy.geminiModels[$Class]
+    }
+    return [string]$Policy.classes[$Class].geminiModel
+}
 function Get-CcxProviderBlocker {
     # Why a provider cannot take work now, or $null when it can: disabled, at its own usage limit
     # (state.providerLimits, set by the launcher), CLI missing, cloud key unset, or local server silent.
@@ -980,8 +1002,9 @@ function Invoke-CcxRoute {
                 }
                 if ($altProvider) {
                     $decision.provider = $altProvider.name; $decision.model = $altProvider.model
-                    # Gemini as fallback takes the same class-tier model as Gemini-owned work.
-                    if ($altProvider.name -eq 'gemini' -and $policy.classes[$Class].geminiModel) { $decision.model = $policy.classes[$Class].geminiModel }
+                    # Gemini as fallback takes the same model as Gemini-owned work: the type's, else the class tier.
+                    $fallbackModel = Get-CcxGeminiModel $policy $Type $Class
+                    if ($altProvider.name -eq 'gemini' -and $fallbackModel) { $decision.model = $fallbackModel }
                     break
                 }
                 $decision.provider = 'openai'
@@ -1013,7 +1036,24 @@ function Invoke-CcxRoute {
                     Add-CcxRouteLesson $decision $modelLesson "model $baseModel -> $($decision.model)"
                 }
             }
-            'claude' { $decision.model = $policy.models.claude.lead }
+            'claude' {
+                $decision.model = $policy.models.claude.lead
+                # Claude backup (AGY-LANES-1): while a recorded Claude limit lasts (set by a headless Claude run), the
+                # same Claude model family runs through Antigravity on the Google quota; the owner stays claude. The
+                # run marks the task Gemini-implemented and its owner may not review it, so Codex or the user reviews.
+                $claudeLimit = if ($state -and $state.ContainsKey('providerLimits') -and $state.providerLimits -is [Collections.IDictionary]) { $state.providerLimits['claude'] }
+                if ($claudeLimit -and [DateTime]::Parse($claudeLimit).ToUniversalTime() -gt [DateTime]::UtcNow) {
+                    $backup = [string]$policy.models.claude.headless.antigravityModel
+                    $blocker = if ($backup) { Get-CcxProviderBlocker $policy 'gemini' $state } else { 'no models.claude.headless.antigravityModel' }
+                    if ($blocker) {
+                        $decision.route = 'defer'
+                        $decision.reasons += "Claude at its usage limit until $claudeLimit; Antigravity cannot stand in: $blocker"
+                        return (Complete-CcxRoute $decision $Type $TaskId)
+                    }
+                    $decision.provider = 'gemini'; $decision.model = $backup
+                    $decision.reasons += "Claude at its usage limit until ${claudeLimit}: $backup through Antigravity (Google AI Pro)"
+                }
+            }
             'gemini' {
                 # Gemini leads its own task through the Gemini CLI provider; it is never silently replaced.
                 $blocker = Get-CcxProviderBlocker $policy 'gemini' $state
@@ -1023,7 +1063,7 @@ function Invoke-CcxRoute {
                     return (Complete-CcxRoute $decision $Type $TaskId)
                 }
                 $decision.provider = 'gemini'
-                $preferred = @(@($policy.classes[$Class].geminiModel, $policy.providers.gemini.model) | Where-Object { $_ })
+                $preferred = @(@((Get-CcxGeminiModel $policy $Type $Class), $policy.providers.gemini.model) | Where-Object { $_ })
                 $decision.model = $preferred[0]
             }
             'claude-subagent' { $decision.model = $policy.models.claude.cheap; $decision.subagent = $policy.models.claude.cheapSubagent; $decision.effort = 'agent-defined' }
