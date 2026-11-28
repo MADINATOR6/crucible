@@ -96,13 +96,25 @@ function Get-CcxPolicy {
                 if ([array]::IndexOf($ladder, $classPolicy.effort[$agentName].base) -gt [array]::IndexOf($ladder, $classPolicy.effort[$agentName].max)) { throw "Inverted effort range in $className" }
             }
             if ($classPolicy.effort.min -notin $ladder) { throw "Unknown minimum effort in $className" }
-            if ($classPolicy.ContainsKey('codexModel') -and [string]$classPolicy.codexModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$') { throw "Invalid codexModel in $className" }
-            if ($classPolicy.ContainsKey('geminiModel') -and [string]$classPolicy.geminiModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$') { throw "Invalid geminiModel in $className" }
+            if ($classPolicy.ContainsKey('codexModel') -and -not (Test-CcxModelSlug $classPolicy.codexModel)) { throw "Invalid codexModel in $className" }
+            if ($classPolicy.ContainsKey('geminiModel') -and -not (Test-CcxModelSlug $classPolicy.geminiModel)) { throw "Invalid geminiModel in $className" }
             foreach ($field in @('maxDispatches','maxModelEscalations','maxReviewCycles','maxAgents','maxParallel','timeoutMinutes','tokenTarget')) {
                 $number = $classPolicy.budget[$field]
                 if ($null -eq $number -or $number -is [string] -or $number -is [bool] -or $number -isnot [ValueType] -or [double]$number -lt 0) { throw "Invalid budget $className.$field" }
             }
         }
+        # Per-job Gemini models (AGY-LANES-1): taskTypes.<type>.geminiModels = { <class>: <agy slug> }. Slugs reach the agy
+        # command line like a class geminiModel. verify and review may name no model, so a Claude slug never reviews.
+        foreach ($typeName in @($policy.taskTypes.Keys)) {
+            $typePolicy = $policy.taskTypes[$typeName]
+            if (-not ($typePolicy -is [Collections.IDictionary] -and $typePolicy.ContainsKey('geminiModels'))) { continue }
+            if ($typeName -in @('verify','review') -or $typePolicy.geminiModels -isnot [Collections.IDictionary]) { throw "Invalid geminiModels in $typeName" }
+            foreach ($className in @($typePolicy.geminiModels.Keys)) {
+                if (-not $policy.classes.ContainsKey($className) -or -not (Test-CcxModelSlug $typePolicy.geminiModels[$className])) { throw "Invalid geminiModels in $typeName.$className" }
+            }
+        }
+        if ($policy.models.claude.headless -and $policy.models.claude.headless.ContainsKey('antigravityModel') -and
+            -not ((Test-CcxModelSlug $policy.models.claude.headless.antigravityModel) -and $policy.models.claude.headless.antigravityModel -like 'claude-*')) { throw 'Invalid models.claude.headless.antigravityModel' }
         if ($policy.ContainsKey('providers')) {
             foreach ($name in @($policy.providers.Keys)) {
                 $provider = $policy.providers[$name]
@@ -824,6 +836,28 @@ function Get-CcxProviderKey([string]$Name) {
     return $value
 }
 
+function Test-CcxClaudeImplemented($Task) {
+    # Did a dispatched Claude model write this task's work? The sticky mark, or for a task older than the mark its run
+    # history (headless Claude, or a claude-* model through Antigravity), as Gemini's guard reads it (Codex review).
+    if ($Task.claudeImplemented) { return $true }
+    $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
+    return [bool]@($runs | Where-Object { $_.role -eq 'implement' -and ($_.provider -eq 'claude' -or [string]$_.model -like 'claude-*') }).Count
+}
+function Test-CcxModelSlug($Value) {
+    # A model slug that reaches a CLI command line: a string (not a bool, number or array) of plain characters, with
+    # \z so a trailing newline cannot slip past $ (Codex review, AGY-LANES-2).
+    return ($Value -is [string] -and $Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\z')
+}
+function Get-CcxGeminiModel {
+    # The agy model for a Gemini route: the task type's own model for the class (policy taskTypes.<type>.geminiModels,
+    # AGY-LANES-1), else the class geminiModel. Explicit -Model and -Reviewer gemini do not come through here.
+    param($Policy, [string]$Type, [string]$Class)
+    $typePolicy = $Policy.taskTypes[$Type]
+    if ($typePolicy -is [Collections.IDictionary] -and $typePolicy.geminiModels -is [Collections.IDictionary] -and $typePolicy.geminiModels[$Class]) {
+        return [string]$typePolicy.geminiModels[$Class]
+    }
+    return [string]$Policy.classes[$Class].geminiModel
+}
 function Get-CcxProviderBlocker {
     # Why a provider cannot take work now, or $null when it can: disabled, at its own usage limit
     # (state.providerLimits, set by the launcher), CLI missing, cloud key unset, or local server silent.
@@ -980,8 +1014,9 @@ function Invoke-CcxRoute {
                 }
                 if ($altProvider) {
                     $decision.provider = $altProvider.name; $decision.model = $altProvider.model
-                    # Gemini as fallback takes the same class-tier model as Gemini-owned work.
-                    if ($altProvider.name -eq 'gemini' -and $policy.classes[$Class].geminiModel) { $decision.model = $policy.classes[$Class].geminiModel }
+                    # Gemini as fallback takes the same model as Gemini-owned work: the type's, else the class tier.
+                    $fallbackModel = Get-CcxGeminiModel $policy $Type $Class
+                    if ($altProvider.name -eq 'gemini' -and $fallbackModel) { $decision.model = $fallbackModel }
                     break
                 }
                 $decision.provider = 'openai'
@@ -1013,7 +1048,26 @@ function Invoke-CcxRoute {
                     Add-CcxRouteLesson $decision $modelLesson "model $baseModel -> $($decision.model)"
                 }
             }
-            'claude' { $decision.model = $policy.models.claude.lead }
+            'claude' {
+                $decision.model = $policy.models.claude.lead
+                # Claude backup (AGY-LANES-1): while a recorded Claude limit lasts (set by a headless Claude run), the
+                # same Claude model family runs through Antigravity on the Google quota; the owner stays claude. The
+                # run marks the task Gemini-implemented and its owner may not review it, so Codex or the user reviews.
+                $claudeLimit = if ($state -and $state.ContainsKey('providerLimits') -and $state.providerLimits -is [Collections.IDictionary]) { $state.providerLimits['claude'] }
+                if ($claudeLimit -and [DateTime]::Parse($claudeLimit).ToUniversalTime() -gt [DateTime]::UtcNow) {
+                    $backup = [string]$policy.models.claude.headless.antigravityModel
+                    # A Claude model never stands in to verify or review (Codex review, AGY-LANES-2): such a brief waits.
+                    $blocker = if ($Type -in @('verify','review')) { 'a Claude model may not stand in for verification or review' }
+                               elseif ($backup) { Get-CcxProviderBlocker $policy 'gemini' $state } else { 'no models.claude.headless.antigravityModel' }
+                    if ($blocker) {
+                        $decision.route = 'defer'
+                        $decision.reasons += "Claude at its usage limit until $claudeLimit; Antigravity cannot stand in: $blocker"
+                        return (Complete-CcxRoute $decision $Type $TaskId)
+                    }
+                    $decision.provider = 'gemini'; $decision.model = $backup
+                    $decision.reasons += "Claude at its usage limit until ${claudeLimit}: $backup through Antigravity (Google AI Pro)"
+                }
+            }
             'gemini' {
                 # Gemini leads its own task through the Gemini CLI provider; it is never silently replaced.
                 $blocker = Get-CcxProviderBlocker $policy 'gemini' $state
@@ -1023,7 +1077,7 @@ function Invoke-CcxRoute {
                     return (Complete-CcxRoute $decision $Type $TaskId)
                 }
                 $decision.provider = 'gemini'
-                $preferred = @(@($policy.classes[$Class].geminiModel, $policy.providers.gemini.model) | Where-Object { $_ })
+                $preferred = @(@((Get-CcxGeminiModel $policy $Type $Class), $policy.providers.gemini.model) | Where-Object { $_ })
                 $decision.model = $preferred[0]
             }
             'claude-subagent' { $decision.model = $policy.models.claude.cheap; $decision.subagent = $policy.models.claude.cheapSubagent; $decision.effort = 'agent-defined' }
@@ -1446,6 +1500,8 @@ function Invoke-CcxCmdTask {
                 $kind = if ($Parameters.Kind) { $Parameters.Kind } else { 'review' }
                 if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin $script:CcxOwners -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
+                # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
+                if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
                 if ($Parameters.By -eq 'gemini') {
                     $block = Get-CcxGeminiReviewBlock $task
                     if ($block) { throw (New-CcxError "Gemini may not review or verify this task: $block" 2) }
@@ -1492,11 +1548,16 @@ function Invoke-CcxCmdTask {
                 # Gemini rows count only on a task Gemini may review; this also discards older rows recorded before
                 # the guard, or made stale by an owner handoff (GEMINI-REVIEWER).
                 $geminiBlock = Get-CcxGeminiReviewBlock $task
-                $validReviews = @($task.reviews | Where-Object { $_.by -ne 'gemini' -or -not $geminiBlock })
+                $claudeWrote = Test-CcxClaudeImplemented $task
+                $validReviews = @($task.reviews | Where-Object { ($_.by -ne 'gemini' -or -not $geminiBlock) -and ($_.by -ne 'claude' -or -not $claudeWrote) })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
                 if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }
-                foreach ($requirement in @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)) {
+                # Work a dispatched Claude model wrote always needs another model's review or a human accept, whatever
+                # its type and class (Codex review, AGY-LANES-2).
+                $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
+                if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
+                foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {
                             # A human task-accept approval may stand in when the other model is unavailable (logged, quoted).

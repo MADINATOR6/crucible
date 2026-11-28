@@ -295,16 +295,21 @@ try {
     $runnable = ($decision.agent -eq 'codex' -and $decision.route -in @('worker','cheap','script')) -or
                 ($decision.agent -in @('gemini','claude') -and $decision.route -eq 'worker' -and $Role -eq 'implement' -and $task.owner -eq $decision.agent) -or
                 ($Reviewer -eq 'gemini' -and $decision.agent -eq 'gemini')
+    # Claude at its limit with no Antigravity backup is a usage limit, like Codex's (AGY-LANES-1).
+    if ($decision.agent -eq 'claude' -and $decision.route -eq 'defer') {
+      throw (New-CcxError ('USAGE LIMIT (recorded): ' + ($decision.reasons -join '; ')) 4)
+    }
     if (-not $runnable) {
       throw (New-CcxError ("Route: $($decision.route) $($decision.agent) - " + ($decision.reasons -join '; ')) 8)
     }
-    if ($decision.agent -eq 'claude') {
+    # A Claude route on provider gemini is the Claude backup through Antigravity: agy runs it, not claude.exe.
+    if ($decision.agent -eq 'claude' -and $decision.provider -ne 'gemini') {
       $providerName = 'claude'
       if (-not $policy.models.claude.headless -or [string]$policy.models.claude.headless.command -notmatch '^[A-Za-z0-9._-]{1,64}$') { throw 'Policy models.claude.headless.command is missing or invalid.' }
       # Before the lock and the attempt count: a missing CLI must not leave a run that never started.
       if (-not (Get-Command $policy.models.claude.headless.command -CommandType Application -ErrorAction SilentlyContinue)) { throw (New-CcxError "$($policy.models.claude.headless.command) not found on PATH" 8) }
     }
-    if ($decision.agent -eq 'gemini') { $providerName = 'gemini'; $providerPolicy = $policy.providers.gemini }
+    if ($decision.agent -eq 'gemini' -or ($decision.agent -eq 'claude' -and $decision.provider -eq 'gemini')) { $providerName = 'gemini'; $providerPolicy = $policy.providers.gemini }
     if (-not $explicit) {
       $Model = $decision.model; $Effort = $decision.effort
       if ($Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$' -or $Effort -notin @('low','medium','high','xhigh','max')) {
@@ -389,6 +394,10 @@ try {
       $now = Get-CcxNow
       $ladder = @($policy.effortLadder)
       $task.status = 'active'; $task.updated = $now
+      # Before lastDispatch is replaced (and runs are trimmed), make authorship that only the history shows sticky,
+      # so a later dispatch or an aged-out run never clears it (Codex narrow check, AGY-LANES-3).
+      if (Test-CcxClaudeImplemented $task) { $task.claudeImplemented = $true }
+      if (@(@($task.runs) + @($task.lastDispatch) | Where-Object { $_ -and $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { $task.geminiImplemented = $true }
       $task.checkpoints = @($task.checkpoints) + @(@{at=$now; note="dispatch $($task.dispatches) start $Role $Model $Effort"})
       $task.lastDispatch = @{
         n=$task.dispatches; role=$Role; provider=$(if ($providerName) { $providerName } else { 'openai' }); model=$Model; effort=$Effort; sandbox=$Sandbox; startedAt=$now
@@ -396,6 +405,9 @@ try {
       }
       # Sticky: Gemini may never review this task later, even after the run history is trimmed (GEMINI-REVIEWER-2).
       if ($providerName -eq 'gemini' -and $Role -eq 'implement') { $task.geminiImplemented = $true }
+      # Sticky as well: a Claude model wrote this task's work (headless Claude, or Claude through Antigravity), so
+      # Claude may never review or verify it, even after an owner handoff (Codex review, AGY-LANES-2).
+      if ($Role -eq 'implement' -and ($providerName -eq 'claude' -or $Model -match '^claude-')) { $task.claudeImplemented = $true }
       if ($decision.strategy) {
         $task.lastDispatch.sessionId = $decision.strategy.sessionId
         $task.lastDispatch.routingLessons = @($decision.learning | ForEach-Object { $_.id })
