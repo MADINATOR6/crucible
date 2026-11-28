@@ -516,8 +516,9 @@ try {
     [IO.File]::WriteAllText($base + '.settings.json', (ConvertTo-Json $settings -Depth 5), $utf8)
     $mode = if ($Sandbox -eq 'read-only') { 'plan' } else { 'accept-edits' }
     $agyModel = if ($Model -and $Model -ne 'auto') { @('--model', $Model) } else { @() }
-    # agy rejects --effort when the model slug already carries a tier suffix (e.g. gemini-4-neon-medium).
-    $agyEffort = if ($Effort -in @('low','medium','high','xhigh','max') -and (-not $Model -or $Model -eq 'auto' -or $Model -notmatch '-(low|medium|high|xhigh|max)$')) { @('--effort', $Effort) } else { @() }
+    # agy rejects --effort when the model slug already carries a tier suffix (e.g. gemini-4-neon-medium), and for the
+    # Orchestrator models, which set their own effort (gemini-pro-orchestrator[-neon|-argon]; model trial 2026-11-28).
+    $agyEffort = if ($Effort -in @('low','medium','high','xhigh','max') -and (-not $Model -or $Model -eq 'auto' -or ($Model -notmatch '-(low|medium|high|xhigh|max)$' -and $Model -notmatch '^gemini-pro-orchestrator'))) { @('--effort', $Effort) } else { @() }
     $sandboxFlag = if ($turbo) { '--dangerously-skip-permissions' } else { '--sandbox' }
     # agy ignores --mode plan when slash commands are disabled (it warns so), so a read-only run keeps plan mode
     # as its write guard and only writable runs disable slash commands (GEMINI-ACCESS-1).
