@@ -836,6 +836,13 @@ function Get-CcxProviderKey([string]$Name) {
     return $value
 }
 
+function Test-CcxClaudeImplemented($Task) {
+    # Did a dispatched Claude model write this task's work? The sticky mark, or for a task older than the mark its run
+    # history (headless Claude, or a claude-* model through Antigravity), as Gemini's guard reads it (Codex review).
+    if ($Task.claudeImplemented) { return $true }
+    $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
+    return [bool]@($runs | Where-Object { $_.role -eq 'implement' -and ($_.provider -eq 'claude' -or [string]$_.model -like 'claude-*') }).Count
+}
 function Test-CcxModelSlug($Value) {
     # A model slug that reaches a CLI command line: a string (not a bool, number or array) of plain characters, with
     # \z so a trailing newline cannot slip past $ (Codex review, AGY-LANES-2).
@@ -1494,7 +1501,7 @@ function Invoke-CcxCmdTask {
                 if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin $script:CcxOwners -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
                 # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
-                if ($Parameters.By -eq 'claude' -and $task.claudeImplemented) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
+                if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
                 if ($Parameters.By -eq 'gemini') {
                     $block = Get-CcxGeminiReviewBlock $task
                     if ($block) { throw (New-CcxError "Gemini may not review or verify this task: $block" 2) }
@@ -1541,14 +1548,15 @@ function Invoke-CcxCmdTask {
                 # Gemini rows count only on a task Gemini may review; this also discards older rows recorded before
                 # the guard, or made stale by an owner handoff (GEMINI-REVIEWER).
                 $geminiBlock = Get-CcxGeminiReviewBlock $task
-                $validReviews = @($task.reviews | Where-Object { ($_.by -ne 'gemini' -or -not $geminiBlock) -and ($_.by -ne 'claude' -or -not $task.claudeImplemented) })
+                $claudeWrote = Test-CcxClaudeImplemented $task
+                $validReviews = @($task.reviews | Where-Object { ($_.by -ne 'gemini' -or -not $geminiBlock) -and ($_.by -ne 'claude' -or -not $claudeWrote) })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
                 if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }
                 # Work a dispatched Claude model wrote always needs another model's review or a human accept, whatever
                 # its type and class (Codex review, AGY-LANES-2).
                 $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
-                if ($task.claudeImplemented -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
+                if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
                 foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {

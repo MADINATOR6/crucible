@@ -510,6 +510,15 @@ try {
     Check-Code (Run-Cli @('task','review','-Id','CB1','-Result','pass','-By','codex')) 0
     Set-Verification 'CB1'
     Check-Code (Run-Cli @('task','done','-Id','CB1')) 0
+    # Codex review 2: a task older than the mark is read from its run history (headless Claude, or a claude-* model).
+    Check-Code (Run-Cli @('task','add','-Id','CB3','-Title','Older backup work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','cb3/')) 0
+    Check-Code (Run-Cli @('task','start','-Id','CB3')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.CB3.lastDispatch = @{ role = 'implement'; provider = 'gemini'; model = 'claude-opus-5-5-high'; exit = 0 } } | Out-Null
+    Set-Verification 'CB3'
+    Check-Code (Run-Cli @('task','done','-Id','CB3')) 8
+    Check-Code (Run-Cli @('task','update','-Id','CB3','-Owner','codex')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB3','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','review','-Id','CB3','-Kind','verifier','-Result','pass','-By','claude')) 2
     # While Claude is at its limit, a Claude-owned verification task waits; no Claude model stands in to verify.
     Check-Code (Run-Cli @('task','add','-Id','CB2','-Title','Verify','-Type','verify','-Class','normal','-Risk','low','-Owner','claude','-Owns','cb2/')) 0
     Invoke-CcxLocked { param($state) $state.providerLimits = @{ claude = [DateTime]::UtcNow.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ssZ') } } | Out-Null
