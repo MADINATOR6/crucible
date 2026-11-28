@@ -21,4 +21,5 @@ INTENT: test-crucible's class-tier case now checks the tiers on `creative` (no p
 
 ## Done When
 - test-codex-dispatch: with a Claude limit recorded, a claude-owned implement runs fake agy with `claude-opus-5-5-high` (no `claude.exe` on PATH) and the task is marked Gemini-implemented; with Gemini also disabled it exits 4. A complex gemini-owned `source-research` task runs `gemini-pro-orchestrator-neon` with no `--effort`; a complex research dispatch falling back while Codex is out runs `claude-opus-5-5-high`; a normal one keeps the class model.
-- `ccx verify -TaskId AGY-LANES-1` passes; Codex reviews the diff.
+- Codex review 1 (2026-11-28): any dispatched implement run on a Claude model sets a sticky `claudeImplemented`; Claude may not record a review or verifier row on such a task (even after a handoff), `task done` ignores any and always needs a cross-model review or task-accept; a `verify`/`review` task never takes the backup; model slugs must be strings anchored with `\z`. test-ccx covers each.
+- `ccx verify -TaskId AGY-LANES-2` passes; Codex reviews the diff.

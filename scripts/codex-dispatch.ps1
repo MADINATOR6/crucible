@@ -401,6 +401,9 @@ try {
       }
       # Sticky: Gemini may never review this task later, even after the run history is trimmed (GEMINI-REVIEWER-2).
       if ($providerName -eq 'gemini' -and $Role -eq 'implement') { $task.geminiImplemented = $true }
+      # Sticky as well: a Claude model wrote this task's work (headless Claude, or Claude through Antigravity), so
+      # Claude may never review or verify it, even after an owner handoff (Codex review, AGY-LANES-2).
+      if ($Role -eq 'implement' -and ($providerName -eq 'claude' -or $Model -match '^claude-')) { $task.claudeImplemented = $true }
       if ($decision.strategy) {
         $task.lastDispatch.sessionId = $decision.strategy.sessionId
         $task.lastDispatch.routingLessons = @($decision.learning | ForEach-Object { $_.id })

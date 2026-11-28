@@ -495,6 +495,27 @@ try {
     Check-Code (Run-Cli @('task','update','-Id','P2','-Branch','elsewhere')) 0
     Assert (-not (Get-TestTask 'P2').reviewBase) 're-pointing a started task kept its review start'
   }
+  Case 'work a dispatched Claude model wrote needs another model, even routine and after a handoff (AGY-LANES-2, Codex review)' {
+    Check-Code (Run-Cli @('task','add','-Id','CB1','-Title','Backup work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','cb1/')) 0
+    Check-Code (Run-Cli @('task','start','-Id','CB1')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.CB1.claudeImplemented = $true } | Out-Null
+    Set-Verification 'CB1'
+    $r = Run-Cli @('task','done','-Id','CB1')
+    Check-Code $r 8
+    Assert ($r.Stdout -match 'cross-model-review') 'routine Claude-implemented work closed with no other model'
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Kind','verifier','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','update','-Id','CB1','-Owner','codex')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','update','-Id','CB1','-Owner','claude')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Result','pass','-By','codex')) 0
+    Set-Verification 'CB1'
+    Check-Code (Run-Cli @('task','done','-Id','CB1')) 0
+    # While Claude is at its limit, a Claude-owned verification task waits; no Claude model stands in to verify.
+    Check-Code (Run-Cli @('task','add','-Id','CB2','-Title','Verify','-Type','verify','-Class','normal','-Risk','low','-Owner','claude','-Owns','cb2/')) 0
+    Invoke-CcxLocked { param($state) $state.providerLimits = @{ claude = [DateTime]::UtcNow.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ssZ') } } | Out-Null
+    $route = Cli-Json @('route','-TaskId','CB2','-Type','verify')
+    Assert ($route.route -eq 'defer' -and (@($route.reasons) -join ' ') -match 'may not stand in') "a Claude model stood in to verify: $($route.route)"
+  }
   Case 'media types validate credit caps and owned ledger folders and route gates' {
     $base = @('task','add','-Id','M1','-Title','Synthetic media','-Type','media-generate','-Class','normal','-Risk','low','-Owner','codex','-Owns','media-out/higgsfield/demo/')
     foreach ($cap in @($null,'0','-1','NaN','Infinity','text')) {
@@ -830,7 +851,8 @@ try {
     Assert ((Invoke-CcxQuickChecks -Task (Get-TestTask) -Root $repo).pass) 'repaired quick checks still fail'
   }
   Case 'invalid policy refuses unknown effort, action level and nonnumeric budget' {
-    foreach ($mutation in @('effort','level','budget','gate','ledger','ledger-path')) {
+    # AGY-LANES-2 (Codex review): model slugs must be plain strings; per-job maps name real classes and never verify/review.
+    foreach ($mutation in @('effort','level','budget','gate','ledger','ledger-path','slug-bool','slug-number','slug-array','slug-newline','slug-class','slug-verify','slug-backup')) {
       $bad = Read-Json $sourcePolicy
       switch ($mutation) {
         'effort' { $bad.classes.normal.effort.codex.base = 'invalid' }
@@ -839,11 +861,18 @@ try {
         'gate' { $bad.taskTypes['media-generate'].gates = @('unknown-action') }
         'ledger' { $bad.taskTypes['media-generate'].ledger = 'media-out/higgsfield' }
         'ledger-path' { $bad.taskTypes['media-generate'].ledger = '../outside/' }
+        'slug-bool' { $bad.taskTypes['source-research'].geminiModels = @{ complex = $true } }
+        'slug-number' { $bad.classes.normal.geminiModel = 4 }
+        'slug-array' { $bad.taskTypes['source-research'].geminiModels = @{ complex = @('gemini-4-neon-high') } }
+        'slug-newline' { $bad.classes.normal.geminiModel = "gemini-4-neon-medium`n" }
+        'slug-class' { $bad.taskTypes['source-research'].geminiModels = @{ huge = 'gemini-4-neon-high' } }
+        'slug-verify' { $bad.taskTypes['verify'].geminiModels = @{ complex = 'claude-opus-5-5-high' } }
+        'slug-backup' { $bad.models.claude.headless.antigravityModel = 'gemini-4-neon-high' }
       }
       Write-Json $env:CCX_POLICY $bad
       $r = Run-Cli @('route','-Type','implement')
       Check-Code $r 1
-      Assert (($r.Stdout + $r.Stderr) -match '(?i)policy|effort|level|budget') 'policy failure diagnostic missing'
+      Assert (($r.Stdout + $r.Stderr) -match '(?i)policy|effort|level|budget|invalid') "policy failure diagnostic missing ($mutation)"
     }
   }
   Case 'routing still returns JSON when telemetry storage cannot be created' {

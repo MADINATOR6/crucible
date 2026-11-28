@@ -1231,7 +1231,7 @@ else {
       $args = [IO.File]::ReadAllText($argLog)
       Assert ($args -match '"--model" "claude-opus-5-5-high"') "Claude backup did not run Opus through agy: $args"
       $task = (Read-CcxState).tasks.T1
-      Assert ($task.owner -eq 'claude' -and $task.lastDispatch.provider -eq 'gemini' -and $task.geminiImplemented) 'backup run changed the owner, the provider, or left no Gemini-implemented mark'
+      Assert ($task.owner -eq 'claude' -and $task.lastDispatch.provider -eq 'gemini' -and $task.geminiImplemented -and $task.claudeImplemented) 'backup run changed the owner, the provider, or left no Gemini- or Claude-implemented mark'
       $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
       $policy.providers.gemini.enabled = $false
       Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
