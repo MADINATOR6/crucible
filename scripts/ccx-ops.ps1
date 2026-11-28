@@ -218,9 +218,8 @@ function Invoke-CcxCmdMemory($P) {
     return [int](-not $result.pass)
 }
 
-function Invoke-CcxProcess {
-    param([string]$FileName, [string]$Arguments, [string]$Root, [double]$TimeoutMinutes)
-    if ($TimeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+function Start-CcxProcess {
+    param([string]$FileName, [string]$Arguments, [string]$Root)
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $FileName; $info.Arguments = $Arguments; $info.WorkingDirectory = $Root
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
@@ -230,34 +229,54 @@ function Invoke-CcxProcess {
     }
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
+    try { [void]$process.Start(); $process.StandardInput.Close() } catch { $process.Dispose(); throw }
+    return @{ process=$process; stdout=$process.StandardOutput.ReadToEndAsync(); stderr=$process.StandardError.ReadToEndAsync() }
+}
+
+function Stop-CcxProcessTree($Process) {
+    $killer = New-Object Diagnostics.ProcessStartInfo
+    $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
+    $killer.Arguments = '/PID ' + $Process.Id + ' /T /F'
+    $killer.UseShellExecute = $false; $killer.CreateNoWindow = $true
+    $killer.RedirectStandardOutput = $true; $killer.RedirectStandardError = $true
+    $kill = New-Object Diagnostics.Process; $kill.StartInfo = $killer
     try {
-        [void]$process.Start(); $process.StandardInput.Close()
-        $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
-        $timedOut = -not $process.WaitForExit([int][Math]::Min([int]::MaxValue, $TimeoutMinutes * 60000))
-        if ($timedOut) {
-            $killer = New-Object Diagnostics.ProcessStartInfo
-            $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
-            $killer.Arguments = '/PID ' + $process.Id + ' /T /F'
-            $killer.UseShellExecute = $false; $killer.CreateNoWindow = $true
-            $killer.RedirectStandardOutput = $true; $killer.RedirectStandardError = $true
-            $kill = New-Object Diagnostics.Process; $kill.StartInfo = $killer
-            try {
-                [void]$kill.Start()
-                $killOut = $kill.StandardOutput.ReadToEndAsync(); $killErr = $kill.StandardError.ReadToEndAsync()
-                $kill.WaitForExit()
-                if (-not $process.WaitForExit(10000)) { throw (New-CcxError 'Timed out process could not be terminated.') }
-                $null = $killOut.Result; $null = $killErr.Result
-            } finally { $kill.Dispose() }
-        }
-        if (-not $stdout.Wait(10000) -or -not $stderr.Wait(10000)) { throw (New-CcxError 'Command output pipes did not close.') }
-        return @{ code=$process.ExitCode; timeout=$timedOut; stdout=$stdout.Result; stderr=$stderr.Result }
-    } finally { $process.Dispose() }
+        [void]$kill.Start()
+        $killOut = $kill.StandardOutput.ReadToEndAsync(); $killErr = $kill.StandardError.ReadToEndAsync()
+        $kill.WaitForExit()
+        if (-not $Process.WaitForExit(10000)) { throw (New-CcxError 'Timed out process could not be terminated.') }
+        $null = $killOut.Result; $null = $killErr.Result
+    } finally { $kill.Dispose() }
+}
+
+function Complete-CcxProcess($Handle, [bool]$TimedOut) {
+    try {
+        if (-not $Handle.stdout.Wait(10000) -or -not $Handle.stderr.Wait(10000)) { throw (New-CcxError 'Command output pipes did not close.') }
+        return @{ code=$Handle.process.ExitCode; timeout=$TimedOut; stdout=$Handle.stdout.Result; stderr=$Handle.stderr.Result }
+    } finally { $Handle.process.Dispose() }
+}
+
+function Invoke-CcxProcess {
+    param([string]$FileName, [string]$Arguments, [string]$Root, [double]$TimeoutMinutes)
+    if ($TimeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+    $handle = Start-CcxProcess -FileName $FileName -Arguments $Arguments -Root $Root
+    try {
+        $timedOut = -not $handle.process.WaitForExit([int][Math]::Min([int]::MaxValue, $TimeoutMinutes * 60000))
+        if ($timedOut) { Stop-CcxProcessTree $handle.process }
+    } catch { $handle.process.Dispose(); throw }
+    return (Complete-CcxProcess $handle $timedOut)
 }
 
 function Invoke-CcxCommandStage {
     param($Stage, [string]$Root, [string]$TaskId)
     if ($null -eq $Stage.command) { return @{ name=$Stage.name; result='SKIP'; details=@($Stage.note) } }
     $result = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $Stage.command + '"') -Root $Root -TimeoutMinutes $Stage.timeoutMinutes
+    return (Complete-CcxCommandStage -Stage $Stage -TaskId $TaskId -Result $result)
+}
+
+function Complete-CcxCommandStage {
+    # Shared by serial and parallel verify: log the output under the lock, then PASS only on exit 0 in time.
+    param($Stage, [string]$TaskId, $Result)
     $logDir = Join-Path (Get-CcxStateDir) 'logs'
     $safeName = [regex]::Replace([string]$Stage.name, '[^A-Za-z0-9._-]', '_')
     $safeTask = if ($TaskId) { [regex]::Replace($TaskId, '[^A-Za-z0-9._-]', '_') } else { 'none' }
@@ -278,8 +297,55 @@ function Invoke-CcxCommandStage {
     return @{ name=$Stage.name; result=$(if ($pass) { 'PASS' } else { 'FAIL' }); details=$details; log=$logPath }
 }
 
+function Invoke-CcxParallelStages {
+    # Opt-in parallel verify (DOCTOR-PV): runs queued command stages at most three at a time and returns
+    # @{ <policy slot index> = result }. Each stage keeps its own time limit; the caller's fingerprint check
+    # still brackets the whole run, so scheduling never changes what is certified.
+    # ponytail: fixed cap of 3 (both TRIAL-AGY reports found little gain above 3); a policy setting only if needed.
+    param([object[]]$Queue, [string]$Root, [string]$TaskId)
+    $cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+    $results = @{}; $running = New-Object Collections.ArrayList; $next = 0
+    try {
+        while ($next -lt $Queue.Count -or $running.Count) {
+            while ($running.Count -lt 3 -and $next -lt $Queue.Count) {
+                $item = $Queue[$next]; $next++
+                try {
+                    if ($item.stage.timeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+                    $item.limitMs = [double]$item.stage.timeoutMinutes * 60000
+                    $item.handle = Start-CcxProcess -FileName $cmd -Arguments ('/d /s /c "' + $item.stage.command + '"') -Root $Root
+                    [void]$running.Add($item)
+                } catch { $results[$item.index] = @{ name=$item.stage.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) } }
+            }
+            foreach ($item in @($running)) {
+                $process = $item.handle.process
+                try {
+                    if ($process.HasExited) {
+                        # Ran past its limit but ended before this poll: still a timeout, as the serial wait would say.
+                        $timedOut = ($process.ExitTime - $process.StartTime).TotalMilliseconds -gt $item.limitMs
+                    } elseif (((Get-Date) - $process.StartTime).TotalMilliseconds -ge $item.limitMs) {
+                        $timedOut = $true; Stop-CcxProcessTree $process
+                    } else { continue }
+                    $results[$item.index] = Complete-CcxCommandStage -Stage $item.stage -TaskId $TaskId -Result (Complete-CcxProcess $item.handle $timedOut)
+                } catch {
+                    $results[$item.index] = @{ name=$item.stage.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) }
+                    try { $process.Dispose() } catch { }
+                }
+                $running.Remove($item)
+            }
+            if ($running.Count) { Start-Sleep -Milliseconds 250 }
+        }
+    } finally {
+        # Interrupted or failed: no stage process may outlive verify.
+        foreach ($item in @($running)) { try { Stop-CcxProcessTree $item.handle.process } catch { }; try { $item.handle.process.Dispose() } catch { } }
+    }
+    return $results
+}
+
 function Invoke-CcxVerify {
-    param([string]$TaskId, [string[]]$Stage, [switch]$Quick, [switch]$Baseline, [string[]]$Path)
+    param([string]$TaskId, [string[]]$Stage, [switch]$Quick, [switch]$Baseline, [string[]]$Path, [switch]$Parallel)
+    # Off unless asked: -Parallel, or CCX_VERIFY_PARALLEL=1 to switch it on for every verify in this shell.
+    $Parallel = $Parallel -or $env:CCX_VERIFY_PARALLEL -eq '1'
+    $queue = @()
     $policy = Get-CcxPolicy
     $task = if ($TaskId) { Get-CcxTask -Id $TaskId } else { $null }
     $root = if ($task -and $task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
@@ -358,8 +424,16 @@ function Invoke-CcxVerify {
                     default { throw (New-CcxError "Unknown verify builtin: $($entry.builtin)") }
                 }
                 $checks += @{ name=$entry.name; result=$(if ($hits.Count) { 'FAIL' } elseif ($applicable) { 'PASS' } else { 'N/A' }); details=$hits }
+            } elseif ($Parallel -and $null -ne $entry.command) {
+                # Held as FAIL until the stage reports, so a stage that never reports cannot pass.
+                $queue += @(@{ index=$checks.Count; stage=$entry })
+                $checks += @{ name=$entry.name; result='FAIL'; details=@('parallel stage did not report') }
             } else { $checks += Invoke-CcxCommandStage -Stage $entry -Root $root -TaskId $TaskId }
         } catch { $checks += @{ name=$entry.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) } }
+    }
+    if ($queue.Count) {
+        $results = Invoke-CcxParallelStages -Queue $queue -Root $root -TaskId $TaskId
+        foreach ($index in @($results.Keys)) { $checks[$index] = $results[$index] }
     }
     if ($task -and (Get-CcxFingerprint -Task $task -Root $root) -ne $fingerprint) {
         $checks += @{ name='fingerprint'; result='FAIL'; details=@('Owned files changed while verification was running; run verification again.') }
@@ -373,7 +447,7 @@ function Invoke-CcxVerify {
             $state.baselines = @(@($state.baselines) + @(@{ at=$at; head=(Invoke-CcxGit -Root $root -Arguments @('rev-parse','HEAD')).Trim(); taskId=$TaskId; stages=$checks }) | Where-Object { $null -ne $_ } | Select-Object -Last 10)
         } elseif ($task) {
             $current = Get-CcxTask -State $state -Id $TaskId
-            $current.verification = @{ status=$status; at=$at; fingerprint=$fingerprint; full=(-not $Quick -and -not $selected.Count); stages=$checks }
+            $current.verification = @{ status=$status; at=$at; fingerprint=$fingerprint; full=(-not $Quick -and -not $selected.Count); stages=$checks; parallel=[bool]$Parallel }
             $current.updated = $at
         }
         Write-CcxTelemetry @{ kind='verify'; at=$at; taskId=$TaskId; type=$task.type; class=$task.class; pass=@($checks | Where-Object { $_.result -eq 'PASS' }).Count; fail=@($checks | Where-Object { $_.result -eq 'FAIL' }).Count; skip=@($checks | Where-Object { $_.result -in @('SKIP','N/A') }).Count }
@@ -384,7 +458,7 @@ function Invoke-CcxVerify {
 
 function Invoke-CcxCmdVerify($P) {
     $arguments = @{}
-    foreach ($name in @('TaskId','Stage','Quick','Baseline','Path')) { if ($P.ContainsKey($name)) { $arguments[$name] = $P[$name] } }
+    foreach ($name in @('TaskId','Stage','Quick','Baseline','Path','Parallel')) { if ($P.ContainsKey($name)) { $arguments[$name] = $P[$name] } }
     $result = Invoke-CcxVerify @arguments
     Write-CcxChecks $result $P
     return [int](-not $result.pass)

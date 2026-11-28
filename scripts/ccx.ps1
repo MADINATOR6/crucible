@@ -10,7 +10,7 @@ param(
     [string]$Agent, [string]$Base, [string]$Branch, [string]$Into, [string]$Attempt,
     [string]$AuthoredBy, [string[]]$Add, [string]$Worktree, [string]$Merge,
     [switch]$Chat, [switch]$Quick, [switch]$Baseline, [switch]$Apply, [switch]$Full,
-    [switch]$Json, [switch]$Brief, [switch]$Ambiguous, [switch]$RequestMythos, [switch]$All
+    [switch]$Json, [switch]$Brief, [switch]$Ambiguous, [switch]$RequestMythos, [switch]$All, [switch]$Parallel
 )
 $ErrorActionPreference = 'Stop'
 try {
