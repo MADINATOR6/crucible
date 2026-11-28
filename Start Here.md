@@ -8,7 +8,7 @@ Your project home. The live board below is rebuilt from ccx every time a run sta
 
 ## Start a task
 1. **Ctrl+P → Crucible: New brief.** Type the outcome, pick the owner: Automatic, Gemini, Claude or Codex. A brief opens in `tasks/`.
-2. Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`, `lt-unit`, `lt-browser`).
+2. Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`).
 3. **Launch:** the rocket icon in the left ribbon, or Ctrl+P → **Crucible: Launch this brief**. Only this starts work. Editing, saving or a second click never starts a second run of the same brief.
 
 Each brief ends with its own live **Status**: owner, input version, outputs (links to the real files), evidence, every run and the latest report. You can close Obsidian; the run keeps going and the Status note is waiting when you come back.

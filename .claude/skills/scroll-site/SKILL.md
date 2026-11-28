@@ -5,7 +5,7 @@ description: Build a scroll-driven website (the page plays a video as you scroll
 
 # /scroll-site
 
-A scroll-scrubbed page is a frame sequence drawn to a `<canvas>` by scroll position. No framework, no build step, no dependency (same stance as `lifting-tracker/`). Template: [template/index.html](template/index.html). Codex does not read `.claude/skills`; it reads this file and the template by path.
+A scroll-scrubbed page is a frame sequence drawn to a `<canvas>` by scroll position. No framework, no build step, no dependency. Template: [template/index.html](template/index.html). Codex does not read `.claude/skills`; it reads this file and the template by path.
 
 ## Pipeline
 

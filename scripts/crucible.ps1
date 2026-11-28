@@ -99,7 +99,7 @@ function Test-Brief($Brief, $Policy) {
     # ccx trims list entries, so " scripts/ccx.ps1" would be stored as scripts/ccx.ps1 (review R2-1): refuse it.
     if ($path -cne $path.Trim()) { Fail "owns path '$path' has leading or trailing whitespace; remove it." }
     # Check the launcher overlap on the path ccx will store: 'scripts\ccx.ps1' is scripts/ccx.ps1 (review 1a), and a
-    # folder written without '/' (lifting-tracker) is stored as a folder (review R2-2). The folder form also covers a
+    # folder written without '/' (my-app) is stored as a folder (review R2-2). The folder form also covers a
     # folder that does not exist yet; a file name with '/' appended overlaps nothing it should not.
     $normalized = ConvertTo-CcxOwnedPath $path -Policy $Policy
     $asFolder = $normalized.TrimEnd('/') + '/'
@@ -169,7 +169,7 @@ type: $briefType      # implement, debug, docs, source-research, creative, ux-re
 class: normal       # routine (one agent, deterministic checks) | normal | complex
 risk: low
 owns: $ownsLine            # files or folders this task may change, e.g. [Reference/My note.md]
-checks: []          # permitted checks from ccx/policy.json: sources, lt-unit, lt-browser
+checks: []          # permitted checks from ccx/policy.json, e.g. sources
 ---
 # $Title
 

@@ -46,8 +46,8 @@ Each pair shows a failure that has happened here and the version that passes. Th
 - Good: `ccx task add`, then the plan dispatch carries `-TaskId`. Exit 7 arrives before any plan or code. The report names the owning task; Claude narrows the allowlist or asks the user. Nothing is written yet.
 
 **Invented Verify command**
-- Bad: `Verify: npm run lint && node --test lifting-tracker/test`. No lint script exists, and `node --test <dir>` fails on Node 24 (AGENTS.md, Commands). The plan looks complete and cannot be run.
-- Good: `Verify: cd lifting-tracker && node --test (AGENTS.md, Commands). Lint: NEEDED, no linter is configured; Claude reads the diff for style.`
+- Bad: `Verify: npm run lint && scripts\test-ccx.ps1`. No lint script exists, and a bare `.ps1` path is blocked by the execution policy (AGENTS.md, Windows). The plan looks complete and cannot be run.
+- Good: `Verify: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx.ps1 (ccx/policy.json, verify stage tests-ccx). Lint: NEEDED, no linter is configured; Claude reads the diff for style.`
 
 **Partial run reported as full**
 - Bad: `Checks: test suite - PASS`. Only the one new test file was run; the full suite was not, and the browser tests were blocked by the sandbox.
@@ -60,7 +60,7 @@ For logic whose behaviour a test can pin before any code exists (parsers, calcul
 This is the one place Codex writes code for a code task, so it is a Codex-as-implementer dispatch (Dispatch mode, Implementer instruction) limited to test files; the read-only planner rule above covers planning, not this step.
 
 1. [ ] Codex writes the failing tests only: a `test-write` task whose allowlist is the test files, planned from the spec, not from any implementation. Keep it open until the implement task passes: a red suite is not verifiable, so verify, review and `task done` both tasks together at the end. Claude checks the tests against the spec before accepting them (a test can pin the wrong behaviour); at most one correction round.
-2. [ ] Claude implements in a separate `implement` task (`-Owner claude`) that owns the source files, and runs the project's own test command until it exits 0 (lifting tracker: `cd lifting-tracker && node --test`). The exit code is the gate; a "done" message or a quoted green line is not.
+2. [ ] Claude implements in a separate `implement` task (`-Owner claude`) that owns the source files, and runs the project's own test command until it exits 0 (for ccx: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx.ps1`). The exit code is the gate; a "done" message or a quoted green line is not.
 3. [ ] Claude never edits, skips or loosens the accepted tests to get green. A test believed wrong goes back to Codex with the failing output and the spec line; that is the only way one changes.
 4. [ ] Cap: two implement → gate cycles after the tests are accepted, then stop and ask the user (AGENTS.md, Failure Handling). Each run respects the task's `timeoutMinutes`.
 5. [ ] Green is not correct: tests catch only what they test. The normal verify and Codex review still run, and the review lists behaviours the tests do not cover.

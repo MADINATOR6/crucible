@@ -79,6 +79,12 @@ try {
   # Policy: the real one, with fake commands and a fake key so nothing real can run.
   $policyText = [IO.File]::ReadAllText((Join-Path $root 'ccx/policy.json'), $utf8)
   $policyText = $policyText.Replace('"command": "agy.exe"', '"command": "agy.cmd"').Replace('"command": "claude.exe"', '"command": "claude.cmd"')
+  # Test-only fixtures (ARCHIVE-2 retired the product's): a protected file under a folder (S7) and a check that runs code (K1).
+  $policyText = $policyText.Replace('"HANDOFF.md"]', '"HANDOFF.md", "fixture-app/package.json"]')
+  $policyText = $policyText.Replace('"checks": {', '"checks": { "fixture-code": { "run": "node --version", "note": "Test-only check that runs code; never agentSafe." },')
+  # The text substitutions depend on policy.json's formatting: fail loudly rather than run S7 and K1 without their fixtures.
+  $fixtures = $policyText | ConvertFrom-Json
+  if ('fixture-app/package.json' -notin @($fixtures.agentProtectedPaths) -or -not $fixtures.checks.'fixture-code') { throw 'test-crucible fixtures were not injected: ccx/policy.json formatting changed; update the substitutions above.' }
   Write-File $policyPath $policyText
   # Fakes: each logs its arguments, writes the deliverable it is told about, and prints its CLI's result shape.
   Write-File (Join-Path $fake 'fake.js') @'
@@ -349,17 +355,17 @@ if (kind === 'agy') {
     Assert ($r.Code -eq 0 -and $r.Out.Trim() -ne 'tasks/TERMINAL.md' -and -not [IO.File]::Exists((Join-Path $repo 'tasks/TERMINAL.md'))) "a brief took the reserved TERMINAL id: $($r.Out)"
     $r = Crucible @('new', '-Title', 'Board')
     Assert ($r.Code -eq 0 -and $r.Out.Trim() -ne 'tasks/BOARD.md' -and -not [IO.File]::Exists((Join-Path $repo 'tasks/BOARD.md'))) "a brief took the reserved BOARD id: $($r.Out)"
-    New-Brief 'S7' 'gemini' 'creative' 'lifting-tracker'
+    New-Brief 'S7' 'gemini' 'creative' 'fixture-app'
     $r = Crucible @('launch', '-Note', 'tasks/S7.md')
     Assert ($r.Code -eq 2 -and $r.Out -match 'launcher stack' -and -not (State).tasks.S7) "folder without '/' covering protected files accepted: $($r.Out)"
   }
 
   Case 'checks come from the launch, and code-executing checks never run on code the agent wrote' {
-    New-Brief 'K1' 'codex' 'implement' 'lib/k1.js' 'lt-unit'
+    New-Brief 'K1' 'codex' 'implement' 'lib/k1.js' 'fixture-code'
     $r = Crucible @('launch', '-Note', 'tasks/K1.md')
     Assert ($r.Code -eq 0) $r.Out
     $evidence = Get-Content (Join-Path $repo 'Status/.data/K1.json') -Raw | ConvertFrom-Json
-    Assert (@($evidence.runs)[-1].checks[0].result -eq 'NOT RUN') 'lt-unit ran on agent-owned code'
+    Assert (@($evidence.runs)[-1].checks[0].result -eq 'NOT RUN') 'fixture-code ran on agent-owned code'
   }
 
   Case 'a run that changes the launcher stack (any letter case) skips checks and verify and is flagged' {

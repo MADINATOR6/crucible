@@ -17,10 +17,7 @@ Start with `Ctrl+P → Crucible: New brief`, which creates a file in `tasks/`.
 > "Do not modify files outside the task's write allowlist." — [AGENTS.md](../AGENTS.md)
 * **checks**: Choose only permitted check IDs from `ccx/policy.json`:
   * `sources`: verifies quoted passages exist verbatim in cited files (use for research/synthesis).
-  * `lt-unit`: runs Lifting Tracker unit tests (`node --test`).
-  * `lt-browser`: runs the full Lifting Tracker Playwright smoke suite.
-  * `lt-persist`: runs the Android reload-persistence smoke test.
-> "Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`, `lt-unit`, `lt-browser`)." — [Start Here.md](<../Start Here.md>)
+> "Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`)." — [Start Here.md](<../Start Here.md>)
 > "Every quoted source passage in the deliverable exists verbatim in the cited file." — [ccx/policy.json](../ccx/policy.json)
 
 ## 2. Define the Work

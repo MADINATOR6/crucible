@@ -15,7 +15,7 @@ Use this checklist when reviewing a `handoffs/<id>-review.md` pack read-only wit
 9. **Secrets and private data:** Are the diff, task file, and pack free of secrets, tokens, credentials, and private data—including `*.xlsx` (or anything derived from the athlete's workbook) and `nursing-a2/` course material?
 10. **Unauthorized outward actions:** Is the diff free of unapproved pushes, PRs, deploys, publishes, external sends, tool installs, or paid actions without explicit user authorization or a recorded `ccx gate` approval?
 11. **Symmetry rule:** If the diff touches `AGENTS.md` or `CLAUDE.md`, does it update both in the same change so shared workflow rules and external-tool workarounds stay in sync?
-12. **Generated and protected files:** Does the diff leave generated, vendored, and protected paths untouched (such as `Status/` outputs and `lifting-tracker/vendor/`) unless the task file explicitly authorizes editing them?
+12. **Generated and protected files:** Does the diff leave generated, vendored, and protected paths untouched (such as `Status/` outputs and anything under `archive/`) unless the task file explicitly authorizes editing them?
 13. **Done When checkability:** Is every Done When item in the task file demonstrably satisfied by recorded evidence or direct inspection of the diff and repository, or explicitly flagged as an open caveat?
 
 ## Verdict Format

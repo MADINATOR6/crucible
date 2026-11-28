@@ -5,6 +5,8 @@ nursing-a2/
 *.xlsm
 lifting-tracker/private/
 lifting-tracker/data/private/
+archive/lifting-tracker/private/
+archive/lifting-tracker/data/private/
 .env
 .env.*
 *.pem

@@ -1,11 +1,11 @@
 {
   "userIgnoreFilters": [
     "node_modules/",
-    "lifting-tracker/vendor/",
-    "lifting-tracker/test-results/",
-    "lifting-tracker/playwright-report/",
-    "finance-shorts/.venv/",
-    "instagram/.venv/",
+    "archive/lifting-tracker/vendor/",
+    "archive/lifting-tracker/test-results/",
+    "archive/lifting-tracker/playwright-report/",
+    "archive/finance-shorts/.venv/",
+    "archive/instagram/.venv/",
     "ext/"
   ],
   "newFileLocation": "folder",

@@ -22,7 +22,6 @@ __pycache__/
 # Video agent outputs (never commit media)
 media-out/
 nursing-a2/
-!finance-shorts/.env.example
 # finance-shorts: venv, downloaded footage/voice/charts, rendered videos
 finance-shorts/.venv/
 finance-shorts/assets/
@@ -35,6 +34,18 @@ lifting-tracker/data/private/
 node_modules/
 lifting-tracker/test-results/
 lifting-tracker/playwright-report/
+# The same rules for the products archived by ARCHIVE-2 (archive/<project>/). The rules above stay
+# for any checkout that still has these folders at the old paths.
+archive/lifting-tracker/private/
+archive/lifting-tracker/data/private/
+archive/lifting-tracker/test-results/
+archive/lifting-tracker/playwright-report/
+!archive/finance-shorts/.env.example
+archive/finance-shorts/.venv/
+archive/finance-shorts/assets/
+archive/finance-shorts/output/
+archive/instagram/.venv/
+archive/instagram/output/
 # Test suites' scratch folder when TEMP is denied (Codex sandbox, FRICTION.md 2026-11-12)
 .test-scratch/
 # Empty lock files a local tool drops in the repo root (seen 2026-11-13)
