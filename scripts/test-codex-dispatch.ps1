@@ -1242,6 +1242,17 @@ else {
       Assert ($r.Stdout -match 'USAGE LIMIT' -and -not [IO.File]::Exists($argLog)) "a blocked backup did not stop as a usage limit: $($r.Stdout)"
     } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
   }
+  Ccx-Case 'Claude authorship only in history becomes sticky before a later dispatch replaces it (AGY-LANES-3, Codex narrow check)' {
+    Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Older Claude work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+    $state = Read-CcxState
+    $state.tasks.T1 | Add-Member -NotePropertyName lastDispatch -NotePropertyValue @{ role = 'implement'; provider = 'claude'; model = 'claude-opus-5-5'; exit = 0; n = 1 } -Force
+    Write-CcxState $state
+    Check-Code (Run-Launcher $repo ($common + @('-TaskId','T1','-Role','research')) 'ready') 0
+    $task = (Read-CcxState).tasks.T1
+    Assert ($task.lastDispatch.role -eq 'research' -and $task.claudeImplemented) 'a later dispatch erased Claude authorship that only the history showed'
+    Check-Code (Run-Ccx @('task','update','-Id','T1','-Owner','codex')) 0
+    Check-Code (Run-Ccx @('task','review','-Id','T1','-Result','pass','-By','claude')) 2
+  }
   Ccx-Case 'per-job Gemini models: complex source research runs the Orchestrator, a normal one the class model (AGY-LANES-1)' {
     $argLog = Join-Path $scratch 'lane2-args.txt'
     Use-LaneAgy $argLog

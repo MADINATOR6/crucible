@@ -394,6 +394,10 @@ try {
       $now = Get-CcxNow
       $ladder = @($policy.effortLadder)
       $task.status = 'active'; $task.updated = $now
+      # Before lastDispatch is replaced (and runs are trimmed), make authorship that only the history shows sticky,
+      # so a later dispatch or an aged-out run never clears it (Codex narrow check, AGY-LANES-3).
+      if (Test-CcxClaudeImplemented $task) { $task.claudeImplemented = $true }
+      if (@(@($task.runs) + @($task.lastDispatch) | Where-Object { $_ -and $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { $task.geminiImplemented = $true }
       $task.checkpoints = @($task.checkpoints) + @(@{at=$now; note="dispatch $($task.dispatches) start $Role $Model $Effort"})
       $task.lastDispatch = @{
         n=$task.dispatches; role=$Role; provider=$(if ($providerName) { $providerName } else { 'openai' }); model=$Model; effort=$Effort; sandbox=$Sandbox; startedAt=$now
