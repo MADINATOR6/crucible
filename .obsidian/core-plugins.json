@@ -15,5 +15,18 @@
   "file-recovery": true,
   "templates": false,
   "sync": false,
-  "publish": false
+  "publish": false,
+  "canvas": true,
+  "footnotes": false,
+  "properties": true,
+  "daily-notes": true,
+  "note-composer": true,
+  "slash-command": false,
+  "zk-prefixer": false,
+  "random-note": false,
+  "slides": false,
+  "audio-recorder": false,
+  "workspaces": false,
+  "bases": true,
+  "webviewer": false
 }
