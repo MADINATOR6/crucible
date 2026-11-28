@@ -15,7 +15,9 @@ Owner: claude. Plan written by Claude (Codex at its usage limit until 21:23; AGE
 - The retry tier step-up only rewrites flash/neon/hydrogen slugs, so mapped Orchestrator and Claude slugs pass through unchanged.
 
 ## Write allowlist
-`scripts/ccx-core.ps1`, `scripts/codex-dispatch.ps1`, `scripts/test-codex-dispatch.ps1`, `ccx/policy.json`, `AGENTS.md`, `CLAUDE.md`, `tasks/AGY-LANES-1.md`.
+`scripts/ccx-core.ps1`, `scripts/codex-dispatch.ps1`, `scripts/test-codex-dispatch.ps1`, `scripts/test-crucible.ps1`, `ccx/policy.json`, `AGENTS.md`, `CLAUDE.md`, `tasks/AGY-LANES-1.md`. Registered as AGY-LANES-2: the first registration (AGY-LANES-1) lacked `scripts/test-crucible.ps1`, whose class-tier case asserted the old complex source-research model.
+
+INTENT: test-crucible's class-tier case now checks the tiers on `creative` (no per-job model) and checks that complex and critical `source-research` take the Orchestrator, because this task changes that route on purpose.
 
 ## Done When
 - test-codex-dispatch: with a Claude limit recorded, a claude-owned implement runs fake agy with `claude-opus-5-5-high` (no `claude.exe` on PATH) and the task is marked Gemini-implemented; with Gemini also disabled it exits 4. A complex gemini-owned `source-research` task runs `gemini-pro-orchestrator-neon` with no `--effort`; a complex research dispatch falling back while Codex is out runs `claude-opus-5-5-high`; a normal one keeps the class model.
