@@ -1,0 +1,15 @@
+# UPGRADE-CODEX-VERIFY: Codex's independent check of the whole workflow upgrade
+
+Do this now: follow HANDOFF.md, Verifier instruction, on the commits `25c8ba0..main` (the 2026-11-26 tri-agent upgrade). Codex was at its weekly limit when the work finished, so Gemini did the adversarial reviews; you are the second model on the final code.
+
+Read first: `handoffs/UPGRADE-blind-review.md` (range, changed paths, checklist), then the specs `tasks/UPGRADE-1.md`, `tasks/UPGRADE-1M.md`, `tasks/UPGRADE-1N.md`, `tasks/UPGRADE-2A.md`, `tasks/UPGRADE-2-plan.md`. Earlier reviews (do not repeat, find what they missed): `handoffs/UPGRADE-gemini-review.md`, `handoffs/UPGRADE-gemini-review-r2.md`, `handoffs/UPGRADE-1M-gemini-review.md`.
+
+Run (this dispatch is `workspace-write` only so the suites can create scratch folders; the launcher fails the run if the tree changes): `scripts\test-ccx.ps1`, `scripts\test-ccx-ops.ps1`, `scripts\test-codex-dispatch.ps1`, `scripts\test-crucible.ps1`, each as `powershell -NoProfile -ExecutionPolicy Bypass -File <suite>`; report exact counts and every SKIP.
+
+Then attack: a stray file exempted by a baseline (`task add` in one checkout, verify in another; restart; legacy task), a real failure read as transient (`codex-dispatch.ps1` transient block), a Codex/Gemini fallback loop, `ccx health` running agy with more than `--version`, the `symmetry` stage, `crucible.ps1 new -Owns/-Type` validation, and the `Invoke-Run` PATH order (could a WMI run from Obsidian now pick a different CLI than before?).
+
+**Highest priority, UPGRADE-3** (`tasks/UPGRADE-3.md`, commits after 0ae6b3e): Gemini now gets a sandboxed shell, writes to owned launcher paths, and turbo (`-Sandbox danger-full-access` = `--dangerously-skip-permissions`, behind `codex-full-access`). Gemini's two adversarial rounds (`handoffs/UPGRADE-3-gemini-review.md`, `-r2.md`) found seven brief/ownership bypasses, all fixed; the review cap is spent, so you are the last independent check. Attack especially: any way an Obsidian brief (`scripts/crucible.ps1` `Test-Brief`, `Invoke-Launch`) ends up with a ccx task that owns a path in `agentProtectedPaths` (whitespace, Unicode, case, slashes, `..`, commas, YAML forms, folder without `/`, an existing task id); a protected change that exits anything but 9; turbo without a fresh per-task approval. Known and deferred: `.git` pointer files and reparse points in `Get-CcxProtectedHashes`, Obsidian writing `.obsidian/graph.json` during a run.
+
+**Also, GEMINI-PRIMARY** (`tasks/GEMINI-PRIMARY.md`, commit c12e2f0): `implement`, `refactor`, `docs` now default to Gemini, and `taskTypes.<t>.addVerification` adds a non-owner review on every class (`Get-CcxVerification`). Check that no class or risk requirement is lost, that an owner of claude or codex still wins, and run `scripts\test-ccx.ps1` (on 2026-11-26 every run on this machine failed with "git fixture command timed out": git stalled about 30 s per command, so its result there is unknown, not passing).
+
+Report per HANDOFF.md Report format: one Checks line per attack with a reproduction for every FAIL, `Untested:`, Status READY_FOR_CLAUDE_REVIEW.

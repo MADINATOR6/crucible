@@ -12,7 +12,11 @@ $git = (Get-Command git.exe -ErrorAction Stop).Source
 Add-Type -AssemblyName System.Web.Extensions
 $json = New-Object Web.Script.Serialization.JavaScriptSerializer
 $json.MaxJsonLength = [int]::MaxValue
-$scratch = Join-Path $env:TEMP ('ccx-t1-' + [guid]::NewGuid().ToString('N'))
+# Codex's sandbox can deny TEMP (FRICTION.md 2026-11-12): fall back to the gitignored .test-scratch here.
+$scratchParent = $env:TEMP
+try { $probe = Join-Path $env:TEMP ('ccx-probe-' + [guid]::NewGuid().ToString('N')); [void][IO.Directory]::CreateDirectory($probe); [IO.Directory]::Delete($probe) }
+catch { $scratchParent = Join-Path (Split-Path $PSScriptRoot -Parent) '.test-scratch' }
+$scratch = Join-Path $scratchParent ('ccx-t1-' + [guid]::NewGuid().ToString('N'))
 $originalLocation = Get-Location
 $oldEnv = @{}
 foreach ($name in @('CCX_STATE_DIR', 'CCX_POLICY', 'CODEX_HOME')) {
@@ -122,6 +126,10 @@ function New-Fixture([switch]$PlainPath) {
     fakelocal = @{ kind='local'; enabled=$true; command='ccx-fake-local'; codexFlags=@('--oss','--local-provider','ollama'); model='fake-local'; use=@('routine') }
     fakecloud = @{ kind='cloud'; enabled=$true; envKey='CCX_TEST_CLOUD_KEY'; codexFlags=@('-c','model_provider=fakecloud'); model='fake-cloud'; use=@('fallback') }
   }
+  # These cases test Codex's routing mechanics through implement/refactor/docs; since GEMINI-PRIMARY those types
+  # default to Gemini, which this fixture has no provider for. Keep them on Codex here; the real Gemini default
+  # is checked against the repo policy in its own case ('Gemini-led types add a non-owner review ...').
+  foreach ($type in 'implement','refactor','docs') { $script:policy.taskTypes[$type].agent = 'codex' }
   Write-Json $env:CCX_POLICY $script:policy
   Write-Json (Join-Path $env:CODEX_HOME $script:policy.models.codex.catalogFile) @{ models = @(@{ slug = $script:policy.models.codex.default }) }
   Set-Location -LiteralPath $script:repo
@@ -166,8 +174,8 @@ function Pending-Id([string]$Action, [string]$Target = '') {
 function Remove-Scratch {
   if (-not $createdScratch) { return }
   $actual = [IO.Path]::GetFullPath($scratch).TrimEnd('\')
-  $parent = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')
-  Assert ((Split-Path $actual -Parent) -ieq $parent) 'scratch escaped TEMP'
+  $parent = [IO.Path]::GetFullPath($scratchParent).TrimEnd('\')
+  Assert ((Split-Path $actual -Parent) -ieq $parent) 'scratch escaped its parent (TEMP or .test-scratch)'
   Assert ((Split-Path $actual -Leaf) -cmatch '^ccx-t1-[0-9a-f]{32}$') 'scratch name is not owned by this run'
   if (Test-Path -LiteralPath $actual) { Remove-Item -LiteralPath $actual -Recurse -Force }
 }
@@ -184,7 +192,9 @@ try {
   . $core
 
   Case 'help, unknown command, JSON, task schema and comma-separated fields' {
-    Check-Code (Run-Cli @('help')) 0
+    $help = Run-Cli @('help')
+    Check-Code $help 0
+    Assert ($help.Stdout.Contains('verify, status, health') -and $help.Stdout.Trim().EndsWith('merge-check.')) 'help omits workflow commands'
     Check-Code (Run-Cli @('not-a-command')) 2
     Add-Task 'T1' 'src/one.txt,src/two.txt'
     $task = Get-TestTask
@@ -320,6 +330,201 @@ try {
     $records = @([IO.File]::ReadAllLines((Join-Path $env:CCX_STATE_DIR 'telemetry.jsonl')) | ForEach-Object { $json.DeserializeObject($_) })
     Assert (@($records | Where-Object { $_.kind -eq 'task-done' -and $_.accepted -and $_.firstTry }).Count -eq 1) 'accepted first-try telemetry missing'
   }
+  Case 'GR-C1 a Gemini review counts on a safe Claude- or Codex-owned task' {
+    Add-Task
+    Check-Code (Run-Cli @('task','start','-Id','T1')) 0
+    Assert ([bool](Get-TestTask).reviewBase) 'task start recorded no reviewBase'
+    # Codex narrow check: only a first start records it; a restarted task that lacks one (an older task) keeps none.
+    Add-Task 'R1' 'docs/'
+    Check-Code (Run-Cli @('task','start','-Id','R1')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.R1.Remove('reviewBase') | Out-Null } | Out-Null
+    Check-Code (Run-Cli @('task','start','-Id','R1')) 0
+    Assert (-not (Get-TestTask 'R1').reviewBase) 'a restart recorded a new start commit'
+    # Codex verifier: returning to planned is not a first start, and a task older than the started mark stays unrecorded.
+    Add-Task 'R2' 'notes/'
+    Check-Code (Run-Cli @('task','start','-Id','R2')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.R2.Remove('reviewBase') | Out-Null } | Out-Null
+    Check-Code (Run-Cli @('task','update','-Id','R2','-Status','planned')) 0
+    Check-Code (Run-Cli @('task','start','-Id','R2')) 0
+    Assert (-not (Get-TestTask 'R2').reviewBase) 'a task reset to planned recorded a new start commit'
+    Add-Task 'R3' 'misc/'
+    Invoke-CcxLocked { param($state) $state.tasks.R3.Remove('started') | Out-Null } | Out-Null
+    Check-Code (Run-Cli @('task','start','-Id','R3')) 0
+    Assert (-not (Get-TestTask 'R3').reviewBase) 'a task older than the started mark recorded a start commit'
+    Add-Task 'R4' 'extra/'
+    Check-Code (Run-Cli @('task','update','-Id','R4','-Status','active')) 0
+    Check-Code (Run-Cli @('task','start','-Id','R4')) 0
+    Assert (-not (Get-TestTask 'R4').reviewBase) 'a task activated by task update recorded a later start commit'
+    # A task blocked without a start (the block-task event) and reset to planned is not on its first start either.
+    Add-Task 'R5' 'more/'
+    Invoke-CcxLocked { param($state) $state.tasks.R5.status = 'blocked' } | Out-Null
+    Check-Code (Run-Cli @('task','update','-Id','R5','-Status','planned')) 0
+    Check-Code (Run-Cli @('task','start','-Id','R5')) 0
+    Assert (-not (Get-TestTask 'R5').reviewBase) 'a blocked task reset to planned recorded a later start commit'
+    Set-Verification
+    Check-Code (Run-Cli @('task','review','-Id','T1','-Result','pass','-By','gemini')) 0
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 0
+  }
+  Case 'GR-C2 Gemini may not review its own or Gemini-implemented work; stale Gemini rows do not count' {
+    Check-Code (Run-Cli @('task','add','-Id','G1','-Title','Gemini task','-Type','docs','-Class','normal','-Risk','low','-Owner','gemini','-Owns','docs/')) 0
+    foreach ($kind in 'review','verifier') {
+      $r = Run-Cli @('task','review','-Id','G1','-Result','pass','-By','gemini','-Kind',$kind)
+      Check-Code $r 2
+      # A plain review hits the older author rule first; a verifier row reaches the Gemini guard.
+      Assert ($r.Stdout -match 'author cannot review own work|Gemini may not review or verify this task: Gemini owns this task') "own-task $kind not refused"
+    }
+    Add-Task 'T2'
+    Invoke-CcxLocked { param($state) $state.tasks.T2.lastDispatch = @{ n=1; role='implement'; provider='gemini' } } | Out-Null
+    $r = Run-Cli @('task','review','-Id','T2','-Result','pass','-By','gemini','-Kind','verifier')
+    Check-Code $r 2
+    Assert ($r.Stdout -match 'Gemini implemented part of this task') 'Gemini-implemented subject not refused'
+    # A Gemini row recorded before the task became Gemini's (here: an owner handoff) does not satisfy done.
+    Add-Task 'T3' 'docs/'
+    Check-Code (Run-Cli @('task','start','-Id','T3')) 0
+    Check-Code (Run-Cli @('task','review','-Id','T3','-Result','pass','-By','gemini')) 0
+    Check-Code (Run-Cli @('task','update','-Id','T3','-Owner','gemini')) 0
+    Set-Verification -Id 'T3'
+    $r = Run-Cli @('task','done','-Id','T3')
+    Check-Code $r 8
+    Assert ($r.Stdout -match 'cross-model-review') 'a stale Gemini review satisfied done'
+  }
+  Case 'GR-C3 protected owns are found by file, parent folder and case; unrelated paths stay eligible' {
+    foreach ($owns in @('Scripts/Codex-Dispatch.ps1', 'scripts/', 'ccx/policy.json', '.agents/plugins/crucible-tools/mcp_config.json', 'GEMINI.md', 'agents.md', 'scripts/crucible.ps1', 'scripts/ccx-core.ps1',
+        # Security review (GEMINI-REVIEWER-4): the entry point, its ops module, all of ccx/, the handoff contract and
+        # Gemini's own config.
+        'scripts/ccx.ps1', 'Scripts/CCX-Ops.ps1', 'ccx/ARCHITECTURE.md', 'HANDOFF.md', '.gemini/settings.json', '.agy/rules.md', '.geminiignore',
+        # Codex verifier: the Obsidian launcher and the blind-review checklist.
+        '.obsidian/plugins/crucible/main.js', 'reference/review checklist.md', '.claude/skills/fable-judge/SKILL.md',
+        # HARDEN-1: agy's other customization folder names and its ignore file.
+        '.agent/rules/x.md', '_agents/hooks.json', '_agent/plugins/p/mcp_config.json', '.antigravityignore')) {
+      $block = Get-CcxGeminiReviewBlock @{ owner = 'claude'; owns = @($owns) }
+      Assert ($block -match 'decides Gemini') "protected owns not detected: $owns"
+    }
+    $head = (& $git -C $repo rev-parse HEAD).Trim()
+    $mb = (& $git -C $repo rev-parse --abbrev-ref HEAD).Trim()
+    foreach ($owns in @('src/app.js', 'scripts/test-ccx.ps1', 'handoffs/report.md', 'agency/')) {
+      Assert ($null -eq (Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @($owns); reviewBase = $head; addHead = $head; addBranch = $mb })) "unrelated owns blocked: $owns"
+    }
+    # Codex review (GEMINI-REVIEWER-3): with no recorded start nothing proves what changed, so Gemini is refused.
+    Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('src/') }) -match 'no start commit') 'a task with no recorded start passed'
+    # Codex review (GEMINI-REVIEWER-2): the Gemini-implemented mark is sticky, so a trimmed run history cannot clear it.
+    Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('src/'); geminiImplemented = $true }) -match 'Gemini implemented') 'sticky Gemini-implemented mark ignored'
+  }
+  Case 'GR-C4 a protected file committed on a task branch blocks Gemini though the task owns something else (Codex review)' {
+    # A protected file already on the base branch, for the rename case below.
+    Write-Utf8File (Join-Path $repo 'CLAUDE.md') 'rules'
+    Run-Git @('add', 'CLAUDE.md'); Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'base rules')
+    $wt = Join-Path $scratch ('gr-c4-' + [Guid]::NewGuid().ToString('N').Substring(0, 6))
+    Run-Git @('worktree', 'add', '-b', 'gr-c4', $wt, 'HEAD')
+    $start = (& $git -C $repo rev-parse HEAD).Trim()
+    $mb = (& $git -C $repo rev-parse --abbrev-ref HEAD).Trim()
+    try {
+      [void][IO.Directory]::CreateDirectory((Join-Path $wt 'docs'))
+      Write-Utf8File (Join-Path $wt 'docs\note.md') 'safe'
+      & $git -C $wt add -- 'docs/note.md' | Out-Null; & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m safe | Out-Null
+      Assert ($null -eq (Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb })) 'a safe committed change blocked Gemini'
+      Write-Utf8File (Join-Path $wt 'GEMINI.md') 'pointer'
+      & $git -C $wt add -- 'GEMINI.md' | Out-Null; & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m protected | Out-Null
+      $block = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }
+      Assert ($block -match 'touches GEMINI.md') "a committed protected change was missed: $block"
+      # Security review: the worktree's HEAD is the agent's to move; moving it back does not hide the branch's
+      # commits, and a worktree task with no recorded branch is refused.
+      & $git -C $wt checkout -q --detach $start | Out-Null
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches GEMINI.md') 'moving the worktree HEAD hid the branch commits'
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'no recorded branch') 'a worktree task without a branch passed'
+      & $git -C $wt checkout -q gr-c4 | Out-Null
+      # Security reviews: the recorded branch counts even when the worktree is gone; main moving past the branch
+      # (here: merging it) does not empty the range; a rename cannot hide a protected path; unknown ranges block.
+      # Independent verifier: a recorded worktree that is missing (moved, deleted) refuses Gemini; only prune clears it,
+      # and a pruned task keeps its branch range.
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c4'; worktree = (Join-Path $scratch 'gone'); reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'worktree .* is missing') 'a missing worktree passed'
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches GEMINI.md') 'branch range ignored after the worktree was pruned'
+      Run-Git @('-c', 'core.hooksPath=NUL', 'merge', '-q', '--no-edit', 'gr-c4')
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches GEMINI.md') 'merging the branch into main emptied the review range'
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt }) -match 'no start commit') 'a worktree task without a recorded start passed'
+      # Rename a protected file that exists on the base branch: --no-renames lists the old name too.
+      & $git -C $wt rm -q --cached GEMINI.md | Out-Null; [IO.File]::Delete((Join-Path $wt 'GEMINI.md'))
+      & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m 'drop GEMINI.md' | Out-Null
+      & $git -C $wt mv CLAUDE.md docs/moved.md | Out-Null; & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m rename | Out-Null
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches (CLAUDE|GEMINI).md') 'a renamed protected path was missed'
+      $renameOnly = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = (& $git -C $wt rev-parse HEAD~1).Trim(); addHead = $start; addBranch = $mb }
+      Assert ($renameOnly -match 'touches CLAUDE.md') "a rename alone hid the protected path: $renameOnly"
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = (Join-Path $scratch 'gone'); reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'review range is unknown') 'a missing worktree passed'
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'no-such-branch'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'review range is unknown') 'an unknown branch passed'
+      # Codex verifier: a task without a worktree also checks main's uncommitted edits when a branch is recorded.
+      $mainHead = (& $git -C $repo rev-parse HEAD).Trim()
+      Run-Git @('branch', '-f', 'gr-c4-main', $mainHead)
+      Assert ($null -eq (Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c4-main'; reviewBase = $mainHead; addHead = $mainHead; addBranch = $mb })) 'a clean main checkout blocked Gemini'
+      Write-Utf8File (Join-Path $repo 'GEMINI.md') 'edited'
+      $mainBlock = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c4-main'; reviewBase = $mainHead; addHead = $mainHead; addBranch = $mb }
+      & $git -C $repo checkout -q -- GEMINI.md | Out-Null
+      Assert ($mainBlock -match 'touches GEMINI.md') "an uncommitted protected edit in main was missed: $mainBlock"
+    } finally { & $git -C $repo worktree remove --force $wt 2>$null | Out-Null }
+  }
+  Case 'GR-C5 work committed between task add and the first start stays in range; re-pointing drops the start (independent verifier)' {
+    Add-Task 'P1' 'docs/'
+    Write-Utf8File (Join-Path $repo 'GEMINI.md') 'committed before the first start'
+    Run-Git @('add', 'GEMINI.md'); Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'protected work before start')
+    Check-Code (Run-Cli @('task','start','-Id','P1')) 0
+    Assert ((Get-CcxGeminiReviewBlock (Get-TestTask 'P1')) -match 'touches GEMINI.md') 'a commit between task add and the first start fell out of range'
+    Check-Code (Run-Cli @('task','review','-Id','P1','-Result','pass','-By','gemini')) 2
+    # A task whose branch sits at its start (made from an old base, or rewound after a merge) still sees a protected
+    # commit on main, and so it does after the main checkout switches away from its branch (independent verifier).
+    $p1 = Get-TestTask 'P1'
+    $p1Base = [string]$p1.addHead
+    Assert ([bool]$p1.addBranch) 'task add recorded no base branch'
+    Run-Git @('branch', '-f', 'gr-c5', $p1Base)
+    $wtBlock = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c5'; reviewBase = $p1Base; addHead = $p1Base; addBranch = $p1.addBranch }
+    Assert ($wtBlock -match 'touches GEMINI.md') "a task branch at its start hid a protected commit on main: $wtBlock"
+    Run-Git @('checkout', '-q', '--detach', $p1Base)
+    try {
+      $awayBlock = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); reviewBase = $p1Base; addHead = $p1Base; addBranch = $p1.addBranch }
+    } finally { Run-Git @('checkout', '-q', [string]$p1.addBranch) }
+    Assert ($awayBlock -match 'touches GEMINI.md') "switching the main checkout away hid a protected commit: $awayBlock"
+    # A task registered with main detached has no base branch, so Gemini is refused.
+    Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); reviewBase = $p1Base; addHead = $p1Base }) -match 'base branch at task add is unknown') 'a task with no base branch passed'
+    # A worktree task branched before addHead: a revert on main of a protected change made before task add (main
+    # back to the branch's start) still shows, since main is diffed from addHead.
+    $protected = (& $git -C $repo rev-parse HEAD).Trim()
+    Run-Git @('-c', 'core.hooksPath=NUL', 'revert', '--no-edit', $protected)
+    $revertBlock = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'gr-c5'; reviewBase = $p1Base; addHead = $protected; addBranch = $p1.addBranch }
+    Assert ($revertBlock -match 'touches GEMINI.md') "a revert on main of a protected change was missed: $revertBlock"
+    Add-Task 'P2' 'extra2/'
+    Check-Code (Run-Cli @('task','start','-Id','P2')) 0
+    Assert ([bool](Get-TestTask 'P2').reviewBase) 'P2 start recorded no reviewBase'
+    Check-Code (Run-Cli @('task','update','-Id','P2','-Branch','elsewhere')) 0
+    Assert (-not (Get-TestTask 'P2').reviewBase) 're-pointing a started task kept its review start'
+  }
+  Case 'work a dispatched Claude model wrote needs another model, even routine and after a handoff (AGY-LANES-2, Codex review)' {
+    Check-Code (Run-Cli @('task','add','-Id','CB1','-Title','Backup work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','cb1/')) 0
+    Check-Code (Run-Cli @('task','start','-Id','CB1')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.CB1.claudeImplemented = $true } | Out-Null
+    Set-Verification 'CB1'
+    $r = Run-Cli @('task','done','-Id','CB1')
+    Check-Code $r 8
+    Assert ($r.Stdout -match 'cross-model-review') 'routine Claude-implemented work closed with no other model'
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Kind','verifier','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','update','-Id','CB1','-Owner','codex')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','update','-Id','CB1','-Owner','claude')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB1','-Result','pass','-By','codex')) 0
+    Set-Verification 'CB1'
+    Check-Code (Run-Cli @('task','done','-Id','CB1')) 0
+    # Codex review 2: a task older than the mark is read from its run history (headless Claude, or a claude-* model).
+    Check-Code (Run-Cli @('task','add','-Id','CB3','-Title','Older backup work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','cb3/')) 0
+    Check-Code (Run-Cli @('task','start','-Id','CB3')) 0
+    Invoke-CcxLocked { param($state) $state.tasks.CB3.lastDispatch = @{ role = 'implement'; provider = 'gemini'; model = 'claude-opus-5-5-high'; exit = 0 } } | Out-Null
+    Set-Verification 'CB3'
+    Check-Code (Run-Cli @('task','done','-Id','CB3')) 8
+    Check-Code (Run-Cli @('task','update','-Id','CB3','-Owner','codex')) 0
+    Check-Code (Run-Cli @('task','review','-Id','CB3','-Result','pass','-By','claude')) 2
+    Check-Code (Run-Cli @('task','review','-Id','CB3','-Kind','verifier','-Result','pass','-By','claude')) 2
+    # While Claude is at its limit, a Claude-owned verification task waits; no Claude model stands in to verify.
+    Check-Code (Run-Cli @('task','add','-Id','CB2','-Title','Verify','-Type','verify','-Class','normal','-Risk','low','-Owner','claude','-Owns','cb2/')) 0
+    Invoke-CcxLocked { param($state) $state.providerLimits = @{ claude = [DateTime]::UtcNow.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ssZ') } } | Out-Null
+    $route = Cli-Json @('route','-TaskId','CB2','-Type','verify')
+    Assert ($route.route -eq 'defer' -and (@($route.reasons) -join ' ') -match 'may not stand in') "a Claude model stood in to verify: $($route.route)"
+  }
   Case 'media types validate credit caps and owned ledger folders and route gates' {
     $base = @('task','add','-Id','M1','-Title','Synthetic media','-Type','media-generate','-Class','normal','-Risk','low','-Owner','codex','-Owns','media-out/higgsfield/demo/')
     foreach ($cap in @($null,'0','-1','NaN','Infinity','text')) {
@@ -405,6 +610,16 @@ try {
   Case 'Codex unavailability defers and cross-model review validates author' {
     Invoke-CcxLocked { param($state) $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ') } | Out-Null
     Assert ((Cli-Json @('route','-Type','implement')).route -eq 'defer') 'unavailable Codex did not defer'
+    # HARDEN-1: a stop outranks the wait; a delegated task overlapping its lead session surfaces even while Codex is out.
+    Check-Code (Run-Cli @('task','add','-Id','ROOT','-Title','Session','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','root.txt')) 0
+    Check-Code (Run-Cli @('task','add','-Id','KID','-Title','Overlap','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','root.txt,kid.md','-TaskFile','kid.md','-Parent','ROOT','-Key','harden')) 0
+    $kidRoute = Cli-Json @('route','-TaskId','KID','-Type','implement')
+    Assert ($kidRoute.route -eq 'surface') "a Codex-out defer hid a session overlap: $($kidRoute.route)"
+    # Codex review: a saved stop lesson (keyed by provider openai) still surfaces while Codex is out.
+    Check-Code (Run-Cli @('task','add','-Id','KID2','-Title','Lesson','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','kid2.md','-TaskFile','kid2.md','-Parent','ROOT','-Key','harden')) 0
+    Check-Code (Run-Cli @('task','learn','-Id','KID2','-Kind','tool-unavailable','-Target','browser','-Note','Inspected tool list','-Reason','Synthetic browser absence')) 0
+    $lessonRoute = Cli-Json @('route','-TaskId','KID2','-Type','implement')
+    Assert ($lessonRoute.route -eq 'surface') "a Codex-out defer hid a saved stop lesson: $($lessonRoute.route)"
     Check-Code (Run-Cli @('route','-Type','review')) 2
     $r = Cli-Json @('route','-Type','review','-AuthoredBy','codex')
     Assert ($r.agent -eq 'claude') 'cross-model review chose the author'
@@ -645,7 +860,8 @@ try {
     Assert ((Invoke-CcxQuickChecks -Task (Get-TestTask) -Root $repo).pass) 'repaired quick checks still fail'
   }
   Case 'invalid policy refuses unknown effort, action level and nonnumeric budget' {
-    foreach ($mutation in @('effort','level','budget','gate','ledger','ledger-path')) {
+    # AGY-LANES-2 (Codex review): model slugs must be plain strings; per-job maps name real classes and never verify/review.
+    foreach ($mutation in @('effort','level','budget','gate','ledger','ledger-path','slug-bool','slug-number','slug-array','slug-newline','slug-class','slug-verify','slug-backup')) {
       $bad = Read-Json $sourcePolicy
       switch ($mutation) {
         'effort' { $bad.classes.normal.effort.codex.base = 'invalid' }
@@ -654,11 +870,18 @@ try {
         'gate' { $bad.taskTypes['media-generate'].gates = @('unknown-action') }
         'ledger' { $bad.taskTypes['media-generate'].ledger = 'media-out/higgsfield' }
         'ledger-path' { $bad.taskTypes['media-generate'].ledger = '../outside/' }
+        'slug-bool' { $bad.taskTypes['source-research'].geminiModels = @{ complex = $true } }
+        'slug-number' { $bad.classes.normal.geminiModel = 4 }
+        'slug-array' { $bad.taskTypes['source-research'].geminiModels = @{ complex = @('gemini-4-neon-high') } }
+        'slug-newline' { $bad.classes.normal.geminiModel = "gemini-4-neon-medium`n" }
+        'slug-class' { $bad.taskTypes['source-research'].geminiModels = @{ huge = 'gemini-4-neon-high' } }
+        'slug-verify' { $bad.taskTypes['verify'].geminiModels = @{ complex = 'claude-opus-5-5-high' } }
+        'slug-backup' { $bad.models.claude.headless.antigravityModel = 'gemini-4-neon-high' }
       }
       Write-Json $env:CCX_POLICY $bad
       $r = Run-Cli @('route','-Type','implement')
       Check-Code $r 1
-      Assert (($r.Stdout + $r.Stderr) -match '(?i)policy|effort|level|budget') 'policy failure diagnostic missing'
+      Assert (($r.Stdout + $r.Stderr) -match '(?i)policy|effort|level|budget|invalid') "policy failure diagnostic missing ($mutation)"
     }
   }
   Case 'routing still returns JSON when telemetry storage cannot be created' {
@@ -711,9 +934,12 @@ try {
     Check-Code (Run-Cli @('task','done','-Id','T1')) 0
   }
   Case 'verify scope names a missing baseline instead of listing unrelated files (CRU-AUDIT-F3b)' {
-    # A task that was activated without task start has no baseline for this checkout. The scope stage
-    # must say so, not list every unrelated dirty file; task start then repairs it and scope passes.
+    # Older registrations had a baselines map with no entry for this checkout.
     Add-Task
+    Add-Task 'T2' 'docs/'
+    Invoke-CcxLocked { param($state)
+      foreach ($id in 'T1','T2') { $state.tasks[$id].baselines = @{} }
+    } | Out-Null
     Write-Utf8File (Join-Path $script:repo 'unrelated-dirty.txt') 'another task owns this'
     Check-Code (Run-Cli @('task','update','-Id','T1','-Status','active')) 0
     Assert (@((Get-TestTask).baselineDirty).Count -eq 0) 'fixture: update should not have taken a baseline'
@@ -725,10 +951,70 @@ try {
     Assert (@((Get-TestTask).baselineDirty) -contains 'unrelated-dirty.txt') 'task start did not baseline the unrelated file'
     Check-Code (Run-Cli @('verify','-TaskId','T1','-Stage','scope')) 0
     # A planned task that was never started gets the same hint.
-    Add-Task 'T2' 'docs/'
     $planned = Run-Cli @('verify','-TaskId','T2','-Stage','scope')
     Check-Code $planned 1
     Assert ($planned.Stdout -match 'ccx task start -Id T2') 'planned task did not get the hint'
+  }
+  Case 'Gemini-led types add a non-owner review on every class, never remove one (GEMINI-PRIMARY)' {
+    $p = $json.DeserializeObject([IO.File]::ReadAllText($sourcePolicy))  # the repo's real policy
+    foreach ($type in 'implement','refactor','docs') {
+      Assert ($p.taskTypes[$type].agent -eq 'gemini') "$type does not default to gemini"
+      $routine = @(Get-CcxVerification $p 'routine' 'low' $type)
+      $complex = @(Get-CcxVerification $p 'complex' 'low' $type)
+      $critical = @(Get-CcxVerification $p 'critical' 'low' $type)
+      Assert ($routine -contains 'cross-model-review' -and $routine -contains 'deterministic') "$type routine lacks a non-owner review: $($routine -join ',')"
+      Assert ($complex -contains 'independent-verifier' -and $complex -contains 'cross-model-review') "$type complex lost a requirement: $($complex -join ',')"
+      Assert ($critical -contains 'human-approval') "$type critical lost human approval: $($critical -join ',')"
+    }
+    # The existing replace meaning of a type's own list is unchanged, and other types gain nothing.
+    Assert ((@(Get-CcxVerification $p 'complex' 'low' 'verify') -join ',') -eq 'deterministic,cross-model-review') 'verify type list changed'
+    Assert ((@(Get-CcxVerification $p 'routine' 'low' 'source-research') -join ',') -eq 'deterministic') 'routine source-research gained a requirement'
+  }
+  Case 'a baseline taken in another checkout exempts nothing here (Gemini review 1.1)' {
+    Add-Task
+    $here = [IO.Path]::GetFullPath($repo).TrimEnd('\','/').ToLowerInvariant()
+    Invoke-CcxLocked { param($state)
+      # Started elsewhere, where leak.txt was already dirty; this checkout's own baseline is empty.
+      $state.tasks.T1.baselines = @{ $here = @(); 'c:\elsewhere\other-checkout' = @('leak.txt') }
+      $state.tasks.T1.baselineDirty = @('leak.txt')
+    } | Out-Null
+    Write-Utf8File (Join-Path $repo 'leak.txt') 'dirtied here after task add'
+    Assert (@(Test-CcxScope -Task (Get-TestTask) -Root $repo) -contains 'leak.txt') 'another checkout''s baseline laundered leak.txt'
+    [IO.File]::Delete((Join-Path $repo 'leak.txt'))
+  }
+  Case 'Registration fixes the scope baseline before first dispatch' {
+    Write-Utf8File (Join-Path $repo 'before-add.txt') 'already dirty'
+    Add-Task
+    Assert ((Get-TestTask).status -eq 'planned') 'registration started the task'
+    $scope = @('verify','-TaskId','T1','-Stage','scope')
+    $r = Run-Cli $scope
+    Assert ($r.Code -eq 0 -and $r.Stdout -match 'PASS scope') "pre-add dirt failed direct scope verify: $($r.Stdout) $($r.Stderr)"
+
+    Write-Utf8File (Join-Path $repo 'after-add.txt') 'dirtied before the first start'
+    foreach ($phase in 'planned','started','restarted') {
+      if ($phase -ne 'planned') { Check-Code (Run-Cli @('task','start','-Id','T1')) 0 }
+      $r = Run-Cli $scope
+      Check-Code $r 1
+      $stage = @((Get-TestTask).verification.stages | Where-Object { $_.name -eq 'scope' })
+      Assert ($stage.Count -eq 1 -and $stage[0].result -eq 'FAIL' -and
+        @($stage[0].details).Count -eq 1 -and $stage[0].details[0] -eq 'after-add.txt') "${phase}: expected scope to name only after-add.txt: $($r.Stdout)"
+    }
+    [IO.File]::Delete((Join-Path $repo 'after-add.txt'))
+    $r = Run-Cli $scope
+    Check-Code $r 0
+    Assert ($r.Stdout -match 'PASS scope') 'pre-add dirt failed scope after restart'
+
+  }
+  Case 'Legacy registration without a baselines map names the missing baseline' {
+    Add-Task 'LEGACY' 'docs/'
+    Invoke-CcxLocked { param($state)
+      $state.tasks.LEGACY.Remove('baselines')
+      $state.tasks.LEGACY.baselineDirty = @()
+    } | Out-Null
+    Write-Utf8File (Join-Path $repo 'unrelated.txt') 'unrelated legacy dirt'
+    $legacy = Run-Cli @('verify','-TaskId','LEGACY','-Stage','scope')
+    Check-Code $legacy 1
+    Assert ($legacy.Stdout -match 'ccx task start -Id LEGACY' -and $legacy.Stdout -notmatch 'unrelated\.txt') "missing legacy baseline diagnostic: $($legacy.Stdout)"
   }
   Case 'stale scan ignores the missing worktree of a finished task' {
     # A done or abandoned task keeps its old worktree path; once that folder is removed, every tick

@@ -78,7 +78,7 @@ Push procedure: put the commit in the target (`origin/main 166146b`), so an appr
 
 ## 4. OMNIROUTE routing
 
-`ccx route` is deterministic. The same inputs, policy and telemetry always give the same decision, and it never calls a model or the network.
+`ccx route` makes its decision locally from the task, policy, telemetry, model catalog and available runtimes. It does not call a model. Configured local fallback providers can have a readiness probe.
 
 Routing priority, cheapest reliable route first:
 
@@ -99,10 +99,24 @@ Inputs: task type (see `taskTypes` in the policy), class (routine, normal, compl
 - Gated types (`gates` in the policy, today `media-generate` with `paid-action`): the decision also lists the gates and the task's `creditCap`; the launcher consumes the approvals before dispatch (section 12).
 - Every decision is logged: `state.routingLog` and telemetry.
 
-**Adaptive routing** (bounded by `adaptive` in the policy) reads telemetry for the same type, agent and effort:
+**Adaptive routing** (bounded by `adaptive` in the policy) reads telemetry for the same type, agent and effort. It excludes records from tasks opted into session learning:
 - After at least `minSamples` accepted tasks with a first-try rate of at least 0.9, it steps effort down one level, never below the class minimum.
 - A dispatch failure rate of at least 0.5 steps it up one level, never above the class maximum.
 - It never changes permissions, and never switches agents (`allowAgentSwitch: false`).
+
+**Session-scoped routing lessons** are opt-in per related task family. The root needs no `-Key` unless recording lessons on the root itself. To opt a child in, add it with `-Parent <root-task-id> -Key <context-slug> -TaskFile <path>`. A child registered with only `-Parent` keeps ordinary routing. They persist with the root task across process restarts and apply only when root, key, task type, effective class, risk, and runtime match. The terminal root task stops application. An opted-in session task starts from the policy baseline and uses matching session evidence in place of historical aggregate adaptation. Lessons do not widen ownership, verification, budgets, agent counts, or permission levels.
+
+After observing a meaningful result, record evidence on its source task:
+
+```powershell
+ccx task learn -Id <source-task-id> -Kind <focused-failure|verified-success|ownership-overlap|tool-unavailable|user-correction> -Note '<what was tried>' -Reason '<observed evidence>'
+```
+
+Use `-Target <tool>` for `tool-unavailable` and `-Result <policy-effort>` for `user-correction`. A focused failure must have a finished PARTIAL result or structured failed verification; a verified success must be done. Capture ownership overlaps, unavailable tools, and user corrections manually. Relearn a verified success or failure when new evidence changes it. A user correction takes precedence over observational preferences. Three distinct tasks supporting the same lesson flag it as a candidate for the existing project review process. `ccx task show -Id <root-task-id>` and `ccx status` show lessons and their source tasks. `ccx task forget -Id <root-task-id> -Key <context-slug>` clears one context; omit `-Key` to clear all root lessons.
+
+Lessons guide scoped recommendations. For Codex, the launcher applies a matching learned model and effort only when neither is explicitly supplied; an explicit model or effort retains precedence. A matching unavailable-tool lesson or overly broad delegated ownership can hold that route. Claude routes, model and effort choices, and agent-budget recommendations are advisory to the active Claude runtime; ccx does not launch Claude or automatically spawn agents. Provider and subagent behavior must be checked against the runtime, not inferred from policy metadata.
+
+Example: create a root task without a key, then add two synthetic parser child tasks with `-Parent ROOT -Key parser -TaskFile <path>`. If the first Codex child ends PARTIAL after a failed parser check and evidence identifies unresolved quoting, record that focused failure. The next matching Codex route uses that scoped evidence within policy caps. After a process restart, resume the same root and key to retain the lesson. An unrelated task without that key gets no lesson.
 
 ## 5. Models and effort
 
@@ -148,7 +162,8 @@ A class's `codexModel` overrides `models.codex.default`: routine and normal work
 
 ### 5.3 Other providers (Ollama, LM Studio, DeepSeek, Gemini)
 - **Fallback chain while OpenAI Codex is at its limit:** `gemini`, then `ollama-cloud`, then defer. A provider that hits its own limit is recorded in `state.providerLimits` (reset time, else the 60-minute backoff) and skipped until then; that run does not use a retry. Verified live 2026-10-01: Codex out, Gemini quota hit and recorded, Nemotron finished the task (110 s, scope PASS).
-- **Active: `gemini`** runs Google's Gemini CLI (`gemini.cmd`, npm `@google/gemini-cli`), not Codex, with the `GEMINI_API_KEY` saved for the Windows user (the launcher passes it to the child only). Google's free sign-in tier refused this client on 2026-10-01; the free API tier allows 20 requests a day (one to three small tasks). Gemini has no sandbox on Windows, so the launcher never uses yolo: `auto_edit` (file edits, no shell) for implement, `plan` (read-only) for other roles. It reads the JSON result (`-o json`) for the report and token counts.
+- **Active: `gemini`** runs Google's Antigravity CLI (`agy.exe`, provider `cli: agy`, `auth: account`) on the user's Google AI Pro sign-in. `ccx route` selects class-tiered models from `classes.<class>.geminiModel` (`gemini-3.8-flash-low` routine, `gemini-4-neon-medium` normal, `gemini-4-neon-high` complex, `gemini-4-neon-xhigh` critical/exceptional), steps up the tier suffix on retries, and forwards `--effort` only when the chosen model slug does not already include a tier suffix (verified live on `agy` 1.5.17: `--model gemini-3.8-flash-medium --effort low` exits 1 with a conflict error, while `--model gemini-3.8-flash-low` exits 0). Explicit `-Model` can target other slugs in `agy models`, though they still log and count against the `gemini` provider quota. The launcher runs `agy -p --output-format json --mode accept-edits|plan --sandbox --disable-slash-commands --settings <per-run file> --print-timeout` and supplies the starting HEAD and Git change count. Per-run settings disable AI-credit purchases, deny `command(*)` and block edits to `agentProtectedPaths` via `write_file` rules. The launcher reads `status`, `response` and `usage` from the JSON result. If Gemini is unavailable for a task it owns, the route defers with a reason. `crucible.ps1` runs permitted follow-up checks and hashes protected files before and after each run. If a protected file changes, it skips checks and verification and flags the run.
+  - The hash check excludes Obsidian's ignored `.obsidian/workspace.json` because Obsidian saves tab layout while a run is active. Agent write-deny rules cover the entire `.obsidian/` directory, and the hash check covers the plugin code and settings.
 - A provider with `probeUrl` (local address only) is ready only when that server answers within 3 s, so an installed but stopped Ollama app does not waste an attempt; health shows it as WARN.
 - **Active: `ollama-cloud`** (`nemotron-3-super:cloud`, Ollama's free cloud plan through the signed-in local Ollama app). It is the fallback while OpenAI Codex is at its usage limit. It passed a one-file `codex exec` edit (slow, token-heavy, summary misnamed the file), so its work gets the usual post-checks and review. On the free plan, DeepSeek, GLM, Kimi and MiniMax cloud models return 402; gpt-oss:120b answered but printed its tool call as text.
 `policy.providers` lists models Codex can run besides OpenAI's. The router uses one only when it is ready, so nothing changes until the user sets it up:

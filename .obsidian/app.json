@@ -1,0 +1,14 @@
+{
+  "userIgnoreFilters": [
+    "node_modules/",
+    "archive/lifting-tracker/vendor/",
+    "archive/lifting-tracker/test-results/",
+    "archive/lifting-tracker/playwright-report/",
+    "archive/finance-shorts/.venv/",
+    "archive/instagram/.venv/",
+    "ext/"
+  ],
+  "newFileLocation": "folder",
+  "newFileFolderPath": "tasks",
+  "alwaysUpdateLinks": false
+}

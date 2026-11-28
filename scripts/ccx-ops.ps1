@@ -334,9 +334,19 @@ function Invoke-CcxVerify {
                             # No baseline for this checkout (task update -Status active, or never started): every
                             # unrelated dirty file would read as a violation. Name the repair, never recapture here.
                             $baselineKey = [IO.Path]::GetFullPath($root).TrimEnd('\','/').ToLowerInvariant()
-                            if ($task.baselines -is [Collections.IDictionary] -and -not $task.baselines.ContainsKey($baselineKey)) {
+                            # A legacy registration with no baselines map that was never started has no baseline either.
+                            $missing = if ($task.baselines -is [Collections.IDictionary]) { -not $task.baselines.ContainsKey($baselineKey) } else { $task.status -eq 'planned' }
+                            if ($missing) {
                                 $hits = @("no baseline recorded for this checkout: run ccx task start -Id $($task.id) here, then verify again")
                             } else { $hits = @(Test-CcxScope -Task $task -Root $root) }
+                        }
+                    }
+                    'instruction-symmetry' {
+                        # Symmetry rule (AGENTS.md/CLAUDE.md line 1): uncommitted changes, staged or not, touch both or neither.
+                        $changed = @(Get-CcxChangedPaths -Root $root)
+                        $agents = 'AGENTS.md' -in $changed; $claude = 'CLAUDE.md' -in $changed
+                        if ($agents -xor $claude) {
+                            $hits = @($(if ($agents) { 'AGENTS.md changed without CLAUDE.md' } else { 'CLAUDE.md changed without AGENTS.md' }) + ' (symmetry rule: change both in the same commit)')
                         }
                     }
                     'memory-lint' {
@@ -430,7 +440,7 @@ function Invoke-CcxCmdWorktree($P) {
         $task = Get-CcxTask -Id $P.TaskId
         if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot create a worktree.' 2) }
         $agent = if ($P.Agent) { $P.Agent } else { $task.owner }
-        if ($agent -notin @('claude','codex') -or -not $policy.worktrees.branchPrefix.ContainsKey($agent)) { throw (New-CcxError 'Unknown worktree agent.' 2) }
+        if ($agent -notin @('claude','codex','gemini') -or -not $policy.worktrees.branchPrefix.ContainsKey($agent)) { throw (New-CcxError 'Unknown worktree agent.' 2) }
         $relative = $policy.worktrees.root.Replace('\','/').TrimEnd('/') + '/' + $agent + '-' + $task.id
         $path = Get-CcxSafeFile -Root $main -Path $relative
         $branch = $policy.worktrees.branchPrefix[$agent] + $task.id.ToLowerInvariant()
@@ -626,6 +636,20 @@ function Invoke-CcxHealth {
                 $checks += @{ name=$check.name; result=$(if ($ok) { 'PASS' } else { 'FAIL' }); details=@($detail) }
             } catch { $checks += @{ name=$check.name; result='FAIL'; details=@('CLI check failed') } }
         }
+        # Codex silently cut AGENTS.md at 32 KiB before 2026-11-27: check that its last heading reaches the prompt
+        # Codex would send. Only pass or fail is kept, never the prompt text (Codex self-study, CODEX-UPGRADE-1).
+        try {
+            $agentsPath = Join-Path $Root 'AGENTS.md'
+            # The last non-blank line, not the last heading: a cut after the final heading still drops text (Codex
+            # review, HARDEN-1). The prompt is JSON, which may escape quotes or symbols, so match the longest plain run.
+            $lastLine = @([IO.File]::ReadAllLines($agentsPath, $script:CcxUtf8) | Where-Object { $_.Trim() }) | Select-Object -Last 1
+            $probe = @([regex]::Matches([string]$lastLine, '[A-Za-z0-9 ,.;:()!?_-]{12,}') | ForEach-Object { $_.Value.Trim() } | Sort-Object Length -Descending) | Select-Object -First 1
+            if (-not $probe) { $probe = ([string]$lastLine).Trim() }
+            $command = '"' + $codex.Source + '" debug prompt-input probe < NUL'
+            $child = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $command + '"') -Root $Root -TimeoutMinutes $timeout
+            $seen = -not $child.timeout -and $child.code -eq 0 -and $probe -and $child.stdout.Contains($probe)
+            $checks += @{ name='codex-instructions'; result=$(if ($seen) { 'PASS' } else { 'WARN' }); details=@($(if ($seen) { "Codex sees AGENTS.md through its last line ('$probe')" } else { "Codex's prompt lacks AGENTS.md's last line ('$probe'): raise project_doc_max_bytes or check folder trust" })) }
+        } catch { $checks += @{ name='codex-instructions'; result='WARN'; details=@('prompt check failed to run') } }
     }
     $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
     try {
@@ -664,6 +688,19 @@ function Invoke-CcxHealth {
                 if (-not (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue)) { $detail = "$($provider.command) not installed; route skips it" }
                 elseif (-not $answers) { $result = 'WARN'; $detail = "$($provider.command) installed but not running ($($provider.probeUrl)); route skips it" }
                 else { $result = 'PASS'; $detail = "$($provider.command) present; model $($provider.model)" }
+            } elseif ($provider.auth -eq 'account' -and $provider.command) {
+                # The CLI holds the user's own sign-in (agy): no key to check. Only --version runs; agy has no
+                # non-interactive sign-in status command, so sign-in stays unknown until a run uses it.
+                $cli = Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (-not $cli) { $detail = "$($provider.command) not installed; route skips it" }
+                else {
+                    # Capture all output before reading the exit code: Select-Object -First would stop the pipeline early
+                    # and leave $LASTEXITCODE unreliable. A nonzero exit is a failed probe even when it printed something.
+                    $version = try { $probe = @(& $cli.Source --version 2>&1); if ($LASTEXITCODE -eq 0) { [string]($probe | Select-Object -First 1) } else { '' } } catch { '' }
+                    # No version means the CLI did not answer: WARN, not PASS (Codex UPGRADE-3 review).
+                    if ($version -and $version.Trim()) { $result = 'PASS'; $detail = "$($provider.command) $($version.Trim()); sign-in unknown" }
+                    else { $result = 'WARN'; $detail = "$($provider.command) present but its --version probe failed; sign-in unknown" }
+                }
             } elseif (-not (Get-CcxProviderKey $provider.envKey)) { $detail = "$($provider.envKey) not set; route skips it" }
             elseif ($provider.cli) {
                 if (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue) { $result = 'PASS'; $detail = "$($provider.command) present; $($provider.envKey) set" }
@@ -808,6 +845,14 @@ function Invoke-CcxCmdStatus($P) {
     Write-CcxOutput "notifications ($($value.notifications.Count))" $P
     foreach ($notification in $value.notifications) { Write-CcxOutput "$($notification.id) $($notification.level) $($notification.text)" $P }
     Write-CcxOutput "routing ($($value.routing.Count))" $P
-    foreach ($route in $value.routing) { Write-CcxOutput "$($route.at) $($route.taskId) $($route.route) $($route.agent) $($route.model) $($route.effort)" $P }
+    foreach ($route in $value.routing) {
+        Write-CcxOutput "$($route.at) $($route.taskId) $($route.route) $($route.agent) $($route.model) $($route.effort)" $P
+        if ($route.strategy) {
+            Write-CcxOutput "  session $($route.strategy.sessionId) / $($route.strategy.context): $($route.strategy.mode), lead $($route.strategy.lead)" $P
+        }
+        foreach ($reason in @($route.reasons | Where-Object { $_ -like 'session lesson *' })) {
+            Write-CcxOutput "  $reason" $P
+        }
+    }
     return 0
 }

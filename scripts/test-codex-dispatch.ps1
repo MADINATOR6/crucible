@@ -7,7 +7,11 @@ $root = Split-Path -Parent $PSScriptRoot
 $launcher = Join-Path $PSScriptRoot 'codex-dispatch.ps1'
 $ccx = Join-Path $PSScriptRoot 'ccx.ps1'
 $scratchName = 'ccx-t2-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
-$scratch = Join-Path $env:TEMP $scratchName
+# Codex's sandbox can deny TEMP (FRICTION.md 2026-11-12): fall back to the gitignored .test-scratch here.
+$scratchParent = $env:TEMP
+try { $probe = Join-Path $env:TEMP ($scratchName + '-probe'); [void][IO.Directory]::CreateDirectory($probe); [IO.Directory]::Delete($probe) }
+catch { $scratchParent = Join-Path $root '.test-scratch' }
+$scratch = Join-Path $scratchParent $scratchName
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $powershell = Join-Path $PSHOME 'powershell.exe'
 $git = (Get-Command git.exe -ErrorAction Stop).Source
@@ -47,11 +51,12 @@ function Run-Launcher {
   Assert (($arguments.Count % 2) -eq 0) 'test harness arguments must be name/value pairs'
   $parts = New-Object 'System.Collections.Generic.List[string]'
   for ($i = 0; $i -lt $arguments.Count; $i += 2) {
-    Assert ($arguments[$i] -in @('-CaptureDir', '-TimeoutMinutes', '-Sandbox', '-Role', '-TaskFile', '-Effort', '-Model', '-TaskId')) 'unexpected test harness parameter'
+    Assert ($arguments[$i] -in @('-CaptureDir', '-TimeoutMinutes', '-Sandbox', '-Role', '-TaskFile', '-Effort', '-Model', '-TaskId', '-Reviewer')) 'unexpected test harness parameter'
     $parts.Add($arguments[$i])
     $parts.Add((Quote-Ps $arguments[$i + 1]))
   }
   $argText = $parts -join ' '
+  # noCodex: only the fake agy (scratch\agybin) is on PATH, no codex.cmd (GEMINI-REVIEWER GR-D3).
   $guard = if ($pathMode -eq 'fake') {
     "if ((Get-Command codex.cmd -CommandType Application -ErrorAction SilentlyContinue).Source -cne $(Quote-Ps $fakeCmd)) { throw 'SAFETY: fake codex.cmd is not first on PATH' };"
   } else {
@@ -70,6 +75,7 @@ function Run-Launcher {
   $info.WorkingDirectory = $cwd
   $systemPath = (Join-Path $env:SystemRoot 'System32') + ';' + $env:SystemRoot + ';' + (Split-Path $git -Parent)
   if ($pathMode -eq 'fake') { $systemPath = (Join-Path $scratch 'fakebin') + ';' + $systemPath }
+  if ($pathMode -eq 'noCodex') { $systemPath = (Join-Path $scratch 'agybin') + ';' + $systemPath }
   $info.EnvironmentVariables['PATH'] = $systemPath
   $info.EnvironmentVariables['FAKE_MODE'] = $mode
   $info.EnvironmentVariables['FAKE_LOG'] = $fakeLog
@@ -146,7 +152,7 @@ function Run-Launcher {
 }
 function Remove-Scratch {
   $actual = [IO.Path]::GetFullPath($scratch).TrimEnd('\')
-  $expected = [IO.Path]::GetFullPath((Join-Path $env:TEMP $scratchName)).TrimEnd('\')
+  $expected = [IO.Path]::GetFullPath((Join-Path $scratchParent $scratchName)).TrimEnd('\')
   Assert ($actual -ieq $expected) 'scratch path escaped approved temp directory'
   if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
 }
@@ -267,6 +273,7 @@ const event = value => process.stdout.write(JSON.stringify(value) + '\n');
 const write = value => { if (report) fs.writeFileSync(report, value, 'utf8'); };
 const usage = "You've hit your usage limit; try again at 5:33 PM.";
 if (mode === 'sleep') { setInterval(() => {}, 1000); }
+if (mode === 'sleep503') { process.stderr.write('HTTP 503 Service Unavailable\n'); setInterval(() => {}, 1000); }
 else if (mode === 'stdin') {
   process.stdin.resume();
   process.stdin.on('end', () => { write('stdin done'); process.exit(0); });
@@ -281,11 +288,77 @@ else if (mode === 'usage') {
   process.stderr.write(usage + '\n');
   process.exit(1);
 }
-else if (mode === 'ready' || mode === 'stray' || mode === 'spaced') {
+else if (mode === 'ordinary503ordinary') {
+  // Codex review of UPGRADE-3: error A, a 503, then turn.failed A. De-duplication must not let the 503 decide.
+  event({type:'error', message:'ordinary provider failure'});
+  event({type:'error', message:'HTTP 503 Service Unavailable'});
+  event({type:'turn.failed', error:{message:'ordinary provider failure'}});
+  process.exit(1);
+}
+else if (mode === 'ordinary503ordinaryNoTurn') {
+  // Codex review cycle 2: the same, but no turn.failed; the last error event decides.
+  event({type:'error', message:'ordinary provider failure'});
+  event({type:'error', message:'HTTP 503 Service Unavailable'});
+  event({type:'error', message:'ordinary provider failure'});
+  process.exit(1);
+}
+else if (mode === 'emptyAfter503') {
+  // Codex narrow check: an empty ending error is still the ending error.
+  event({type:'error', message:'HTTP 503 Service Unavailable'});
+  event({type:'error', message:''});
+  process.exit(1);
+}
+else if (mode === 'emptyTurnFailed503') {
+  event({type:'turn.failed', error:{message:''}});
+  event({type:'error', message:'HTTP 503 Service Unavailable'});
+  process.exit(1);
+}
+else if (mode === 'quotaThenOther') {
+  // HARDEN-1 (Codex review): an earlier quota warning, then an unrelated failure that ends the run.
+  event({type:'error', message:usage});
+  event({type:'turn.failed', error:{message:'invalid_request_error'}});
+  process.exit(1);
+}
+else if (mode === 'emptyTurnFailedQuotaStderr') {
+  // Codex review: an empty turn.failed still ends the run, so an earlier stderr quota line does not decide.
+  process.stderr.write(usage + '\n');
+  event({type:'turn.failed', error:{message:''}});
+  process.stderr.write('ordinary failure\n');
+  process.exit(1);
+}
+else if (mode === 'early503') {
+  // A 5xx the provider recovered from, then a failure that is the task's own: not transient.
+  event({type:'error', message:'Reconnecting... HTTP 503 Service Unavailable'});
+  event({type:'turn.failed', error:{message:'invalid_request_error'}});
+  process.exit(1);
+}
+else if (mode === 'capacity' || mode === 'http503' || mode === 'ordinary-error' || mode === 'recovered503') {
+  fs.writeFileSync('owned.txt', 'partial synthetic output');
+  const message = mode === 'capacity' ? 'Provider at capacity' : mode === 'ordinary-error' ? 'ordinary provider failure' : 'HTTP 503 Service Unavailable';
+  if (mode === 'http503') { process.stderr.write(message + '\n'); event({type:'error', message:'provider request failed'}); }
+  else event({type:'error', message});
+  if (mode === 'recovered503') event({type:'turn.completed', usage:{input_tokens:10,cached_input_tokens:0,output_tokens:2}});
+  else event({type:'turn.failed', error:{message:mode === 'http503' ? 'provider request failed' : message}});
+  write('Status: PARTIAL\n');
+  if (mode !== 'recovered503') process.exit(1);
+}
+else if (mode === 'recoveredQuota' || mode === 'terminalQuota') {
+  // Codex self-study (CODEX-UPGRADE-1): a quota message the run recovers from is not a usage limit.
+  event({type:'error', message:'You have hit your usage limit. Try again at 6:27 AM.'});
+  if (mode === 'recoveredQuota') {
+    fs.writeFileSync('owned.txt', 'synthetic change');
+    event({type:'turn.completed', usage:{input_tokens:10,cached_input_tokens:0,output_tokens:2}});
+    write('Status: READY_FOR_CLAUDE_REVIEW\n');
+  } else {
+    event({type:'turn.failed', error:{message:'You have hit your usage limit. Try again at 6:27 AM.'}});
+    process.exit(1);
+  }
+}
+else if (mode === 'ready' || mode === 'partial' || mode === 'stray' || mode === 'spaced') {
   fs.writeFileSync(mode === 'stray' ? 'stray.txt' : mode === 'spaced' ? 'a b.txt' : 'owned.txt', 'synthetic change');
   event({type:'turn.completed', usage:{input_tokens:100,cached_input_tokens:10,output_tokens:5}});
   event({type:'turn.completed', usage:{input_tokens:200,cached_input_tokens:20,output_tokens:7}});
-  write('Status: READY_FOR_CLAUDE_REVIEW\n');
+  write(mode === 'partial' ? 'Status: PARTIAL\n' : 'Status: READY_FOR_CLAUDE_REVIEW\n');
 }
 else if (mode === 'bold' || mode === 'bold2' || mode === 'concat') {
   event({type:'turn.completed', usage:{input_tokens:100,cached_input_tokens:10,output_tokens:5}});
@@ -498,6 +571,8 @@ else {
     $r = Run-Launcher $other $common; Check-Code $r 1
   }
   Case 'outside repository' {
+    # The .test-scratch fallback sits inside this checkout, so no folder there is outside a repository.
+    if ($scratchParent -ne $env:TEMP) { throw 'SKIP: TEMP was denied, so scratch is inside the checkout; run where TEMP is writable' }
     $outside = Join-Path $scratch 'outside'
     [void](New-Item -ItemType Directory -Path $outside)
     $r = Run-Launcher $outside $common; Check-Code $r 1
@@ -555,10 +630,16 @@ else {
     Check-Code $r 7
     Assert ($r.Stdout -match "run from the task's worktree") 'worktree message absent'
   }
-  Ccx-Case 'claude owner implement refused' {
+  Ccx-Case 'claude owner implement goes to headless Claude, never Codex' {
+    # Since 2026-11-25 a claude-owned task launched here runs claude -p (test-crucible.ps1 covers the run).
+    # With no claude CLI on this PATH it fails closed instead of falling back to Codex.
     Add-CcxTask 'T1' 'owned.txt' 'claude'
-    $r = Run-Launcher $repo ($common + @('-TaskId','T1'))
-    Check-Code $r 7
+    $log = Join-Path $scratch 'claude-owner.json'
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'success' 'fake' $false 25 $log
+    Check-Code $r 8
+    Assert ($r.Stdout -match 'claude\.exe not found on PATH') 'claude owner did not route to headless Claude'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 0) 'a run that never started used an attempt'
+    Assert (-not (Test-Path -LiteralPath $log)) 'Codex ran for a claude-owned task'
   }
   Ccx-Case 'dispatch cap refused by route' {
     Add-CcxTask
@@ -618,6 +699,90 @@ else {
     $args = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
     Assert ($args -contains 'model_reasoning_effort=high') 'second attempt did not route high'
   }
+  Ccx-Case 'session lesson changes a resumed related dispatch only' {
+    $policy = Get-Content -LiteralPath $env:CCX_POLICY -Raw | ConvertFrom-Json
+    $policy.models.codex.default = 'gpt-6.2-astra'
+    $policy.classes.normal.codexModel = 'gpt-fast'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $env:CODEX_HOME 'models_cache.json') '{"models":[{"slug":"gpt-fast"},{"slug":"gpt-6.2-astra"},{"slug":"gpt-6.2-sol"}]}'
+
+    Check-Code (Run-Ccx @('task','add','-Id','ROOT','-Title','Synthetic session','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','session-root.txt')) 0
+    New-Task (Join-Path $repo 'source.md')
+    Check-Code (Run-Ccx @('task','add','-Id','SOURCE','-Title','Observed partial task','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','owned.txt,source.md','-TaskFile','source.md','-Parent','ROOT','-Key','routing-demo')) 0
+    $sourceLog = Join-Path $scratch 'lesson-source.json'
+    $sourceRun = Run-Launcher $repo ($common + @('-TaskId','SOURCE')) 'partial' 'fake' $false 25 $sourceLog
+    Check-Code $sourceRun 0
+    Assert ($sourceRun.Stdout -match 'Route: worker gpt-fast medium') 'source dispatch did not use the baseline model and effort'
+    $source = (Read-CcxState).tasks.SOURCE
+    Assert ($source.lastDispatch.status -eq 'PARTIAL' -and $source.lastDispatch.exit -eq 0 -and $source.lastDispatch.endedAt) 'observed partial result was not recorded'
+    $sourceArgs = (Get-Content -LiteralPath $sourceLog -Raw | ConvertFrom-Json).args
+    Assert (($sourceArgs -join '|') -match '\|-m\|gpt-fast\|') 'source model did not reach the child process'
+    Assert ($sourceArgs -contains 'model_reasoning_effort=medium') 'source effort did not reach the child process'
+
+    Check-Code (Run-Ccx @('task','learn','-Id','SOURCE','-Kind','focused-failure','-Note','Focused attempt stopped partial','-Reason','Synthetic Codex report recorded PARTIAL after the focused attempt')) 0
+    $rootRead = Run-Ccx @('task','show','-Id','ROOT','-Json')
+    Check-Code $rootRead 0
+    $rootTask = $rootRead.Stdout | ConvertFrom-Json
+    $lesson = @($rootTask.routingLessons)[0]
+    Assert ($lesson.kind -eq 'focused-failure' -and $lesson.taskId -eq 'SOURCE' -and $lesson.model -eq 'gpt-fast' -and $lesson.effort -eq 'medium') 'session lesson lacks observed dispatch details'
+    Assert ($lesson.evidence -match 'recorded PARTIAL') 'session lesson lacks its supporting evidence'
+
+    Check-Code (Run-Ccx @('task','update','-Id','SOURCE','-Status','abandoned')) 0
+    New-Task (Join-Path $repo 'related.md')
+    Check-Code (Run-Ccx @('task','add','-Id','RELATED','-Title','Related resumed task','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','owned.txt,related.md','-TaskFile','related.md','-Parent','ROOT','-Key','routing-demo')) 0
+    $relatedRoute = Run-Ccx @('route','-TaskId','RELATED','-Json')
+    Check-Code $relatedRoute 0
+    $relatedDecision = $relatedRoute.Stdout | ConvertFrom-Json
+    Assert ($relatedDecision.model -eq 'gpt-6.2-astra' -and $relatedDecision.effort -eq 'high') 'related resumed route ignored the session lesson'
+    Assert ($relatedDecision.learning.Count -eq 1 -and $relatedDecision.learning[0].id -eq $lesson.id) 'related route did not identify the lesson used'
+    Assert ($relatedDecision.strategy.sessionId -eq 'ROOT' -and $relatedDecision.strategy.mode -eq 'delegate' -and $relatedDecision.strategy.lead -eq 'claude') 'resumed route lost its delegation strategy'
+    $relatedLog = Join-Path $scratch 'lesson-related.json'
+    Check-Code (Run-Launcher $repo ($common + @('-TaskId','RELATED')) 'ready' 'fake' $false 25 $relatedLog) 0
+    $relatedArgs = (Get-Content -LiteralPath $relatedLog -Raw | ConvertFrom-Json).args
+    Assert (($relatedArgs -join '|') -match '\|-m\|gpt-6\.2-astra\|') 'learned model did not reach the later child process'
+    Assert ($relatedArgs -contains 'model_reasoning_effort=high') 'learned effort did not reach the later child process'
+
+    Check-Code (Run-Ccx @('verify','-TaskId','RELATED')) 0
+    $doneBeforeReview = Run-Ccx @('task','done','-Id','RELATED')
+    Check-Code $doneBeforeReview 8
+    Assert ($doneBeforeReview.Stdout -match 'cross-model-review') 'required cross-model review was not enforced'
+    $selfReview = Run-Ccx @('task','review','-Id','RELATED','-Result','pass','-By','codex')
+    Check-Code $selfReview 2
+    Assert ($selfReview.Stdout -match 'author cannot review own work') 'author was allowed to approve its own task'
+    Check-Code (Run-Ccx @('task','review','-Id','RELATED','-Result','pass','-By','claude')) 0
+    Check-Code (Run-Ccx @('task','done','-Id','RELATED')) 0
+
+    New-Task (Join-Path $repo 'unrelated.md')
+    Check-Code (Run-Ccx @('task','add','-Id','UNRELATED','-Title','Unrelated task','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','owned.txt,unrelated.md','-TaskFile','unrelated.md','-Parent','ROOT','-Key','different-context')) 0
+    $unrelatedRoute = Run-Ccx @('route','-TaskId','UNRELATED','-Json')
+    Check-Code $unrelatedRoute 0
+    $unrelatedDecision = $unrelatedRoute.Stdout | ConvertFrom-Json
+    Assert ($unrelatedDecision.model -eq 'gpt-fast' -and $unrelatedDecision.effort -eq 'medium' -and $unrelatedDecision.learning.Count -eq 0) 'unrelated context inherited the lesson'
+    $unrelatedLog = Join-Path $scratch 'lesson-unrelated.json'
+    Check-Code (Run-Launcher $repo ($common + @('-TaskId','UNRELATED')) 'ready' 'fake' $false 25 $unrelatedLog) 0
+    $unrelatedArgs = (Get-Content -LiteralPath $unrelatedLog -Raw | ConvertFrom-Json).args
+    Assert (($unrelatedArgs -join '|') -match '\|-m\|gpt-fast\|') 'unrelated model changed in the dispatched child'
+    Assert ($unrelatedArgs -contains 'model_reasoning_effort=medium') 'unrelated effort changed in the dispatched child'
+    Check-Code (Run-Ccx @('task','update','-Id','UNRELATED','-Status','abandoned')) 0
+
+    New-Task (Join-Path $repo 'explicit.md')
+    Check-Code (Run-Ccx @('task','add','-Id','EXPLICIT','-Title','Explicit override','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','owned.txt,explicit.md','-TaskFile','explicit.md','-Parent','ROOT','-Key','routing-demo')) 0
+    $explicitLog = Join-Path $scratch 'lesson-explicit.json'
+    $explicitRun = Run-Launcher $repo ($common + @('-TaskId','EXPLICIT','-Model','gpt-6.2-sol','-Effort','low')) 'ready' 'fake' $false 25 $explicitLog
+    Check-Code $explicitRun 0
+    Assert ($explicitRun.Stdout -match 'Route: explicit') 'explicit route was replaced by session learning'
+    $explicitArgs = (Get-Content -LiteralPath $explicitLog -Raw | ConvertFrom-Json).args
+    Assert (($explicitArgs -join '|') -match '\|-m\|gpt-6\.2-sol\|') 'explicit model did not reach the child process'
+    Assert ($explicitArgs -contains 'model_reasoning_effort=low') 'explicit effort did not reach the child process'
+
+    Check-Code (Run-Ccx @('task','forget','-Id','ROOT')) 0
+    New-Task (Join-Path $repo 'post-forget.md')
+    Check-Code (Run-Ccx @('task','add','-Id','POST-FORGET','-Title','After forget','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns','post-forget.md','-TaskFile','post-forget.md','-Parent','ROOT','-Key','routing-demo')) 0
+    $forgotRoute = Run-Ccx @('route','-TaskId','POST-FORGET','-Json')
+    Check-Code $forgotRoute 0
+    $forgotDecision = $forgotRoute.Stdout | ConvertFrom-Json
+    Assert ($forgotDecision.model -eq 'gpt-fast' -and $forgotDecision.effort -eq 'medium' -and $forgotDecision.learning.Count -eq 0) 'forget did not restore baseline routing'
+  }
   Ccx-Case 'explicit effort keeps default model' {
     Add-CcxTask
     $log = Join-Path $scratch 'explicit.json'
@@ -659,27 +824,486 @@ else {
     $args = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
     Assert ($args -contains 'model_provider=deepseek' -and $args -contains 'deepseek-chat') 'cloud fallback flags absent'
   }
-  Ccx-Case 'gemini fallback runs edit-only, never yolo' {
-    # FAKE_MODE is always set in the launcher child: it stands in for a real API key.
-    $text = [IO.File]::ReadAllText($env:CCX_POLICY) -replace '"envKey": "GEMINI_API_KEY"', '"envKey": "FAKE_MODE"'
+  Ccx-Case 'gemini fallback runs agy sandboxed with edits only, never skipping permissions' {
+    # Gemini runs through the Antigravity CLI on the user's own sign-in (auth account): no key to fake.
+    $text = [IO.File]::ReadAllText($env:CCX_POLICY).Replace('"command": "agy.exe"', '"command": "agy.cmd"')
     Write-Utf8File $env:CCX_POLICY $text
     Add-CcxTask
     $state = Read-CcxState
     $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
     Write-CcxState $state
     $argLog = Join-Path $scratch 'gemini-args.txt'
-    $fakeGemini = Join-Path $fakeDir 'gemini.cmd'
-    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`necho {`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`",`"stats`":{`"models`":{`"m`":{`"tokens`":{`"prompt`":10,`"cached`":2,`"candidates`":3,`"thoughts`":1}}}}}`r`n")
+    $fakeGemini = Join-Path $fakeDir 'agy.cmd'
+    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`necho {`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`",`"usage`":{`"input_tokens`":10,`"cache_read_tokens`":2,`"output_tokens`":3,`"thinking_tokens`":1}}`r`n")
     try {
       $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
       Check-Code $r 0
-      Assert ($r.Stdout -match 'Route: \w+ gemini/auto') 'gemini route absent'
+      Assert ($r.Stdout -match 'Route: \w+ gemini/gemini-4-neon-medium') 'gemini route absent'
       $args = [IO.File]::ReadAllText($argLog)
       # The launcher quotes every argument.
-      Assert ($args -match '"--approval-mode" "auto_edit"' -and $args -notmatch 'yolo' -and $args -notmatch '"-m"') "gemini flags wrong: $args"
+      Assert ($args -match '"--mode" "accept-edits"' -and $args -match '"--sandbox"' -and $args -match '"--settings"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-4-neon-medium"') "agy flags wrong: $args"
+      Assert ($args -match '"--disable-slash-commands"') "writable agy run lost --disable-slash-commands: $args"
       $task = (Read-CcxState).tasks.T1
       Assert ($task.lastDispatch.provider -eq 'gemini' -and $task.lastDispatch.status -eq 'READY_FOR_CLAUDE_REVIEW') 'gemini dispatch not recorded'
       Assert ($task.tokens.input -eq 10 -and $task.tokens.output -eq 4) 'gemini tokens not parsed'    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
+  }
+  Ccx-Case 'a read-only agy run keeps plan mode: no --disable-slash-commands, which makes agy ignore it (GEMINI-ACCESS-1)' {
+    $text = [IO.File]::ReadAllText($env:CCX_POLICY).Replace('"command": "agy.exe"', '"command": "agy.cmd"')
+    Write-Utf8File $env:CCX_POLICY $text
+    Add-CcxTask
+    $state = Read-CcxState
+    $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    Write-CcxState $state
+    $argLog = Join-Path $scratch 'gemini-args-ro.txt'
+    $fakeGemini = Join-Path $fakeDir 'agy.cmd'
+    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`necho {`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`"}`r`n")
+    try {
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Sandbox','read-only')) 'ready'
+      Assert ([IO.File]::Exists($argLog)) "agy not started: $($r.Stdout) $($r.Stderr)"
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match '"--mode" "plan"' -and $args -notmatch 'disable-slash-commands' -and $args -match '"--sandbox"') "read-only agy flags wrong: $args"
+    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
+  }
+  # GEMINI-REVIEWER: Gemini as an intentional reviewer, never of its own routing.
+  $agyReply = "@echo off`r`necho %*>`"{0}`"`r`necho {{`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`"}}`r`n"
+  function Use-FakeAgy([string]$Dir, [string]$ArgLog) {
+    $text = [IO.File]::ReadAllText($env:CCX_POLICY).Replace('"command": "agy.exe"', '"command": "agy.cmd"')
+    Write-Utf8File $env:CCX_POLICY $text
+    [void][IO.Directory]::CreateDirectory($Dir)
+    $fake = Join-Path $Dir 'agy.cmd'
+    Write-Utf8File $fake ($agyReply -f $ArgLog)
+    $fake
+  }
+  foreach ($reviewRole in 'verify', 'research') {
+    Ccx-Case "GR-D1 -Reviewer gemini runs a read-only $reviewRole on Gemini, spends no attempt, denies Higgsfield" {
+      Add-CcxTask
+      # A Gemini review needs a started task: its recorded start commit bounds what is reviewed (GEMINI-REVIEWER-3).
+      Check-Code (Run-Ccx @('task','start','-Id','T1')) 0
+      $argLog = Join-Path $scratch "gr-d1-$reviewRole.txt"
+      $fake = Use-FakeAgy $fakeDir $argLog
+      try {
+        $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Role',$reviewRole,'-Reviewer','gemini')) 'ready'
+        Check-Code $r 0
+        $args = [IO.File]::ReadAllText($argLog)
+        Assert ($args -match '"--mode" "plan"' -and $args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-4-neon-medium"') "agy flags wrong: $args"
+        Assert ($r.Stdout -match 'reviewer gemini requested') 'route reason missing'
+        $task = (Read-CcxState).tasks.T1
+        Assert ($task.lastDispatch.provider -eq 'gemini' -and $task.lastDispatch.role -eq $reviewRole -and $task.owner -eq 'codex') 'provider, role or owner wrong'
+        Assert ([int]$task.dispatches -eq 0) 'a review spent an implementation attempt'
+        $settingsPath = [regex]::Match($args, '"--settings" "([^"]+)"').Groups[1].Value
+        $settings = [IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
+        Assert (@($settings.permissions.deny) -contains 'mcp(crucible-tools_higgsfield/*)' -and @($settings.permissions.deny) -contains 'mcp(crucible-tools_rea/*)') 'plugin MCP denies missing from agy settings'
+      } finally { Remove-Item -LiteralPath $fake -Force }
+    }
+  }
+  Ccx-Case 'GR-D2 Gemini never reviews its own routing: explicit refused, fallback deferred, safe fallback runs, bad combinations fail' {
+    Add-CcxTask 'P1' 'scripts/crucible.ps1'
+    $argLog = Join-Path $scratch 'gr-d2.txt'
+    $fake = Use-FakeAgy $fakeDir $argLog
+    try {
+      # Codex narrow check: a refused review leaves no route in the routing log.
+      Add-CcxTask 'G9' 'g9.txt' 'gemini' 'docs'
+      $r = Run-Launcher $repo ($common + @('-TaskId','G9','-Role','verify','-Reviewer','gemini')) 'ready'
+      Check-Code $r 8
+      Assert (-not @((Read-CcxState).routingLog | Where-Object { $_.taskId -eq 'G9' }).Count) 'a refused review was logged as a route'
+      $r = Run-Launcher $repo ($common + @('-TaskId','P1','-Role','verify','-Reviewer','gemini')) 'ready'
+      Check-Code $r 8
+      Assert ($r.Stdout -match 'Gemini may not review or verify this task' -and -not [IO.File]::Exists($argLog)) 'explicit review of a protected subject ran'
+      $state = Read-CcxState
+      $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+      Write-CcxState $state
+      $r = Run-Launcher $repo ($common + @('-TaskId','P1','-Role','verify')) 'ready'
+      Check-Code $r 4
+      Assert ($r.Stdout -match 'Gemini may not stand in' -and -not [IO.File]::Exists($argLog)) 'fallback review of a protected subject ran'
+      Add-CcxTask 'S1' 'owned.txt'
+      # A planned task has no recorded start yet, so even a safe fallback review defers; started, it runs.
+      $r = Run-Launcher $repo ($common + @('-TaskId','S1','-Role','verify')) 'ready'
+      Check-Code $r 4
+      Assert ($r.Stdout -match 'no start commit' -and -not [IO.File]::Exists($argLog)) 'a never-started task was reviewed by Gemini'
+      Check-Code (Run-Ccx @('task','start','-Id','S1')) 0
+      $r = Run-Launcher $repo ($common + @('-TaskId','S1','-Role','verify')) 'ready'
+      Check-Code $r 0
+      Assert ([IO.File]::Exists($argLog)) 'safe fallback did not run Gemini'
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','S1','-Role','implement','-Reviewer','gemini')) 'ready') 1
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','S1','-Role','verify','-Reviewer','gemini','-Sandbox','workspace-write')) 'ready') 1
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','S1','-Role','verify','-Reviewer','gemini','-Model','gemini-4-neon-high')) 'ready') 1
+      # Codex review (GEMINI-REVIEWER-2): an explicit review obeys Gemini's availability like any Gemini route.
+      $policyNow = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+      $policyNow.providers.gemini.enabled = $false
+      Write-Utf8File $env:CCX_POLICY ($policyNow | ConvertTo-Json -Depth 20)
+      [IO.File]::Delete($argLog)
+      $r = Run-Launcher $repo ($common + @('-TaskId','S1','-Role','research','-Reviewer','gemini')) 'ready'
+      Check-Code $r 8
+      Assert ($r.Stdout -match 'Gemini cannot review now: disabled in policy' -and -not [IO.File]::Exists($argLog)) 'a disabled Gemini still reviewed'
+    } finally { Remove-Item -LiteralPath $fake -Force }
+  }
+  Ccx-Case 'GR-D4 -Reviewer gemini never overrides a route that says stop (security review, GEMINI-REVIEWER-4)' {
+    $argLog = Join-Path $scratch 'gr-d4.txt'
+    $fake = Use-FakeAgy $fakeDir $argLog
+    try {
+      # A delegated research task whose owns overlap its lead session routes to surface.
+      Check-Code (Run-Ccx @('task','add','-Id','ROOT','-Title','Synthetic session','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','session-root.txt')) 0
+      New-Task (Join-Path $repo 'child.md')
+      Check-Code (Run-Ccx @('task','add','-Id','CHILD','-Title','Overlapping delegate','-Type','research','-Class','normal','-Risk','low','-Owner','codex','-Owns','session-root.txt,child.md','-TaskFile','child.md','-Parent','ROOT','-Key','gr-d4')) 0
+      $r = Run-Launcher $repo ($common + @('-TaskId','CHILD','-Role','research','-Reviewer','gemini')) 'ready'
+      Check-Code $r 8
+      Assert ($r.Stdout -match 'Route: surface' -and -not [IO.File]::Exists($argLog)) "a surface route ran Gemini: $($r.Stdout)"
+    } finally { Remove-Item -LiteralPath $fake -Force }
+  }
+  Ccx-Case 'GR-D3 without codex.cmd a Gemini review runs and a Codex run reports the missing CLI before it starts' {
+    Add-CcxTask
+    Check-Code (Run-Ccx @('task','start','-Id','T1')) 0
+    $argLog = Join-Path $scratch 'gr-d3.txt'
+    $fake = Use-FakeAgy (Join-Path $scratch 'agybin') $argLog
+    try {
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Role','verify','-Reviewer','gemini')) 'ready' 'noCodex'
+      Check-Code $r 0
+      Assert ([IO.File]::Exists($argLog)) 'Gemini review did not run without codex.cmd'
+      Add-CcxTask 'C1' 'other.txt'
+      $r = Run-Launcher $repo ($common + @('-TaskId','C1')) 'ready' 'noCodex'
+      Check-Code $r 1
+      Assert ($r.Stdout -match 'codex.cmd not found on PATH') 'missing Codex CLI not reported'
+      $c1 = (Read-CcxState).tasks.C1
+      Assert ($c1.status -eq 'planned' -and [int]$c1.dispatches -eq 0) 'a run without the Codex CLI started the task'
+    } finally { Remove-Item -LiteralPath $fake -Force }
+  }
+  foreach ($mode in @('capacity', 'http503')) {
+    $caseName = if ($mode -eq 'capacity') { 'Terminal capacity and provider 503 preserve output and attempt balance' } else { 'Provider HTTP 503 on stderr preserves output and attempt balance' }
+    Ccx-Case $caseName {
+      Add-CcxTask
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) $mode
+      Check-Code $r 4
+      $state = Read-CcxState
+      Assert ($state.tasks.T1.dispatches -eq 0) "$mode consumed an implementation attempt"
+      Assert (([IO.File]::ReadAllText((Join-Path $repo 'owned.txt'))) -eq 'partial synthetic output') "$mode lost owned partial output"
+      Assert (-not $state.agents.codex.unavailableUntil) "$mode set Codex quota reset"
+      Assert (-not $state.providerLimits) "$mode set provider quota reset"
+      $capturePath = [regex]::Match($r.Stdout, '(?m)Codex exit=\d+; capture=([^\r\n]+)').Groups[1].Value
+      Assert ($capturePath -ne '') "$mode did not report capture path"
+      Assert (Test-Path -LiteralPath ($capturePath + '.report.md')) "$mode lost its report capture"
+    }
+  }
+  Ccx-Case 'Ordinary terminal error spends an attempt' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ordinary-error'
+    Check-Code $r 1
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'ordinary failure did not spend one attempt'
+  }
+  Ccx-Case 'Recovered 503 with completed turn and report is not transient' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'recovered503'
+    Assert ($r.Code -ne 4) 'recovered 503 was treated as terminal transient failure'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'recovered 503 did not spend one attempt'
+  }
+  Ccx-Case 'a recovered quota message is not a usage limit; a terminal one still is (CODEX-UPGRADE-1)' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'recoveredQuota'
+    Check-Code $r 0
+    # The launcher's own classification line, case-sensitive: the run's error text ("hit your usage limit") is still shown.
+    Assert ($r.Stdout -cnotmatch 'USAGE LIMIT:') 'a recovered quota message was reported as a usage limit'
+    Assert (-not (Read-CcxState).agents.codex.unavailableUntil) 'a recovered run marked Codex unavailable'
+    Add-CcxTask 'T2' 'other.txt'
+    $r = Run-Launcher $repo ($common + @('-TaskId','T2')) 'terminalQuota'
+    Check-Code $r 4
+    Assert ([bool](Read-CcxState).agents.codex.unavailableUntil) 'a terminal quota did not mark Codex unavailable'
+  }
+  Ccx-Case 'an earlier quota warning does not make an unrelated ending failure a usage limit (HARDEN-1)' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'quotaThenOther'
+    Check-Code $r 1
+    Assert ($r.Stdout -cnotmatch 'USAGE LIMIT:') 'an earlier quota warning classified the run as a usage limit'
+    Assert (-not (Read-CcxState).agents.codex.unavailableUntil) 'an unrelated failure marked Codex unavailable'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'an unrelated failure refunded the attempt'
+    Add-CcxTask 'T2' 'other.txt'
+    $r = Run-Launcher $repo ($common + @('-TaskId','T2')) 'emptyTurnFailedQuotaStderr'
+    Check-Code $r 1
+    Assert (-not (Read-CcxState).agents.codex.unavailableUntil) 'an empty turn.failed let an earlier stderr quota line decide'
+  }
+  Ccx-Case 'An early recovered 503 does not excuse a later ordinary failure (Gemini review 1.2)' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'early503'
+    Check-Code $r 1
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'early 503 refunded an ordinary failure'
+  }
+  Ccx-Case 'A 503 before a timeout keeps exit 5 and spends the attempt (Gemini UPGRADE-1M note)' {
+    if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1','-TimeoutMinutes','0.05')) 'sleep503'
+    Check-Code $r 5
+    Assert ($r.Stdout -notmatch 'TRANSIENT PROVIDER FAILURE') 'timeout reported as transient'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'timeout after a 503 refunded the attempt'
+  }
+  # UPGRADE-3: Gemini gets Codex-level access. Each case writes its own fake agy.cmd.
+  $agySuccess = "echo {`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`"}"
+  function Use-FakeAgy([string]$Body) {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    $script:agyArgLog = Join-Path $scratch ('agy-args-' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho %*>`"$script:agyArgLog`"`r`n$Body`r`n$agySuccess`r`n")
+  }
+  function Get-AgySettings { Get-ChildItem $captures -Filter *.settings.json | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } }
+  Ccx-Case 'agy gets --effort only for a model without a tier, never for an Orchestrator model (AGY-EFFORT-1)' {
+    Use-FakeAgy ''
+    Add-CcxTask 'T1' 'owned.txt' 'gemini'
+    foreach ($case in @(@('gemini-pro-orchestrator-neon', $false), @('gemini-pro-orchestrator', $false), @('claude-opus-5-5-high', $false), @('gemini-4-neon-experimental', $true))) {
+      $state = Read-CcxState; $state.tasks.T1.dispatches = 0; Write-CcxState $state
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Model',$case[0],'-Effort','high')) 'ready'
+      Check-Code $r 0
+      $args = [IO.File]::ReadAllText($script:agyArgLog)
+      Assert ($args -match [regex]::Escape($case[0])) "agy did not get model $($case[0])"
+      Assert (($args -match '"--effort"') -eq $case[1]) "--effort for $($case[0]) should be $($case[1]): $args"
+    }
+  }
+  Ccx-Case 'Gemini runs get a sandboxed shell, absolute denies and their owned launcher paths' {
+    Use-FakeAgy "if not exist scripts mkdir scripts`r`necho owned> scripts\owned-tool.ps1"
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo 'scripts'))
+    Write-Utf8File (Join-Path $repo 'scripts/other-tool.ps1') '# an existing launcher file the task does not own'
+    try {
+      Add-CcxTask 'T1' 'owned.txt,scripts/owned-tool.ps1' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 0
+      Assert ($r.Stdout -notmatch 'PROTECTED FILE CHANGED') 'owned launcher file flagged as tampering'
+      $args = [IO.File]::ReadAllText($script:agyArgLog)
+      Assert ($args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match 'read-only and offline') "normal agy run lost its sandbox: $args"
+      $s = Get-AgySettings
+      # File denies only; the MCP deny (Higgsfield, GEMINI-REVIEWER) is not a path.
+      $denies = @($s.permissions.deny | Where-Object { $_ -like 'write_file(*' } | ForEach-Object { $_ -replace '^write_file\((.*)\)$', '$1' })
+      Assert (@($s.permissions.allow) -contains 'command(*)' -and @($s.permissions.deny) -notcontains 'command(*)' -and $s.enableTerminalSandbox -eq $true) 'shell not allowed inside the sandbox'
+      Assert ($denies.Count -gt 0 -and -not @($denies | Where-Object { -not [IO.Path]::IsPathRooted($_) }).Count) "deny paths not absolute: $($denies -join '; ')"
+      Assert (-not @($denies | Where-Object { $_ -match '[\\/]scripts[\\/]?$' }).Count -and @($denies | Where-Object { $_ -match '[\\/]\.obsidian[\\/]$' }).Count) "owned scripts/ still denied or .obsidian/ not denied: $($denies -join '; ')"
+      # Security review: the owned file opens, its existing sibling stays denied by its own path.
+      Assert (@($denies | Where-Object { $_ -match '[\\/]scripts[\\/]other-tool\.ps1$' }).Count -and -not @($denies | Where-Object { $_ -match 'owned-tool' }).Count) "sibling not denied or owned file denied: $($denies -join '; ')"
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'owning one launcher file does not open its siblings (Gemini UPGRADE-3 review 2a)' {
+    Use-FakeAgy "if not exist scripts mkdir scripts`r`necho sibling> scripts\other-tool.ps1"
+    try {
+      Add-CcxTask 'T1' 'owned.txt,scripts/owned-tool.ps1' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 9
+      Assert ($r.Stdout -match 'PROTECTED FILE CHANGED DURING RUN: scripts/other-tool\.ps1') 'sibling launcher file change not flagged'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'a protected change is not masked by a timeout (Gemini UPGRADE-3 review 2b)' {
+    if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    Use-FakeAgy "if not exist .obsidian\plugins mkdir .obsidian\plugins`r`necho planted> .obsidian\plugins\late.js`r`nping -n 30 127.0.0.1 >nul"
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1','-TimeoutMinutes','0.05')) 'ready'
+      Check-Code $r 9
+      Assert ($r.Stdout -match 'PROTECTED FILE CHANGED DURING RUN: \.obsidian/plugins/late\.js') 'protected change during a timed-out run not reported'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force -ErrorAction SilentlyContinue }
+  }
+  Ccx-Case 'an unowned launcher change from Gemini is still flagged' {
+    Use-FakeAgy "if not exist .obsidian\plugins mkdir .obsidian\plugins`r`necho planted> .obsidian\plugins\planted.js"
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 9
+      Assert ($r.Stdout -match 'PROTECTED FILE CHANGED DURING RUN: \.obsidian/plugins/planted\.js') 'unowned protected change not flagged'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'Gemini turbo needs the full-access approval and drops the sandbox' {
+    Use-FakeAgy ''
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $turboArgs = $common + @('-TaskId','T1','-Sandbox','danger-full-access')
+      Check-Code (Run-Launcher $repo $turboArgs 'ready') 10
+      Assert (-not (Test-Path -LiteralPath $script:agyArgLog)) 'agy ran in turbo without approval'
+      $pending = @((Read-CcxState).approvals.PSObject.Properties.Value | Where-Object { $_.action -eq 'codex-full-access' -and $_.status -eq 'pending' })
+      Assert ($pending.Count -eq 1) 'turbo approval not requested'
+      Check-Code (Run-Ccx @('approve','-Id',$pending[0].id,'-Chat','-Quote','Approved synthetic Gemini turbo dispatch')) 0
+      Check-Code (Run-Launcher $repo $turboArgs 'ready') 0
+      $args = [IO.File]::ReadAllText($script:agyArgLog)
+      Assert ($args -match '"--dangerously-skip-permissions"' -and $args -notmatch '"--sandbox"' -and $args -match 'full access') "turbo flags wrong: $args"
+      $s = Get-AgySettings
+      Assert ($s.enableTerminalSandbox -eq $false -and $s.allowNonWorkspaceAccess -eq $false -and $s.useG1Credits -eq $false -and @($s.permissions.allow) -contains 'command(*)' -and @($s.permissions.deny).Count) 'turbo settings wrong'
+      Assert (@($s.permissions.deny) -contains 'mcp(crucible-tools_higgsfield/*)' -and @($s.permissions.deny) -contains 'mcp(crucible-tools_rea/*)') 'turbo run lost the plugin MCP denies (GEMINI-REVIEWER)'
+      # One approval, one turbo run.
+      Check-Code (Run-Launcher $repo $turboArgs 'ready') 10
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'an ordinary terminal error is not excused by a 503 between its repeats (Codex UPGRADE-3 review)' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ordinary503ordinary'
+    Check-Code $r 1
+    Assert ($r.Stdout -notmatch 'TRANSIENT PROVIDER FAILURE') 'ordinary failure classified as transient'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'ordinary failure refunded'
+  }
+  Ccx-Case 'without a turn.failed, the last error event decides, not a 503 before it (Codex review cycle 2)' {
+    Add-CcxTask
+    $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ordinary503ordinaryNoTurn'
+    Check-Code $r 1
+    Assert ($r.Stdout -notmatch 'TRANSIENT PROVIDER FAILURE') 'ordinary failure without turn.failed classified as transient'
+    Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) 'ordinary failure without turn.failed refunded'
+  }
+  foreach ($emptyMode in 'emptyAfter503','emptyTurnFailed503') {
+    Ccx-Case "an empty ending error is not hidden by a 503 ($emptyMode, Codex narrow check)" {
+      Add-CcxTask
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) $emptyMode
+      Check-Code $r 1
+      Assert ($r.Stdout -notmatch 'TRANSIENT PROVIDER FAILURE') "$emptyMode classified as transient"
+      Assert ((Read-CcxState).tasks.T1.dispatches -eq 1) "$emptyMode refunded"
+    }
+  }
+  Ccx-Case 'a quota error with a protected change is exit 9 and spends the attempt (Codex UPGRADE-3 review)' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`nif not exist .obsidian\plugins mkdir .obsidian\plugins`r`necho planted> .obsidian\plugins\quota.js`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: quota exceeded. Please retry in 2h5m.`"}}`r`nexit /b 1`r`n")
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 9
+      $state = Read-CcxState
+      Assert ($state.tasks.T1.dispatches -eq 1) 'protected change refunded by the quota error'
+      Assert ([bool]$state.providerLimits.gemini) 'quota reset no longer recorded'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'an agy quota error that reports usage and exits 0 is still a usage limit (Codex review, CODEX-UPGRADE-1)' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: quota exceeded. Please retry in 2h5m.`"},`"usage`":{`"input_tokens`":10,`"output_tokens`":2}}`r`nexit /b 0`r`n")
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      Assert ([bool](Read-CcxState).providerLimits.gemini) 'a quota error with usage lost its cooldown'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'an agy run with no error detail is judged by all of stderr (Codex review, HARDEN-1)' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho RESOURCE_EXHAUSTED: quota exceeded. Please retry in 2h5m. 1>&2`r`necho cleanup finished 1>&2`r`nexit /b 1`r`n")
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      Assert ([bool](Read-CcxState).providerLimits.gemini) 'a stderr-only agy quota error lost its cooldown'
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'Codex limit dispatches the class model through agy' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $expectedModel = $policy.classes.complex.geminiModel
+    Assert ($expectedModel -ne $policy.providers.gemini.model) 'fixture class and provider Gemini models must differ'
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Complex synthetic task','-Type','implement','-Class','complex','-Risk','low','-Owner','codex','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+    $state = Read-CcxState
+    $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    Write-CcxState $state
+    $argLog = Join-Path $scratch 'complex-agy-args.txt'
+    $fakeGemini = Join-Path $fakeDir 'agy.cmd'
+    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`necho {`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`"}`r`n")
+    try {
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 0
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match ('"--model" "' + [regex]::Escape($expectedModel) + '"')) "complex fallback did not pass class Gemini model: $args"
+      $task = (Read-CcxState).tasks.T1
+      Assert ($task.owner -eq 'codex' -and $task.lastDispatch.provider -eq 'gemini') 'fallback changed task owner or provider'
+    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
+  }
+  # AGY-LANES-1: the Claude backup lane and the per-job Gemini model map.
+  function Use-LaneAgy([string]$ArgLog) {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho %*>`"$ArgLog`"`r`necho {`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`"}`r`n")
+  }
+  function Set-ClaudeLimit {
+    $state = Read-CcxState
+    $state | Add-Member -NotePropertyName providerLimits -NotePropertyValue @{ claude = [DateTime]::UtcNow.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ssZ') } -Force
+    Write-CcxState $state
+  }
+  Ccx-Case 'Claude at its limit runs its backup model through Antigravity; with no backup it is a usage limit (AGY-LANES-1)' {
+    $argLog = Join-Path $scratch 'lane1-args.txt'
+    Use-LaneAgy $argLog
+    try {
+      Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Claude task','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+      Set-ClaudeLimit
+      # claude.exe is not on this PATH: the backup must not need it.
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 0
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match '"--model" "claude-opus-5-5-high"') "Claude backup did not run Opus through agy: $args"
+      $task = (Read-CcxState).tasks.T1
+      Assert ($task.owner -eq 'claude' -and $task.lastDispatch.provider -eq 'gemini' -and $task.geminiImplemented -and $task.claudeImplemented) 'backup run changed the owner, the provider, or left no Gemini- or Claude-implemented mark'
+      $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+      $policy.providers.gemini.enabled = $false
+      Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+      [IO.File]::Delete($argLog)
+      Check-Code (Run-Ccx @('task','add','-Id','T2','-Title','Claude task 2','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','other.txt','-TaskFile','TASK.md')) 0
+      $r = Run-Launcher $repo ($common + @('-TaskId','T2')) 'ready'
+      Check-Code $r 4
+      Assert ($r.Stdout -match 'USAGE LIMIT' -and -not [IO.File]::Exists($argLog)) "a blocked backup did not stop as a usage limit: $($r.Stdout)"
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'Claude authorship only in history becomes sticky before a later dispatch replaces it (AGY-LANES-3, Codex narrow check)' {
+    Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Older Claude work','-Type','debug','-Class','routine','-Risk','low','-Owner','claude','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+    $state = Read-CcxState
+    $state.tasks.T1 | Add-Member -NotePropertyName lastDispatch -NotePropertyValue @{ role = 'implement'; provider = 'claude'; model = 'claude-opus-5-5'; exit = 0; n = 1 } -Force
+    Write-CcxState $state
+    Check-Code (Run-Launcher $repo ($common + @('-TaskId','T1','-Role','research')) 'ready') 0
+    $task = (Read-CcxState).tasks.T1
+    Assert ($task.lastDispatch.role -eq 'research' -and $task.claudeImplemented) 'a later dispatch erased Claude authorship that only the history showed'
+    Check-Code (Run-Ccx @('task','update','-Id','T1','-Owner','codex')) 0
+    Check-Code (Run-Ccx @('task','review','-Id','T1','-Result','pass','-By','claude')) 2
+  }
+  Ccx-Case 'per-job Gemini models: complex source research runs the Orchestrator, a normal one the class model (AGY-LANES-1)' {
+    $argLog = Join-Path $scratch 'lane2-args.txt'
+    Use-LaneAgy $argLog
+    try {
+      Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Research','-Type','source-research','-Class','complex','-Risk','low','-Owner','gemini','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready') 0
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match '"--model" "gemini-pro-orchestrator-neon"' -and $args -notmatch '"--effort"') "complex source research did not run the Orchestrator without --effort: $args"
+      [IO.File]::Delete($argLog)
+      $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+      Check-Code (Run-Ccx @('task','add','-Id','T2','-Title','Research 2','-Type','source-research','-Class','normal','-Risk','low','-Owner','gemini','-Owns','other.txt','-TaskFile','TASK.md')) 0
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','T2')) 'ready') 0
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match ('"--model" "' + [regex]::Escape($policy.classes.normal.geminiModel) + '"')) "normal source research left the class model: $args"
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'per-job Gemini models: complex planning falling back while Codex is out runs Claude Opus (AGY-LANES-1)' {
+    $argLog = Join-Path $scratch 'lane2b-args.txt'
+    Use-LaneAgy $argLog
+    try {
+      Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Plan','-Type','implement','-Class','complex','-Risk','low','-Owner','claude','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+      Check-Code (Run-Ccx @('task','start','-Id','T1')) 0
+      $state = Read-CcxState
+      $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+      Write-CcxState $state
+      Check-Code (Run-Launcher $repo ($common + @('-TaskId','T1','-Role','research')) 'ready') 0
+      $args = [IO.File]::ReadAllText($argLog)
+      Assert ($args -match '"--model" "claude-opus-5-5-high"') "complex planning fallback did not run Claude Opus: $args"
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
+  Ccx-Case 'Blocked Gemini fallback defers without invoking agy' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    $policy.providers.'ollama-cloud'.enabled = $false
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Check-Code (Run-Ccx @('task','add','-Id','T1','-Title','Complex synthetic task','-Type','implement','-Class','complex','-Risk','low','-Owner','codex','-Owns','owned.txt','-TaskFile','TASK.md')) 0
+    $state = Read-CcxState
+    $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $state | Add-Member -NotePropertyName providerLimits -NotePropertyValue @{ gemini = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ') } -Force
+    Write-CcxState $state
+    $argLog = Join-Path $scratch 'blocked-agy-args.txt'
+    $fakeGemini = Join-Path $fakeDir 'agy.cmd'
+    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`n")
+    try {
+      $route = Run-Ccx @('route','-TaskId','T1','-Json')
+      Check-Code $route 0
+      Assert (($route.Stdout | ConvertFrom-Json).route -eq 'defer') "blocked Gemini route was not deferred: $($route.Stdout)"
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      Assert (-not (Test-Path -LiteralPath $argLog)) 'agy ran despite blocked Gemini route'
+    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
   }
   Ccx-Case 'usage reset recorded' {
     Add-CcxTask
@@ -777,15 +1401,15 @@ else {
     Assert ((Read-CcxState).tasks.T1.lastDispatch.status -eq 'NONE') 'malformed status accepted'
   }
   Ccx-Case 'baseline dirty permits pre-existing path' {
-    Add-CcxTask
     Write-Utf8File (Join-Path $repo 'stray.txt') 'existing synthetic edit'
+    Add-CcxTask
     $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'stray'
     Check-Code $r 0
     Assert ((Read-CcxState).tasks.T1.baselineDirty -contains 'stray.txt') 'baselineDirty was not captured'
   }
   Ccx-Case 'verify run does not consume implementation cap' {
-    Add-CcxTask 'T1' 'owned.txt' 'claude'
     Write-Utf8File (Join-Path $repo 'stray.txt') 'existing synthetic edit'
+    Add-CcxTask 'T1' 'owned.txt' 'claude'
     $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Role','verify')) 'success'
     Check-Code $r 0
     Assert ((Read-CcxState).tasks.T1.status -eq 'active') 'verify did not start planned task'

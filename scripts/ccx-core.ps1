@@ -8,6 +8,8 @@ $script:CcxLockState = $null
 $script:CcxRootCache = @{}
 $script:CcxCommonCache = @{}
 $script:CcxPolicyCache = $null
+# Agents that can own a task, review one or take an escalation.
+$script:CcxOwners = @('claude','codex','gemini')
 
 function New-CcxError {
     param([string]$Message, [int]$Code = 1)
@@ -27,7 +29,8 @@ function Invoke-CcxGit {
         [void]$info.EnvironmentVariables.Remove($name)
     }
     $info.FileName = 'git.exe'
-    $info.Arguments = (@($Arguments | ForEach-Object { ConvertTo-CcxArgument $_ }) -join ' ')
+    # Never run a repository-configured fsmonitor helper (.git/config is agent-writable in some routes).
+    $info.Arguments = '-c core.fsmonitor=false ' + (@($Arguments | ForEach-Object { ConvertTo-CcxArgument $_ }) -join ' ')
     $info.WorkingDirectory = $Root
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
@@ -93,12 +96,25 @@ function Get-CcxPolicy {
                 if ([array]::IndexOf($ladder, $classPolicy.effort[$agentName].base) -gt [array]::IndexOf($ladder, $classPolicy.effort[$agentName].max)) { throw "Inverted effort range in $className" }
             }
             if ($classPolicy.effort.min -notin $ladder) { throw "Unknown minimum effort in $className" }
-            if ($classPolicy.ContainsKey('codexModel') -and [string]$classPolicy.codexModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$') { throw "Invalid codexModel in $className" }
+            if ($classPolicy.ContainsKey('codexModel') -and -not (Test-CcxModelSlug $classPolicy.codexModel)) { throw "Invalid codexModel in $className" }
+            if ($classPolicy.ContainsKey('geminiModel') -and -not (Test-CcxModelSlug $classPolicy.geminiModel)) { throw "Invalid geminiModel in $className" }
             foreach ($field in @('maxDispatches','maxModelEscalations','maxReviewCycles','maxAgents','maxParallel','timeoutMinutes','tokenTarget')) {
                 $number = $classPolicy.budget[$field]
                 if ($null -eq $number -or $number -is [string] -or $number -is [bool] -or $number -isnot [ValueType] -or [double]$number -lt 0) { throw "Invalid budget $className.$field" }
             }
         }
+        # Per-job Gemini models (AGY-LANES-1): taskTypes.<type>.geminiModels = { <class>: <agy slug> }. Slugs reach the agy
+        # command line like a class geminiModel. verify and review may name no model, so a Claude slug never reviews.
+        foreach ($typeName in @($policy.taskTypes.Keys)) {
+            $typePolicy = $policy.taskTypes[$typeName]
+            if (-not ($typePolicy -is [Collections.IDictionary] -and $typePolicy.ContainsKey('geminiModels'))) { continue }
+            if ($typeName -in @('verify','review') -or $typePolicy.geminiModels -isnot [Collections.IDictionary]) { throw "Invalid geminiModels in $typeName" }
+            foreach ($className in @($typePolicy.geminiModels.Keys)) {
+                if (-not $policy.classes.ContainsKey($className) -or -not (Test-CcxModelSlug $typePolicy.geminiModels[$className])) { throw "Invalid geminiModels in $typeName.$className" }
+            }
+        }
+        if ($policy.models.claude.headless -and $policy.models.claude.headless.ContainsKey('antigravityModel') -and
+            -not ((Test-CcxModelSlug $policy.models.claude.headless.antigravityModel) -and $policy.models.claude.headless.antigravityModel -like 'claude-*')) { throw 'Invalid models.claude.headless.antigravityModel' }
         if ($policy.ContainsKey('providers')) {
             foreach ($name in @($policy.providers.Keys)) {
                 $provider = $policy.providers[$name]
@@ -107,10 +123,10 @@ function Get-CcxPolicy {
                     [string]$provider.model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$' -or
                     @($provider.codexFlags | Where-Object { $_ -isnot [string] -or $_ -notmatch '^[A-Za-z0-9=_.:-]{1,64}$' }).Count -or
                     ($provider.ContainsKey('reasoningEffort') -and $provider.reasoningEffort -notin @('none','minimal','low','medium','high','xhigh')) -or
-                    ($provider.ContainsKey('cli') -and $provider.cli -notin @('gemini')) -or
+                    ($provider.ContainsKey('cli') -and $provider.cli -notin @('gemini', 'agy')) -or
                     ($provider.ContainsKey('probeUrl') -and [string]$provider.probeUrl -notmatch '^http://(localhost|127\.0\.0\.1):\d{1,5}/[A-Za-z0-9/._-]*$') -or
                     (($provider.kind -eq 'local' -or $provider.ContainsKey('command')) -and [string]$provider.command -notmatch '^[A-Za-z0-9._-]{1,64}$') -or
-                    ($provider.kind -eq 'cloud' -and [string]$provider.envKey -notmatch '^[A-Z][A-Z0-9_]{0,63}$')) { throw "Invalid provider $name" }
+                    ($provider.kind -eq 'cloud' -and $provider.auth -ne 'account' -and [string]$provider.envKey -notmatch '^[A-Z][A-Z0-9_]{0,63}$')) { throw "Invalid provider $name" }
             }
         }
         foreach ($fallback in $policy.models.mythos.fallback) {
@@ -357,6 +373,87 @@ function ConvertTo-CcxOwnedPath {
     if ((Protect-CcxText $pathValue -Policy $Policy) -cne $pathValue) { throw (New-CcxError 'Path exceeds the safe field limit or contains sensitive data.' 2) }
     return $pathValue
 }
+# GEMINI-REVIEWER (user-approved 2026-11-27): Gemini may review and verify Claude's and Codex's work, never its own
+# work or anything that decides Gemini's routing or access. Checked against the task's owns, its uncommitted scope
+# (verify's scope stage) and, for a worktree task, everything committed on its branch since it left the base
+# branch: ccx's scope stage sees only uncommitted changes (Codex review, GEMINI-REVIEWER-2).
+# Every file that routes, gates or launches Gemini, or tells it how to work (security review, GEMINI-REVIEWER-4):
+# the ccx entry point and its modules, all of ccx/, the launcher and bridge, Gemini's own config folders and the
+# shared rule files. ponytail: named files, not all of scripts/ (that would bar Gemini from every test-script review);
+# add a script here when it starts deciding Gemini's routing or access.
+$script:CcxGeminiProtected = @('ccx/', 'scripts/ccx.ps1', 'scripts/ccx-core.ps1', 'scripts/ccx-ops.ps1',
+    'scripts/codex-dispatch.ps1', 'scripts/crucible.ps1', 'GEMINI.md', '.agents/', '.gemini/', '.agy/', '.geminiignore',
+    'AGENTS.md', 'CLAUDE.md', 'HANDOFF.md', '.obsidian/plugins/crucible/', 'Reference/Review checklist.md',
+    # Antigravity loads these skills through .agents/skills.json, fable-judge (the review checklist) among them.
+    '.claude/skills/',
+    # agy also reads its customization folder under these names, and .antigravityignore hides files from it (HARDEN-1).
+    '.agent/', '_agents/', '_agent/', '.antigravityignore')
+# Not .obsidian/community-plugins.json: it only toggles which plugins load, and the user's checkout keeps it edited,
+# which would refuse every Gemini review (Codex verifier, GEMINI-REVIEWER-4).
+function Get-CcxGeminiReviewBlock {
+    param($Task)
+    if ($Task.owner -eq 'gemini') { return 'Gemini owns this task' }
+    # geminiImplemented is sticky: the run history keeps only the latest runs (Codex review, GEMINI-REVIEWER-2).
+    $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
+    if ($Task.geminiImplemented -or @($runs | Where-Object { $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { return 'Gemini implemented part of this task' }
+    # 1. What the task may change: its owns.
+    $block = Find-CcxGeminiProtected @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') })
+    if ($block) { return $block }
+    # 2. What it did change: everything since its recorded start commit on every tip it has (its branch, read from the
+    # main repo, and its worktree's HEAD), plus uncommitted changes. Fails closed (security reviews, Codex review):
+    # no recorded start (never started, started before reviewBase existed, or the start could not be found), a gone
+    # branch, a worktree with no recorded branch, or a failed diff all block Gemini. --no-renames lists both names.
+    if (-not $Task.reviewBase) { return 'no start commit is recorded, so the review range is unknown' }
+    # A task registered while main was detached, or before these marks existed, has no base branch to check (verifier).
+    if (-not $Task.addHead -or -not $Task.addBranch) { return 'its base branch at task add is unknown, so the review range is unknown' }
+    $subjects = @()
+    try {
+        $main = Get-CcxMainRoot
+        # Task-side tips are diffed from reviewBase (where the task's branch began); main-side tips from addHead (main
+        # at task add), so a revert on main of a change older than addHead still shows (independent verifier).
+        $tips = @()
+        if ($Task.branch) {
+            $ref = (Invoke-CcxGit -Root $main -Arguments @('rev-parse', '--verify', '--quiet', ('refs/heads/' + $Task.branch))).Trim()
+            if (-not $ref) { return "its branch $($Task.branch) is gone, so the review range is unknown" }
+            $tips += @{ root = $main; tip = $ref; base = $Task.reviewBase }
+        }
+        if ($Task.worktree) {
+            # A worktree's HEAD is the agent's to move, so it is never the only tip (security review).
+            if (-not $Task.branch) { return 'its worktree has no recorded branch, so the review range is unknown' }
+            # Only worktree prune clears a recorded worktree, so a missing one (moved, deleted) is abnormal (verifier).
+            if (-not [IO.Directory]::Exists([string]$Task.worktree)) { return "its worktree $($Task.worktree) is missing, so the review range is unknown" }
+            $tips += @{ root = [string]$Task.worktree; tip = 'HEAD'; base = $Task.reviewBase }
+            $subjects += @(Get-CcxChangedPaths -Root $Task.worktree)
+        }
+        # The main checkout always counts too, worktree or not (Codex reviews, independent verifier): a task without a
+        # worktree lives there, a worktree task's agent can commit there, and a branch merged into main and then
+        # rewound leaves its change on main. Both main's HEAD and the branch it had at task add count, so switching
+        # the main checkout away hides nothing. ponytail: refuses Gemini whenever any protected file lands on main
+        # during the task's life (fail closed); attribute main commits to tasks if that over-blocks.
+        # Known limits (deliberate concealment by the task's own author, caught by the merge review and push gate,
+        # not here): commits made before task add, edits hidden with git update-index --skip-worktree or
+        # --assume-unchanged, and gitignored files. Diffs compare trees, so a change that nets to zero in a range
+        # is not reported: the final content is what counts.
+        $addRef = (Invoke-CcxGit -Root $main -Arguments @('rev-parse', '--verify', '--quiet', ('refs/heads/' + $Task.addBranch))).Trim()
+        if (-not $addRef) { return "its base branch $($Task.addBranch) is gone, so the review range is unknown" }
+        $tips += @{ root = $main; tip = $addRef; base = [string]$Task.addHead }
+        $tips += @{ root = $main; tip = 'HEAD'; base = [string]$Task.addHead }
+        $subjects += @(Get-CcxChangedPaths -Root $main)
+        foreach ($t in $tips) {
+            $subjects += @((Invoke-CcxGit -Root $t.root -Arguments @('diff', '--no-renames', '--name-only', '-z', $t.base, $t.tip, '--')).Split([char]0) | Where-Object { $_ })
+        }
+    } catch { return 'its committed changes cannot be listed, so the review range is unknown' }
+    return (Find-CcxGeminiProtected $subjects)
+}
+function Find-CcxGeminiProtected([string[]]$Subjects) {
+    foreach ($subject in $Subjects) {
+        foreach ($protected in $script:CcxGeminiProtected) {
+            if (Test-CcxPathOverlap -A $subject -B $protected) { return "the task touches $subject, which decides Gemini's routing or access" }
+        }
+    }
+    return $null
+}
+
 function Test-CcxPathOverlap {
     param([string]$A, [string]$B)
     ($A.Equals($B, [StringComparison]::OrdinalIgnoreCase) -or
@@ -436,9 +533,46 @@ function Get-CcxFingerprint {
 }
 function Test-CcxScope {
     param($Task, [string]$Root = (Get-CcxRepoRoot))
+    # The baseline of the checkout being checked, never another checkout's (no laundering between worktrees).
+    # Legacy tasks without a baselines map keep their single baselineDirty.
+    $baseline = if ($Task.baselines -is [Collections.IDictionary]) {
+        $key = [IO.Path]::GetFullPath($Root).TrimEnd('\','/').ToLowerInvariant()
+        @($Task.baselines[$key] | Where-Object { $_ })
+    } else { @($Task.baselineDirty) }
     foreach ($path in @(Get-CcxChangedPaths -Root $Root)) {
-        if (-not (Test-CcxPathOwned -Path $path -Owns $Task.owns) -and $path -notin $Task.baselineDirty) { $path }
+        if (-not (Test-CcxPathOwned -Path $path -Owns $Task.owns) -and $path -notin $baseline -and -not (Test-CcxBrief -Root $Root -Path $path)) { $path }
     }
+}
+function Get-CcxProtectedHashes {
+    # Protected launcher files, keyed case-insensitively like the file system.
+    # Agent deny rules are a first line; this before/after comparison is what decides.
+    param([string]$Root, $Policy = (Get-CcxPolicy))
+    $Root = [IO.Path]::GetFullPath($Root).TrimEnd('\')
+    $hashes = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($protected in @($Policy.agentProtectedPaths | Where-Object { $_ })) {
+        $full = Join-Path $Root $protected.TrimEnd('/')
+        $files = if ([IO.Directory]::Exists($full)) { @(Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue) } elseif ([IO.File]::Exists($full)) { @(Get-Item -LiteralPath $full -Force) } else { @() }
+        foreach ($file in $files) {
+            $relative = $file.FullName.Substring($Root.Length + 1).Replace('\', '/')
+            # Obsidian saves this ignored tab layout during runs. Agent write rules still cover .obsidian/.
+            if ($relative -ieq '.obsidian/workspace.json') { continue }
+            $hashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        }
+    }
+    return ,$hashes
+}
+function Compare-CcxProtectedHashes($Before, $After) {
+    @(@($After.Keys | Where-Object { -not $Before.ContainsKey($_) -or $Before[$_] -ne $After[$_] }) + @($Before.Keys | Where-Object { -not $After.ContainsKey($_) }))
+}
+function Test-CcxBrief {
+    # An Obsidian brief (tasks/*.md with "crucible: brief" frontmatter) is the user's input, edited while
+    # other runs work; each run records its brief's input version, so a change shows as STALE, not as scope.
+    param([string]$Root, [string]$Path)
+    if ($Path -notmatch '^tasks/[^/]+\.md$') { return $false }
+    $file = Join-Path $Root $Path
+    if (-not [IO.File]::Exists($file)) { return $false }
+    $head = [IO.File]::ReadAllText($file, $script:CcxUtf8).TrimStart([char]0xFEFF)
+    return [regex]::IsMatch($head.Substring(0, [Math]::Min(400, $head.Length)), '^---\r?\n(?:.*\r?\n)*?crucible:\s*brief\s*(?:#.*)?\r?\n')
 }
 function Test-CcxSecretsInPaths {
     param([string]$Root, [string[]]$Paths)
@@ -507,6 +641,8 @@ function Get-CcxVerification {
     if ($Type -and $Policy.taskTypes.ContainsKey($Type) -and $Policy.taskTypes[$Type].ContainsKey('verification')) { return @($Policy.taskTypes[$Type].verification) }
     $requirements = @($Policy.classes[$Class].verification)
     if ($Risk -eq $Policy.risk.levels[-1]) { $requirements += @($Policy.risk.high.addVerification) }
+    # A type may also add to its class's list, never remove from it (GEMINI-PRIMARY: Gemini-led types need a non-owner review).
+    if ($Type -and $Policy.taskTypes.ContainsKey($Type) -and $Policy.taskTypes[$Type].ContainsKey('addVerification')) { $requirements += @($Policy.taskTypes[$Type].addVerification) }
     $requirements | Select-Object -Unique
 }
 function Get-CcxBudget {
@@ -560,12 +696,133 @@ function Get-CcxStats {
         }
     }
 }
+function Get-CcxLearningSession {
+    param($State, $Task)
+    if (-not $Task.routeContext) { return }
+    $session = if ($Task.parent) { $State.tasks[$Task.parent] } else { $Task }
+    if ($session -and -not $session.parent -and $session.status -notin @('done','abandoned')) { $session }
+}
+function Get-CcxLessonKey {
+    param($Task, [string]$Class, [string]$Agent, [string]$Provider, [string]$Channel)
+    (@($Task.routeContext, $Task.type, $Class, $Task.risk, $Agent, $Provider, $Channel) -join '/').ToLowerInvariant()
+}
+function Save-CcxRoutingLesson {
+    param($State, $Task, $Parameters, $Policy, [string]$Class)
+    $session = Get-CcxLearningSession $State $Task
+    if (-not $session) { throw (New-CcxError 'task learn requires -Key and a non-terminal session root.' 2) }
+    $kind = $Parameters.Kind
+    $channel = switch ($kind) {
+        'focused-failure' { 'preference' }
+        'verified-success' { 'preference' }
+        'user-correction' { 'choice' }
+        'ownership-overlap' { 'scope' }
+        'tool-unavailable' { 'capability' }
+        default { throw (New-CcxError 'Unknown routing lesson kind.' 2) }
+    }
+    foreach ($field in @('Note','Reason')) {
+        if ([string]::IsNullOrWhiteSpace($Parameters[$field])) { throw (New-CcxError "task learn requires $field." 2) }
+        Assert-CcxExactField $Parameters[$field] $field
+    }
+    $expectedRole = if ($Task.type -in @('research','verify')) { $Task.type } else { 'implement' }
+    $dispatch = $Task.lastDispatch
+    if ($Task.owner -ne 'codex' -or $dispatch.role -ne $expectedRole -or -not $dispatch.endedAt) { $dispatch = $null }
+    switch ($kind) {
+        'focused-failure' {
+            $partial = $dispatch.status -eq 'PARTIAL' -and $dispatch.exit -in @(0,3)
+            if (-not $partial -and -not ($Task.verification.full -and $Task.verification.status -eq 'FAIL')) {
+                throw (New-CcxError 'Focused failure requires a completed partial dispatch or failed full verification.' 2)
+            }
+        }
+        'verified-success' {
+            if ($Task.status -ne 'done' -or -not $Task.verification.full -or $Task.verification.status -ne 'PASS') {
+                throw (New-CcxError 'Verified success requires task done.' 2)
+            }
+            if ($dispatch.exit -ne 0 -or $dispatch.status -ne 'READY_FOR_CLAUDE_REVIEW') { $dispatch = $null }
+        }
+        'user-correction' {
+            if ($Parameters.Result -notin @($Policy.effortLadder)) { throw (New-CcxError 'User correction requires -Result <effort> from the policy ladder.' 2) }
+        }
+        'tool-unavailable' {
+            if ($Parameters.Target -notmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$') { throw (New-CcxError 'Tool unavailable requires -Target <tool>.' 2) }
+            Assert-CcxExactField $Parameters.Target 'Target'
+        }
+    }
+    $agent = if ($Policy.taskTypes[$Task.type].agent -eq 'claude-subagent') { 'claude-subagent' } else { $Task.owner }
+    $provider = if ($agent -eq 'codex') {
+        if ($dispatch.provider) { $dispatch.provider } else { 'openai' }
+    } else { '' }
+    $key = Get-CcxLessonKey $Task $Class $agent $provider $channel
+    $prior = @($session.routingLessons | Where-Object { $_.key -eq $key } | Select-Object -Last 1)[0]
+    $target = if ($kind -eq 'tool-unavailable') { $Parameters.Target } elseif ($kind -eq 'user-correction') { $Parameters.Result }
+    $stamp = if ($dispatch) { $dispatch.endedAt } elseif ($kind -in @('focused-failure','verified-success')) { $Task.verification.at }
+    $sameLesson = $prior -and $prior.kind -eq $kind -and $prior.target -eq $target
+    if ($sameLesson -and $prior.taskId -eq $Task.id -and $prior.observedAt -eq $stamp -and $prior.note -ceq $Parameters.Note -and $prior.evidence -ceq $Parameters.Reason) { return }
+    $observed = if ($sameLesson) { @($prior.observedTasks) } else { @() }
+    if ($Task.id -notin $observed -and $observed.Count -lt 3) { $observed = @($observed) + @($Task.id) }
+    $lesson = @{
+        id=('L-' + [guid]::NewGuid().ToString('N').Substring(0,12)); key=$key; kind=$kind
+        taskId=$Task.id; at=Get-CcxNow; observedAt=$stamp; note=$Parameters.Note; evidence=$Parameters.Reason
+        target=$target; model=$dispatch.model; effort=$dispatch.effort
+        observedTasks=@($observed); projectCandidate=(@($observed).Count -ge 3)
+    }
+    $session.routingLessons = @((@($session.routingLessons | Where-Object { $_ -and $_.key -ne $key }) + @($lesson)) |
+        Select-Object -Last ([int]$Policy.state.checkpointsMax))
+}
+function Get-CcxRouteLesson {
+    param($Session, $Task, $Decision, [string]$Channel)
+    $key = Get-CcxLessonKey $Task $Decision.class $Decision.agent $Decision.provider $Channel
+    $Session.routingLessons | Where-Object { $_.key -eq $key } | Select-Object -Last 1
+}
+function Get-CcxRoutePreference {
+    param($Session, $Task, $Decision)
+    $choice = Get-CcxRouteLesson $Session $Task $Decision 'choice'
+    if ($choice) { return $choice }
+    Get-CcxRouteLesson $Session $Task $Decision 'preference'
+}
+function Add-CcxRouteLesson {
+    param($Decision, $Lesson, [string]$Reason)
+    if ($Lesson.id -notin @($Decision.learning | ForEach-Object { $_.id })) {
+        $Decision.learning += @{id=$Lesson.id; kind=$Lesson.kind; taskId=$Lesson.taskId; projectCandidate=$Lesson.projectCandidate}
+    }
+    $Decision.reasons += "session lesson $($Lesson.id) ($($Lesson.kind) from $($Lesson.taskId)): $Reason"
+}
+function Set-CcxLearnedEffort {
+    param($Decision, $Lesson, $Policy, $Efforts, [int]$PriorFailures, [switch]$Constrained)
+    if (-not $Lesson) { return }
+    $ladder = @($Policy.effortLadder)
+    $current = [array]::IndexOf($ladder, $Decision.effort)
+    $index = switch ($Lesson.kind) {
+        'focused-failure' {
+            $observed = [array]::IndexOf($ladder, $Lesson.effort)
+            if ($observed -lt 0) { $observed = [array]::IndexOf($ladder, $Efforts.base) }
+            [Math]::Max($current, $observed + 1)
+        }
+        'verified-success' { [Math]::Max($current, [array]::IndexOf($ladder, $Lesson.effort)) }
+        'user-correction' {
+            $requested = [array]::IndexOf($ladder, $Lesson.target)
+            if ($Constrained) { [Math]::Max($requested, $current) } else { $requested }
+        }
+    }
+    $floor = [array]::IndexOf($ladder, $Policy.classes[$Decision.class].effort.min)
+    $ceiling = [array]::IndexOf($ladder, $Efforts.max)
+    if ($ceiling -eq $ladder.Count - 1 -and $PriorFailures -lt $Policy.escalation.maxEffortNeedsFailedAttempts) { $ceiling-- }
+    $index = [Math]::Min([Math]::Max($index, $floor), $ceiling)
+    if ($index -ne $current) {
+        $Decision.effort = $ladder[$index]
+        Add-CcxRouteLesson $Decision $Lesson "reasoning effort $($ladder[$current]) -> $($Decision.effort)"
+    }
+}
 function Complete-CcxRoute {
     param($Decision, [string]$Type, [string]$TaskId)
+    # The launcher defers the log of a review dispatch until its eligibility checks pass, then logs the route that
+    # runs (GEMINI-REVIEWER, Codex narrow check): a refused review never appears as a route.
+    if ($script:CcxDeferRouteLog) { return $Decision }
     try {
         Invoke-CcxLocked {
             param($state)
             $record = @{ at=Get-CcxNow; kind='route'; taskId=$TaskId; type=$Type; agent=$Decision.agent; model=$Decision.model; effort=$Decision.effort; route=$Decision.route; reasons=$Decision.reasons }
+            if ($Decision.strategy) { $record.strategy = $Decision.strategy }
+            if ($Decision.learning) { $record.learning = $Decision.learning }
             $state.routingLog = @($state.routingLog) + @($record)
             Write-CcxTelemetry -Record $record
         } | Out-Null
@@ -579,31 +836,61 @@ function Get-CcxProviderKey([string]$Name) {
     return $value
 }
 
+function Test-CcxClaudeImplemented($Task) {
+    # Did a dispatched Claude model write this task's work? The sticky mark, or for a task older than the mark its run
+    # history (headless Claude, or a claude-* model through Antigravity), as Gemini's guard reads it (Codex review).
+    if ($Task.claudeImplemented) { return $true }
+    $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
+    return [bool]@($runs | Where-Object { $_.role -eq 'implement' -and ($_.provider -eq 'claude' -or [string]$_.model -like 'claude-*') }).Count
+}
+function Test-CcxModelSlug($Value) {
+    # A model slug that reaches a CLI command line: a string (not a bool, number or array) of plain characters, with
+    # \z so a trailing newline cannot slip past $ (Codex review, AGY-LANES-2).
+    return ($Value -is [string] -and $Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\z')
+}
+function Get-CcxGeminiModel {
+    # The agy model for a Gemini route: the task type's own model for the class (policy taskTypes.<type>.geminiModels,
+    # AGY-LANES-1), else the class geminiModel. Explicit -Model and -Reviewer gemini do not come through here.
+    param($Policy, [string]$Type, [string]$Class)
+    $typePolicy = $Policy.taskTypes[$Type]
+    if ($typePolicy -is [Collections.IDictionary] -and $typePolicy.geminiModels -is [Collections.IDictionary] -and $typePolicy.geminiModels[$Class]) {
+        return [string]$typePolicy.geminiModels[$Class]
+    }
+    return [string]$Policy.classes[$Class].geminiModel
+}
+function Get-CcxProviderBlocker {
+    # Why a provider cannot take work now, or $null when it can: disabled, at its own usage limit
+    # (state.providerLimits, set by the launcher), CLI missing, cloud key unset, or local server silent.
+    param($Policy, [string]$Name, $State)
+    if (-not $Policy.ContainsKey('providers') -or -not $Policy.providers.ContainsKey($Name)) { return 'not configured' }
+    $provider = $Policy.providers[$Name]
+    if (-not $provider.enabled) { return 'disabled in policy' }
+    if ($State -and $State.ContainsKey('providerLimits') -and $State.providerLimits.ContainsKey($Name) -and
+        [DateTime]::Parse($State.providerLimits[$Name]).ToUniversalTime() -gt [DateTime]::UtcNow) { return 'at its usage limit until ' + $State.providerLimits[$Name] }
+    if ($provider.command -and -not (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue)) { return $provider.command + ' not on PATH' }
+    # auth account: the CLI holds the user's own sign-in (agy); a cloud API provider needs its key set.
+    if ($provider.kind -eq 'cloud' -and $provider.auth -ne 'account' -and -not (Get-CcxProviderKey $provider.envKey)) { return $provider.envKey + ' is not set' }
+    # Installed is not running: a local server that does not answer would waste an attempt.
+    if ($provider.probeUrl) {
+        try { $null = Invoke-WebRequest -Uri $provider.probeUrl -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop } catch { return 'local server not answering' }
+    }
+    return $null
+}
 function Get-CcxProvider {
     # First enabled provider (policy order) serving this purpose whose prerequisite exists:
     # a local CLI on PATH, or a cloud API key in the environment (setting the key is the opt-in).
-    # A provider at its own usage limit (state.providerLimits, set by the launcher) is skipped until it resets.
     param($Policy, [string]$Purpose, $State)
     if (-not $Policy.ContainsKey('providers')) { return $null }
     foreach ($name in @($Policy.providers.Keys)) {
         $provider = $Policy.providers[$name]
         if (-not $provider.enabled -or $Purpose -notin @($provider.use)) { continue }
-        if ($State -and $State.ContainsKey('providerLimits') -and $State.providerLimits.ContainsKey($name) -and
-            [DateTime]::Parse($State.providerLimits[$name]).ToUniversalTime() -gt [DateTime]::UtcNow) { continue }
-        $hasCommand = -not $provider.command -or [bool](Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue)
-        $ready = if ($provider.kind -eq 'local') { $hasCommand }
-                 else { $hasCommand -and [bool](Get-CcxProviderKey $provider.envKey) }
-        # Installed is not running: a local server that does not answer would waste an attempt.
-        if ($ready -and $provider.probeUrl) {
-            try { $null = Invoke-WebRequest -Uri $provider.probeUrl -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop } catch { $ready = $false }
-        }
-        if ($ready) { return @{ name = $name; model = $provider.model; kind = $provider.kind } }
+        if ($null -eq (Get-CcxProviderBlocker $Policy $name $State)) { return @{ name = $name; model = $provider.model; kind = $provider.kind } }
     }
     return $null
 }
 function Invoke-CcxRoute {
     param([string]$TaskId, [string]$Type, [string]$Class, [string]$Risk, [int]$Attempt = 0,
-          [switch]$Ambiguous, [string]$AuthoredBy, [switch]$RequestMythos)
+          [switch]$Ambiguous, [string]$AuthoredBy, [switch]$RequestMythos, [switch]$IgnoreSessionPreference)
     $policy = Get-CcxPolicy
     $state = Get-CcxState
     $task = $null
@@ -640,12 +927,12 @@ function Invoke-CcxRoute {
     $decision.budget = Get-CcxBudget $policy $Class $task
     $decision.agent = $typePolicy.agent
     if ($decision.agent -eq 'cross-model') {
-        if ($AuthoredBy -notin @('claude','codex')) { throw (New-CcxError 'Cross-model review requires AuthoredBy claude or codex.' 2) }
+        if ($AuthoredBy -notin $script:CcxOwners) { throw (New-CcxError 'Cross-model review requires AuthoredBy claude, codex or gemini.' 2) }
         $decision.agent = if ($AuthoredBy -eq 'claude') { 'codex' } else { 'claude' }
     }
     # The task's owner does its own type of work (an escalation changes the owner).
     $ownTaskWork = $task -and $Type -eq $task.type
-    if ($ownTaskWork -and $decision.agent -in @('claude','codex') -and $task.owner -in @('claude','codex') -and $task.owner -ne $decision.agent) {
+    if ($ownTaskWork -and $typePolicy.agent -ne 'cross-model' -and $decision.agent -in $script:CcxOwners -and $task.owner -in $script:CcxOwners -and $task.owner -ne $decision.agent) {
         $decision.reasons += 'task owner ' + $task.owner + ' replaces the type default ' + $decision.agent
         $decision.agent = $task.owner
         if ($decision.agent -ne 'codex') { $decision.codexRole = $null }
@@ -664,19 +951,41 @@ function Invoke-CcxRoute {
         }
         return (Complete-CcxRoute $decision $Type $TaskId)
     }
-    $altProvider = $null
+    $altProvider = $null; $codexDeferred = $false
     if ($decision.agent -eq 'codex' -and $state.agents.codex.unavailableUntil -and [DateTime]::Parse($state.agents.codex.unavailableUntil).ToUniversalTime() -gt [DateTime]::UtcNow) {
         # Codex quota is out: a ready fallback provider takes the work, else wait.
         $altProvider = Get-CcxProvider $policy 'fallback' $state
         if (-not $altProvider) {
-            $decision.route = 'defer'
+            # Deferred, but only after the checks that say stop (session overlap, lessons): a stop always outranks a
+            # wait, so -Reviewer gemini never stands in for a route that should surface (HARDEN-1).
+            $codexDeferred = $true
             $decision.reasons += 'Codex unavailable until ' + $state.agents.codex.unavailableUntil
-            return (Complete-CcxRoute $decision $Type $TaskId)
+        } else {
+            $decision.reasons += 'Codex unavailable until ' + $state.agents.codex.unavailableUntil + ': fallback provider ' + $altProvider.name
         }
-        $decision.reasons += 'Codex unavailable until ' + $state.agents.codex.unavailableUntil + ': fallback provider ' + $altProvider.name
+    }
+    $session = if ($ownTaskWork -and $effectiveClass -eq (Get-CcxClass $policy $task.class $task.risk) -and $Risk -eq $task.risk) {
+        Get-CcxLearningSession $state $task
+    }
+    if ($session) {
+        $decision.learning = @()
+        $delegate = $Type -in @('review','verify','extract') -or ($task.parent -and ($Class -ne 'routine' -or $session.owner -ne $decision.agent))
+        $decision.strategy = @{
+            sessionId=$session.id; context=$task.routeContext; lead=$session.owner
+            mode=$(if ($delegate) { 'delegate' } else { 'lead' }); owner=$decision.agent; owns=$task.owns; taskFile=$task.taskFile
+        }
+        if ($task.parent) {
+            foreach ($owned in $task.owns) {
+                if (@($session.owns | Where-Object { Test-CcxPathOverlap -A $_ -B $owned }).Count) {
+                    $decision.route = 'surface'
+                    $decision.reasons += 'delegation overlaps the lead task; assign disjoint ownership before dispatch'
+                    return (Complete-CcxRoute $decision $Type $TaskId)
+                }
+            }
+        }
     }
     $mythosFallback = $false
-    if ($RequestMythos) {
+    if ($RequestMythos -and -not $codexDeferred) {
         $mythos = $policy.models.mythos
         if ($Class -notin $mythos.allowedClasses) { $decision.reasons += 'mythos request ignored: class is not allowed' }
         elseif ($mythos.available -and $mythos.model) {
@@ -695,15 +1004,31 @@ function Invoke-CcxRoute {
     if (-not $mythosFallback) {
         switch ($decision.agent) {
             'codex' {
+                # Deferred: no class provider or model choice stands in; the defer is returned after the stop checks.
+                # The provider is still openai, so saved stop lessons (keyed by provider) are found (Codex review).
+                if ($codexDeferred) { $decision.provider = 'openai'; break }
                 # Local models take only first attempts of their classes; a retry goes back to GPT.
                 if (-not $altProvider -and $Attempt -eq 1) {
                     $altProvider = Get-CcxProvider $policy $Class $state
                     if ($altProvider) { $decision.reasons += 'local provider ' + $altProvider.name + ' for ' + $Class + ' work' }
                 }
-                if ($altProvider) { $decision.provider = $altProvider.name; $decision.model = $altProvider.model; break }
+                if ($altProvider) {
+                    $decision.provider = $altProvider.name; $decision.model = $altProvider.model
+                    # Gemini as fallback takes the same model as Gemini-owned work: the type's, else the class tier.
+                    $fallbackModel = Get-CcxGeminiModel $policy $Type $Class
+                    if ($altProvider.name -eq 'gemini' -and $fallbackModel) { $decision.model = $fallbackModel }
+                    break
+                }
                 $decision.provider = 'openai'
                 # The class's model (cheaper workhorse for routine/normal work), else the default.
                 $preferred = @(@($policy.classes[$Class].codexModel, $policy.models.codex.default) | Where-Object { $_ })
+                $baseModel = $preferred[0]
+                $modelLesson = if ($session -and -not $IgnoreSessionPreference -and -not $RequestMythos) {
+                    Get-CcxRoutePreference $session $task $decision
+                }
+                if ($modelLesson.kind -eq 'focused-failure') {
+                    $preferred = @($policy.models.codex.default) + $preferred
+                }
                 $decision.model = $preferred[0]
                 $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
                 try {
@@ -715,15 +1040,75 @@ function Invoke-CcxRoute {
                         if ($found.Count) { $decision.model = $found[0]; $decision.reasons += 'model ' + $preferred[0] + ' absent from catalog: using configured fallback ' + $found[0] }
                         else { $decision.route = 'surface'; $decision.reasons += 'catalog has no configured model'; return (Complete-CcxRoute $decision $Type $TaskId) }
                     }
-                } catch { $decision.reasons += 'Codex catalog missing or unreadable: retaining default model' }
+                } catch {
+                    $decision.model = $baseModel
+                    $decision.reasons += 'Codex catalog missing or unreadable: retaining default model'
+                }
+                if ($modelLesson.kind -eq 'focused-failure' -and $decision.model -eq $policy.models.codex.default -and $decision.model -ne $baseModel) {
+                    Add-CcxRouteLesson $decision $modelLesson "model $baseModel -> $($decision.model)"
+                }
             }
-            'claude' { $decision.model = $policy.models.claude.lead }
+            'claude' {
+                $decision.model = $policy.models.claude.lead
+                # Claude backup (AGY-LANES-1): while a recorded Claude limit lasts (set by a headless Claude run), the
+                # same Claude model family runs through Antigravity on the Google quota; the owner stays claude. The
+                # run marks the task Gemini-implemented and its owner may not review it, so Codex or the user reviews.
+                $claudeLimit = if ($state -and $state.ContainsKey('providerLimits') -and $state.providerLimits -is [Collections.IDictionary]) { $state.providerLimits['claude'] }
+                if ($claudeLimit -and [DateTime]::Parse($claudeLimit).ToUniversalTime() -gt [DateTime]::UtcNow) {
+                    $backup = [string]$policy.models.claude.headless.antigravityModel
+                    # A Claude model never stands in to verify or review (Codex review, AGY-LANES-2): such a brief waits.
+                    $blocker = if ($Type -in @('verify','review')) { 'a Claude model may not stand in for verification or review' }
+                               elseif ($backup) { Get-CcxProviderBlocker $policy 'gemini' $state } else { 'no models.claude.headless.antigravityModel' }
+                    if ($blocker) {
+                        $decision.route = 'defer'
+                        $decision.reasons += "Claude at its usage limit until $claudeLimit; Antigravity cannot stand in: $blocker"
+                        return (Complete-CcxRoute $decision $Type $TaskId)
+                    }
+                    $decision.provider = 'gemini'; $decision.model = $backup
+                    $decision.reasons += "Claude at its usage limit until ${claudeLimit}: $backup through Antigravity (Google AI Pro)"
+                }
+            }
+            'gemini' {
+                # Gemini leads its own task through the Gemini CLI provider; it is never silently replaced.
+                $blocker = Get-CcxProviderBlocker $policy 'gemini' $state
+                if ($blocker) {
+                    $decision.route = 'defer'
+                    $decision.reasons += 'Gemini unavailable: ' + $blocker + '. Wait, or switch the owner.'
+                    return (Complete-CcxRoute $decision $Type $TaskId)
+                }
+                $decision.provider = 'gemini'
+                $preferred = @(@((Get-CcxGeminiModel $policy $Type $Class), $policy.providers.gemini.model) | Where-Object { $_ })
+                $decision.model = $preferred[0]
+            }
             'claude-subagent' { $decision.model = $policy.models.claude.cheap; $decision.subagent = $policy.models.claude.cheapSubagent; $decision.effort = 'agent-defined' }
             default { throw (New-CcxError 'Policy specifies an unsupported routing agent.') }
         }
-        if ($decision.agent -in @('claude','codex')) {
+        if ($session) {
+            $capability = Get-CcxRouteLesson $session $task $decision 'capability'
+            $ownership = Get-CcxRouteLesson $session $task $decision 'scope'
+            if ($capability) {
+                $decision.route = 'surface'
+                Add-CcxRouteLesson $decision $capability "required tool $($capability.target) unavailable in this runtime; resolve before dispatch"
+                return (Complete-CcxRoute $decision $Type $TaskId)
+            }
+            if ($ownership -and $delegate) {
+                $decision.strategy.ownership = 'explicit files'
+                Add-CcxRouteLesson $decision $ownership 'delegate explicit files after overlapping edits'
+                if (@($task.owns | Where-Object { $_.EndsWith('/') }).Count) {
+                    $decision.route = 'surface'
+                    return (Complete-CcxRoute $decision $Type $TaskId)
+                }
+            }
+        }
+    }
+    if ($codexDeferred) {
+        $decision.route = 'defer'
+        return (Complete-CcxRoute $decision $Type $TaskId)
+    }
+    if (-not $mythosFallback) {
+        if ($decision.agent -in @('claude','codex','gemini')) {
             $ladder = @($policy.effortLadder)
-            $efforts = $policy.classes[$Class].effort[$decision.agent]
+            $efforts = if ($policy.classes[$Class].effort.ContainsKey($decision.agent)) { $policy.classes[$Class].effort[$decision.agent] } else { $policy.classes[$Class].effort.codex }
             $baseIndex = [array]::IndexOf($ladder,$efforts.base)
             $maxIndex = [array]::IndexOf($ladder,$efforts.max)
             $steps = ($Attempt - 1) * $policy.escalation.stepsOnFailedAttempt
@@ -741,9 +1126,24 @@ function Invoke-CcxRoute {
                 $decision.reasons += 'highest effort requires more failed attempts'
             }
             $decision.effort = $ladder[$index]
-            if ($index -gt $baseIndex) { $decision.escalation = @{ from=$efforts.base; to=$decision.effort; reason='failed attempts or ambiguity' } }
-            if ($policy.adaptive.enabled -and -not $decision.escalation) {
-                $stats = @(Get-CcxStats | Where-Object { $_.type -eq $Type -and $_.agent -eq $decision.agent -and $_.effort -eq $decision.effort })
+            if ($index -gt $baseIndex) {
+                $decision.escalation = @{ from=$efforts.base; to=$decision.effort; reason='failed attempts or ambiguity' }
+                if (($decision.agent -eq 'gemini' -or $decision.provider -eq 'gemini') -and $decision.model) {
+                    $tier = if ($decision.effort -eq 'max') { 'xhigh' } else { $decision.effort }
+                    if ($decision.model -match '^(gemini-3\.8-flash)-(low|medium|high)$' -and $tier -in @('low','medium','high')) {
+                        $decision.model = $Matches[1] + '-' + $tier
+                    } elseif ($decision.model -match '^(gemini-4-neon|gemini-4-hydrogen)-(low|medium|high|xhigh)$' -and $tier -in @('low','medium','high','xhigh')) {
+                        $decision.model = $Matches[1] + '-' + $tier
+                    }
+                }
+            }
+            if ($session -and -not $IgnoreSessionPreference -and -not $RequestMythos -and $decision.provider -in @($null,'openai')) {
+                $lesson = Get-CcxRoutePreference $session $task $decision
+                Set-CcxLearnedEffort $decision $lesson $policy $efforts $priorFailures -Constrained:($Ambiguous -or $Attempt -gt 1 -or $Class -notin @('routine','normal') -or $Risk -eq $policy.risk.levels[-1])
+            } elseif (-not $session -and $policy.adaptive.enabled -and -not $decision.escalation) {
+                # Keep session outcomes available to stats, but out of project-wide routing decisions.
+                $records = @(Get-CcxTelemetry | Where-Object { -not $_.taskId -or -not $state.tasks[[string]$_.taskId].routeContext })
+                $stats = @(Get-CcxStats -Records $records | Where-Object { $_.type -eq $Type -and $_.agent -eq $decision.agent -and $_.effort -eq $decision.effort })
                 if ($stats.Count) {
                     $sample = $stats[0]
                     $adaptiveStep = [Math]::Min(1, [int]$policy.adaptive.maxStepsPerDecision)
@@ -911,6 +1311,12 @@ function Assert-CcxTaskOwnership {
         }
     }
 }
+function Clear-CcxReviewBaseOnRepoint($Task, [string]$Field, [string]$Value) {
+    # Called whenever worktree or branch is being set. Pointing a started task elsewhere (or clearing it) would move
+    # the tips a Gemini review diffs, so its recorded start is dropped and Gemini may no longer review it
+    # (independent verifier).
+    if ($Task.reviewBase -and $Value -cne [string]$Task[$Field]) { $Task.Remove('reviewBase') | Out-Null }
+}
 function Start-CcxTaskInState {
     # Shared task-start logic (CLI, launcher, worktree add): ownership check, baseline, active.
     param($State, $Task, [string]$Worktree, [string]$Branch)
@@ -925,8 +1331,8 @@ function Start-CcxTaskInState {
         $pristine = $Task.status -eq 'planned' -and [string]$Task.updated -eq [string]$Task.created
         if (-not $pristine) { $Task.baselines[[IO.Path]::GetFullPath($previousRoot).TrimEnd('\','/').ToLowerInvariant()] = @($Task.baselineDirty) }
     }
-    if ($Worktree) { Assert-CcxExactField $Worktree 'Worktree'; $Task.worktree = $Worktree }
-    if ($Branch) { Assert-CcxExactField $Branch 'Branch'; $Task.branch = $Branch }
+    if ($Worktree) { Assert-CcxExactField $Worktree 'Worktree'; Clear-CcxReviewBaseOnRepoint $Task 'worktree' $Worktree; $Task.worktree = $Worktree }
+    if ($Branch) { Assert-CcxExactField $Branch 'Branch'; Clear-CcxReviewBaseOnRepoint $Task 'branch' $Branch; $Task.branch = $Branch }
     $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }
     $key = [IO.Path]::GetFullPath($root).TrimEnd('\','/').ToLowerInvariant()
     # One baseline per worktree, taken the first time the task is there: restarts, resets to planned,
@@ -935,6 +1341,24 @@ function Start-CcxTaskInState {
         $Task.baselines[$key] = @(Get-CcxChangedPaths -Root $root | Where-Object { -not (Test-CcxPathOwned -Path $_ -Owns $Task.owns) })
     }
     $Task.baselineDirty = @($Task.baselines[$key])
+    # The commit the task's work starts from (reviewBase), recorded once on a first start: a Gemini review checks
+    # everything changed since it (security reviews, Codex reviews, independent verifier). It comes from main's HEAD
+    # at task add (addHead), never from HEAD at the start, so commits made after registration stay in range. A task
+    # without a worktree starts at addHead; a worktree task where its recorded branch meets addHead, read in the main
+    # repo (its worktree HEAD is the agent's to move). A first start is told apart by the sticky started mark, not by
+    # status: task add writes started=$false, every start sets it, and task update sets it on any move to or from a
+    # non-planned status. A task older than the mark or addHead, or whose start cannot be found (no branch, failed
+    # merge-base), gets none and Gemini may not review it.
+    $firstStart = $Task.ContainsKey('started') -and -not $Task.started -and $Task.status -eq 'planned'
+    $Task.started = $true
+    if ($firstStart -and -not $Task.reviewBase -and $Task.addHead) {
+        try {
+            if (-not $Task.worktree) { $Task.reviewBase = [string]$Task.addHead }
+            elseif ($Task.branch) {
+                $Task.reviewBase = (Invoke-CcxGit -Root (Get-CcxMainRoot) -Arguments @('merge-base', [string]$Task.addHead, ('refs/heads/' + $Task.branch))).Trim()
+            }
+        } catch { }
+    }
     $Task.status = 'active'
     $Task.updated = Get-CcxNow
 }
@@ -959,7 +1383,7 @@ function Invoke-CcxCmdTask {
         Write-CcxOutput @($state.tasks.Values | Where-Object { $Parameters.All -or $_.status -ne 'done' } | Sort-Object { $_.id }) $Parameters
         return 0
     }
-    if ($Parameters.Sub -notin @('add','start','update','review','done','budget','escalate')) { throw (New-CcxError 'Usage: task add|start|update|review|escalate|done|budget|show|list' 2) }
+    if ($Parameters.Sub -notin @('add','start','update','review','done','budget','escalate','learn','forget')) { throw (New-CcxError 'Usage: task add|start|update|review|escalate|done|budget|show|list|learn|forget' 2) }
     if ($Parameters.Id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$') { throw (New-CcxError 'Invalid task Id.' 2) }
     Assert-CcxExactField $Parameters.Id 'Id'
     $result = Invoke-CcxLocked {
@@ -969,7 +1393,7 @@ function Invoke-CcxCmdTask {
             foreach ($name in @('Title','Type','Class','Risk','Owner','Owns')) {
                 if (-not $Parameters[$name]) { throw (New-CcxError "task add requires $name." 2) }
             }
-            if (-not $policy.taskTypes.ContainsKey($Parameters.Type) -or -not $policy.classes.ContainsKey($Parameters.Class) -or $Parameters.Risk -notin $policy.risk.levels -or $Parameters.Owner -notin @('claude','codex')) { throw (New-CcxError 'Unknown task type, class, risk or owner.' 2) }
+            if (-not $policy.taskTypes.ContainsKey($Parameters.Type) -or -not $policy.classes.ContainsKey($Parameters.Class) -or $Parameters.Risk -notin $policy.risk.levels -or $Parameters.Owner -notin $script:CcxOwners) { throw (New-CcxError 'Unknown task type, class, risk or owner.' 2) }
             $owns = @(Split-CcxList $Parameters.Owns | ForEach-Object {
                 $owned = ConvertTo-CcxOwnedPath $_
                 if (-not $owned.EndsWith('/') -and (Test-Path -LiteralPath (Join-Path (Get-CcxRepoRoot) $owned) -PathType Container)) {
@@ -990,15 +1414,44 @@ function Invoke-CcxCmdTask {
             if ($typePolicy.ledger -and -not @($owns | Where-Object { $_.StartsWith($typePolicy.ledger, [StringComparison]::OrdinalIgnoreCase) -and $_.Length -gt $typePolicy.ledger.Length -and $_.EndsWith('/') }).Count) {
                 throw (New-CcxError ('Task must own a project folder under ' + $typePolicy.ledger) 2)
             }
+            if ($Parameters.ContainsKey('Key')) {
+                if ($Parameters.Key -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$' -or $typePolicy.route -eq 'tool') {
+                    throw (New-CcxError 'Key must be a context slug for a model task.' 2)
+                }
+                Assert-CcxExactField $Parameters.Key 'Key'
+                if ($Parameters.Parent) {
+                    $session = Get-CcxTask -State $state -Id $Parameters.Parent
+                    if ($session.parent -or $session.status -in @('done','abandoned')) {
+                        throw (New-CcxError 'Parent must be a non-terminal root task for session learning.' 2)
+                    }
+                    if (-not $Parameters.TaskFile) { throw (New-CcxError 'A delegated session task requires a task file.' 2) }
+                }
+            }
             $now = Get-CcxNow
+            # Baseline at registration: files already dirty here belong to other work, so verify can run on a
+            # task that is never dispatched. task start keeps it for this checkout; another worktree takes its own.
+            $addRoot = Get-CcxRepoRoot
+            $addKey = [IO.Path]::GetFullPath($addRoot).TrimEnd('\','/').ToLowerInvariant()
+            $addDirty = @(Get-CcxChangedPaths -Root $addRoot | Where-Object { -not (Test-CcxPathOwned -Path $_ -Owns $owns) })
+            # Main's HEAD at registration: the earliest point ccx can tie to the task, so commits made between add and
+            # the first start stay in a Gemini review's range (independent verifier). Unreadable: none, so ineligible.
+            # ponytail: commits made before task add cannot be tied to the task; register before starting work.
+            $addHead = $null; $addBranch = $null
+            try {
+                $addMain = Get-CcxMainRoot
+                $addHead = (Invoke-CcxGit -Root $addMain -Arguments @('rev-parse', 'HEAD')).Trim()
+                $addBranch = (Invoke-CcxGit -Root $addMain -Arguments @('rev-parse', '--abbrev-ref', 'HEAD')).Trim()
+                if ($addBranch -eq 'HEAD') { $addBranch = $null }
+            } catch { }
             $task = @{
                 id=$Parameters.Id; title=$Parameters.Title; type=$Parameters.Type; class=$Parameters.Class; risk=$Parameters.Risk
                 owner=$Parameters.Owner; parent=$Parameters.Parent; dependsOn=@(Split-CcxList $Parameters.DependsOn)
-                owns=$owns; taskFile=$Parameters.TaskFile; status='planned'; worktree=$null; branch=$null; baselineDirty=@(); baselines=@{}
+                owns=$owns; taskFile=$Parameters.TaskFile; status='planned'; started=$false; addHead=$addHead; addBranch=$addBranch; worktree=$null; branch=$null; baselineDirty=$addDirty; baselines=@{ $addKey = $addDirty }
                 created=$now; updated=$now; checkpoints=@(); dispatches=0; modelEscalations=0; attemptBase=0; reviewCycles=0
                 tokens=@{input=0; cached=0; output=0}; budget=@{}; lastDispatch=$null; verification=$null; reviews=@(); merge='none'
                 creditCap=$creditCap
             }
+            if ($Parameters.Key) { $task.routeContext = $Parameters.Key }
             $state.tasks[$task.id] = $task
             return @{task=$task; code=0}
         }
@@ -1008,11 +1461,22 @@ function Invoke-CcxCmdTask {
         $code = 0
         $message = $null
         switch ($Parameters.Sub) {
+            'learn' { Save-CcxRoutingLesson $state $task $Parameters $policy $effectiveClass }
+            'forget' {
+                if ($task.parent) { throw (New-CcxError 'task forget requires the session root Id.' 2) }
+                if ($Parameters.Key) {
+                    if ($Parameters.Key -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$') { throw (New-CcxError 'Key must be a context slug.' 2) }
+                    $task.routingLessons = @($task.routingLessons | Where-Object { $_ -and -not $_.key.StartsWith($Parameters.Key + '/', [StringComparison]::OrdinalIgnoreCase) })
+                } else { $task.Remove('routingLessons') | Out-Null }
+            }
             'start' { Start-CcxTaskInState -State $state -Task $task -Worktree $Parameters.Worktree -Branch $Parameters.Branch }
             'update' {
                 if ($Parameters.Status) {
                     if ($Parameters.Status -notin @('planned','active','verifying','blocked','abandoned') -or $task.status -in @('done','abandoned')) { throw (New-CcxError 'Status transition refused; use task done for completion.' 2) }
                     if ($Parameters.Status -in @('active','verifying','blocked')) { Assert-CcxTaskOwnership $state $task }
+                    # Work may begin without a start here, or may have begun before (block-task sets blocked), so a
+                    # later start is not a first start (Codex verifier).
+                    if (($Parameters.Status -ne 'planned' -or $task.status -ne 'planned') -and $task.ContainsKey('started')) { $task.started = $true }
                     $task.status = $Parameters.Status
                 }
                 if ($Parameters.Merge) {
@@ -1020,14 +1484,28 @@ function Invoke-CcxCmdTask {
                     $task.merge = $Parameters.Merge
                 }
                 foreach ($field in @('Worktree','Branch')) {
-                    if ($Parameters.ContainsKey($field)) { Assert-CcxExactField $Parameters[$field] $field; $task[$field.ToLowerInvariant()] = $Parameters[$field] }
+                    if ($Parameters.ContainsKey($field)) { Assert-CcxExactField $Parameters[$field] $field; Clear-CcxReviewBaseOnRepoint $task $field.ToLowerInvariant() $Parameters[$field]; $task[$field.ToLowerInvariant()] = $Parameters[$field] }
+                }
+                if ($Parameters.Owner -and $Parameters.Owner -ne $task.owner) {
+                    # A user handoff, not an escalation: no escalation cap, and the new owner gets its own attempts.
+                    if ($Parameters.Owner -notin $script:CcxOwners) { throw (New-CcxError 'Owner must be claude, codex or gemini.' 2) }
+                    if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot change owner.' 2) }
+                    $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=('Owner ' + $task.owner + ' -> ' + $Parameters.Owner)})
+                    $task.owner = $Parameters.Owner
+                    $task.attemptBase = [int]$task.dispatches
                 }
                 if ($Parameters.Note) { $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=$Parameters.Note}) }
             }
             'review' {
                 $kind = if ($Parameters.Kind) { $Parameters.Kind } else { 'review' }
-                if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin @('claude','codex') -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
+                if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin $script:CcxOwners -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
+                # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
+                if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
+                if ($Parameters.By -eq 'gemini') {
+                    $block = Get-CcxGeminiReviewBlock $task
+                    if ($block) { throw (New-CcxError "Gemini may not review or verify this task: $block" 2) }
+                }
                 $task.reviews = @($task.reviews) + @(@{at=Get-CcxNow; by=$Parameters.By; kind=$kind; result=$Parameters.Result; note=$Parameters.Note})
                 if ($Parameters.Result -eq 'changes') { $task.reviewCycles++ }
                 if ($task.reviewCycles -gt $budget.maxReviewCycles) {
@@ -1041,7 +1519,7 @@ function Invoke-CcxCmdTask {
                 if ([string]::IsNullOrWhiteSpace($Parameters.Reason)) { throw (New-CcxError 'Escalation requires Reason.' 2) }
                 if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot be escalated.' 2) }
                 $target = if ($Parameters.Agent) { $Parameters.Agent } else { 'claude' }
-                if ($target -notin @('claude','codex')) { throw (New-CcxError 'Escalation agent must be claude or codex.' 2) }
+                if ($target -notin $script:CcxOwners) { throw (New-CcxError 'Escalation agent must be claude, codex or gemini.' 2) }
                 if ([int]$task.modelEscalations -ge [int]$budget.maxModelEscalations) {
                     $null = Add-CcxNotification -State $state -Level action -Text ('Escalation cap reached for ' + $task.id + ': decide on evidence or ask the user') -TaskId $task.id -Key ('escalation-cap:' + $task.id)
                     throw (New-CcxError 'ESCALATION CAP REACHED: decide on evidence or ask the user.' 8)
@@ -1067,18 +1545,27 @@ function Invoke-CcxCmdTask {
             'done' {
                 if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal task cannot be completed again.' 8) }
                 $missing = @()
+                # Gemini rows count only on a task Gemini may review; this also discards older rows recorded before
+                # the guard, or made stale by an owner handoff (GEMINI-REVIEWER).
+                $geminiBlock = Get-CcxGeminiReviewBlock $task
+                $claudeWrote = Test-CcxClaudeImplemented $task
+                $validReviews = @($task.reviews | Where-Object { ($_.by -ne 'gemini' -or -not $geminiBlock) -and ($_.by -ne 'claude' -or -not $claudeWrote) })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
                 if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }
-                foreach ($requirement in @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)) {
+                # Work a dispatched Claude model wrote always needs another model's review or a human accept, whatever
+                # its type and class (Codex review, AGY-LANES-2).
+                $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
+                if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
+                foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {
                             # A human task-accept approval may stand in when the other model is unavailable (logged, quoted).
                             $humanAccept = @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
-                            if (-not $humanAccept -and -not @($task.reviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
+                            if (-not $humanAccept -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
                         }
                         'independent-verifier' {
-                            if (-not @($task.reviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
+                            if (-not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
                         }
                         'human-approval' {
                             if (-not @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count) { $missing += $requirement }

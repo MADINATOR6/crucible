@@ -268,6 +268,38 @@ try {
     Assert (-not (Get-Process -Id $sleepPid -ErrorAction SilentlyContinue)) 'timed-out child still running'
     Check-Code (Run-Cli @('verify','-Stage','unknown-stage')) 2
   }
+  Case 'Instruction symmetry stage' {
+    $registered = @( (Read-Json $sourcePolicy).verify.stages | Where-Object { $_.builtin -and ($_.name -match 'symmetr' -or $_.builtin -match 'symmetr') })
+    Assert ($registered.Count -eq 1) 'instruction symmetry stage is not registered exactly once in policy'
+    $stageName = $registered[0].name
+    $policy.verify.stages += $registered[0].psobject.BaseObject; Save-Policy
+    Write-Text (Join-Path $repo 'AGENTS.md') 'fixture agents'
+    Write-Text (Join-Path $repo 'CLAUDE.md') 'fixture claude'
+    $null = Run-Git @('add','AGENTS.md','CLAUDE.md')
+    $null = Run-Git @('-c','core.hooksPath=NUL','commit','-qm','instructions')
+    foreach ($change in @(
+      @{name='neither';agents=$false;claude=$false;stage=''},
+      @{name='agents unstaged';agents=$true;claude=$false;stage=''},
+      @{name='claude unstaged';agents=$false;claude=$true;stage=''},
+      @{name='both unstaged';agents=$true;claude=$true;stage=''},
+      @{name='agents staged';agents=$true;claude=$false;stage='AGENTS.md'},
+      @{name='claude staged';agents=$false;claude=$true;stage='CLAUDE.md'},
+      @{name='both staged';agents=$true;claude=$true;stage='AGENTS.md,CLAUDE.md'},
+      @{name='agents staged, claude unstaged';agents=$true;claude=$true;stage='AGENTS.md'},
+      @{name='claude staged, agents unstaged';agents=$true;claude=$true;stage='CLAUDE.md'}
+    )) {
+      $null = Run-Git @('restore','--source=HEAD','--staged','--worktree','--','AGENTS.md','CLAUDE.md')
+      if ($change.agents) { Write-Text (Join-Path $repo 'AGENTS.md') 'changed agents' }
+      if ($change.claude) { Write-Text (Join-Path $repo 'CLAUDE.md') 'changed claude' }
+      if ($change.stage) { $null = Run-Git (@('add') + @($change.stage.Split(','))) }
+      $r = Run-Cli @('verify','-Stage',$stageName,'-Json')
+      $expected = if ($change.agents -xor $change.claude) { 'FAIL' } else { 'PASS' }
+      Assert ($r.Code -eq $(if ($expected -eq 'FAIL') { 1 } else { 0 })) "symmetry $($change.name): exit $($r.Code), expected $expected; $($r.Out) $($r.Err)"
+      $checks = $json.DeserializeObject($r.Out)
+      $stage = @($checks.stages | Where-Object { $_.name -eq $stageName })
+      Assert ($stage.Count -eq 1 -and $stage[0].result -eq $expected) "symmetry $($change.name): expected named stage $expected"
+    }
+  }
   Case 'memory lint secret, line limit, duplicate and checkpoints' {
     $memory = Join-Path $repo 'MEMORY.md'
     $secret = 'ghp_' + ('B' * 36)
@@ -310,10 +342,24 @@ try {
       Assert (-not (Task 'T1').worktree) 'prune did not clear task worktree'
     } finally { $null = Run-Git @('worktree','remove',$manual) }
   }
+  Case 'worktree add accepts gemini and branches under gemini/ (GEMINI-ACCESS-1)' {
+    Add-Task 'T1' 'src/one.txt'
+    try {
+      Check-Code (Run-Cli @('worktree','add','-TaskId','T1','-Agent','gemini')) 0
+      $created = (Task 'T1').worktree
+      Assert ($created -like '*gemini-t1') "worktree path not gemini-: $created"
+      Assert ((Run-Git @('rev-parse','--abbrev-ref','HEAD') $created).Trim() -eq 'gemini/t1') 'gemini worktree not on gemini/t1'
+    } finally {
+      $created = (Task 'T1').worktree
+      if ($created -and (Test-Path -LiteralPath $created)) { try { $null = Run-Git @('worktree','remove','--force',$created) } catch { } }
+    }
+  }
   Case 'worktree add records no baseline for the caller worktree' {
     # Regression (CCX-7): the ownership check ran a full task start in the caller's worktree, leaving a
     # stale baseline there that a later move of the task into that worktree reused.
     Add-Task 'T1' 'src/one.txt'
+    # This regression starts with no caller baseline; registration now records one in this checkout.
+    State-Edit { param($s) $s.tasks.T1.baselines = @{} }
     Write-Text (Join-Path $repo 'notes.txt') 'caller dirt'
     try {
       Check-Code (Run-Cli @('worktree','add','-TaskId','T1')) 0
@@ -401,6 +447,41 @@ try {
     [IO.File]::Delete((Join-Path $repo ".claude/agents/$($policy.models.claude.cheapSubagent).md"))
     Check-Code (Run-Cli @('health')) 1
   }
+  Case 'Account-auth agy health reports version and unknown sign-in' {
+    $bin = Join-Path (Split-Path $repo -Parent) 'bin'
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo '.claude/agents'))
+    foreach ($name in @($policy.models.claude.cheapSubagent,$policy.models.claude.reviewSubagent)) {
+      Write-Text (Join-Path $repo ".claude/agents/$name.md") "---`nname: $name`ndescription: Fixture`ntools: Read`n---`n"
+    }
+    Write-Text (Join-Path $bin 'agy.cmd') @'
+@echo off
+echo %*>>"%~dp0agy-calls.log"
+if "%1"=="--version" (
+  echo agy-fixture 1.5.17
+  exit /b 0
+)
+exit /b 1
+'@
+    $policy.providers.gemini.command = 'agy.cmd'; Save-Policy
+    $r = Run-Cli @('health','-Json'); Check-Code $r 0
+    $checks = $json.DeserializeObject($r.Out)
+    $stage = @($checks | Where-Object { $_.name -eq 'provider-gemini' })
+    Assert ($stage.Count -eq 1 -and $stage[0].result -eq 'PASS') 'account-auth provider health did not PASS'
+    $detail = $stage[0].details -join ' '
+    Assert ($detail -match 'agy-fixture 1\.5\.17' -and $detail -match 'sign-in unknown' -and $detail -notmatch 'not set') "account-auth provider health omitted version or unknown sign-in: $detail"
+    $calls = @([IO.File]::ReadAllLines((Join-Path $bin 'agy-calls.log')))
+    Assert ($calls.Count -eq 1 -and $calls[0].Trim() -ceq '--version') "account-auth health invoked unsafe or extra CLI arguments: $($calls -join '; ')"
+    # Codex UPGRADE-3 review: a CLI that gives no version is not healthy.
+    Write-Text (Join-Path $bin 'agy.cmd') "@echo off`r`nexit /b 1`r`n"
+    $r = Run-Cli @('health','-Json')
+    $stage = @($json.DeserializeObject($r.Out) | Where-Object { $_.name -eq 'provider-gemini' })
+    Assert ($stage.Count -eq 1 -and $stage[0].result -eq 'WARN' -and ($stage[0].details -join ' ') -match 'probe failed') "a silent agy still reported PASS: $($stage[0].result) $($stage[0].details)"
+    # Codex review cycle 2: printing an error and exiting nonzero is a failed probe too.
+    Write-Text (Join-Path $bin 'agy.cmd') "@echo off`r`necho Error: broken agy install`r`nexit /b 1`r`n"
+    $r = Run-Cli @('health','-Json')
+    $stage = @($json.DeserializeObject($r.Out) | Where-Object { $_.name -eq 'provider-gemini' })
+    Assert ($stage.Count -eq 1 -and $stage[0].result -eq 'WARN') "a failing agy that printed text reported PASS: $($stage[0].result) $($stage[0].details)"
+  }
   Case 'status sections, bounded brief and JSON' {
     Add-Task; Queue 'user' 'status-tick'
     $r = Run-Cli @('status'); Check-Code $r 0
@@ -408,6 +489,60 @@ try {
     $brief = Run-Cli @('status','-Brief'); Check-Code $brief 0
     Assert (@($brief.Out.Trim().Split([char]10)).Count -le 5) 'brief exceeds five lines'
     $null = Cli-Json @('status')
+  }
+  Case 'session decisions retain required review, match evidence and narrow delegation' {
+    Add-Task 'LEAD' 'integration.md'
+    foreach ($item in @(@{id='SOURCE';owns='src/one.txt'},@{id='BROAD';owns='area/'},@{id='PRECISE';owns='next.txt'})) {
+      $null = Cli-Json @('task','add','-Id',$item.id,'-Title','Delegated fixture','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',$item.owns,'-TaskFile','TASK.md','-Parent','LEAD','-Key','parser')
+    }
+    $success = @('task','learn','-Id','SOURCE','-Kind','verified-success','-Note','Checked parser','-Reason','Synthetic full PASS and review')
+    Check-Code (Run-Cli $success) 2
+    $null = Cli-Json @('task','start','-Id','SOURCE')
+    Write-Text (Join-Path $repo 'src/one.txt') 'changed'
+    $null = Cli-Json @('verify','-TaskId','SOURCE')
+    $refusal = Run-Cli @('task','done','-Id','SOURCE')
+    Check-Code $refusal 8
+    Assert ($refusal.Out -match 'cross-model-review') 'session bypassed required review'
+    $null = Cli-Json @('task','review','-Id','SOURCE','-Result','pass','-By','claude')
+    $null = Cli-Json @('task','done','-Id','SOURCE')
+
+    $choice = @('task','learn','-Id','SOURCE','-Kind','user-correction','-Result','high','-Note','Used medium','-Reason','Synthetic user chose high for the parser')
+    $null = Cli-Json $choice
+    $null = Cli-Json $choice
+    $null = Cli-Json $success
+    foreach ($sample in 1..$policy.adaptive.minSamples) {
+      Write-CcxTelemetry -Record @{kind='dispatch';taskId='SOURCE';type='implement';agent='codex';effort='medium';exit=1;status='PARTIAL';tokens=@{}}
+    }
+    $ordinary = Cli-Json @('route','-Type','implement','-Class','normal')
+    Assert ($ordinary.effort -eq 'medium') 'session outcomes leaked into aggregate routing outside the session'
+    $saved = (Cli-Json @('task','show','-Id','LEAD')).routingLessons
+    Assert (@($saved).Count -eq 2) 'replaying the observation duplicated it'
+    $decision = Cli-Json @('route','-TaskId','PRECISE')
+    Assert ($decision.effort -eq 'high' -and $decision.learning[0].kind -eq 'user-correction') 'verified success overrode the user correction'
+    Assert ($decision.strategy.mode -eq 'delegate' -and $decision.strategy.lead -eq 'codex' -and $decision.strategy.owns[0] -eq 'next.txt') 'delegation lacks lead or precise ownership'
+    Assert ($decision.verification -contains 'cross-model-review') 'routing lesson removed review requirements'
+
+    foreach ($id in @('SOURCE','BROAD','PRECISE')) {
+      $null = Cli-Json @('task','learn','-Id',$id,'-Kind','ownership-overlap','-Note','Compared worker scopes','-Reason','Simulated overlap in prior edits')
+    }
+    $blocked = Cli-Json @('route','-TaskId','BROAD')
+    Assert ($blocked.route -eq 'surface' -and $blocked.strategy.ownership -eq 'explicit files' -and $blocked.learning[0].projectCandidate) 'repeated overlap did not hold broad ownership and flag a review candidate'
+    $precise = Cli-Json @('route','-TaskId','PRECISE')
+    Assert ($precise.route -eq 'worker' -and $precise.strategy.ownership -eq 'explicit files') 'precise ownership did not satisfy the lesson'
+
+    $null = Cli-Json @('task','learn','-Id','SOURCE','-Kind','tool-unavailable','-Target','browser','-Note','Inspected tool list','-Reason','Synthetic browser absence')
+    $held = Cli-Json @('route','-TaskId','PRECISE')
+    Assert ($held.route -eq 'surface' -and ($held.reasons -join ' ') -match 'required tool browser') 'unavailable tool was not surfaced'
+    $status = Run-Cli @('status')
+    Check-Code $status 0
+    Assert ($status.Out.Contains($held.learning[0].id)) 'status omitted the observation'
+    $null = Cli-Json @('task','forget','-Id','LEAD','-Key','parser')
+    $restored = Cli-Json @('route','-TaskId','PRECISE')
+    Assert ($restored.route -eq 'worker' -and $restored.effort -eq 'medium' -and -not $restored.learning.Count) 'cleared context still affected routing'
+
+    $null = Cli-Json @('task','add','-Id','REVIEW','-Title','Review fixture','-Type','review','-Class','normal','-Risk','low','-Owner','codex','-Owns','review.md','-TaskFile','TASK.md','-Parent','LEAD','-Key','parser')
+    $review = Cli-Json @('route','-TaskId','REVIEW','-AuthoredBy','codex')
+    Assert ($review.agent -eq 'claude' -and $review.strategy.mode -eq 'delegate') 'task owner overrode cross-model reviewer'
   }
   Case 'judge fixtures are complete, synthetic and withhold their answers' {
     # Structure and coverage only. This does not test anyone's judgment (HANDOFF.md, Judge fixtures).

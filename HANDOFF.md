@@ -11,7 +11,7 @@ For complex, ambiguous or risky code tasks (risky ones also get the verifier run
 3. [ ] `scripts\codex-dispatch.ps1 -TaskId <ID> -Role research -TaskFile tasks/<ID>-plan.md` (read-only). `-TaskId` starts the task before any work exists, so an ownership conflict (exit 7) or a dirty baseline shows here and not at step 6; a research run uses no implementation attempt. The brief's first line: `Follow HANDOFF.md, Planner instruction (it replaces the Researcher instruction for this task).` The read-only sandbox works (FRICTION.md, 2026-10-25 row, resolved 2026-11-01). If it stops starting processes again, Claude plans and records why, or dispatches with `-Sandbox danger-full-access` under a `codex-full-access` approval.
 4. [ ] Claude runs the Plan critique below against the code, records disagreements and decisions, and writes `tasks/<ID>.md` in the usual task-file shape. At most two challenge rounds with Codex.
 5. [ ] Claude implements inside the allowlist and runs the Verify commands.
-6. [ ] `scripts\codex-dispatch.ps1 -TaskId <ID> -Role verify` → `ccx verify -TaskId <ID>` → `ccx task review -Id <ID> -Result pass|changes -By codex` → `ccx task done -Id <ID>` → commit.
+6. [ ] `scripts\codex-dispatch.ps1 -TaskId <ID> -Role verify` (add `-Reviewer gemini` for a Gemini review, AGENTS.md, Gemini as reviewer) → `ccx verify -TaskId <ID>` → `ccx task review -Id <ID> -Result pass|changes -By <codex|gemini>` (the provider that actually ran: the launcher's `Route:` line, recorded as `lastDispatch.provider` in `ccx task show`) → `ccx task done -Id <ID>` → commit.
 
 ### Planner instruction (Codex)
 
@@ -46,8 +46,8 @@ Each pair shows a failure that has happened here and the version that passes. Th
 - Good: `ccx task add`, then the plan dispatch carries `-TaskId`. Exit 7 arrives before any plan or code. The report names the owning task; Claude narrows the allowlist or asks the user. Nothing is written yet.
 
 **Invented Verify command**
-- Bad: `Verify: npm run lint && node --test lifting-tracker/test`. No lint script exists, and `node --test <dir>` fails on Node 24 (AGENTS.md, Commands). The plan looks complete and cannot be run.
-- Good: `Verify: cd lifting-tracker && node --test (AGENTS.md, Commands). Lint: NEEDED, no linter is configured; Claude reads the diff for style.`
+- Bad: `Verify: npm run lint && scripts\test-ccx.ps1`. No lint script exists, and a bare `.ps1` path is blocked by the execution policy (AGENTS.md, Windows). The plan looks complete and cannot be run.
+- Good: `Verify: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx.ps1 (ccx/policy.json, verify stage tests-ccx). Lint: NEEDED, no linter is configured; Claude reads the diff for style.`
 
 **Partial run reported as full**
 - Bad: `Checks: test suite - PASS`. Only the one new test file was run; the full suite was not, and the browser tests were blocked by the sandbox.
@@ -60,7 +60,7 @@ For logic whose behaviour a test can pin before any code exists (parsers, calcul
 This is the one place Codex writes code for a code task, so it is a Codex-as-implementer dispatch (Dispatch mode, Implementer instruction) limited to test files; the read-only planner rule above covers planning, not this step.
 
 1. [ ] Codex writes the failing tests only: a `test-write` task whose allowlist is the test files, planned from the spec, not from any implementation. Keep it open until the implement task passes: a red suite is not verifiable, so verify, review and `task done` both tasks together at the end. Claude checks the tests against the spec before accepting them (a test can pin the wrong behaviour); at most one correction round.
-2. [ ] Claude implements in a separate `implement` task (`-Owner claude`) that owns the source files, and runs the project's own test command until it exits 0 (lifting tracker: `cd lifting-tracker && node --test`). The exit code is the gate; a "done" message or a quoted green line is not.
+2. [ ] Claude implements in a separate `implement` task (`-Owner claude`) that owns the source files, and runs the project's own test command until it exits 0 (for ccx: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx.ps1`). The exit code is the gate; a "done" message or a quoted green line is not.
 3. [ ] Claude never edits, skips or loosens the accepted tests to get green. A test believed wrong goes back to Codex with the failing output and the spec line; that is the only way one changes.
 4. [ ] Cap: two implement → gate cycles after the tests are accepted, then stop and ask the user (AGENTS.md, Failure Handling). Each run respects the task's `timeoutMinutes`.
 5. [ ] Green is not correct: tests catch only what they test. The normal verify and Codex review still run, and the review lists behaviours the tests do not cover.
@@ -86,6 +86,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\codex-dispatch.ps1
 
 Options:
 - `-Role verify` or `-Role research`: read-only sandbox unless `-Sandbox` is given; research needs `-TaskFile`. The read-only sandbox writes nowhere (not `%TEMP%`, not the worktree), so a verifier in it cannot run the PowerShell suites (`scripts/test-*.ps1` create scratch folders under `%TEMP%`). To have it run them, add `-Sandbox workspace-write`: the run takes the writer lock, and the launcher compares the working tree before and after, failing with exit 9 and `NO-EDIT VIOLATION` if anything changed. Never `danger-full-access` for this.
+- `-Sandbox danger-full-access` on a Gemini (agy) run is turbo: `--dangerously-skip-permissions`, no terminal sandbox, so it can run tests; it needs the same `codex-full-access` approval as Codex.
 - `-TaskFile <path>` for a brief other than TASK.md.
 - `-TaskId <id>` ties the run to ccx. It checks ownership, worktree, budget, recorded usage limits and the retry cap. OMNIROUTE picks the model and effort unless `-Model` or `-Effort` is given. Full access needs an approval. After the run it records tokens, status, post-checks and telemetry.
 - `-Model <slug>` and `-Effort low|medium|high|xhigh|max` for runs outside ccx, or to override the route's model and effort. With `-TaskId`, caps, deferral and ownership still apply. For visual reasoning, screen-based work or a scoped code fix, select `-Model gpt-6.1-terra` with an explicit `-Effort` appropriate to the task; keep its normal permissions and verification. Automatic routes remain policy-driven.
@@ -98,7 +99,7 @@ Exit codes:
 - Codex's own code: 0 means the turn completed, never acceptance.
 - 1: refused, or a launcher failure. The message says why; if Codex ran, inspect the captures and the diff.
 - 3: no report.
-- 4: Codex usage limit. Do non-Codex work. `RESETS:` gives the time when Codex states one; with `-TaskId` it is recorded, and routing defers until then.
+- 4: Codex usage limit. Do non-Codex work. `RESETS:` gives the time when Codex states one; with `-TaskId` it is recorded, and routing defers until then. Also 4: `TRANSIENT PROVIDER FAILURE` (capacity or a provider 5xx in the error that ended the run, with no completed turn, timeout or protected-file change): no attempt is used and no reset is recorded; review the files on disk, then dispatch again.
 - 5: timeout. Codex's process tree was killed.
 - 6: another write dispatch is running.
 - 7: ownership or worktree conflict (`-TaskId`).
@@ -173,6 +174,16 @@ Final git status --short: <output>
 ```
 
 READY_FOR_CLAUDE_REVIEW means implementation and Codex-owned checks are done; it never means approved to commit.
+
+### Briefs from Obsidian (any owner)
+
+A brief launched from Obsidian (`scripts/crucible.ps1 launch`, `Start Here.md`) is a task file with frontmatter. Gemini, headless Claude and Codex all follow the Implementer instruction above for it, with these meanings:
+- `owns:` is the write allowlist. `checks:` names permitted checks (`ccx/policy.json`, `checks`): run them yourself where your runtime allows; the launcher reruns them after you and records the result as evidence either way.
+- Headless Gemini edits with file tools; its shell runs in Antigravity's sandbox (read-only, offline), so use it for Git, search and reading, and report checks that must write (tests, builds) as NOT RUN unless the run is turbo (`-Sandbox danger-full-access`, approved per dispatch), where it may run them. Use the starting Git state supplied by the launcher and inspect existing owned outputs before editing. Crucible runs permitted follow-up checks after the agent returns.
+- `## Answers` holds the user's replies to an earlier BLOCKED report. Read the previous report (the brief's Status, Latest report) and the existing outputs first, and continue from them (step 8).
+- Research and synthesis quote their sources: one line per finding, `> "exact passage" — [file](relative/path)`; `node scripts/check-sources.mjs <file>` must pass. Wrap a path with spaces in angle brackets, `[Start Here](<../Start Here.md>)`, so Obsidian renders the link. Visual findings give the frame or timestamp; software claims give a command that reproduces them.
+- End the report with `Next owner: <gemini|codex|claude|user> - <what they do next>` when someone else should continue. The user switches owner in the brief and launches again; the next agent reads the same brief, report and outputs, so write nothing that only lives in the chat.
+- Status STALE means the brief changed after the run you are reading: the earlier report answered an older brief.
 
 ## Judge checklist (both agents)
 
