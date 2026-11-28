@@ -1043,6 +1043,18 @@ else {
     Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho %*>`"$script:agyArgLog`"`r`n$Body`r`n$agySuccess`r`n")
   }
   function Get-AgySettings { Get-ChildItem $captures -Filter *.settings.json | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } }
+  Ccx-Case 'agy gets --effort only for a model without a tier, never for an Orchestrator model (AGY-EFFORT-1)' {
+    Use-FakeAgy ''
+    Add-CcxTask 'T1' 'owned.txt' 'gemini'
+    foreach ($case in @(@('gemini-pro-orchestrator-neon', $false), @('gemini-pro-orchestrator', $false), @('claude-opus-5-5-high', $false), @('gemini-4-neon-experimental', $true))) {
+      $state = Read-CcxState; $state.tasks.T1.dispatches = 0; Write-CcxState $state
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Model',$case[0],'-Effort','high')) 'ready'
+      Check-Code $r 0
+      $args = [IO.File]::ReadAllText($script:agyArgLog)
+      Assert ($args -match [regex]::Escape($case[0])) "agy did not get model $($case[0])"
+      Assert (($args -match '"--effort"') -eq $case[1]) "--effort for $($case[0]) should be $($case[1]): $args"
+    }
+  }
   Ccx-Case 'Gemini runs get a sandboxed shell, absolute denies and their owned launcher paths' {
     Use-FakeAgy "if not exist scripts mkdir scripts`r`necho owned> scripts\owned-tool.ps1"
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'scripts'))
