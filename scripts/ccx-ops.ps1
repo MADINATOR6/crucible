@@ -418,8 +418,9 @@ function Get-CcxWorktrees {
         $item.exists = [IO.Directory]::Exists($item.path)
         $item.dirty = $true; $item.merged = $false; $item.stale = $false
         if ($item.exists) {
-            # Normal untracked mode detects dirt without walking unrelated private directories.
-            $item.dirty = -not [string]::IsNullOrWhiteSpace((Invoke-CcxGit -Root $item.path -Arguments @('status','--porcelain','--untracked-files=normal')))
+            # Normal untracked mode detects dirt without walking unrelated private directories; no optional
+            # locks, so listing (and ccx doctor) never refreshes a worktree's index.
+            $item.dirty = -not [string]::IsNullOrWhiteSpace((Invoke-CcxGit -Root $item.path -Arguments @('--no-optional-locks','status','--porcelain','--untracked-files=normal')))
         }
         if ($item.branch) {
             $merge = Invoke-CcxGitResult -Root $main -Arguments @('merge-base','--is-ancestor',$item.branch,$into)
@@ -800,6 +801,102 @@ function Invoke-CcxCmdHealth($P) {
     $result = Invoke-CcxHealth -Full:([bool]$P.Full)
     if ($P.Json) { Write-CcxOutput @($result.stages) $P } else { Write-CcxChecks $result $P }
     return [int](-not $result.pass)
+}
+
+function New-CcxDoctorCheck([string]$Name, [string]$Result, [string]$Detail, [string]$Fix) {
+    @{ name=$Name; result=$Result; detail=$Detail; fix=$(if ($Result -eq 'PASS') { '' } else { $Fix }) }
+}
+
+function Invoke-CcxDoctor {
+    # Strictly read-only (DOCTOR-PV): state is read without the lock and never written, git runs only read
+    # commands (status with --no-optional-locks, so no index refresh), and nothing else is opened for writing.
+    # ponytail: thresholds are fixed here (20 loose files, 24 h approvals, 7-day notifications, 10/2 GB disk);
+    # move them to policy only if they need tuning.
+    $policy = Get-CcxPolicy; $state = Get-CcxState; $main = Get-CcxMainRoot
+    $now = [DateTime]::UtcNow; $checks = @()
+    $live = @('active','verifying','blocked')
+
+    # Loose files in the main checkout (FRICTION.md 2026-11-10, 2026-11-14). Counts only, never names.
+    $loose = @(((Invoke-CcxGit -Root $main -Arguments @('--no-optional-locks','status','--porcelain','--untracked-files=normal')) -split "`n") | Where-Object { $_.Trim() }).Count
+    $checks += New-CcxDoctorCheck 'base-checkout' $(if (-not $loose) { 'PASS' } elseif ($loose -lt 20) { 'WARN' } else { 'FAIL' }) "$loose uncommitted or untracked paths in the main checkout" 'commit them, or move them out of the main checkout (git status lists them)'
+
+    # Worktrees: only ccx-created ones are judged; others (desktop sessions, trials) are counted and left alone.
+    try {
+        $items = @(Get-CcxWorktrees -Root $main -State $state | Where-Object { [IO.Path]::GetFullPath($_.path).TrimEnd('\','/') -ine [IO.Path]::GetFullPath($main).TrimEnd('\','/') })
+        $missing = @($items | Where-Object { -not $_.exists -and $_.status -in $live })
+        $gone = @($items | Where-Object { -not $_.exists -and $_.status -notin $live })
+        $ours = @($items | Where-Object { $_.exists -and $_.createdBy -eq 'ccx' -and $_.status -in @('done','abandoned') })
+        $prune = @($ours | Where-Object { -not $_.dirty -and $_.merged })
+        $leftover = @($ours | Where-Object { $_.dirty -or -not $_.merged })
+        $others = @($items | Where-Object { $_.exists -and $_.createdBy -ne 'ccx' }).Count
+        if ($missing.Count) { $checks += New-CcxDoctorCheck 'worktree-missing' 'FAIL' ("live task worktree folder is gone: " + (@($missing | ForEach-Object { $_.taskId }) -join ', ')) 're-create it with ccx worktree add, or abandon the task (ccx task update -Status abandoned)' }
+        if ($gone.Count) { $checks += New-CcxDoctorCheck 'worktree-gone' 'WARN' "$($gone.Count) registered worktree folder(s) no longer exist" 'git worktree prune' }
+        if ($prune.Count) { $checks += New-CcxDoctorCheck 'worktree-prune' 'WARN' "$($prune.Count) finished, clean, merged ccx worktree(s)" 'ccx worktree prune, then ccx worktree prune -Apply' }
+        if ($leftover.Count) { $checks += New-CcxDoctorCheck 'worktree-leftover' 'WARN' ("finished task with unmerged or uncommitted work: " + (@($leftover | ForEach-Object { $_.taskId }) -join ', ')) 'review that work, then merge it or remove the worktree by hand' }
+        if (-not ($missing.Count + $gone.Count + $prune.Count + $leftover.Count)) { $checks += New-CcxDoctorCheck 'worktrees' 'PASS' "$($items.Count) worktree(s); $others not managed by ccx (left alone)" '' }
+    } catch { $checks += New-CcxDoctorCheck 'worktrees' 'FAIL' 'cannot read the worktree list or merge status' 'run git worktree list and git status to find the problem' }
+
+    # Approvals waiting more than a day; one with no request time counts as old.
+    $oldApprovals = @($state.approvals.Values | Where-Object { $_.status -eq 'pending' -and (-not $_.requested -or [DateTime]::Parse($_.requested).ToUniversalTime() -lt $now.AddHours(-24)) } | ForEach-Object { $_.id } | Sort-Object)
+    $checks += New-CcxDoctorCheck 'approvals' $(if ($oldApprovals.Count) { 'WARN' } else { 'PASS' }) ("$($oldApprovals.Count) pending approval(s) older than 24 h" + $(if ($oldApprovals.Count) { ' (' + (@($oldApprovals | Select-Object -First 4) -join ', ') + $(if ($oldApprovals.Count -gt 4) { ', ...' }) + ')' })) 'ccx deny -Id <id> for each one you no longer want'
+
+    $oldNotes = @($state.notifications | Where-Object { -not $_.ack -and $_.at -and [DateTime]::Parse($_.at).ToUniversalTime() -lt $now.AddDays(-7) }).Count
+    $checks += New-CcxDoctorCheck 'notifications' $(if ($oldNotes) { 'WARN' } else { 'PASS' }) "$oldNotes unread notification(s) older than 7 days" 'ccx ack -Id all'
+
+    # Idle claims: a live or blocked task's owned files block every other task that needs them.
+    $idle = @($state.tasks.Values | Where-Object { $_.status -in $live -and [DateTime]::Parse($_.updated).ToUniversalTime() -lt $now.AddHours(-[double]$policy.runtime.staleTaskHours) } | ForEach-Object { $_.id } | Sort-Object)
+    $checks += New-CcxDoctorCheck 'claims' $(if ($idle.Count) { 'WARN' } else { 'PASS' }) ("$($idle.Count) live or blocked task(s) idle over $($policy.runtime.staleTaskHours) h" + $(if ($idle.Count) { ' (' + (@($idle | Select-Object -First 4) -join ', ') + $(if ($idle.Count -gt 4) { ', ...' }) + ')' })) 'finish them, or ccx task update -Id <id> -Status abandoned so their files are free'
+    $leases = @($state.eventQueue | Where-Object { $_.status -eq 'processing' -and $_.leaseUntil -and [DateTime]::Parse($_.leaseUntil).ToUniversalTime() -lt $now }).Count
+    if ($leases) { $checks += New-CcxDoctorCheck 'event-leases' 'WARN' "$leases event(s) stuck past their lease" 'ccx tick' }
+
+    # Agent branches not merged into the base branch whose task is finished, abandoned or unknown.
+    try {
+        $into = (Invoke-CcxGit -Root $main -Arguments @('symbolic-ref','--short','HEAD')).Trim()
+        $prefixes = @($policy.worktrees.branchPrefix.Values | ForEach-Object { 'refs/heads/' + $_.TrimEnd('/') })
+        $branches = @(((Invoke-CcxGit -Root $main -Arguments (@('for-each-ref','--format=%(refname:short)') + $prefixes)) -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $stray = @(foreach ($branch in $branches) {
+            $task = @($state.tasks.Values | Where-Object { $_.branch -eq $branch } | Select-Object -First 1)
+            if ($task.Count -and $task[0].status -in $live) { continue }
+            $merged = Invoke-CcxGitResult -Root $main -Arguments @('merge-base','--is-ancestor',$branch,$into)
+            if ($merged.code -eq 1) { $branch }
+        })
+        $checks += New-CcxDoctorCheck 'branches' $(if ($stray.Count) { 'WARN' } else { 'PASS' }) ("$($stray.Count) unmerged agent branch(es) with no live task" + $(if ($stray.Count) { ' (' + (@($stray | Select-Object -First 3) -join ', ') + $(if ($stray.Count -gt 3) { ', ...; git branch --no-merged lists all' }) + ')' })) 'review each, then merge it or delete it (git branch -D only after checking)'
+    } catch { $checks += New-CcxDoctorCheck 'branches' 'WARN' 'cannot list agent branches' 'run git branch to check' }
+
+    # FRICTION.md 2025-09-25: a sandboxed shell where .git is read-only. Sees only the shell doctor runs in.
+    try {
+        $gitDir = (Invoke-CcxGit -Root $main -Arguments @('rev-parse','--path-format=absolute','--git-common-dir')).Trim()
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $mine = @(@($identity.User) + @($identity.Groups) | ForEach-Object { $_.Value })
+        $writeRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Write'
+        $denied = @((Get-Acl -LiteralPath $gitDir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+            $_.AccessControlType -eq 'Deny' -and ($_.FileSystemRights -band $writeRights) -and $_.IdentityReference.Value -in $mine })
+        $checks += New-CcxDoctorCheck 'git-writable' $(if ($denied.Count) { 'FAIL' } else { 'PASS' }) $(if ($denied.Count) { 'this shell is denied writing .git' } else { 'no deny rule stops this shell writing .git' }) 'run ccx and git from your own terminal, not a sandboxed agent shell'
+    } catch { $checks += New-CcxDoctorCheck 'git-writable' 'WARN' 'cannot read the .git permissions' 'check that this shell can open the repository' }
+
+    try {
+        $freeGb = [Math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($main))).AvailableFreeSpace / 1GB, 1)
+        $mediaDir = Join-Path $main 'media-out'
+        $mediaGb = if ([IO.Directory]::Exists($mediaDir)) { [Math]::Round(((Get-ChildItem -LiteralPath $mediaDir -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1GB, 2) } else { 0 }
+        $checks += New-CcxDoctorCheck 'disk' $(if ($freeGb -lt 2) { 'FAIL' } elseif ($freeGb -lt 10) { 'WARN' } else { 'PASS' }) "$freeGb GB free; media-out holds $mediaGb GB" 'free some space (media-out/ is a safe first place to look)'
+    } catch { $checks += New-CcxDoctorCheck 'disk' 'WARN' 'cannot read free space' 'check the drive' }
+
+    $firstFail = @($checks | Where-Object { $_.result -eq 'FAIL' } | Select-Object -First 1)
+    $verdict = if ($firstFail.Count) { 'clean up first: ' + $firstFail[0].fix } else { 'safe to run a task' }
+    return @{ verdict=$verdict; safe=(-not $firstFail.Count); checks=$checks }
+}
+
+function Invoke-CcxCmdDoctor($P) {
+    $report = Invoke-CcxDoctor
+    if ($P.Json) { Write-CcxOutput $report $P }
+    else {
+        Write-CcxOutput $report.verdict $P
+        foreach ($check in $report.checks) {
+            Write-CcxOutput "$($check.result) $($check.name): $($check.detail)" $P
+            if ($check.fix) { Write-CcxOutput "  do: $($check.fix)" $P }
+        }
+    }
+    return [int](-not $report.safe)
 }
 
 function Invoke-CcxCmdStatus($P) {
