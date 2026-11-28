@@ -41,6 +41,21 @@ What ccx does:
 - **Completion:** refuses to mark work done without verification and a review by the other model.
 - **Approvals:** holds pushes and other consequential actions for your approval.
 
+To make verify faster, run the test suites side by side: `ccx.ps1 verify -TaskId <id> -Parallel`, or set `CCX_VERIFY_PARALLEL=1` for every verify in that shell. A full run drops from about 18 minutes to about 8. What verify checks and how it decides PASS or FAIL do not change. Leave it off (the default) if a suite starts failing only when run in parallel.
+
+## Doctor
+
+Before starting a task, `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 doctor` checks for leftovers that get in the way. Its first line is the verdict: `safe to run a task`, or `clean up first:` followed by what to do. Below that is one PASS, WARN or FAIL line per check, and each WARN or FAIL has a `do:` line with the fix. It checks:
+- loose files in the main checkout;
+- ccx worktrees that are missing, ready to prune, or holding unmerged work;
+- approvals waiting over a day, and unread notifications over a week old;
+- tasks idle for over a day that still claim files;
+- unmerged agent branches;
+- whether this shell may write `.git`;
+- free disk, and the size of `media-out/`.
+
+It only reads: it never changes ccx state, git or any file. `-Json` gives the same report as JSON.
+
 ## Use
 
 Open the target repo in Claude Code and say: "Follow `<path to this repo>/BOOTSTRAP.md` for this repo." Then open it once in Codex and trust the folder.
@@ -58,6 +73,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-codex-dispatch.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-sync-mirror.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-ccx-ops.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-doctor.ps1
 ```
 
 The ccx suites use a private temp state, never the real one.
