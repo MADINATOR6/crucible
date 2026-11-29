@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Cloud (Linux) stand-in for the Windows dispatch launchers: read-only Codex and Antigravity runs.
+# Usage: cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]
+#   review: asks the agent to review `git diff <base-ref>...HEAD` (default base: origin/HEAD's branch, else main).
+# Read-only intent: codex runs with -s read-only; agy with --mode plan --sandbox (terminal restrictions on). agy's
+# plan mode alone is not a write guard (a review of this script found that), so treat agy output as advisory.
+# Cloud-only exception to ccx: no ccx gates here; the user approves the PR.
+# Logins are per container: `codex login --device-auth` and `agy` (Google OAuth) once per session.
+set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+
+[ $# -le 4 ] || { echo "too many arguments: quote the prompt" >&2; exit 2; }
+agent=${1:-}; role=${2:-}; prompt=${3:-}; base=${4:-}
+case "$agent/$role" in
+  codex/plan|codex/research|codex/review|agy/plan|agy/research|agy/review) ;;
+  *) echo "usage: $0 <codex|agy> <plan|research|review> \"<prompt>\" [base-ref]" >&2; exit 2 ;;
+esac
+[ -n "$prompt" ] || { echo "prompt required" >&2; exit 2; }
+command -v "$agent" >/dev/null || { echo "$agent not installed (npm install -g @openai/codex | https://antigravity.google/cli/install.sh)" >&2; exit 3; }
+
+case "$role" in
+  plan)     head="You are the PLANNER. Read-only: do not edit files. Return requirements, approach, write allowlist, Done When, verify commands and stop conditions." ;;
+  research) head="You are the RESEARCHER. Read-only: do not edit files. Answer with facts from the repo, marking each FACT, INTERPRETATION or UNKNOWN." ;;
+  review)
+    [ -n "$base" ] || base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo main)
+    git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "base ref not found: $base" >&2; exit 2; }
+    head="You are the REVIEWER. Read-only: do not edit files. Review the changes in \`git diff $base...HEAD\` (run it yourself if you can) for bugs, weakened checks and scope creep. List findings by severity, or say none." ;;
+esac
+full="$head
+
+$prompt"
+# Headless agy cannot run commands without a permission rule, so give it the diff inline (capped at 60 KB).
+if [ "$agent/$role" = agy/review ]; then
+  full="$full
+
+Do not run any commands or tools; the whole diff is below.
+--- git diff $base...HEAD ---
+$(git diff "$base...HEAD" | head -c 60000)"
+fi
+
+if [ "$agent" = codex ]; then
+  # The repo's .codex/config.toml raises this limit on the PC, but Codex ignores it until the folder is trusted
+  # (never in a fresh container), and AGENTS.md is over the 32 KiB default. Pass the same value here.
+  exec codex exec --skip-git-repo-check -s read-only -c project_doc_max_bytes=65536 "$full"
+else
+  exec agy -p "$full" --mode plan --sandbox
+fi
