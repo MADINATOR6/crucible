@@ -23,6 +23,8 @@ Everything in this folder is for Claude Code sessions that run in the cloud (Lin
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
 
+`AGENTS.md` is 47 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming.
+
 ## Rules for cloud sessions
 
 - Do not edit `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `EXTERNAL-TOOLS.md`, `ccx/` or `scripts/` unless the user asks for that change specifically.

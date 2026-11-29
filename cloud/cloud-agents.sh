@@ -39,7 +39,9 @@ $(git diff "$base...HEAD" | head -c 60000)"
 fi
 
 if [ "$agent" = codex ]; then
-  exec codex exec --skip-git-repo-check -s read-only "$full"
+  # The repo's .codex/config.toml raises this limit on the PC, but Codex ignores it until the folder is trusted
+  # (never in a fresh container), and AGENTS.md is over the 32 KiB default. Pass the same value here.
+  exec codex exec --skip-git-repo-check -s read-only -c project_doc_max_bytes=65536 "$full"
 else
   exec agy -p "$full" --mode plan --sandbox
 fi
