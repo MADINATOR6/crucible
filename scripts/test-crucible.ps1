@@ -214,13 +214,13 @@ if (kind === 'agy') {
     $rResearchCritical = (Ccx @('route', '-Type', 'source-research', '-Class', 'critical', '-Json')).Out | ConvertFrom-Json
     $rRetry = (Ccx @('route', '-Type', 'source-research', '-Class', 'normal', '-Attempt', '2', '-Json')).Out | ConvertFrom-Json
     $rRoutineRetry = (Ccx @('route', '-Type', 'source-research', '-Class', 'routine', '-Attempt', '2', '-Json')).Out | ConvertFrom-Json
-    Assert ($rRoutine.model -eq 'gemini-3.8-flash-low' -and $rRoutine.effort -eq 'low') "routine Gemini route wrong: $($rRoutine | ConvertTo-Json -Compress)"
+    Assert ($rRoutine.model -eq 'gemini-4-hydrogen-low' -and $rRoutine.effort -eq 'low') "routine Gemini route wrong: $($rRoutine | ConvertTo-Json -Compress)"
     Assert ($rNormal.model -eq 'gemini-4-neon-medium' -and $rNormal.effort -eq 'medium') "normal Gemini route wrong: $($rNormal | ConvertTo-Json -Compress)"
     Assert ($rComplex.model -eq 'gemini-4-neon-high' -and $rComplex.effort -eq 'high') "complex Gemini route wrong: $($rComplex | ConvertTo-Json -Compress)"
     Assert ($rCritical.model -eq 'gemini-4-neon-xhigh' -and $rCritical.effort -eq 'xhigh') "critical Gemini route wrong: $($rCritical | ConvertTo-Json -Compress)"
     Assert ($rResearchComplex.model -eq 'gemini-pro-orchestrator-neon' -and $rResearchCritical.model -eq 'gemini-pro-orchestrator-neon') "complex or critical source research did not take its per-job Orchestrator model: $($rResearchComplex.model), $($rResearchCritical.model)"
     Assert ($rRetry.model -eq 'gemini-4-neon-high' -and $rRetry.effort -eq 'high') "normal retry escalation did not upgrade Gemini model tier: $($rRetry | ConvertTo-Json -Compress)"
-    Assert ($rRoutineRetry.model -eq 'gemini-3.8-flash-medium' -and $rRoutineRetry.effort -eq 'medium') "routine retry escalation did not upgrade Gemini model tier: $($rRoutineRetry | ConvertTo-Json -Compress)"
+    Assert ($rRoutineRetry.model -eq 'gemini-4-hydrogen-medium' -and $rRoutineRetry.effort -eq 'medium') "routine retry escalation did not upgrade Gemini model tier: $($rRoutineRetry | ConvertTo-Json -Compress)"
   }
 
   Case 'writing another brief during a run is not a scope violation, other files still are' {
