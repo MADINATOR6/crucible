@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cloud (Linux) stand-in for the Windows dispatch launchers: read-only Codex and Antigravity runs.
-# Usage: scripts/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]
+# Usage: cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]
 #   review: asks the agent to review `git diff <base-ref>...HEAD` (default base: origin/HEAD's branch, else main).
 # Read-only intent: codex runs with -s read-only; agy with --mode plan --sandbox (terminal restrictions on). agy's
 # plan mode alone is not a write guard (a review of this script found that), so treat agy output as advisory.
