@@ -1,11 +1,8 @@
 # FOLK-3 review brief (Codex, read-only)
 
-Check `projects/bakunawa/REPORT.md` against the files it describes. Never edit files.
+Re-check only the two items your first review failed or flagged (capture `codex-cbfa6f30009f44ec8609cc19fc78451c`). Never edit files.
 
-1. Every path in the "Where things are" table exists (`media-out/...` is gitignored but on disk).
-2. `media-out/blender/bakunawa/edit/bakunawa_60s.mp4`: probe it (ffprobe) and confirm the stated specs (1920x1080, 24 fps, 1440 frames, 60.000 s, AAC 48 kHz). If your sandbox cannot start ffprobe, say BLOCKED with the error.
-3. The folklore choices section matches `projects/bakunawa/research.md` and `projects/bakunawa/shotplan.md` (no claim the report makes that those files do not support).
-4. `media-out/blender/bakunawa/scripts/04_shots.py`: the swallow frames (395, 455, 480, 505, 530, 555, 868) and release frame (1078) match the bass-pulse and shimmer times in `media-out/blender/bakunawa/edit/make_film.ps1` (frame/24).
-5. The diff Claude made to `make_film.ps1` (`Find-Tool`, `Select-Object -First 1`) fixes the two-copies-on-PATH case without breaking the single-copy case.
+3. `projects/bakunawa/REPORT.md` folklore section: the *bulan* line now cites `projects/bakunawa/sources/setting-and-words.md`. Confirm that file holds the quoted dictionary excerpts and that no other claim in the section lacks support in `research.md` or `shotplan.md`.
+4. `media-out/blender/bakunawa/edit/make_film.ps1`: bass hits now use `(frame - 1) / 24` and the release shimmer `(1078 - 1) * 2000` samples. Confirm both land on the frame's display time, that no other cue in the script uses a frame number with the old formula, and that `media-out/blender/bakunawa/edit/bakunawa_60s.mp4` was re-encoded after the script change (compare file times).
 
 Reply in the Report format with Changes none and one Checks line per item.
