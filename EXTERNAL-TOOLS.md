@@ -110,6 +110,10 @@ Google's `gemini-api` CLI on the user's `GEMINI_API_KEY`, an AI Studio key with 
 - **Interactive fallback:** gemini.google.com in the user's signed-in Chrome, which watches YouTube links directly.
 - **Checks:** `scripts/test-gemini-video.ps1` (offline, fake agy and yt-dlp).
 
+## Veo (Google Flow, on the Google AI Pro plan)
+
+Video generation with Veo, and images with Nano Banana Pro, on the user's Pro plan (added 2026-12-01). It runs only in the web apps (Google Flow, the Gemini app), in the user's signed-in Chrome; there is no headless route, and `gemini-api` and the free key stay refused for generation. Claude generates, Codex writes prompts and edits, Gemini reviews. Flow credits come with the plan (about 50 a day plus 1,000 a month, per third-party sources; check the live figure). Rules, playbook and lessons: `.claude/skills/veo/SKILL.md`; workflow and how to choose between generators: HANDOFF.md, Media task, "Choosing a video generator".
+
 ## Antigravity MCP plugin (Rea and Higgsfield for Gemini)
 
 `.agents/plugins/crucible-tools/` gives Antigravity the same pinned `rea` stdio server and hosted `higgsfield` server as `.mcp.json` and `.codex/config.toml`; Antigravity names them `crucible-tools_rea` (229 tools in Claude's probe, 2026-11-27) and `crucible-tools_higgsfield`. They are for interactive Antigravity, where the user approves each call. Every dispatched Gemini run denies both, `mcp(crucible-tools_higgsfield/*)` and `mcp(crucible-tools_rea/*)`, turbo included (task GEMINI-REVIEWER; a wildcard `mcp(...)` deny held under `--dangerously-skip-permissions` in Claude's probe): Higgsfield spends credits, so spending stays behind the paid-action gate, and Rea can run targets and capture traffic, which needs a task's explicit scope (security review, 2026-11-28). Higgsfield also needs its own sign-in inside the Antigravity app.

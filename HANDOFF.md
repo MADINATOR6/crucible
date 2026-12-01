@@ -260,6 +260,20 @@ Dispatch mode for video, image and audio work. Codex makes and edits; Claude pro
 
 A `media-edit` task skips the quote, step 4 and the cap: `-Type media-edit`, no `-CreditCap`.
 
+### Choosing a video generator (user decision 2026-12-01)
+
+The user picks one per project at intake; Claude recommends from this table.
+
+| Option | Runs where, by whom | Cost | Pick it for |
+| --- | --- | --- | --- |
+| Higgsfield (`.claude/skills/higgsfield/`) | CLI/MCP; Codex generates in a `media-generate` task | Higgsfield credits (L4: quote, cap, paid-action gate) | Models or tools only it has (Kling motion control, Seedance omni-reference, presets), when credits allow |
+| Veo in Google Flow (`.claude/skills/veo/`) | Browser only: Claude generates in Flow in the user's signed-in Chrome from prompts Codex writes | Flow credits included in Google AI Pro; Claude states the expected credits and waits for the user's yes | Default when Higgsfield credits are short; keyframe-to-video and character-ingredient shots |
+| Code animation (Codex) | Codex animates approved still images (2D cut-out layers, parallax) with ffmpeg in a `media-edit` task | Free | Shots an AI model cannot keep on-model, simple moves, exact timing |
+
+Veo media goes to `media-out/veo/<project>/`; Codex's part there is a `media-edit` task (no paid-action gate, no credit cap). `/generate` video stays for when the user asks for it by name.
+
+**Vertical social format (Instagram Reels, YouTube Shorts, TikTok).** 9:16, 1080x1920, 30 fps; 45-60 s so one cut fits all three. A hook in the first 2 s (the most striking image and the first line of the story). Captions large, word-highlighted, inside the safe area: nothing important in the top 15%, the bottom 25% or the right 15% (platform buttons and descriptions sit there). A visual change every 2-4 s, and sound effects on the beats. Generate in 9:16 from the start; never crop a 16:9 take.
+
 ### Brief template
 ```text
 # <ID>: <one-line goal>
