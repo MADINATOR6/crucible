@@ -112,7 +112,7 @@ Google's `gemini-api` CLI on the user's `GEMINI_API_KEY`, an AI Studio key with 
 
 ## Veo (Google Flow, on the Google AI Pro plan)
 
-Video generation with Veo, and images with Nano Banana Pro, on the user's Pro plan (added 2026-12-01). It runs only in the web apps (Google Flow, the Gemini app), in the user's signed-in Chrome; there is no headless route, and `gemini-api` and the free key stay refused for generation. Claude generates, Codex writes prompts and edits, Gemini reviews. Flow credits come with the plan (about 50 a day plus 1,000 a month, per third-party sources; check the live figure). Rules, playbook and lessons: `.claude/skills/veo/SKILL.md`; workflow and how to choose between generators: HANDOFF.md, Media task, "Choosing a video generator".
+Video generation with Veo, and images with Nano Banana Pro, on the user's Pro plan (added 2026-12-01). There is no official API on the plan, so it runs through the web apps. Headless: `scripts/gemini-image.ps1` makes images through agy, and `scripts/flow.mjs` drives Google Flow in its own Chrome profile (the user signs in once with `node scripts/flow.mjs login`; `--max-credits` caps each run). The fallback is Flow or the Gemini app in the user's signed-in Chrome. `gemini-api` and the free key stay refused for generation. Claude generates, Codex writes prompts and edits, Gemini reviews. Flow credits come with the plan (about 50 a day plus 1,000 a month, per third-party sources; check the live figure). Rules, playbook and lessons: `.claude/skills/veo/SKILL.md`; workflow and how to choose between generators: HANDOFF.md, Media task, "Choosing a video generator".
 
 ## Antigravity MCP plugin (Rea and Higgsfield for Gemini)
 
