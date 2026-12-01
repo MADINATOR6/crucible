@@ -100,6 +100,16 @@ Google's `gemini-api` CLI on the user's `GEMINI_API_KEY`, an AI Studio key with 
 - **Use it for** non-private recordings, screen captures, PDFs and public YouTube links. Claude's `claude-video-vision` stays the Claude-only route for frame-by-frame work. Codex's sandbox may block the network; then Claude or Gemini runs it and Codex works from the saved output.
 - **Checks:** `scripts/test-gemini-api.ps1` (offline, fake binary).
 
+## Gemini video (headless, on the Google AI Pro plan)
+
+`scripts/gemini-video.ps1 -Source <YouTube URL | local video file> -Out <file under media-out/> [-Question <text>] [-Model <agy model>]` (GEMINI-VIDEO-1, user request 2026-12-01). It is the headless route for video analysis on the user's Pro plan, for all three agents. The free `GEMINI_API_KEY` behind `gemini-api` runs out of quota (429). `agy` cannot open a YouTube link by itself: it tries a shell download, which headless mode denies. But it does watch a local file: a 2026-12-01 probe answered four checkable questions about a 9-minute video correctly.
+
+- **What it does:** downloads a YouTube URL (`youtube.com/watch`, `/shorts/`, `youtu.be`) with `yt-dlp` at 360p or less into a fresh temp folder, or copies an allowed local file there. It then runs `agy -p ... --add-dir <temp> --mode plan --sandbox --settings <file> --print-timeout 900s`, writes the answer to a new file at `-Out` (never through an existing link), and always deletes the temp folder. The run is read-only, with only that folder added. The settings match `codex-dispatch.ps1`'s read-only runs: no AI credits, nothing outside the workspace, the Higgsfield and Rea MCP tools denied, and no shell commands at all. Every format choice is capped at 360p. The default question is a timestamped breakdown (hook, cuts, style, captions, audio, pacing, reusable techniques).
+- **Refused before anything runs:** other URLs and options, unusual `-Model` values, private paths (the same rules as `gemini-api`), and `-Out` outside this checkout's `media-out/` or through a link out of it.
+- **Exit codes:** 0 written; 2 usage or refused; 3 agy could not view the video; otherwise yt-dlp's or agy's exit code. Overrides: `CRUCIBLE_AGY_EXE`, `CRUCIBLE_YTDLP_EXE`.
+- **Interactive fallback:** gemini.google.com in the user's signed-in Chrome, which watches YouTube links directly.
+- **Checks:** `scripts/test-gemini-video.ps1` (offline, fake agy and yt-dlp).
+
 ## Antigravity MCP plugin (Rea and Higgsfield for Gemini)
 
 `.agents/plugins/crucible-tools/` gives Antigravity the same pinned `rea` stdio server and hosted `higgsfield` server as `.mcp.json` and `.codex/config.toml`; Antigravity names them `crucible-tools_rea` (229 tools in Claude's probe, 2026-11-27) and `crucible-tools_higgsfield`. They are for interactive Antigravity, where the user approves each call. Every dispatched Gemini run denies both, `mcp(crucible-tools_higgsfield/*)` and `mcp(crucible-tools_rea/*)`, turbo included (task GEMINI-REVIEWER; a wildcard `mcp(...)` deny held under `--dangerously-skip-permissions` in Claude's probe): Higgsfield spends credits, so spending stays behind the paid-action gate, and Rea can run targets and capture traffic, which needs a task's explicit scope (security review, 2026-11-28). Higgsfield also needs its own sign-in inside the Antigravity app.
