@@ -39,10 +39,12 @@ A 60-second, 16:9, all-ages animated short of the Visayan folktale, built in Ble
 - v1 (`edit/bakunawa_60s_v1.mp4`): frames from scene v012. Shot 5 villagers invisible at night; shot 10 serpent floated on the sea and the eclipse shadow missed the moon.
 - v2 (`edit/bakunawa_60s.mp4`, current): shots 5 and 10 re-rendered from scene v014 (villagers carry torches, serpent deep under water, shadow bites the moon), merged with v012's other frames by hard links in `renders/film_v014/` (frame check PASS on all 1440). Encoded with Codex's `make_film.ps1` after one fix by Claude: `Find-Tool` took every `ffprobe`/`ffmpeg` on PATH and failed when there were two; it now takes the first (one change covers both tools).
 
+- v3 (FOLK-5, scene v017, frames `renders/final_v017/`): procedural textures (sand ripples and wet sand, woven thatch, bamboo, wood grain, serpent scale bump and sheen, veined fins, cratered moons, ocean foam); the body now swims (travelling Wave modifier, head held steady by a vertex group) and the fins ripple; splash rings and spray where the serpent breaks the surface in shots 2 and 9; Sketchfab huts, palms and rigged villagers (credits in `ASSETS.md`) replacing the scripted ones, with walk cycles in shot 5 and scripted pounding, drumming and shouting in shot 7; EEVEE samples 64 -> 32; light film grain in the encode against banding. Scripts `05_look.py`, `06_assets.py`.
+
 ## Known limits
 
-- Villagers are simple silhouette figures; in shot 7 they read as crude. Replacing them (and palms, boats, houses) with licensed Sketchfab models is proposed, pending the user's choice and per-download approval.
-- No water splash or spray: the rise and dive cut through a flat ocean surface.
+- Villagers are one low-poly model in a modern cut (T-shirt and trousers), recoloured; at night it reads as silhouettes, but it is not period clothing. The paraw boats, torches, lusung and drum are still scripted.
+- None of the 16 Sketchfab houses is labelled Visayan; the lowland bahay-kubo stands in.
 - Gemini-app reference images were not made: the first prompt was refused for naming a studio, the reworded retry hung and vanished. The creature was modelled from the sourced research instead.
 - The final render (~45 min) ran past the 30-minute approval line on the user's instruction "don't stop till it's done".
 - FOLK-2 stays open in ccx: its scope check flags `FOLK-2-review.md` and `shotplan.md`, which Claude wrote after Gemini's task started; `task update` cannot widen owns. Bookkeeping only.
