@@ -31,7 +31,8 @@ A 60-second, 16:9, all-ages animated short of the Visayan folktale, built in Ble
 - Follows the Eugenio/Roa retelling of Buyser's 1913 story. The seven moons are narrated as "the old folk say", not as ancient fact; the moon-eating serpent and the noise-making are the older recorded belief (1660s Alcina, 1731 Ortiz, via secondary sources).
 - No Christian framing or kneeling prayer (Buyser's 1913 layer). Villagers strike wooden lusung (rice mortars), house floors and drums, and shout; no metal pots and pans.
 - Creature follows the Panay tellings and Visayan carvings: shark-like serpent, wide jaws, red tongue, whiskers, one horn, throat gills, two pairs of ash-grey fin-wings, looped tail. No legs, scales or fangs.
-- Visayan *bulan* (moon), not Tagalog *buwan*.
+- Cebuano *bulan* (moon), not Tagalog *buwan*. research.md left this UNKNOWN; Claude's gap-fill pack (`sources/setting-and-words.md`) has the dictionary excerpts (translate.com Cebuano "bulan"; Wiktionary: Tagalog "buwan", synonym "bulan").
+- Sound cues sit on the frame they belong to (`(frame - 1) / 24`; the first encode was one frame late, found by Codex's review).
 
 ## Versions
 
