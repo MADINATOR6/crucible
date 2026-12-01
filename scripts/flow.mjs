@@ -68,9 +68,21 @@ if (cmd === 'generate') {
   if (!outDir.toLowerCase().startsWith(media.toLowerCase())) die(2, `--out must be under ${media}`);
   for (const r of args.ref) if (!fs.existsSync(r)) die(2, `reference not found: ${r}`);
 }
-const maxCredits = Number(args['max-credits'] ?? 0);
-const expect = Number(args.expect ?? 1);
-const timeoutMs = Number(args.timeout ?? 900) * 1000;
+// Fail closed: NaN compares false with everything, so an unchecked "--max-credits abc" would skip the cap.
+const num = (name, dflt, ok) => {
+  const raw = args[name] ?? String(dflt);
+  const n = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isFinite(n) || !ok(n)) die(2, `--${name} is not a valid value: "${raw}"`);
+  return n;
+};
+const maxCredits = num('max-credits', 0, n => n >= 0);
+const expect = num('expect', 1, n => Number.isInteger(n) && n >= 1 && n <= 4);
+const timeoutMs = num('timeout', 900, n => n > 0) * 1000;
+// One credit figure from an exact phrase, or null when it is missing or ambiguous (null always stops the run).
+const quoteFrom = (text, re) => {
+  const vals = [...new Set([...text.matchAll(re)].map(m => Number(m[1].replace(/,/g, ''))))];
+  return vals.length === 1 && Number.isFinite(vals[0]) ? vals[0] : null;
+};
 
 const { chromium } = require(pwDir);
 const ctx = await chromium.launchPersistentContext(profile, {
@@ -209,8 +221,7 @@ try {
 
   // 4. Flow's own quote, read last because attachments can change it; nothing is submitted above the cap.
   await openSettings();
-  const q = (await page.locator('body').innerText()).match(/Generating will use ([\d,.]+) credits?/i);
-  const preQuote = q ? Number(q[1].replace(/,/g, '')) : null;
+  const preQuote = quoteFrom(await page.locator('body').innerText(), /Generating will use ([\d,]+(?:\.\d+)?) credits?/gi);
   await shot('1-settings');
   await closeSettings();
   if (preQuote === null || preQuote > maxCredits) {
@@ -231,9 +242,9 @@ try {
     if (!confirmed) {
       const ok = page.getByRole('button', { name: /^(generate|confirm|approve|continue|yes)\b/i });
       if (await ok.count()) {
-        const panel = await page.locator('body').innerText();
-        const m = [...panel.matchAll(/(\d+(?:\.\d+)?)\s*credits?/gi)].pop();
-        credits = m ? Number(m[1]) : null;
+        // Only the agent's own phrasing ("..., costing 15 credits?" / "will use 15 credits"), never banners
+        // such as "50 additional Flow credits daily".
+        credits = quoteFrom(await page.locator('body').innerText(), /\b(?:costing|will use|uses)\s+([\d,]+(?:\.\d+)?)\s+credits?\b/gi);
         if (credits === null || credits > maxCredits) {
           const no = page.getByRole('button', { name: /^(cancel|no|decline)\b/i });
           if (await no.count()) await no.first().click();
