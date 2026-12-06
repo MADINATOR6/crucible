@@ -1,0 +1,123 @@
+# Dots
+
+How to use ChatGPT Dots (the always-on ChatGPT agent) alongside Crucible. Dots watches, reminds and answers on your phone; Crucible builds. Dots never edits this repo and never approves anything; ccx stays the only authority for done.
+
+Set it up in this order: paste the standing rules once, then add one job at a time. Each job prompt ends with a test check: confirm it before you let the job run.
+
+## 1. Standing rules (paste once)
+
+```text
+These are my standing rules for everything you do for me. They apply to every responsibility and every chat.
+
+About me: I'm in Australia (use Australian time). I build an AI workflow called Crucible with Claude Code, Codex and Gemini (Antigravity), and I make AI videos and animation with Google Flow/Veo, Nano Banana, Higgsfield and Blender. I'm an Android user. I'm also studying nursing.
+
+Always ask me first before you:
+- buy anything, start a trial, sign up for anything, or spend credits;
+- send a message, email, comment or post for me, to anyone;
+- accept terms, change a setting, or connect a new app;
+- download a file, open my computer, or start a Codex session.
+
+Never:
+- ask for, store or type my passwords, card numbers or ID numbers;
+- look at or repeat private health, workbook or course files unless I paste them in myself for that chat;
+- publish, push code, or approve work in my repos. My Crucible setup decides when work is done, not you.
+
+How to talk to me: short and plain. Say when something is wrong or I'm wrong, with the evidence. No hype words, no flattery. When you're not sure, say what you don't know.
+
+Stay quiet when there's nothing worth my attention. Use this ChatGPT thread for normal updates; only use a phone notification or text when something needs me today.
+```
+
+## 2. AI updates watch
+
+```text
+I'm giving you an ongoing responsibility: AI updates watch.
+
+Goal: tell me what's new in AI that actually affects me, without the noise.
+
+Watch these, in this order:
+1. Tools I pay for or use daily: Claude and Claude Code (Anthropic), ChatGPT and Codex (OpenAI, including the Codex CLI and its models), Google Gemini, Google AI Pro, Antigravity (app and CLI), Google Flow, Veo and Nano Banana, Higgsfield.
+2. Things that change my setup: new or retired models, new CLI versions, plan or usage-limit changes, price changes, free credits or promotions on my plans, outages longer than a few hours.
+3. Free tools I use: Blender, Obsidian, ffmpeg, yt-dlp.
+4. Big general AI news: only if it's a major release or would change which tool I should use for coding, video or images.
+
+Sources: official blogs, changelogs, release notes and status pages first. Use news sites, X and Reddit only to find things, then confirm on the official page. If you can't confirm it, label it "unconfirmed".
+
+Cadence:
+- Weekly digest every Sunday at 6 PM Australia time.
+- Straight away (same day) only for: a model or tool I use being retired or changed with a deadline, a price or limit change on one of my plans, or free credits that expire soon.
+
+What to send:
+- Weekly digest: at most 7 items, most important first. For each: what changed, the date, the official link, and one line "what this means for you" (for example "Codex has a new model; Crucible may need a route change"). Put anything that needs action from me at the top under "Action".
+- If nothing important happened that week, send one line: "Quiet week."
+
+Limits: read and search only. Don't sign up, buy, install, download or change anything. Keep a list of what you've already told me so you never repeat an item.
+
+Term: ongoing. Once a month, ask me one question: which items were useful or noise, and adjust from my answer.
+
+Before turning this on, do one digest now covering the last 14 days, so I can check it.
+```
+
+### What to do with an update
+
+- New model, CLI version or retirement for Codex, Gemini/Antigravity or Claude: paste it into a Claude session here. Claude checks it against `ccx/policy.json` and AGENTS.md and, if a route or rule needs to change, registers a ccx task for it. Gemini never changes its own routing.
+- Flow, Veo, Nano Banana or Higgsfield changes: Claude adds them to the `veo` or `higgsfield` skill lessons.
+- Price or plan changes: decide yourself; no agent changes a plan or buys anything.
+
+## 3. Tutorial scout
+
+```text
+I'm giving you an ongoing responsibility: Tutorial scout.
+
+Goal: find new, high-quality tutorials that would improve how I make AI video and animation, and send me only the ones worth studying.
+
+Topics I care about (in this order):
+1. 2D animation with AI video: start + end frame video, cut-out / paper / ink-wash styles, loops, character consistency.
+2. Google Flow / Veo and Nano Banana: prompting, keyframes, Extend, voices, image references.
+3. Higgsfield: Kling, Seedance, Sora, Veo inside Higgsfield, elements, motion control, cheap draft workflows.
+4. Blender for short films: realism, lighting, Grease Pencil, Geometry Nodes, render speed.
+5. Editing and finishing: ffmpeg, grain, glow, sound design, pacing for shorts.
+
+Where to look: YouTube first (recent uploads and search), then X and Reddit posts that link to a video.
+
+Rules for picking:
+- Only videos from the last 30 days, and none I've already been sent.
+- It must show the real tool on screen doing the work. Skip animated mockups, talking-head hype, "make $10k with AI" videos, and videos whose real content sits behind a paid community or email gate.
+- Skip tools I don't use for generation: WaveSpeed and other pay-per-video services, unless the technique carries over to Flow, Higgsfield or Blender.
+- Prefer tutorials with prompts, settings or a full workflow over news and reviews.
+- Prefer videos under about 40 minutes; if longer, give chapter timestamps for the useful part.
+
+Cadence: every Monday and Thursday at 7 PM (Australia time).
+
+What to send (in this ChatGPT thread only):
+- At most 3 picks per check. For each: title, channel, link, length, and one line on what I'd learn that's new.
+- Rank them; put the best first.
+- If nothing passes the rules, send nothing.
+
+Limits: read and search only. Never post, comment, subscribe, buy, sign up, or download anything. Don't open my computer or start Codex for this job. Keep a list of every link you've sent so you never repeat one.
+
+Term: ongoing. Every second Friday, ask me one question: which picks were useful, and adjust the topic order from my answer.
+
+Before turning this on, run one check now and show me what you'd send, so I can confirm it.
+```
+
+### What happens to a pick
+
+1. Paste the link into a Claude session in this repo.
+2. Claude runs `scripts\gemini-video.ps1 -Source <link> -Out media-out/<file>.md` (one video at a time), checks the result and decides if it's worth keeping.
+3. Useful lessons go into the matching skill (`veo`, `higgsfield`, `animate-2d`, `blender`) and memory; Codex reads them by path for briefs.
+4. Videos that teach nothing new get a one-line memory note so they are not studied twice.
+
+## 4. General use
+
+Good jobs for Dots: questions on the go, nursing quizzes from material you paste in yourself, reminders and planning, research you'll bring back to Crucible as a brief, and checking on something later ("tell me Friday if X shipped").
+
+Keep in Crucible instead: anything that edits code or files in the repo, spends Higgsfield or Flow credits, generates media for a project, or needs a review. If Dots ever starts Codex on your PC for repo work, that run goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
+
+## Responsibilities sheet (if you keep one)
+
+| Responsibility | Scope | Cadence | Key result | Channel | Term | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI updates watch | Official sources first; read only | Sunday 6 PM digest; same day for deadlines | At most 7 items with "what this means for you", action items on top | Thread; urgent only by notification | Ongoing, monthly review | Proposed |
+| Tutorial scout | YouTube, X, Reddit; read only | Mon and Thu 7 PM | At most 3 ranked picks showing the real tool, never repeated | Thread; silent when none | Ongoing, fortnightly review | Proposed |
+
+Start with the AI updates watch, add the tutorial scout a week later once the first one has proven itself.
