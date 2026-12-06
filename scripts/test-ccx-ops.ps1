@@ -12,7 +12,7 @@ $powershell = Join-Path $PSHOME 'powershell.exe'
 $scratch = Join-Path $env:TEMP ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
 $originalLocation = (Get-Location).ProviderPath
 $oldEnv = @{}
-foreach ($name in @('CCX_STATE_DIR','CCX_POLICY','CODEX_HOME','PATH')) { $oldEnv[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
+foreach ($name in @('CCX_STATE_DIR','CCX_POLICY','CODEX_HOME','PATH','CCX_VERIFY_PARALLEL')) { $oldEnv[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 $children = New-Object 'Collections.Generic.List[object]'
 $failures = New-Object 'Collections.Generic.List[string]'
 $total = 0; $passed = 0; $skipped = 0; $created = $false
@@ -68,6 +68,8 @@ function Fixture {
   $env:CCX_STATE_DIR = Join-Path $caseRoot 'state'
   $env:CCX_POLICY = Join-Path $caseRoot 'policy.json'
   $env:CODEX_HOME = Join-Path $caseRoot 'codex'
+  # A shell-wide CCX_VERIFY_PARALLEL=1 would turn every serial case parallel; cases opt in themselves.
+  $env:CCX_VERIFY_PARALLEL = $null
   [void][IO.Directory]::CreateDirectory($env:CODEX_HOME)
   $script:policy = Read-Json $sourcePolicy
   $script:policy.verify.stages = @(
@@ -267,6 +269,53 @@ try {
     Start-Sleep -Milliseconds 200
     Assert (-not (Get-Process -Id $sleepPid -ErrorAction SilentlyContinue)) 'timed-out child still running'
     Check-Code (Run-Cli @('verify','-Stage','unknown-stage')) 2
+  }
+  Case 'parallel verify overlaps stages, keeps policy order and gives the same verdict (DOCTOR-PV)' {
+    # Three ~6 s stages: about 18 s of sleeping in a row, about 6 s side by side.
+    foreach ($name in 'sleep-a','sleep-b','sleep-c') { $policy.verify.stages += @{name=$name;command='ping -n 7 127.0.0.1 >nul';when=@('src/*');timeoutMinutes=1} }
+    Save-Policy
+    Add-Task; Check-Code (Run-Cli @('task','start','-Id','T1')) 0
+    Write-Text (Join-Path $repo 'src/one.txt') 'changed'
+    $clock = [Diagnostics.Stopwatch]::StartNew(); Check-Code (Run-Cli @('verify','-TaskId','T1')) 0; $serial = $clock.Elapsed.TotalSeconds
+    Assert (-not (Task).verification.parallel) 'a serial run was recorded as parallel'
+    $clock.Restart(); Check-Code (Run-Cli @('verify','-TaskId','T1','-Parallel')) 0; $parallel = $clock.Elapsed.TotalSeconds
+    $record = (Task).verification
+    Assert ($record.parallel -and $record.status -eq 'PASS' -and $record.full) 'parallel PASS not recorded as a full run'
+    Assert ((@($record.stages | ForEach-Object { $_.name }) -join ',') -eq (@($policy.verify.stages | ForEach-Object { $_.name }) -join ',')) 'parallel results are not in policy order'
+    Assert ($parallel + 7 -lt $serial) "parallel ${parallel}s is not clearly faster than serial ${serial}s"
+    $env:CCX_VERIFY_PARALLEL = '1'
+    try { Check-Code (Run-Cli @('verify','-TaskId','T1')) 0 } finally { $env:CCX_VERIFY_PARALLEL = $null }
+    Assert ((Task).verification.parallel) 'CCX_VERIFY_PARALLEL=1 did not turn parallel verify on'
+  }
+  Case 'parallel verify fails on a failing stage and catches a timeout, leaving the others alone (DOCTOR-PV)' {
+    if (Test-TaskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    $pidFile = Join-Path (Split-Path $repo -Parent) 'sleep.pid'
+    $sleepScript = Join-Path (Split-Path $repo -Parent) 'sleep.ps1'
+    Write-Text $sleepScript ("[IO.File]::WriteAllText($(Quote-Ps $pidFile), [string]`$PID); Start-Sleep -Seconds 60")
+    $policy.verify.stages += @{name='fail-command';command='cmd /c exit 1';when=@('src/*');timeoutMinutes=1}
+    $policy.verify.stages += @{name='timeout';command=('powershell -NoProfile -ExecutionPolicy Bypass -File ' + (ConvertTo-CcxArgument $sleepScript));when=@('src/*');timeoutMinutes=0.25}
+    Save-Policy
+    Add-Task; Check-Code (Run-Cli @('task','start','-Id','T1')) 0
+    Write-Text (Join-Path $repo 'src/one.txt') 'changed'
+    Check-Code (Run-Cli @('verify','-TaskId','T1','-Parallel')) 1
+    $stages = @{}; foreach ($stage in (Task).verification.stages) { $stages[$stage.name] = $stage }
+    Assert ((Task).verification.status -eq 'FAIL') 'parallel FAIL not recorded'
+    Assert ($stages['fail-command'].result -eq 'FAIL' -and @($stages['fail-command'].details)[0] -eq 'exit 1') 'failing stage not reported'
+    Assert ($stages['timeout'].result -eq 'FAIL' -and @($stages['timeout'].details)[0] -eq 'timeout') 'timeout not reported'
+    Assert ($stages['pass-command'].result -eq 'PASS') 'a passing stage was dragged down'
+    $sleepPid = [int][IO.File]::ReadAllText($pidFile); Start-Sleep -Milliseconds 200
+    Assert (-not (Get-Process -Id $sleepPid -ErrorAction SilentlyContinue)) 'timed-out child still running'
+  }
+  Case 'an owned file changed while verify runs fails it, serial and parallel (DOCTOR-PV)' {
+    $policy.verify.stages += @{name='edit-owned';command='echo x>> src\one.txt';when=@('src/*');timeoutMinutes=1}; Save-Policy
+    Add-Task; Check-Code (Run-Cli @('task','start','-Id','T1')) 0
+    Write-Text (Join-Path $repo 'src/one.txt') 'changed'
+    foreach ($mode in @('serial','parallel')) {
+      $extra = if ($mode -eq 'parallel') { @('-Parallel') } else { @() }
+      Check-Code (Run-Cli (@('verify','-TaskId','T1') + $extra)) 1
+      $caught = @((Task).verification.stages | Where-Object { $_.name -eq 'fingerprint' -and $_.result -eq 'FAIL' })
+      Assert ($caught.Count -eq 1 -and (Task).verification.status -eq 'FAIL') "$mode verify missed an owned file changed mid-run"
+    }
   }
   Case 'Instruction symmetry stage' {
     $registered = @( (Read-Json $sourcePolicy).verify.stages | Where-Object { $_.builtin -and ($_.name -match 'symmetr' -or $_.builtin -match 'symmetr') })

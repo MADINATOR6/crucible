@@ -218,9 +218,8 @@ function Invoke-CcxCmdMemory($P) {
     return [int](-not $result.pass)
 }
 
-function Invoke-CcxProcess {
-    param([string]$FileName, [string]$Arguments, [string]$Root, [double]$TimeoutMinutes)
-    if ($TimeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+function Start-CcxProcess {
+    param([string]$FileName, [string]$Arguments, [string]$Root)
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $FileName; $info.Arguments = $Arguments; $info.WorkingDirectory = $Root
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
@@ -230,34 +229,54 @@ function Invoke-CcxProcess {
     }
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
+    try { [void]$process.Start(); $process.StandardInput.Close() } catch { $process.Dispose(); throw }
+    return @{ process=$process; stdout=$process.StandardOutput.ReadToEndAsync(); stderr=$process.StandardError.ReadToEndAsync() }
+}
+
+function Stop-CcxProcessTree($Process) {
+    $killer = New-Object Diagnostics.ProcessStartInfo
+    $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
+    $killer.Arguments = '/PID ' + $Process.Id + ' /T /F'
+    $killer.UseShellExecute = $false; $killer.CreateNoWindow = $true
+    $killer.RedirectStandardOutput = $true; $killer.RedirectStandardError = $true
+    $kill = New-Object Diagnostics.Process; $kill.StartInfo = $killer
     try {
-        [void]$process.Start(); $process.StandardInput.Close()
-        $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
-        $timedOut = -not $process.WaitForExit([int][Math]::Min([int]::MaxValue, $TimeoutMinutes * 60000))
-        if ($timedOut) {
-            $killer = New-Object Diagnostics.ProcessStartInfo
-            $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
-            $killer.Arguments = '/PID ' + $process.Id + ' /T /F'
-            $killer.UseShellExecute = $false; $killer.CreateNoWindow = $true
-            $killer.RedirectStandardOutput = $true; $killer.RedirectStandardError = $true
-            $kill = New-Object Diagnostics.Process; $kill.StartInfo = $killer
-            try {
-                [void]$kill.Start()
-                $killOut = $kill.StandardOutput.ReadToEndAsync(); $killErr = $kill.StandardError.ReadToEndAsync()
-                $kill.WaitForExit()
-                if (-not $process.WaitForExit(10000)) { throw (New-CcxError 'Timed out process could not be terminated.') }
-                $null = $killOut.Result; $null = $killErr.Result
-            } finally { $kill.Dispose() }
-        }
-        if (-not $stdout.Wait(10000) -or -not $stderr.Wait(10000)) { throw (New-CcxError 'Command output pipes did not close.') }
-        return @{ code=$process.ExitCode; timeout=$timedOut; stdout=$stdout.Result; stderr=$stderr.Result }
-    } finally { $process.Dispose() }
+        [void]$kill.Start()
+        $killOut = $kill.StandardOutput.ReadToEndAsync(); $killErr = $kill.StandardError.ReadToEndAsync()
+        $kill.WaitForExit()
+        if (-not $Process.WaitForExit(10000)) { throw (New-CcxError 'Timed out process could not be terminated.') }
+        $null = $killOut.Result; $null = $killErr.Result
+    } finally { $kill.Dispose() }
+}
+
+function Complete-CcxProcess($Handle, [bool]$TimedOut) {
+    try {
+        if (-not $Handle.stdout.Wait(10000) -or -not $Handle.stderr.Wait(10000)) { throw (New-CcxError 'Command output pipes did not close.') }
+        return @{ code=$Handle.process.ExitCode; timeout=$TimedOut; stdout=$Handle.stdout.Result; stderr=$Handle.stderr.Result }
+    } finally { $Handle.process.Dispose() }
+}
+
+function Invoke-CcxProcess {
+    param([string]$FileName, [string]$Arguments, [string]$Root, [double]$TimeoutMinutes)
+    if ($TimeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+    $handle = Start-CcxProcess -FileName $FileName -Arguments $Arguments -Root $Root
+    try {
+        $timedOut = -not $handle.process.WaitForExit([int][Math]::Min([int]::MaxValue, $TimeoutMinutes * 60000))
+        if ($timedOut) { Stop-CcxProcessTree $handle.process }
+    } catch { $handle.process.Dispose(); throw }
+    return (Complete-CcxProcess $handle $timedOut)
 }
 
 function Invoke-CcxCommandStage {
     param($Stage, [string]$Root, [string]$TaskId)
     if ($null -eq $Stage.command) { return @{ name=$Stage.name; result='SKIP'; details=@($Stage.note) } }
     $result = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $Stage.command + '"') -Root $Root -TimeoutMinutes $Stage.timeoutMinutes
+    return (Complete-CcxCommandStage -Stage $Stage -TaskId $TaskId -Result $result)
+}
+
+function Complete-CcxCommandStage {
+    # Shared by serial and parallel verify: log the output under the lock, then PASS only on exit 0 in time.
+    param($Stage, [string]$TaskId, $Result)
     $logDir = Join-Path (Get-CcxStateDir) 'logs'
     $safeName = [regex]::Replace([string]$Stage.name, '[^A-Za-z0-9._-]', '_')
     $safeTask = if ($TaskId) { [regex]::Replace($TaskId, '[^A-Za-z0-9._-]', '_') } else { 'none' }
@@ -278,8 +297,69 @@ function Invoke-CcxCommandStage {
     return @{ name=$Stage.name; result=$(if ($pass) { 'PASS' } else { 'FAIL' }); details=$details; log=$logPath }
 }
 
+function Invoke-CcxParallelStages {
+    # Opt-in parallel verify (DOCTOR-PV): runs queued command stages at most three at a time and returns
+    # @{ <policy slot index> = result }. Each stage keeps its own time limit; the caller's fingerprint check
+    # still brackets the whole run, so scheduling never changes what is certified.
+    # ponytail: fixed cap of 3 (both TRIAL-AGY reports found little gain above 3); a policy setting only if needed.
+    param([object[]]$Queue, [string]$Root, [string]$TaskId)
+    $cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+    $results = @{}; $running = New-Object Collections.ArrayList; $next = 0; $abort = $false
+    try {
+        while (-not $abort -and ($next -lt $Queue.Count -or $running.Count)) {
+            while ($running.Count -lt 3 -and $next -lt $Queue.Count) {
+                $item = $Queue[$next]; $next++
+                try {
+                    if ($item.stage.timeoutMinutes -le 0) { throw (New-CcxError 'Command timeoutMinutes must be positive.') }
+                    $item.limitMs = [double]$item.stage.timeoutMinutes * 60000
+                    $item.handle = Start-CcxProcess -FileName $cmd -Arguments ('/d /s /c "' + $item.stage.command + '"') -Root $Root
+                    [void]$running.Add($item)
+                } catch { $results[$item.index] = @{ name=$item.stage.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) } }
+            }
+            foreach ($item in @($running)) {
+                $process = $item.handle.process
+                $exited = $false   # set only once the exit is confirmed, before anything disposes the handle
+                try {
+                    if ($process.HasExited) {
+                        $exited = $true
+                        # Ran past its limit but ended before this poll: still a timeout, as the serial wait would say.
+                        $timedOut = ($process.ExitTime - $process.StartTime).TotalMilliseconds -gt $item.limitMs
+                    } elseif (((Get-Date) - $process.StartTime).TotalMilliseconds -ge $item.limitMs) {
+                        $timedOut = $true; Stop-CcxProcessTree $process; $exited = $true   # Stop throws unless the exit is confirmed
+                    } else { continue }
+                    $results[$item.index] = Complete-CcxCommandStage -Stage $item.stage -TaskId $TaskId -Result (Complete-CcxProcess $item.handle $timedOut)
+                } catch {
+                    if (-not $exited) { try { $exited = $process.HasExited } catch { } }
+                    if (-not $exited) {
+                        # Could not be stopped: keep it in $running and stop scheduling; the finally block tries
+                        # again and reports every stage still alive, so verify records FAIL and names them.
+                        $abort = $true; break
+                    }
+                    $results[$item.index] = @{ name=$item.stage.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) }
+                    try { $process.Dispose() } catch { }
+                }
+                $running.Remove($item)
+            }
+            if (-not $abort -and $running.Count) { Start-Sleep -Milliseconds 250 }
+        }
+    } finally {
+        # Interrupted, failed or aborted: no stage process may outlive verify unreported.
+        foreach ($item in @($running)) {
+            $process = $item.handle.process
+            try { Stop-CcxProcessTree $process } catch { }
+            $alive = $true; try { $alive = -not $process.HasExited } catch { }
+            if ($alive) { $results[$item.index] = @{ name=$item.stage.name; result='FAIL'; details=@("could not be stopped: process $($process.Id) may still be running; end it, then verify again") } }
+            try { $process.Dispose() } catch { }
+        }
+    }
+    return $results
+}
+
 function Invoke-CcxVerify {
-    param([string]$TaskId, [string[]]$Stage, [switch]$Quick, [switch]$Baseline, [string[]]$Path)
+    param([string]$TaskId, [string[]]$Stage, [switch]$Quick, [switch]$Baseline, [string[]]$Path, [switch]$Parallel)
+    # Off unless asked: -Parallel, or CCX_VERIFY_PARALLEL=1 to switch it on for every verify in this shell.
+    $Parallel = $Parallel -or $env:CCX_VERIFY_PARALLEL -eq '1'
+    $queue = @()
     $policy = Get-CcxPolicy
     $task = if ($TaskId) { Get-CcxTask -Id $TaskId } else { $null }
     $root = if ($task -and $task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
@@ -358,8 +438,16 @@ function Invoke-CcxVerify {
                     default { throw (New-CcxError "Unknown verify builtin: $($entry.builtin)") }
                 }
                 $checks += @{ name=$entry.name; result=$(if ($hits.Count) { 'FAIL' } elseif ($applicable) { 'PASS' } else { 'N/A' }); details=$hits }
+            } elseif ($Parallel -and $null -ne $entry.command) {
+                # Held as FAIL until the stage reports, so a stage that never reports cannot pass.
+                $queue += @(@{ index=$checks.Count; stage=$entry })
+                $checks += @{ name=$entry.name; result='FAIL'; details=@('parallel stage did not report') }
             } else { $checks += Invoke-CcxCommandStage -Stage $entry -Root $root -TaskId $TaskId }
         } catch { $checks += @{ name=$entry.name; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) } }
+    }
+    if ($queue.Count) {
+        $results = Invoke-CcxParallelStages -Queue $queue -Root $root -TaskId $TaskId
+        foreach ($index in @($results.Keys)) { $checks[$index] = $results[$index] }
     }
     if ($task -and (Get-CcxFingerprint -Task $task -Root $root) -ne $fingerprint) {
         $checks += @{ name='fingerprint'; result='FAIL'; details=@('Owned files changed while verification was running; run verification again.') }
@@ -373,7 +461,7 @@ function Invoke-CcxVerify {
             $state.baselines = @(@($state.baselines) + @(@{ at=$at; head=(Invoke-CcxGit -Root $root -Arguments @('rev-parse','HEAD')).Trim(); taskId=$TaskId; stages=$checks }) | Where-Object { $null -ne $_ } | Select-Object -Last 10)
         } elseif ($task) {
             $current = Get-CcxTask -State $state -Id $TaskId
-            $current.verification = @{ status=$status; at=$at; fingerprint=$fingerprint; full=(-not $Quick -and -not $selected.Count); stages=$checks }
+            $current.verification = @{ status=$status; at=$at; fingerprint=$fingerprint; full=(-not $Quick -and -not $selected.Count); stages=$checks; parallel=[bool]$Parallel }
             $current.updated = $at
         }
         Write-CcxTelemetry @{ kind='verify'; at=$at; taskId=$TaskId; type=$task.type; class=$task.class; pass=@($checks | Where-Object { $_.result -eq 'PASS' }).Count; fail=@($checks | Where-Object { $_.result -eq 'FAIL' }).Count; skip=@($checks | Where-Object { $_.result -in @('SKIP','N/A') }).Count }
@@ -384,7 +472,7 @@ function Invoke-CcxVerify {
 
 function Invoke-CcxCmdVerify($P) {
     $arguments = @{}
-    foreach ($name in @('TaskId','Stage','Quick','Baseline','Path')) { if ($P.ContainsKey($name)) { $arguments[$name] = $P[$name] } }
+    foreach ($name in @('TaskId','Stage','Quick','Baseline','Path','Parallel')) { if ($P.ContainsKey($name)) { $arguments[$name] = $P[$name] } }
     $result = Invoke-CcxVerify @arguments
     Write-CcxChecks $result $P
     return [int](-not $result.pass)
@@ -418,8 +506,9 @@ function Get-CcxWorktrees {
         $item.exists = [IO.Directory]::Exists($item.path)
         $item.dirty = $true; $item.merged = $false; $item.stale = $false
         if ($item.exists) {
-            # Normal untracked mode detects dirt without walking unrelated private directories.
-            $item.dirty = -not [string]::IsNullOrWhiteSpace((Invoke-CcxGit -Root $item.path -Arguments @('status','--porcelain','--untracked-files=normal')))
+            # Normal untracked mode detects dirt without walking unrelated private directories; no optional
+            # locks, so listing (and ccx doctor) never refreshes a worktree's index.
+            $item.dirty = -not [string]::IsNullOrWhiteSpace((Invoke-CcxGit -Root $item.path -Arguments @('--no-optional-locks','status','--porcelain','--untracked-files=normal')))
         }
         if ($item.branch) {
             $merge = Invoke-CcxGitResult -Root $main -Arguments @('merge-base','--is-ancestor',$item.branch,$into)
@@ -800,6 +889,121 @@ function Invoke-CcxCmdHealth($P) {
     $result = Invoke-CcxHealth -Full:([bool]$P.Full)
     if ($P.Json) { Write-CcxOutput @($result.stages) $P } else { Write-CcxChecks $result $P }
     return [int](-not $result.pass)
+}
+
+function New-CcxDoctorCheck([string]$Name, [string]$Result, [string]$Detail, [string]$Fix) {
+    @{ name=$Name; result=$Result; detail=$Detail; fix=$(if ($Result -eq 'PASS') { '' } else { $Fix }) }
+}
+
+function Invoke-CcxDoctor {
+    # Strictly read-only (DOCTOR-PV): state is read without the lock and never written, git runs only read
+    # commands (status with --no-optional-locks, so no index refresh), and nothing else is opened for writing.
+    # ponytail: thresholds are fixed here (20 loose files, 24 h approvals, 7-day notifications, 10/2 GB disk);
+    # move them to policy only if they need tuning.
+    $policy = Get-CcxPolicy; $state = Get-CcxState; $main = Get-CcxMainRoot
+    $now = [DateTime]::UtcNow; $checks = @()
+    $live = @('active','verifying','blocked')
+
+    # Loose files in the main checkout (FRICTION.md 2026-11-10, 2026-11-14). Counts only, never names.
+    # Every file counts, inside new folders too, with private paths (privacy.excludePaths) left out.
+    # Same pathspecs as Get-CcxChangedPaths, plus --no-optional-locks so status never refreshes the index.
+    $specs = @('.')
+    foreach ($excluded in @($policy.privacy.excludePaths)) {
+        $trimmed = $excluded.Replace('\','/').TrimEnd('/')
+        $specs += @((':(exclude,icase)' + $trimmed), (':(exclude,icase)' + $trimmed + '/**'))
+    }
+    $loose = @((Invoke-CcxGit -Root $main -Arguments (@('--no-optional-locks','status','--porcelain=v1','--untracked-files=all','--') + $specs)) -split "`n" | Where-Object { $_.Trim() }).Count
+    $checks += New-CcxDoctorCheck 'base-checkout' $(if (-not $loose) { 'PASS' } elseif ($loose -lt 20) { 'WARN' } else { 'FAIL' }) "$loose uncommitted or untracked files in the main checkout" 'commit them, or move them out of the main checkout (git status lists them)'
+
+    # Worktrees: only ccx-created ones are judged; others (desktop sessions, trials) are counted and left alone.
+    try {
+        $items = @(Get-CcxWorktrees -Root $main -State $state | Where-Object { [IO.Path]::GetFullPath($_.path).TrimEnd('\','/') -ine [IO.Path]::GetFullPath($main).TrimEnd('\','/') })
+        # From the task records, not Git's list: a pruned worktree is gone from Git but its live task still points at it.
+        $missing = @($state.tasks.Values | Where-Object { $_.status -in $live -and $_.worktree -and -not [IO.Directory]::Exists($_.worktree) } | ForEach-Object { $_.id } | Sort-Object)
+        $gone = @($items | Where-Object { -not $_.exists -and $_.status -notin $live })
+        $ours = @($items | Where-Object { $_.exists -and $_.createdBy -eq 'ccx' -and $_.status -in @('done','abandoned') })
+        $prune = @($ours | Where-Object { -not $_.dirty -and $_.merged })
+        $leftover = @($ours | Where-Object { $_.dirty -or -not $_.merged })
+        $others = @($items | Where-Object { $_.exists -and $_.createdBy -ne 'ccx' }).Count
+        if ($missing.Count) { $checks += New-CcxDoctorCheck 'worktree-missing' 'FAIL' ("live task worktree folder is gone: " + ($missing -join ', ')) 'restore it from its branch: git worktree prune, then git worktree add <worktree> <branch> with the values from ccx task show -Id <id>; or abandon the task (ccx task update -Id <id> -Status abandoned)' }
+        if ($gone.Count) { $checks += New-CcxDoctorCheck 'worktree-gone' 'WARN' "$($gone.Count) registered worktree folder(s) no longer exist" 'git worktree prune' }
+        if ($prune.Count) { $checks += New-CcxDoctorCheck 'worktree-prune' 'WARN' "$($prune.Count) finished, clean, merged ccx worktree(s)" 'ccx worktree prune, then ccx worktree prune -Apply' }
+        if ($leftover.Count) { $checks += New-CcxDoctorCheck 'worktree-leftover' 'WARN' ("finished task with unmerged or uncommitted work: " + (@($leftover | ForEach-Object { $_.taskId }) -join ', ')) 'review that work, then merge it or remove the worktree by hand' }
+        if (-not ($missing.Count + $gone.Count + $prune.Count + $leftover.Count)) { $checks += New-CcxDoctorCheck 'worktrees' 'PASS' "$($items.Count) worktree(s); $others not managed by ccx (left alone)" '' }
+    } catch { $checks += New-CcxDoctorCheck 'worktrees' 'FAIL' 'cannot read the worktree list or merge status' 'run git worktree list and git status to find the problem' }
+
+    # Approvals waiting more than a day; one with no request time counts as old.
+    $oldApprovals = @($state.approvals.Values | Where-Object { $_.status -eq 'pending' -and (-not $_.requested -or [DateTime]::Parse($_.requested).ToUniversalTime() -lt $now.AddHours(-24)) } | ForEach-Object { $_.id } | Sort-Object)
+    $checks += New-CcxDoctorCheck 'approvals' $(if ($oldApprovals.Count) { 'WARN' } else { 'PASS' }) ("$($oldApprovals.Count) pending approval(s) older than 24 h" + $(if ($oldApprovals.Count) { ' (' + (@($oldApprovals | Select-Object -First 4) -join ', ') + $(if ($oldApprovals.Count -gt 4) { ', ...' }) + ')' })) 'ccx deny -Id <id> for each one you no longer want'
+
+    $oldNotes = @($state.notifications | Where-Object { -not $_.ack -and $_.at -and [DateTime]::Parse($_.at).ToUniversalTime() -lt $now.AddDays(-7) }).Count
+    $checks += New-CcxDoctorCheck 'notifications' $(if ($oldNotes) { 'WARN' } else { 'PASS' }) "$oldNotes unread notification(s) older than 7 days" 'ccx ack -Id all'
+
+    # Idle claims: a live or blocked task's owned files block every other task that needs them.
+    $idle = @($state.tasks.Values | Where-Object { $_.status -in $live -and [DateTime]::Parse($_.updated).ToUniversalTime() -lt $now.AddHours(-[double]$policy.runtime.staleTaskHours) } | ForEach-Object { $_.id } | Sort-Object)
+    $checks += New-CcxDoctorCheck 'claims' $(if ($idle.Count) { 'WARN' } else { 'PASS' }) ("$($idle.Count) live or blocked task(s) idle over $($policy.runtime.staleTaskHours) h" + $(if ($idle.Count) { ' (' + (@($idle | Select-Object -First 4) -join ', ') + $(if ($idle.Count -gt 4) { ', ...' }) + ')' })) 'finish them, or ccx task update -Id <id> -Status abandoned so their files are free'
+    $leases = @($state.eventQueue | Where-Object { $_.status -eq 'processing' -and $_.leaseUntil -and [DateTime]::Parse($_.leaseUntil).ToUniversalTime() -lt $now }).Count
+    if ($leases) { $checks += New-CcxDoctorCheck 'event-leases' 'WARN' "$leases event(s) stuck past their lease" 'ccx tick' }
+
+    # Agent branches not merged into the base branch whose task is finished, abandoned or unknown.
+    try {
+        $into = (Invoke-CcxGit -Root $main -Arguments @('symbolic-ref','--short','HEAD')).Trim()
+        $prefixes = @($policy.worktrees.branchPrefix.Values | ForEach-Object { 'refs/heads/' + $_.TrimEnd('/') })
+        $branches = @(((Invoke-CcxGit -Root $main -Arguments (@('for-each-ref','--format=%(refname:short)') + $prefixes)) -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $unknown = 0
+        $stray = @(foreach ($branch in $branches) {
+            $task = @($state.tasks.Values | Where-Object { $_.branch -eq $branch } | Select-Object -First 1)
+            if ($task.Count -and $task[0].status -in $live) { continue }
+            $merged = Invoke-CcxGitResult -Root $main -Arguments @('merge-base','--is-ancestor',$branch,$into)
+            if ($merged.timeout -or $merged.code -notin @(0,1)) { $unknown++ } elseif ($merged.code -eq 1) { $branch }
+        })
+        # A comparison that failed leaves the count unknown, never a PASS.
+        if ($unknown) { throw (New-CcxError "merge check failed for $unknown branch(es)") }
+        $checks += New-CcxDoctorCheck 'branches' $(if ($stray.Count) { 'WARN' } else { 'PASS' }) ("$($stray.Count) unmerged agent branch(es) with no live task" + $(if ($stray.Count) { ' (' + (@($stray | Select-Object -First 3) -join ', ') + $(if ($stray.Count -gt 3) { ', ...; git branch --no-merged lists all' }) + ')' })) 'review each, then merge it or delete it (git branch -D only after checking)'
+    } catch { $checks += New-CcxDoctorCheck 'branches' 'WARN' 'cannot list agent branches or check whether they are merged' 'run git branch --no-merged to check' }
+
+    # FRICTION.md 2025-09-25: a sandboxed shell where .git is read-only. Sees only the shell doctor runs in.
+    try {
+        $gitDir = (Invoke-CcxGit -Root $main -Arguments @('rev-parse','--path-format=absolute','--git-common-dir')).Trim()
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $mine = @(@($identity.User) + @($identity.Groups) | ForEach-Object { $_.Value })
+        $writeRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Write'
+        $rules = @((Get-Acl -LiteralPath $gitDir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+            ($_.FileSystemRights -band $writeRights) -and $_.IdentityReference.Value -in $mine })
+        $denied = @($rules | Where-Object { $_.AccessControlType -eq 'Deny' }).Count
+        # A grant counts only if it applies to .git itself (not inherit-only) and lets git create index.lock.
+        $allowed = @($rules | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::CreateFiles) -and -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) }).Count
+        # ponytail: reads the ACL rules for this shell's user and groups, not the full effective-access calculation
+        # (integrity levels, sandbox tokens); a deny is certain, a missing grant is only a warning.
+        $result = if ($denied) { 'FAIL' } elseif (-not $allowed) { 'WARN' } else { 'PASS' }
+        $detail = if ($denied) { 'this shell is denied writing .git' } elseif (-not $allowed) { 'no rule grants this shell write access to .git' } else { 'this shell is granted write access to .git' }
+        $checks += New-CcxDoctorCheck 'git-writable' $result $detail 'run ccx and git from your own terminal, not a sandboxed agent shell'
+    } catch { $checks += New-CcxDoctorCheck 'git-writable' 'WARN' 'cannot read the .git permissions' 'check that this shell can open the repository' }
+
+    try {
+        # Compare the exact figure; round only for display (1.96 GB is under 2).
+        $freeGb = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($main))).AvailableFreeSpace / 1GB
+        $mediaDir = Join-Path $main 'media-out'
+        $mediaGb = if ([IO.Directory]::Exists($mediaDir)) { [Math]::Round(((Get-ChildItem -LiteralPath $mediaDir -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1GB, 2) } else { 0 }
+        $checks += New-CcxDoctorCheck 'disk' $(if ($freeGb -lt 2) { 'FAIL' } elseif ($freeGb -lt 10) { 'WARN' } else { 'PASS' }) "$([Math]::Round($freeGb, 1)) GB free; media-out holds $mediaGb GB" 'free some space (media-out/ is a safe first place to look)'
+    } catch { $checks += New-CcxDoctorCheck 'disk' 'WARN' 'cannot read free space' 'check the drive' }
+
+    $firstFail = @($checks | Where-Object { $_.result -eq 'FAIL' } | Select-Object -First 1)
+    $verdict = if ($firstFail.Count) { 'clean up first: ' + $firstFail[0].fix } else { 'safe to run a task' }
+    return @{ verdict=$verdict; safe=(-not $firstFail.Count); checks=$checks }
+}
+
+function Invoke-CcxCmdDoctor($P) {
+    $report = Invoke-CcxDoctor
+    if ($P.Json) { Write-CcxOutput $report $P }
+    else {
+        Write-CcxOutput $report.verdict $P
+        foreach ($check in $report.checks) {
+            Write-CcxOutput "$($check.result) $($check.name): $($check.detail)" $P
+            if ($check.fix) { Write-CcxOutput "  do: $($check.fix)" $P }
+        }
+    }
+    return [int](-not $report.safe)
 }
 
 function Invoke-CcxCmdStatus($P) {

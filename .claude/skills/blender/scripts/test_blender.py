@@ -147,6 +147,231 @@ class CheckFramesTests(unittest.TestCase):
         self.assertEqual(check_frames.main(['--dir', self.dir, '--frames', '1-3', '--no-ffmpeg']), 1)
 
 
+# Stand-ins for the colab CLI and for Blender's pack step: they log every call, never touch the network.
+FAKE_COLAB = r'''
+import json, os, shutil, sys
+state = os.environ['FAKE_COLAB_DIR']
+vm = os.path.join(state, 'vm')
+argv = sys.argv[1:]
+with open(os.path.join(state, 'calls.log'), 'a') as log:
+    log.write(' '.join(argv) + '\n')
+def opt(name):
+    return argv[argv.index(name) + 1]
+cmd = argv[0]
+if cmd == 'new':
+    if os.environ.get('FAKE_COLAB_NEW_ERROR'):
+        print('read timed out for ' + opt('-s')); sys.exit(1)
+    if opt('--gpu') in os.environ.get('FAKE_COLAB_FAIL', '').split(','):
+        if os.environ.get('FAKE_COLAB_GHOST'):  # a timed-out new that still made an unnamed VM
+            open(os.path.join(state, 'session'), 'w').write('[?] endpoint-123')
+        print('503 no capacity'); sys.exit(1)
+    os.makedirs(vm, exist_ok=True); open(os.path.join(state, 'session'), 'w').write(opt('-s'))
+elif cmd == 'sessions':
+    if os.environ.get('FAKE_COLAB_LIST_FAIL') and os.path.exists(os.path.join(state, 'stopped')):
+        sys.exit(1)
+    path = os.path.join(state, 'session')
+    print(open(path).read() if os.path.exists(path) else 'No active sessions found on server.')
+elif cmd == 'stop':
+    open(os.path.join(state, 'stopped'), 'w').close()
+    if os.path.exists(os.path.join(state, 'session')) and not os.environ.get('FAKE_COLAB_LIST_FAIL'):
+        os.remove(os.path.join(state, 'session'))
+elif cmd == 'usage':
+    print('Current balance: %s compute units\nActive assignments: 0' % os.environ.get('FAKE_COLAB_BALANCE', '200.00'))
+elif cmd == 'upload':
+    shutil.copyfile(argv[-2], os.path.join(vm, os.path.basename(argv[-1])))
+elif cmd == 'exec':
+    mode = opt('--env').split('=', 1)[1]
+    if mode == 'poll':
+        job = json.load(open(os.path.join(vm, 'job.json')))
+        code = int(os.environ.get('FAKE_COLAB_EXIT', '0'))
+        frames = [] if code else job['frames']
+        for f in frames:
+            os.makedirs(os.path.join(vm, 'frames'), exist_ok=True)
+            shutil.copyfile(os.path.join(state, 'template.png'), os.path.join(vm, 'frames', 'f_%04d.png' % f))
+        print('\n'.join('FRAME %d Camera 1.0s x' % f for f in frames) + '\n--- tail\nEXIT %d' % code)
+elif cmd == 'download':
+    data = open(os.path.join(vm, 'frames', os.path.basename(argv[-2])), 'rb').read()
+    if os.environ.get('FAKE_COLAB_TRUNCATE'):
+        data = data[:-4]  # drops the end of IEND
+    open(argv[-1], 'wb').write(data)
+'''
+
+FAKE_BLENDER = r'''
+import json, shutil, sys
+args = sys.argv[sys.argv.index('--') + 1:]
+blend = sys.argv[sys.argv.index('--python') - 1]
+shutil.copyfile(blend, args[1])
+json.dump({'frame_start': 1, 'frame_end': 3, 'frame_step': 1}, open(args[2], 'w'))
+print('PACKED ' + args[1])
+'''
+
+
+class CloudRenderTests(unittest.TestCase):
+    def setUp(self):
+        import cloud_render
+        self.cloud = cloud_render
+        self.dir = tempfile.mkdtemp(prefix='crucible-cloud-')
+        self.out = os.path.join(self.dir, 'out')
+        self.blend = os.path.join(self.dir, 'scene.blend')
+        with open(self.blend, 'wb') as handle:
+            handle.write(b'BLENDER-synthetic')
+        for name, body in (('colab.py', FAKE_COLAB), ('blender.py', FAKE_BLENDER)):
+            with open(os.path.join(self.dir, name), 'w') as handle:
+                handle.write(body)
+        write_png(os.path.join(self.dir, 'template.png'), 16, 9, grey(120))
+        fakes = ('FAKE_COLAB_FAIL', 'FAKE_COLAB_EXIT', 'FAKE_COLAB_BALANCE', 'FAKE_COLAB_GHOST',
+                 'FAKE_COLAB_LIST_FAIL', 'FAKE_COLAB_TRUNCATE', 'FAKE_COLAB_NEW_ERROR')
+        self.env = {k: os.environ.get(k) for k in ('CRUCIBLE_COLAB_EXE', 'FAKE_COLAB_DIR') + fakes}
+        os.environ.update(CRUCIBLE_COLAB_EXE=os.path.join(self.dir, 'colab.py'), FAKE_COLAB_DIR=self.dir)
+        for key in fakes:
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        for key, value in self.env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def render(self, *extra):
+        argv = ['--blend', self.blend, '--out', self.out, '--blender', os.path.join(self.dir, 'blender.py'),
+                '--poll-seconds', '0'] + list(extra)
+        if '--max-units' not in extra:
+            argv += ['--max-units', '5']
+        return self.cloud.main(argv)
+
+    def calls(self):
+        path = os.path.join(self.dir, 'calls.log')
+        return open(path).read().splitlines() if os.path.exists(path) else []
+
+    def test_over_cap_or_balance_starts_nothing(self):
+        self.assertEqual(self.render('--max-units', '0.01'), 1)
+        os.environ['FAKE_COLAB_BALANCE'] = '1.00'
+        self.assertEqual(self.render('--max-units', '2'), 1)
+        self.assertFalse([c for c in self.calls() if c.startswith('new')])
+
+    def test_l4_falls_back_to_t4_downloads_and_stops(self):
+        os.environ['FAKE_COLAB_FAIL'] = 'L4'
+        self.assertEqual(self.render(), 0)
+        calls = self.calls()
+        self.assertEqual([c.split()[-1] for c in calls if c.startswith('new')], ['L4', 'T4'])
+        self.assertTrue(calls[-2].startswith('stop') and calls[-1] == 'sessions', calls[-3:])
+        for frame in (1, 2, 3):
+            self.assertTrue(cb.is_complete(cb.frame_path(self.out, 'f_', frame, 'png')))
+        self.assertFalse([n for n in os.listdir(self.out) if n.endswith('.part')])
+
+    def test_resume_renders_only_missing_and_refuses_a_changed_file(self):
+        self.assertEqual(self.render(), 0)
+        os.remove(cb.frame_path(self.out, 'f_', 2, 'png'))
+        self.assertEqual(self.render(), 0)
+        with open(os.path.join(self.dir, 'vm', 'job.json')) as handle:
+            self.assertEqual(json.load(handle)['frames'], [2])
+        os.remove(cb.frame_path(self.out, 'f_', 3, 'png'))
+        with open(self.blend, 'ab') as handle:
+            handle.write(b'edited')
+        before = len(self.calls())
+        self.assertEqual(self.render(), 1)
+        self.assertEqual(len(self.calls()), before)
+
+    def test_failed_render_still_stops_the_vm(self):
+        os.environ['FAKE_COLAB_EXIT'] = '4'
+        self.assertEqual(self.render(), 6)
+        self.assertTrue(any(c.startswith('stop') for c in self.calls()))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, 'session')))
+
+    def test_no_capacity_returns_4(self):
+        os.environ['FAKE_COLAB_FAIL'] = 'L4,T4'
+        self.assertEqual(self.render(), 4)
+
+    def test_unknown_session_after_failed_new_stops_the_fallback(self):
+        os.environ.update(FAKE_COLAB_FAIL='L4', FAKE_COLAB_GHOST='1')
+        self.assertEqual(self.render(), 5)
+        self.assertEqual([c for c in self.calls() if c.startswith('new')], [c for c in self.calls() if 'L4' in c])
+
+    def test_unclear_new_never_falls_back(self):
+        os.environ['FAKE_COLAB_NEW_ERROR'] = '1'
+        self.assertEqual(self.render(), 5)
+        self.assertEqual(len([c for c in self.calls() if c.startswith('new')]), 1)
+        os.remove(os.path.join(self.dir, 'calls.log'))  # a session name holding 'capacity' is not a refusal
+        self.assertEqual(self.render('--session', 'capacity-test'), 5)
+        self.assertEqual(len([c for c in self.calls() if c.startswith('new')]), 1)
+
+    def test_never_stops_a_session_it_did_not_start(self):
+        with open(os.path.join(self.dir, 'session'), 'w') as handle:
+            handle.write('daily')
+        self.assertNotEqual(self.render('--session', 'daily'), 0)
+        self.assertFalse([c for c in self.calls() if c.startswith(('new', 'stop'))])
+
+    def test_rejects_a_non_finite_cap(self):
+        with self.assertRaises(SystemExit):
+            self.render('--max-units', 'nan')
+
+    def test_unconfirmed_stop_returns_5(self):
+        os.environ['FAKE_COLAB_LIST_FAIL'] = '1'
+        self.assertEqual(self.render(), 5)
+
+    def test_truncated_download_never_becomes_a_frame(self):
+        os.environ['FAKE_COLAB_TRUNCATE'] = '1'
+        self.assertEqual(self.render(), 6)
+        self.assertFalse([n for n in os.listdir(self.out) if n.endswith('.png') and 'part' not in n])
+        self.assertTrue(any(c.startswith('stop') for c in self.calls()))
+
+    def test_refuses_foreign_frames_own_copy_and_a_locked_folder(self):
+        os.makedirs(self.out)
+        write_png(cb.frame_path(self.out, 'f_', 1, 'png'), 16, 9, grey(120))
+        self.assertEqual(self.render(), 1)  # a frame with no manifest
+        os.remove(cb.frame_path(self.out, 'f_', 1, 'png'))
+        write_png(os.path.join(self.out, 'F_0001.PNG'), 16, 9, grey(120))
+        self.assertEqual(self.render(), 1)  # Windows names are case-insensitive
+        os.remove(os.path.join(self.out, 'F_0001.PNG'))
+        open(os.path.join(self.out, 'cloud.lock'), 'w').close()
+        self.assertEqual(self.render(), 1)
+        os.remove(os.path.join(self.out, 'cloud.lock'))
+        self.blend = os.path.join(self.out, 'cloud-packed.blend')
+        shutil.copyfile(os.path.join(self.dir, 'scene.blend'), self.blend)
+        self.assertEqual(self.render(), 2)
+        self.assertFalse([c for c in self.calls() if c.startswith('new')])
+
+    def test_trickling_vm_download_stops_at_the_deadline(self):
+        # A real local server that trickles header lines forever: socket timeouts never fire,
+        # so only a wall-clock bound around the whole transfer can stop it.
+        import socket
+        import subprocess
+        import threading
+        import time
+        import cloud_vm
+        server = socket.socket()
+        server.bind(('127.0.0.1', 0))
+        server.listen(1)
+        stop = threading.Event()
+
+        def trickle():
+            conn, _ = server.accept()
+            try:
+                conn.sendall(b'HTTP/1.1 200 OK\r\n')
+                while not stop.is_set():
+                    conn.sendall(b'X-Slow: 1\r\n')
+                    time.sleep(0.2)
+            except OSError:
+                pass
+            finally:
+                conn.close()
+
+        threading.Thread(target=trickle, daemon=True).start()
+        began = time.time()
+        try:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                cloud_vm.fetch('http://127.0.0.1:%d/b.tar' % server.getsockname()[1],
+                               os.path.join(self.dir, 'b.tar'), 2)
+        finally:
+            stop.set()
+            server.close()
+        self.assertLess(time.time() - began, 10)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            cloud_vm.fetch('http://unused', os.path.join(self.dir, 'c.tar'), 0)
+
+
 @unittest.skipUnless(HAVE_BPY, 'bpy not importable: run under Blender Python or a venv with the bpy wheel')
 class SceneTests(unittest.TestCase):
     """Synthetic scene: audit flags the risky bits, render writes, resumes and refuses mixed settings."""

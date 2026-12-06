@@ -10,7 +10,7 @@ param(
     [string]$Agent, [string]$Base, [string]$Branch, [string]$Into, [string]$Attempt,
     [string]$AuthoredBy, [string[]]$Add, [string]$Worktree, [string]$Merge,
     [switch]$Chat, [switch]$Quick, [switch]$Baseline, [switch]$Apply, [switch]$Full,
-    [switch]$Json, [switch]$Brief, [switch]$Ambiguous, [switch]$RequestMythos, [switch]$All
+    [switch]$Json, [switch]$Brief, [switch]$Ambiguous, [switch]$RequestMythos, [switch]$All, [switch]$Parallel
 )
 $ErrorActionPreference = 'Stop'
 try {
@@ -23,7 +23,7 @@ try {
     }
     $null = Get-CcxPolicy
     if (-not $Command -or $Command -eq 'help') {
-        Write-CcxOutput 'Usage: ccx.ps1 <command> [sub] [options] [-Json]. Commands: task, route, verify, status, health, gate, approve, deny, event, ack, stats, tick, runtime, memory, worktree, merge-check.' $parameters
+        Write-CcxOutput 'Usage: ccx.ps1 <command> [sub] [options] [-Json]. Commands: task, route, verify, status, health, doctor, gate, approve, deny, event, ack, stats, tick, runtime, memory, worktree, merge-check.' $parameters
         exit 0
     }
     $ops = Join-Path $PSScriptRoot 'ccx-ops.ps1'
