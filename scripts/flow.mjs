@@ -95,6 +95,10 @@ const ctx = await chromium.launchPersistentContext(profile, {
 const page = ctx.pages()[0] || await ctx.newPage();
 const shot = async (n) => { if (args.debug) await page.screenshot({ path: path.join(process.env.TEMP || '.', `flow-debug-${n}.png`) }).catch(() => {}); };
 const finish = async (code) => { await ctx.close().catch(() => {}); process.exit(code); };
+// A click on a control that never appears otherwise waits forever (an E6 keyframe hung 8.7 h): cap every action,
+// and cap the whole run at --timeout plus 5 minutes for setup and download.
+page.setDefaultTimeout(30000);
+setTimeout(() => { console.error('flow: watchdog: run exceeded --timeout + 300 s; stopping.'); finish(4); }, timeoutMs + 300000).unref();
 
 // The credit balance sits in the PRO menu on Flow's home page.
 async function readCredits() {
@@ -158,6 +162,19 @@ try {
   // 1. Settings panel first (kind and mode decide which attach buttons exist; Flow remembers the last mode).
   const ingredients = [].concat(args.ingredient ?? []);
   const titleRe = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  // The picker lists only the ~15 newest items; anything older is found through its "Search assets" box.
+  const findOption = async (title) => {
+    let opt = page.getByRole('option', { name: titleRe(title) }).first();
+    if (await opt.count()) return opt;
+    const search = page.locator('.cdk-overlay-pane').last().getByPlaceholder(/search assets/i);
+    if (await search.count()) {
+      await search.fill(title.slice(0, 40));
+      await page.waitForTimeout(2500);
+      opt = page.getByRole('option', { name: titleRe(title) }).first();
+      if (await opt.count()) return opt;
+    }
+    return null;
+  };
   const openSettings = async () => { await page.getByRole('button', { name: 'Settings trigger' }).click(); await page.waitForTimeout(1500); };
   const closeSettings = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(800); };
   const pick = async (re) => { const r = page.getByRole('radio', { name: re }).first(); if (await r.count()) await r.click(); else console.error(`flow: setting ${re} not found`); await page.waitForTimeout(600); };
@@ -197,8 +214,8 @@ try {
       await page.waitForTimeout(8000); // upload lands as a new, selected option in the list
     }
     for (const title of ingredients) {
-      const opt = page.getByRole('option', { name: titleRe(title) }).first();
-      if (!(await opt.count())) { console.error(`flow: no project media matches "${title}".`); await finish(2); }
+      const opt = await findOption(title);
+      if (!opt) { console.error(`flow: no project media matches "${title}".`); await finish(2); }
       if ((await opt.getAttribute('aria-selected')) !== 'true') await opt.click();
     }
     const add = page.getByRole('button', { name: /^Add to prompt$/i });
@@ -211,8 +228,8 @@ try {
     if (!title) continue;
     await page.getByRole('button', { name: slot, exact: true }).click();
     await page.waitForTimeout(2000);
-    const opt = page.getByRole('option', { name: titleRe(title) }).first();
-    if (!(await opt.count())) { console.error(`flow: no project image matches "${title}" for the ${slot} frame.`); await finish(2); }
+    const opt = await findOption(title);
+    if (!opt) { console.error(`flow: no project image matches "${title}" for the ${slot} frame.`); await finish(2); }
     await opt.click();
     const add = page.getByRole('button', { name: /^Add to prompt$/i });
     if (await add.count()) await add.click();
@@ -230,6 +247,8 @@ try {
   }
   await box.fill(args.prompt.trim());
   await shot('2-filled');
+  // Uploads (--ref) land in the project before submission; count them as seen so they are not saved as the output.
+  for (const m of await mediaList()) seen.add(m.src);
   await page.getByRole('button', { name: 'Start generation' }).click();
   await page.waitForTimeout(4000);
   await shot('3-submitted');
@@ -239,6 +258,13 @@ try {
   const fresh = [];
   while (Date.now() < deadline) {
     await page.waitForTimeout(5000);
+    // Google refuses a generation it flags as automated ("We noticed some unusual activity"; not charged).
+    // Stop at once (exit 3) instead of waiting out the timeout, and never try to get around the check.
+    if (/noticed some unusual activity/i.test(await page.locator('body').innerText())) {
+      await shot('blocked');
+      console.error('flow: Google flagged unusual activity and failed the generation (not charged). Stop automated Flow use for now; do not retry in a loop.');
+      await finish(3);
+    }
     if (!confirmed) {
       const ok = page.getByRole('button', { name: /^(generate|confirm|approve|continue|yes)\b/i });
       if (await ok.count()) {

@@ -53,6 +53,8 @@ public static class CrucibleFinalPath {
 }
 '@
 
+# Through `powershell -File` a list arrives as one string: accept "a.jpg,b.jpg" as several references.
+$Reference = @($Reference | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 if ($PromptFile) { $Prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile }
 if ([string]::IsNullOrWhiteSpace($Prompt)) { Stop-Usage 'give -Prompt or -PromptFile.' }
 
@@ -80,6 +82,9 @@ $ask = "Generate exactly one image with your image generation capability. Prompt
 if ($refNames) { $ask += "`n`nUse these image files in the current folder as visual references for the subject and style: $($refNames -join ', ')." }
 $ask += "`n`nDo not run any other command and do not download anything."
 
+# agy copies the references into its conversation folder too; never return one of them as the result.
+$refHashes = @{}
+foreach ($r in $Reference) { $refHashes[(Get-FileHash -Algorithm SHA256 -LiteralPath $r).Hash] = $true }
 $before = @{}
 if (Test-Path $brain) { Get-ChildItem -Directory $brain | ForEach-Object { $before[$_.Name] = $true } }
 $started = Get-Date
@@ -92,10 +97,18 @@ $settings = @{ useG1Credits = $false; enableTerminalSandbox = $true; toolPermiss
 [IO.File]::WriteAllText($settingsFile, (ConvertTo-Json $settings -Depth 5), (New-Object Text.UTF8Encoding($false)))
 Push-Location $work
 try {
-    & $agy -p $ask --add-dir $work --mode accept-edits --sandbox --print-timeout 0 --settings $settingsFile | Out-Host
+    & $agy -p $ask --add-dir $work --mode accept-edits --sandbox --print-timeout 0 --settings $settingsFile | Tee-Object -Variable agyLines | Out-Host
     $agyExit = $LASTEXITCODE
 } finally { Pop-Location; Remove-Item -LiteralPath $settingsFile -Force -ErrorAction SilentlyContinue }
 
+# A quota refusal (HTTP 429, "ResourceExhausted") will never produce an image: stop now (exit 4, like a usage limit)
+# instead of waiting out the timeout.
+if (($agyLines -join "`n") -match '(?i)ResourceExhausted|quota exceeded|\b429\b') {
+    Remove-Item -Recurse -Force -LiteralPath $work -ErrorAction SilentlyContinue
+    $reset = [regex]::Match(($agyLines -join ' '), '(?i)resets after ([\dhms]+)').Groups[1].Value
+    [Console]::Error.WriteLine("gemini-image: image quota exhausted$(if ($reset) { "; resets after $reset" }).")
+    exit 4
+}
 # Wait for an image in a conversation folder that did not exist before this run.
 $deadline = $started.AddSeconds($TimeoutSec)
 $found = $null
@@ -105,6 +118,7 @@ while (-not $found -and (Get-Date) -lt $deadline) {
             ForEach-Object { Get-ChildItem -File -LiteralPath $_.FullName -Recurse -ErrorAction SilentlyContinue } |
             # Filter here: -Include is ignored with -LiteralPath, which let agy's later transcript .jsonl win.
             Where-Object { $_.Extension -in '.png', '.jpg', '.jpeg', '.webp' -and $_.LastWriteTime -ge $started -and $_.Length -gt 0 } |
+            Where-Object { -not $refHashes.ContainsKey((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash) } |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
     }
     if (-not $found) { Start-Sleep -Seconds 5 }
