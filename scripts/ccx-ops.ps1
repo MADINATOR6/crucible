@@ -952,8 +952,8 @@ function Invoke-CcxDoctor {
         $branches = @(((Invoke-CcxGit -Root $main -Arguments (@('for-each-ref','--format=%(refname:short)') + $prefixes)) -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         $unknown = 0
         $stray = @(foreach ($branch in $branches) {
-            $task = @($state.tasks.Values | Where-Object { $_.branch -eq $branch } | Select-Object -First 1)
-            if ($task.Count -and $task[0].status -in $live) { continue }
+            # Any unfinished task (planned included) still owns its branch.
+            if (@($state.tasks.Values | Where-Object { $_.branch -eq $branch -and $_.status -notin @('done','abandoned') }).Count) { continue }
             $merged = Invoke-CcxGitResult -Root $main -Arguments @('merge-base','--is-ancestor',$branch,$into)
             if ($merged.timeout -or $merged.code -notin @(0,1)) { $unknown++ } elseif ($merged.code -eq 1) { $branch }
         })
@@ -970,9 +970,10 @@ function Invoke-CcxDoctor {
         $writeRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Write'
         $rules = @((Get-Acl -LiteralPath $gitDir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
             ($_.FileSystemRights -band $writeRights) -and $_.IdentityReference.Value -in $mine })
-        $denied = @($rules | Where-Object { $_.AccessControlType -eq 'Deny' }).Count
-        # A grant counts only if it applies to .git itself (not inherit-only) and lets git create index.lock.
-        $allowed = @($rules | Where-Object { $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::CreateFiles) -and -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) }).Count
+        # A rule counts only if it applies to .git itself (not inherit-only) and covers creating index.lock.
+        $onGit = @($rules | Where-Object { ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::CreateFiles) -and -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) })
+        $denied = @($onGit | Where-Object { $_.AccessControlType -eq 'Deny' }).Count
+        $allowed = @($onGit | Where-Object { $_.AccessControlType -eq 'Allow' }).Count
         # ponytail: reads the ACL rules for this shell's user and groups, not the full effective-access calculation
         # (integrity levels, sandbox tokens); a deny is certain, a missing grant is only a warning.
         $result = if ($denied) { 'FAIL' } elseif (-not $allowed) { 'WARN' } else { 'PASS' }

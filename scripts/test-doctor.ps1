@@ -100,6 +100,31 @@ try {
     Assert ((Check $d 'branches').detail -notmatch 'claude/t1') 'a merged branch was flagged'
   }
 
+  Case 'a planned task keeps its unmerged branch out of the branches warning' {
+    Add-Task 'T4'
+    $null = Git 'checkout -q -b claude/t4'
+    [IO.File]::WriteAllText((Join-Path $repo 't4.txt'), 'x', $utf8); $null = Git 'add t4.txt'; $null = Git '-c core.hooksPath=NUL commit -qm t4'
+    $null = Git 'checkout -q -'
+    Invoke-CcxLocked { param($s) $s.tasks.T4.branch = 'claude/t4' } | Out-Null
+    $c = Check (Doctor) 'branches'
+    Assert ($c.result -eq 'PASS') "planned task's branch flagged: $($c.detail)"
+  }
+
+  Case 'deny rules that do not stop creating files in .git itself are not a FAIL' {
+    $gitDir = Join-Path $repo '.git'
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl = Get-Acl -LiteralPath $gitDir
+    $inherit = [Security.AccessControl.InheritanceFlags]::ContainerInherit
+    $deny = [Security.AccessControl.AccessControlType]::Deny
+    # Codex review, DOCTOR-PV: a WriteAttributes deny, and a CreateFiles deny on child folders only.
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'WriteAttributes', $inherit, 'InheritOnly', $deny)))
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', $inherit, 'InheritOnly', $deny)))
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'WriteAttributes', 'None', 'None', $deny)))
+    Set-Acl -LiteralPath $gitDir -AclObject $acl
+    $c = Check (Doctor) 'git-writable'
+    Assert ($c.result -ne 'FAIL') "git-writable FAIL on a deny that leaves index.lock creatable: $($c.detail)"
+  }
+
   Case 'many loose files or a live task without its worktree says clean up first' {
     Add-Task 'T3'
     $wt = Join-Path $repo '.ccx-worktrees\claude-T3'
