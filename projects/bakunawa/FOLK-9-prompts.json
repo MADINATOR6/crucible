@@ -1,0 +1,124 @@
+{
+ "_about": "FOLK-9 hybrid pass (2026-12-02): Veo clips in the user's chosen look replace the code-animated serpent shots. Each clip runs between a start and an end keyframe (Flow Frames mode). Prompts follow the Veo playbook and lessons: one action, one camera move, timed beats, the style anchor, smooth weighted motion, explicit no-text/no-music. 'refs' are Flow project titles attached as ingredients; '$NAME' means a keyframe made earlier in this file.",
+ "style": "Handmade paper-cut puppet theatre filmed for real: thick textured card cut-outs with visible fibres and hand-cut edges, lit from behind so warm amber light glows through every cut edge; deep indigo and teal night; a large bone-white paper moon that glows like lamplight through paper. Close cinematic framing, shallow depth of field, soft haze. No ornamental borders or frames, no decorative swirl clouds.",
+ "serpent": "Bakunawa: ONE smooth sea serpent cut from slate-blue card, with a shark's body shape and fins but a TOOTHLESS mouth (smooth paper gums, no teeth at all), a single horn on the snout, long trailing whiskers, red paper tongue, gill slits on the throat, two pairs of ash-grey fin-wings, a looped tail ending in a fin. No teeth, fangs, legs, claws, dragon scales or feathers, no second head.",
+ "motion": "Motion is smooth, continuous and weighted, like a skilled puppeteer: jointed paper parts swing on hidden pins with natural ease-in, ease-out and follow-through, the body flexes slightly like real card, background layers drift in gentle parallax. Steady camera, no shake, no cuts, no morphing, no flicker.",
+ "avoid": "Do not generate captions, subtitles, on-screen text, logos or background music. No extra creatures, no extra moons, no metal pots, no kneeling prayer, no gore.",
+ "keyframes": [
+  {
+   "id": "E3",
+   "refs": [
+    "images/R1_bakunawa_sheet.png",
+    "Create layered paper-cut shadow",
+    "keyframes/F9_K6/2026-12-01T15-34-09-769Z_Sea_serpent_coils_around_moon_bb0a1ec0.jpg"
+   ],
+   "prompt": "9:16 portrait frame. The same seven glowing paper moons in a rising arc over the same Visayan shore of stilt houses, palms and outrigger boats as the attached shore image. Bakunawa has risen out of the sea in a tall S-curve, its head turned up toward the lowest moon, both pairs of fin-wings spread, sea spray of cut paper falling from its body. Keep the shore and moons exactly where they are in the shore image."
+  },
+  {
+   "id": "K5",
+   "refs": [
+    "Silhouettes performing shadow pu",
+    "Visayan coast at night",
+    "keyframes/F9_K6/2026-12-01T15-34-09-769Z_Sea_serpent_coils_around_moon_bb0a1ec0.jpg"
+   ],
+   "prompt": "9:16 portrait frame. Low view from the sand toward the stilt houses in near darkness. Four villager silhouettes with amber-rimmed edges come down the wooden ladders holding torches with red flames, and look up. High in the sky only ONE glowing paper moon remains; the dark shape of Bakunawa is just entering the frame toward it from the left."
+  },
+  {
+   "id": "K6",
+   "refs": [
+    "images/R1_bakunawa_sheet.png",
+    "keyframes/F9_K6/2026-12-01T15-34-09-769Z_Sea_serpent_coils_around_moon_bb0a1ec0.jpg"
+   ],
+   "prompt": "9:16 portrait frame. Close shot of the last glowing paper moon, large in frame above a few tiny torch flames far below. Bakunawa coils its body around the moon, its wide jaws open just above it, red tongue and whiskers hanging."
+  },
+  {
+   "id": "E6",
+   "refs": [
+    "keyframes/F9_K6/2026-12-01T15-34-09-769Z_Sea_serpent_coils_around_moon_bb0a1ec0.jpg"
+   ],
+   "prompt": "9:16 portrait frame. Exactly the same close framing, camera and serpent pose as the attached image, a moment later: the serpent's jaws are shut, the moon is gone inside it, the sky is black, and only a faint warm glow shows through the serpent's throat. The same few tiny red torch flames glow at the bottom of the frame."
+  },
+  {
+   "id": "K7",
+   "refs": [
+    "Silhouettes performing shadow pu",
+    "Visayan coast at night"
+   ],
+   "prompt": "9:16 portrait frame. Medium shot on a dark beach in front of stilt houses, no moon in the sky. Five villager silhouettes with glowing amber edges, lit from behind by torches: one woman lifts a long wooden pestle over a tall wooden lusung rice mortar, one man holds a hand drum, one elder stamps on wooden floorboards, two raise their arms and shout at the sky. A few sparks float up from the torches."
+  },
+  {
+   "id": "K9",
+   "refs": [
+    "images/R1_bakunawa_sheet.png",
+    "Visayan coast at night",
+    "keyframes/F9_K6/2026-12-01T15-34-09-769Z_Sea_serpent_coils_around_moon_bb0a1ec0.jpg"
+   ],
+   "prompt": "9:16 portrait frame. Moonlight is back: one whole glowing paper moon high in the sky over the teal paper sea. Bakunawa arcs high above the water, head pointing down, about to dive, fin-wings folding back, looped tail high behind."
+  },
+  {
+   "id": "E9",
+   "refs": [
+    "Visayan coast at night"
+   ],
+   "prompt": "9:16 portrait frame. The same moonlit teal paper sea, now empty: wide cut-paper ripple rings spreading where something has just dived, a few paper droplets falling, one whole glowing moon above. No creature visible."
+  },
+  {
+   "id": "K10",
+   "refs": [
+    "Visayan coast at night"
+   ],
+   "prompt": "9:16 portrait frame. Calm ending: the shore of stilt houses, palms and outrigger boats with a few warm torches, one whole glowing paper moon high above. Quiet teal paper sea."
+  },
+  {
+   "id": "E10",
+   "refs": [
+    "Visayan coast at night"
+   ],
+   "prompt": "9:16 portrait frame. Same calm shore and the same single moon, but a thin dark crescent shadow now touches the moon's lower edge, and just under the sea surface a long dim serpent-shaped shadow glides past."
+  }
+ ],
+ "clips": [
+  {
+   "id": "V3",
+   "start": "Create layered paper-cut shadow",
+   "end": "$E3",
+   "prompt": "Exactly seven moons stay fixed in their arc the whole time; they never move, fade or multiply. 0-2s: the sea surface bulges and cut-paper ripple rings spread. 2-6s: Bakunawa rises out of the water in one smooth S-curve, shedding paper spray, both fin-wing pairs unfolding as its head turns toward the moons. 6-8s: it hangs in place, breathing. Camera: slow tilt up following the rise. The serpent's mouth is toothless: smooth paper gums, no teeth."
+  },
+  {
+   "id": "V5",
+   "start": "$K5",
+   "end": null,
+   "prompt": "0-4s: the villagers climb down the ladders and step onto the sand, torch flames flickering, heads turning up. 4-8s: the serpent's dark shape glides across the last moon and moves past it, the moon still shining. Camera: slow push in. The serpent's mouth is toothless: smooth paper gums, no teeth."
+  },
+  {
+   "id": "V6",
+   "start": "$K6",
+   "end": null,
+   "prompt": "0-3s: Bakunawa tightens its coil around the last moon. 3-5s: its jaws close over the moon in one firm bite; the light goes out and the sky falls dark. 5-8s: hold in darkness with only the faint throat glow and the tiny torches. Camera: one gentle push in. The serpent's mouth is toothless: smooth paper gums, no teeth."
+  },
+  {
+   "id": "V7",
+   "start": "$K7",
+   "end": null,
+   "prompt": "The sky is completely dark: no moon, no creature, no serpent anywhere; only the villagers. Strong steady rhythm: the woman pounds the long wooden pestle down into the tall wooden lusung on every beat, the drummer strikes the hand drum between the pestle hits, the elder stamps the wooden floorboards, the two shouters throw their arms up and shout at the sky; torch flames flicker and sparks rise. Real weight in every strike, no slow motion. Camera: static."
+  },
+  {
+   "id": "V8",
+   "start": "$E6",
+   "end": null,
+   "prompt": "0-2s: in the dark, the serpent flinches twice as if struck by sound, the warm glow pulsing in its throat. 2-4s: its jaws spring open and the whole glowing paper moon bursts out and rises into the sky. 4-8s: moonlight floods back across the sky, sea and stilt houses, and the serpent recoils with its mouth open. Camera: slow pull back. The serpent's mouth is toothless: smooth paper gums, no teeth."
+  },
+  {
+   "id": "V9",
+   "start": "$K9",
+   "end": "$E9",
+   "prompt": "0-3s: Bakunawa dives head first in a steep, smooth arc. 3-5s: its body follows it under the surface and the looped tail slips in last. 5-8s: ripple rings spread and settle under the moon. Camera: slow tilt down following the dive."
+  },
+  {
+   "id": "V10",
+   "start": "$K10",
+   "end": null,
+   "prompt": "0-4s: stillness; torch flames flicker and the sea moves gently. 4-8s: a thin dark shadow creeps onto the moon's lower edge while a long dim shape glides under the water. Camera: very slow push in toward the moon."
+  }
+ ]
+}
