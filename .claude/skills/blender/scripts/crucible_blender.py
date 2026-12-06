@@ -53,7 +53,8 @@ def is_complete(path):
         handle.seek(max(0, size - 16))
         tail = handle.read()
     if ext == '.png':
-        return head == b'\x89PNG\r\n\x1a\n' and b'IEND' in tail
+        # A PNG ends with the whole IEND chunk (length 0, 'IEND', fixed CRC); 'IEND' alone passes a cut file.
+        return head == b'\x89PNG\r\n\x1a\n' and tail.endswith(b'\x00\x00\x00\x00IEND\xaeB`\x82')
     if ext in ('.jpg', '.jpeg'):
         return head[:2] == b'\xff\xd8' and tail.rstrip(b'\x00').endswith(b'\xff\xd9')
     if ext == '.exr':
