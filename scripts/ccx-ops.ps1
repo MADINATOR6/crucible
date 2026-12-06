@@ -233,6 +233,9 @@ function Start-CcxProcess {
     return @{ process=$process; stdout=$process.StandardOutput.ReadToEndAsync(); stderr=$process.StandardError.ReadToEndAsync() }
 }
 
+# Process times are local; compare in UTC so a daylight-saving change mid-run cannot shift the result by an hour.
+function Get-CcxElapsedMs([DateTime]$From, [DateTime]$To) { ($To.ToUniversalTime() - $From.ToUniversalTime()).TotalMilliseconds }
+
 function Stop-CcxProcessTree($Process) {
     $killer = New-Object Diagnostics.ProcessStartInfo
     $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
@@ -323,8 +326,8 @@ function Invoke-CcxParallelStages {
                     if ($process.HasExited) {
                         $exited = $true
                         # Ran past its limit but ended before this poll: still a timeout, as the serial wait would say.
-                        $timedOut = ($process.ExitTime - $process.StartTime).TotalMilliseconds -gt $item.limitMs
-                    } elseif (((Get-Date) - $process.StartTime).TotalMilliseconds -ge $item.limitMs) {
+                        $timedOut = (Get-CcxElapsedMs $process.StartTime $process.ExitTime) -gt $item.limitMs
+                    } elseif ((Get-CcxElapsedMs $process.StartTime ([DateTime]::UtcNow)) -ge $item.limitMs) {
                         $timedOut = $true; Stop-CcxProcessTree $process; $exited = $true   # Stop throws unless the exit is confirmed
                     } else { continue }
                     $results[$item.index] = Complete-CcxCommandStage -Stage $item.stage -TaskId $TaskId -Result (Complete-CcxProcess $item.handle $timedOut)

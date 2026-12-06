@@ -306,6 +306,11 @@ try {
     $sleepPid = [int][IO.File]::ReadAllText($pidFile); Start-Sleep -Milliseconds 200
     Assert (-not (Get-Process -Id $sleepPid -ErrorAction SilentlyContinue)) 'timed-out child still running'
   }
+  Case 'parallel verify timeouts compare in UTC, so a clock change cannot shift them (DOCTOR-PV)' {
+    $utc = [DateTime]::SpecifyKind([DateTime]'2026-04-04T16:00:00', 'Utc')
+    Assert ((Get-CcxElapsedMs $utc.ToLocalTime() $utc.AddSeconds(2)) -eq 2000) 'local start and UTC end disagree'
+    Assert ((Get-CcxElapsedMs $utc $utc.AddSeconds(2).ToLocalTime()) -eq 2000) 'UTC start and local end disagree'
+  }
   Case 'an owned file changed while verify runs fails it, serial and parallel (DOCTOR-PV)' {
     $policy.verify.stages += @{name='edit-owned';command='echo x>> src\one.txt';when=@('src/*');timeoutMinutes=1}; Save-Policy
     Add-Task; Check-Code (Run-Cli @('task','start','-Id','T1')) 0
