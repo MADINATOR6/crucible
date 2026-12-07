@@ -6,15 +6,18 @@ views (gitignored) that the briefs embed. Windows PowerShell 5.1.
   crucible.ps1 new -Title <text> [-Owner auto|gemini|claude|codex] [-Type <ccx type>]
   crucible.ps1 launch -Note <brief path> [-Again]     register/sync with ccx, start one background run
   crucible.ps1 stop -Note <brief path>                stop that brief's running run
+  crucible.ps1 triage -Note <brief path> [-Apply]     one read-only Codex call suggests type, class and risk (the
+                                                      brief goes to OpenAI); -Apply writes the answer into the brief
+  crucible.ps1 triage -Note <p> -Apply -Type <t> -Class <c> -Risk <r>   write a shown suggestion, no Codex call
   crucible.ps1 board                                  rebuild Status/Board.md and Status/<ID>.md
   crucible.ps1 run -Id <id>                           (internal) the background run started by launch
 
 Exit codes: 0 done; 2 bad brief or arguments; 3 refused as a duplicate (already running, or already
-ran on this exact brief); 1 other failure.
+ran on this exact brief); 4 triage hit Codex's usage limit; 1 other failure.
 #>
 param(
-  [Parameter(Position = 0)][ValidateSet('new', 'launch', 'stop', 'board', 'run', 'review-pack', 'types')] [string]$Command = 'board',
-  [string]$Note, [string]$Title, [string]$Owner = 'auto', [string]$Type, [string]$Id, [switch]$Again, [string]$Owns,
+  [Parameter(Position = 0)][ValidateSet('new', 'launch', 'stop', 'board', 'run', 'review-pack', 'types', 'triage')] [string]$Command = 'board',
+  [string]$Note, [string]$Title, [string]$Owner = 'auto', [string]$Type, [string]$Id, [switch]$Again, [string]$Owns, [switch]$Apply, [string]$Class, [string]$Risk,
   [string]$TaskId, [string]$Base
 )
 $ErrorActionPreference = 'Stop'
@@ -191,14 +194,95 @@ Replies to an agent's question go here; launching again sends them.
   Write-Output $rel
 }
 
+function Invoke-Triage {
+  # One read-only Codex call suggests type, class and risk; the user accepts (-Apply) or edits. Nothing launches.
+  $policy = Get-CcxPolicy
+  Assert-NotPrivate $policy (Get-RelPath $Note) # before reading: a private brief is never read or sent
+  $brief = Read-Brief $Note
+  $owner = if ($brief.fm.owner) { $brief.fm.owner } else { 'auto' }
+  # Only types this owner can launch (Assert-BriefType's rule), so -Apply never writes one launch refuses.
+  $types = @($policy.taskTypes.Keys | Where-Object { (Test-BriefType $policy $_) -and ($owner -notin @('gemini', 'claude') -or $policy.taskTypes[$_].route -eq 'worker') } | Sort-Object)
+  $classes = @($policy.classes.Keys)
+  $levels = @($policy.risk.levels)
+  if ($Type -or $Class -or $Risk) {
+    # Accepting a preview: write exactly the values the user saw, no second Codex call.
+    if (-not $Apply -or -not ($Type -and $Class -and $Risk)) { Fail 'Give -Type, -Class and -Risk together, with -Apply.' }
+    $s = @{ type = $Type; class = $Class; risk = $Risk }
+    Assert-TriageValues $s $types $classes $levels 2
+  } else {
+    $s = Get-TriageReply $policy $brief $types $classes $levels
+    Write-Output "type: $($s.type)  class: $($s.class)  risk: $($s.risk)"
+    Write-Output "why: $($s.reason)"
+    if (-not $Apply) {
+      Write-Output "Suggestion only; nothing was written. To accept exactly this:"
+      Write-Output "  crucible.ps1 triage -Note $($brief.rel) -Apply -Type $($s.type) -Class $($s.class) -Risk $($s.risk)"
+      return
+    }
+  }
+  $text = $brief.text.TrimStart([char]0xFEFF)
+  $m = [regex]::Match($text, '^(---\r?\n)(.*?)(\r?\n---\r?\n)', 'Singleline')
+  if (-not $m.Success) { Fail "No frontmatter in $($brief.rel)." }
+  $fm = $m.Groups[2].Value
+  foreach ($key in @('type', 'class', 'risk')) {
+    # The value, if any, starts at a non-blank; spaces before a comment stay (type: # x -> type: debug # x).
+    $line = "(?m)^$key[ \t]*:(?:[ \t]*[^#\s][^#\r\n]*?)?(?=[ \t]*(#|\r?$))"
+    if ([regex]::IsMatch($fm, $line)) { $fm = [regex]::Replace($fm, $line, "${key}: $($s.$key)", 1) } else { $fm += "`n${key}: $($s.$key)" }
+  }
+  # ponytail: compare-then-write, not a lock; an edit in the last instant before the write can still be lost.
+  if ([IO.File]::ReadAllText($brief.full, $utf8) -cne $brief.text) { Fail "$($brief.rel) changed while triage ran; nothing written. Run triage again." }
+  Write-Text $brief.full ($m.Groups[1].Value + $fm + $m.Groups[3].Value + $text.Substring($m.Length))
+  Write-Output "Applied to $($brief.rel)."
+}
+
+function Assert-TriageValues($s, $types, $classes, $levels, [int]$Code = 1) {
+  if ($s.type -notin $types -or $s.class -notin $classes -or $s.risk -notin $levels) { Fail "values outside ccx/policy.json or this owner's types: type '$($s.type)', class '$($s.class)', risk '$($s.risk)'." $Code }
+}
+
+function Assert-NotPrivate($Policy, [string]$Rel) {
+  foreach ($excluded in @($Policy.privacy.excludePaths)) {
+    if ($Rel.StartsWith($excluded, [StringComparison]::OrdinalIgnoreCase)) { Fail 'This brief is in a private folder (privacy.excludePaths) and is never sent to an agent.' }
+  }
+}
+
+function Get-TriageReply($policy, $brief, $types, $classes, $levels) {
+  $typeLines = $types | ForEach-Object { $t = $policy.taskTypes[$_]; "- ${_}: agent $($t.agent)$(if ($t.note) { ". $($t.note)" })" }
+  $prompt = @"
+Classify this Crucible brief for routing. Read only the brief below; do not run commands or open files.
+Types (pick one):
+$($typeLines -join "`n")
+Classes: $($classes -join ', ') (routine = one agent, deterministic checks; complex = ambiguous or cross-cutting).
+Risk levels: $($levels -join ', ') (high = auth, payments, private data, destructive or production changes).
+Reply with one JSON object and nothing else: {"type": "...", "class": "...", "risk": "...", "reason": "one short sentence"}
+
+--- BRIEF ---
+$($brief.text)
+"@
+  $codex = Get-Command codex.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $codex) { Fail 'codex.cmd not found on PATH.' 1 }
+  $model = if ($policy.classes.routine.codexModel) { $policy.classes.routine.codexModel } else { $policy.models.codex.default }
+  $replyFile = [IO.Path]::GetTempFileName()
+  try {
+    $ErrorActionPreference = 'Continue'
+    $previous = $OutputEncoding; $OutputEncoding = $utf8
+    try { $log = $prompt | & $codex.Source exec -s read-only --skip-git-repo-check -c model_reasoning_effort=low -m $model --output-last-message $replyFile - 2>&1 | Out-String }
+    finally { $OutputEncoding = $previous }
+    if ($LASTEXITCODE -ne 0) { $tail = @($log.Trim() -split "`n" | Select-Object -Last 5) -join "`n"; Fail "Codex triage failed (exit $LASTEXITCODE):`n$tail" $(if ($log -match 'usage limit') { 4 } else { 1 }) }
+    $reply = [IO.File]::ReadAllText($replyFile, $utf8)
+  } finally { Remove-Item -LiteralPath $replyFile -Force -ErrorAction SilentlyContinue }
+  $json = [regex]::Match($reply, '\{.*\}', 'Singleline')
+  try { $s = $json.Value | ConvertFrom-Json } catch { $s = $null }
+  if (-not $json.Success -or -not $s) { Fail "Codex triage reply was not JSON: $($reply.Trim())" 1 }
+  Assert-TriageValues $s $types $classes $levels
+  if (-not ($s.reason -is [string]) -or -not $s.reason.Trim()) { Fail 'Codex triage reply had no reason.' 1 }
+  $s
+}
+
 function Invoke-Launch {
   $policy = Get-CcxPolicy
   $brief = Read-Brief $Note
   Test-Brief $brief $policy
   $fm = $brief.fm; $taskId = $fm.id
-  foreach ($excluded in @($policy.privacy.excludePaths)) {
-    if ($brief.rel.StartsWith($excluded, [StringComparison]::OrdinalIgnoreCase)) { Fail 'This brief is in a private folder (privacy.excludePaths) and is never sent to an agent.' }
-  }
+  Assert-NotPrivate $policy $brief.rel
   if ($brief.rel -notmatch '^tasks/[^/]+\.md$') { Fail 'Briefs live directly in tasks/ (tasks/<ID>.md); move this one there to launch it.' }
   if ($brief.text -notmatch [regex]::Escape("![[Status/$taskId]]")) {
     [IO.File]::AppendAllText($brief.full, "`n## Status`n![[Status/$taskId]]`n", $utf8)
@@ -635,6 +719,7 @@ try {
     'stop' { if (-not $Note) { Fail 'stop needs -Note <brief path>.' }; Invoke-Stop }
     'board' { Invoke-Board; Write-Output 'Board updated: Status/Board.md' }
     'review-pack' { Invoke-ReviewPack }
+    'triage' { if (-not $Note) { Fail 'triage needs -Note <brief path>.' }; Invoke-Triage }
     'types' {
       # Types a brief may use (Test-BriefType, the rule a launch applies).
       $policy = Get-CcxPolicy

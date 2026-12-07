@@ -115,6 +115,10 @@ if (kind === 'agy') {
   console.log(JSON.stringify({ type: 'result', is_error: false, result: report, usage: { input_tokens: 3, output_tokens: 2 } }));
 } else {
   const out = args[args.indexOf('--output-last-message') + 1];
+  if (mode.startsWith('triage:')) {
+    if (fs.existsSync('fake-edit.txt')) fs.appendFileSync(fs.readFileSync('fake-edit.txt', 'utf8').trim(), 'edited during triage\n');
+    fs.writeFileSync(out, mode.slice(7)); process.exit(0);
+  }
   fs.writeFileSync(out, report);
   console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 4, cached_input_tokens: 0, output_tokens: 1 } }));
 }
@@ -158,6 +162,64 @@ if (kind === 'agy') {
       Assert ($r.Out -match 'Stopped STOP-1') "stop did not end the starting run: $($r.Out)"
       Assert ($sleeper.WaitForExit(10000)) 'the run process is still alive after stop'
     } finally { if (-not $sleeper.HasExited) { $sleeper.Kill() } }
+  }
+  Case 'triage suggests type, class and risk; -Apply writes them, keeping comments; bad replies change nothing (TRIAGE-1)' {
+    $r = Crucible @('new', '-Title', 'Triage me')
+    $brief = Join-Path $repo 'tasks/TRIAGE-ME.md'
+    $before = [IO.File]::ReadAllText($brief, $utf8)
+    $mode = Join-Path $repo 'fake-mode.txt'
+    try {
+      Write-File $mode 'triage:Sure. {"type": "debug", "class": "complex", "risk": "medium", "reason": "Fix a failing script."}'
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-ME.md')
+      Assert ($r.Code -eq 0 -and $r.Out -match 'type: debug  class: complex  risk: medium') "no suggestion: $($r.Code) $($r.Out)"
+      Assert ([IO.File]::ReadAllText($brief, $utf8) -ceq $before) 'triage without -Apply changed the brief'
+      $call = @(Get-Content (Join-Path $scratch 'codex-args.log'))[-1] | ConvertFrom-Json
+      Assert ('read-only' -in $call -and 'model_reasoning_effort=low' -in $call -and $call[-1] -eq '-') "codex not called read-only, low, on stdin: $call"
+      foreach ($bad in @('triage:no json here', 'triage:{"type": "plan", "class": "normal", "risk": "low", "reason": "x"}', 'triage:{"type": "debug", "class": "normal", "risk": "low"}')) {
+        Write-File $mode $bad
+        $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-ME.md')
+        Assert ($r.Code -ne 0 -and [IO.File]::ReadAllText($brief, $utf8) -ceq $before) "bad reply accepted or brief changed: $bad :: $($r.Out)"
+      }
+      # Codex review 2: a preview writes no file at all, and prints the exact command that accepts it.
+      Assert (-not @(Get-ChildItem -Recurse -File (Join-Path $repo 'Status') -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'TRIAGE-ME*' }).Count) 'preview wrote a Status file'
+      Write-File $mode 'triage:{"type": "debug", "class": "complex", "risk": "medium", "reason": "x"}'
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-ME.md')
+      Assert ($r.Out -match 'triage -Note tasks/TRIAGE-ME\.md -Apply -Type debug -Class complex -Risk medium') "no accept command: $($r.Out)"
+      # Codex review 1: accepting writes exactly the shown values, without a second (possibly different) answer.
+      Write-File $mode 'triage:{"type": "docs", "class": "routine", "risk": "low", "reason": "x"}'
+      $calls = @(Get-Content (Join-Path $scratch 'codex-args.log')).Count
+      foreach ($badArgs in @(@('-Type', 'debug', '-Class', 'complex', '-Risk', 'medium'), @('-Apply', '-Type', 'debug'), @('-Apply', '-Type', 'plan', '-Class', 'normal', '-Risk', 'low'))) {
+        $r = Crucible (@('triage', '-Note', 'tasks/TRIAGE-ME.md') + $badArgs)
+        Assert ($r.Code -eq 2 -and [IO.File]::ReadAllText($brief, $utf8) -ceq $before) "bad accept arguments accepted: $badArgs :: $($r.Out)"
+      }
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-ME.md', '-Apply', '-Type', 'debug', '-Class', 'complex', '-Risk', 'medium')
+      $text = [IO.File]::ReadAllText($brief, $utf8)
+      Assert ($r.Code -eq 0 -and $text -match '(?m)^type: debug\s+# implement' -and $text -match '(?m)^class: complex\s+# routine' -and $text -match '(?m)^risk: medium\r?$') "apply wrong: $($r.Out) $text"
+      Assert (@(Get-Content (Join-Path $scratch 'codex-args.log')).Count -eq $calls) 'accepting a shown suggestion asked Codex again'
+      Assert ($text -match '(?m)^owner: auto' -and $text -match '# Triage me') 'apply damaged the rest of the brief'
+      # Codex review 2: an edit made while Codex answers is never overwritten.
+      $applied = $text
+      Write-File (Join-Path $repo 'fake-edit.txt') 'tasks/TRIAGE-ME.md'
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-ME.md', '-Apply')
+      Remove-Item -LiteralPath (Join-Path $repo 'fake-edit.txt') -Force
+      $text = [IO.File]::ReadAllText($brief, $utf8)
+      Assert ($r.Code -ne 0 -and $text -ceq ($applied + "edited during triage`n")) "concurrent edit lost or apply went ahead: $($r.Out)"
+      # Codex review 2: an empty value before a comment keeps the space (type: # x -> type: debug # x).
+      Write-File (Join-Path $repo 'tasks/TRIAGE-EMPTY.md') "---`nid: TRIAGE-EMPTY`ntype: # placeholder`nclass:`nrisk:   # pick`n---`n# Empty`n"
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-EMPTY.md', '-Apply', '-Type', 'debug', '-Class', 'normal', '-Risk', 'low')
+      $text = [IO.File]::ReadAllText((Join-Path $repo 'tasks/TRIAGE-EMPTY.md'), $utf8)
+      Assert ($r.Code -eq 0 -and $text -match '(?m)^type: debug # placeholder$' -and $text -match '(?m)^class: normal$' -and $text -match '(?m)^risk: low   # pick$') "empty values written wrong: $text"
+      # Codex review 3: only types the owner can launch (claude runs worker routes; research is cheap).
+      New-Brief 'TRIAGE-OWNED' 'claude' 'implement' 'handoffs/x.md'
+      Write-File $mode 'triage:{"type": "research", "class": "normal", "risk": "low", "reason": "x"}'
+      $r = Crucible @('triage', '-Note', 'tasks/TRIAGE-OWNED.md')
+      Assert ($r.Code -ne 0 -and $r.Out -match "this owner's types") "owner-incompatible type accepted: $($r.Out)"
+      # Codex review 4: a brief under privacy.excludePaths is refused before it is read or sent.
+      $calls = @(Get-Content (Join-Path $scratch 'codex-args.log')).Count
+      Write-File (Join-Path $repo 'nursing-a2/brief.md') "---`nid: PRIVATE`n---`n# Private`n"
+      $r = Crucible @('triage', '-Note', 'nursing-a2/brief.md')
+      Assert ($r.Code -ne 0 -and $r.Out -match 'private folder' -and @(Get-Content (Join-Path $scratch 'codex-args.log')).Count -eq $calls) "private brief reached Codex: $($r.Out)"
+    } finally { Remove-Item -LiteralPath $mode -Force -ErrorAction SilentlyContinue }
   }
   Case 'new validates a launch-ready brief' {
     $types = Crucible @('types')
