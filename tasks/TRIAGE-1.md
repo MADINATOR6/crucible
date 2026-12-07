@@ -29,6 +29,8 @@ Codex review 1 (2026-12-07), all five fixed with a test each: private briefs ref
 
 Codex review 2 (2026-12-07, cycle cap reached), both fixed with a test each: `type: # placeholder` kept its space before the comment; the preview cache is gone (it broke "changes no file"), so the preview now writes nothing and prints `triage -Apply -Type -Class -Risk`, which writes those values with no Codex call (bad or partial values exit 2). test-crucible 26/26. ccx verify fails only on others' files: scope (handoffs/LIFT*), symmetry and tests-external-tools (uncommitted CLAUDE.md learned rule). User accepted in chat ("accept and commit", approval A-0196) and the three task files were committed. `ccx task done` refuses (exit 8) until `ccx verify` passes, which needs the other work above settled; then rerun verify and `task done -Id TRIAGE-1`.
 
+2026-12-07 update: symmetry fixed (d74a30d mirrors the learned rule into AGENTS.md). The only verify failure left is scope, from other tasks' untracked files (handoffs/LIFT-R1-singles-research.md, handoffs/LIFTING-REVIVE-prompt.md, tasks/WORKTREE-MATCH-1.md), left for their owners to commit. A clean-worktree verify is refused: TRIAGE-1's owns include AGENTS.md and CLAUDE.md, which active CANDOUR-1 also owns, and ccx cannot narrow owns. tests-crucible's "stop waits for a starting run" case failed once under load (timing) and passed on rerun; friction to log when FRICTION.md is free. Next: once those files are committed, `ccx verify -TaskId TRIAGE-1`, then `ccx task done -Id TRIAGE-1`.
+
 Untested (superseded 2026-12-07): a real Codex reply (blocked by usage limit; next owner Claude after the reset).
 
 ## Stop conditions
