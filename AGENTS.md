@@ -102,6 +102,11 @@ Rea is optional local analysis tooling, shared through the same pinned MCP comma
 
 Never start a new repository-writing harness session in the base checkout; only version/help inspection runs from the repo root. The wrappers do not enforce this boundary. Use the existing [external-tool procedure](HANDOFF.md#optional-external-tool-trial) for repository-writing trials: a task-owned isolated worktree and exact file allowlist. No external harness may modify ccx, dispatch/sync scripts, task specs, shared workflow instructions or another agent's files. It must not commit, push, merge, publish, sync the mirror or approve itself. Claude/Codex inspect its diff, run applicable checks and use normal ccx verification/review/done gates. No provider calls or repository-writing trial are required to verify these command-line integrations.
 
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Retain the animation production workflow (Veo prompts, Gemini references, shot timing, lessons) and apply it proactively so future animations are high quality with minimal user input.
+<!-- end claude-reflect -->
+
 # Windows
 
 In PowerShell, always call `codex.cmd`, `npm.cmd` and `npx.cmd`, never plain `codex`, `npm` or `npx`. The execution policy and Codex's sandbox block the `.ps1` launchers that plain names resolve to. Keep sandbox protections intact.
