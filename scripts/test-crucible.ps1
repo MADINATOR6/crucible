@@ -256,9 +256,10 @@ if (kind === 'agy') {
     $settings = Get-ChildItem (Join-Path $scratch 'codex-captures') -Filter *.settings.json | Select-Object -First 1
     $settingsText = Get-Content $settings.FullName -Raw
     $agySettings = $settingsText | ConvertFrom-Json
-    # UPGRADE-3 (user decision 2026-11-26): the shell is allowed inside agy's read-only sandbox; credit purchases stay off.
-    Assert ($agySettings.useG1Credits -eq $false -and @($agySettings.permissions.allow) -contains 'command(*)' -and $agySettings.enableTerminalSandbox -eq $true) 'agy must keep its sandbox, allow the sandboxed shell and disable credit purchases'
-    Assert ($args -match 'read-only and offline.*start HEAD [0-9a-f]+ and initial git status') "sandboxed-shell prompt or Git baseline missing: $args"
+    # AGY-PARITY-1 (user decision 2026-12-09): commands run inside agy's sandbox (tests may write the workspace and
+    # TEMP) with no command allow rule, so the agent cannot leave it; credit purchases stay off.
+    Assert ($agySettings.useG1Credits -eq $false -and -not @($agySettings.permissions.allow).Count -and $agySettings.toolPermission -eq 'proceed-in-sandbox' -and $agySettings.enableTerminalSandbox -eq $true) 'agy must keep its sandbox, run commands only inside it and disable credit purchases'
+    Assert ($args -match 'tests and builds there.*start HEAD [0-9a-f]+ and initial git status') "sandboxed-shell prompt or Git baseline missing: $args"
     $status = [IO.File]::ReadAllText((Join-Path $repo 'Status/G1.md'), $utf8)
     Assert ($status -match 'node scripts/check-sources.mjs "Reference/out.md"`: \*\*PASS\*\*') "check evidence missing: $status"
     Assert ($status -match '\(current\)' -and $status -match '\[\[Reference/out.md\]\]' -and $status -match 'Agent suggests next: codex') 'status note incomplete'

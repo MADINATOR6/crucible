@@ -862,6 +862,10 @@ else {
       Assert ([IO.File]::Exists($argLog)) "agy not started: $($r.Stdout) $($r.Stderr)"
       $args = [IO.File]::ReadAllText($argLog)
       Assert ($args -match '"--mode" "plan"' -and $args -notmatch 'disable-slash-commands' -and $args -match '"--sandbox"') "read-only agy flags wrong: $args"
+      # AGY-PARITY-1: the sandboxed shell of a read-only run may run Git but never write the checkout (probe E).
+      $s = Get-ChildItem $captures -Filter *.settings.json | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json }
+      $rootDeny = 'write_file(' + ([IO.Path]::GetFullPath($repo)).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar + ')'
+      Assert (@($s.permissions.deny) -contains $rootDeny -and -not @($s.permissions.allow).Count -and $s.toolPermission -eq 'proceed-in-sandbox') "read-only run may write its checkout: $(ConvertTo-Json $s -Depth 4 -Compress)"
     } finally { Remove-Item -LiteralPath $fakeGemini -Force }
   }
   # GEMINI-REVIEWER: Gemini as an intentional reviewer, never of its own routing.
@@ -1065,11 +1069,14 @@ else {
       Check-Code $r 0
       Assert ($r.Stdout -notmatch 'PROTECTED FILE CHANGED') 'owned launcher file flagged as tampering'
       $args = [IO.File]::ReadAllText($script:agyArgLog)
-      Assert ($args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match 'read-only and offline') "normal agy run lost its sandbox: $args"
+      Assert ($args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match 'Run the task''s tests and builds there' -and $args -notmatch 'read-only and offline') "normal agy run lost its sandbox or its test note: $args"
       $s = Get-AgySettings
       # File denies only; the MCP deny (Higgsfield, GEMINI-REVIEWER) is not a path.
       $denies = @($s.permissions.deny | Where-Object { $_ -like 'write_file(*' } | ForEach-Object { $_ -replace '^write_file\((.*)\)$', '$1' })
-      Assert (@($s.permissions.allow) -contains 'command(*)' -and @($s.permissions.deny) -notcontains 'command(*)' -and $s.enableTerminalSandbox -eq $true) 'shell not allowed inside the sandbox'
+      # AGY-PARITY-1: commands run inside the sandbox without a command allow rule, which let an agent leave it (probe B).
+      Assert (-not @($s.permissions.allow).Count -and $s.toolPermission -eq 'proceed-in-sandbox' -and $s.enableTerminalSandbox -eq $true) "sandboxed shell settings wrong: $(ConvertTo-Json $s -Depth 4 -Compress)"
+      Assert (@($s.permissions.deny) -contains 'mcp(crucible-tools_higgsfield/*)' -and @($s.permissions.deny) -contains 'mcp(crucible-tools_rea/*)') 'plugin MCP denies lost'
+      Assert (-not @($denies | Where-Object { $_.TrimEnd('\','/') -ieq ([IO.Path]::GetFullPath($repo)).TrimEnd('\','/') }).Count) 'a writable run denied its own checkout'
       Assert ($denies.Count -gt 0 -and -not @($denies | Where-Object { -not [IO.Path]::IsPathRooted($_) }).Count) "deny paths not absolute: $($denies -join '; ')"
       Assert (-not @($denies | Where-Object { $_ -match '[\\/]scripts[\\/]?$' }).Count -and @($denies | Where-Object { $_ -match '[\\/]\.obsidian[\\/]$' }).Count) "owned scripts/ still denied or .obsidian/ not denied: $($denies -join '; ')"
       # Security review: the owned file opens, its existing sibling stays denied by its own path.

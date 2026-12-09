@@ -508,7 +508,7 @@ try {
     } elseif ($Sandbox -eq 'read-only') {
       'This run is read-only: do not edit files. Your shell runs in Antigravity''s sandbox (read-only, offline): use it for Git, search and reading, and report commands that must write as NOT RUN.'
     } else {
-      'Your shell runs in Antigravity''s sandbox: read-only and offline. Use it for Git, search and reading; make edits with file tools. Commands that must write (tests, builds) fail there: report them as NOT RUN.'
+      'Your shell runs in Antigravity''s sandbox (offline; it may write only this workspace and TEMP, protected paths excepted). Run the task''s tests and builds there and report their results; make edits with file tools. Never ask to run a command outside the sandbox: such requests are refused. Report a check the sandbox blocks as NOT RUN, with the error.'
     }
     $prompt = "$shellNote The launcher confirmed the repo root, start HEAD $head and initial git status ($startingChanges entries). Inspect existing owned outputs first. Leave final Git status to the launcher operator. $prompt"
     # write_file is the permission action for workspace edits, including replacements. The terminal sandbox
@@ -522,9 +522,19 @@ try {
     # and Rea can run targets and capture traffic, which needs a task's explicit scope (security review, 2026-11-28).
     # Both stay available in interactive Antigravity, where the user approves each call.
     $deny += @('mcp(crucible-tools_higgsfield/*)', 'mcp(crucible-tools_rea/*)')
+    # A read-only run's sandboxed shell may read and run Git but not write the checkout (AGY-PARITY-1, probe E).
+    if ($Sandbox -eq 'read-only') { $deny += "write_file($([IO.Path]::GetFullPath($root).TrimEnd('\','/'))$([IO.Path]::DirectorySeparatorChar))" }
     # Turbo drops only the terminal sandbox (tests must write); file tools stay inside the workspace either way.
-    $settings = @{ useG1Credits = $false; enableTerminalSandbox = -not $turbo; toolPermission = 'request-review'; allowNonWorkspaceAccess = $false
-      permissions = @{ allow = @('command(*)'); deny = $deny } }
+    # Sandboxed runs use proceed-in-sandbox with no command allow rule: commands run inside the sandbox (workspace
+    # and TEMP writable, offline, like Codex workspace-write) and headless agy auto-denies any request to leave it.
+    # A command(*) allow let an agent re-run a command outside the sandbox (AGY-PARITY-1 probe B, 2026-12-09).
+    $settings = if ($turbo) {
+      @{ useG1Credits = $false; enableTerminalSandbox = $false; toolPermission = 'request-review'; allowNonWorkspaceAccess = $false
+        permissions = @{ allow = @('command(*)'); deny = $deny } }
+    } else {
+      @{ useG1Credits = $false; enableTerminalSandbox = $true; toolPermission = 'proceed-in-sandbox'; allowNonWorkspaceAccess = $false
+        permissions = @{ allow = @(); deny = $deny } }
+    }
     [IO.File]::WriteAllText($base + '.settings.json', (ConvertTo-Json $settings -Depth 5), $utf8)
     $mode = if ($Sandbox -eq 'read-only') { 'plan' } else { 'accept-edits' }
     $agyModel = if ($Model -and $Model -ne 'auto') { @('--model', $Model) } else { @() }

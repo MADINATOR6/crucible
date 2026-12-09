@@ -377,27 +377,49 @@ function ConvertTo-CcxOwnedPath {
 # work or anything that decides Gemini's routing or access. Checked against the task's owns, its uncommitted scope
 # (verify's scope stage) and, for a worktree task, everything committed on its branch since it left the base
 # branch: ccx's scope stage sees only uncommitted changes (Codex review, GEMINI-REVIEWER-2).
-# Every file that routes, gates or launches Gemini, or tells it how to work (security review, GEMINI-REVIEWER-4):
-# the ccx entry point and its modules, all of ccx/, the launcher and bridge, Gemini's own config folders and the
-# shared rule files. ponytail: named files, not all of scripts/ (that would bar Gemini from every test-script review);
-# add a script here when it starts deciding Gemini's routing or access.
-$script:CcxGeminiProtected = @('ccx/', 'scripts/ccx.ps1', 'scripts/ccx-core.ps1', 'scripts/ccx-ops.ps1',
-    'scripts/codex-dispatch.ps1', 'scripts/crucible.ps1', 'GEMINI.md', '.agents/', '.gemini/', '.agy/', '.geminiignore',
-    'AGENTS.md', 'CLAUDE.md', 'HANDOFF.md', '.obsidian/plugins/crucible/', 'Reference/Review checklist.md',
-    # Antigravity loads these skills through .agents/skills.json, fable-judge (the review checklist) among them.
-    '.claude/skills/',
-    # agy also reads its customization folder under these names, and .antigravityignore hides files from it (HARDEN-1).
-    '.agent/', '_agents/', '_agent/', '.antigravityignore')
+# ponytail: named files, not all of scripts/ (that would bar Gemini from every test-script review); add a script to
+# an agent's list when it starts deciding that agent's routing or access.
+# AGY-PARITY-1 (user decision 2026-12-09): one rule for all three agents. No agent reviews or verifies changes to its
+# own access; shared wiring (ccx.ps1, ccx-ops.ps1, crucible.ps1, the rest of ccx/, AGENTS/CLAUDE/HANDOFF, the review
+# checklist, the Obsidian plugin) is reviewable by any agent that did not write the change. Gemini's list keeps the
+# code that sets its sandbox, routing and this rule (launcher, ccx-core, policy), which Claude and Codex review.
+# ponytail: file-level lists; Gemini's rules inside shared AGENTS.md read as shared wiring, so AGENTS.md keeps "Gemini
+# never authors or approves its own routing" and the user approves such changes. Split a file if that over-allows.
+$script:CcxOwnAccess = @{
+    gemini = @('scripts/codex-dispatch.ps1', 'scripts/ccx-core.ps1', 'ccx/policy.json', 'GEMINI.md', '.agents/', '.gemini/',
+        '.agy/', '.geminiignore',
+        # Antigravity loads these skills through .agents/skills.json, fable-judge (the review checklist) among them.
+        '.claude/skills/',
+        # agy also reads its customization folder under these names, and .antigravityignore hides files from it (HARDEN-1).
+        '.agent/', '_agents/', '_agent/', '.antigravityignore')
+    codex  = @('.codex/', 'scripts/codex.ps1')
+    claude = @('.claude/', '.mcp.json')
+}
+$script:CcxGeminiProtected = $script:CcxOwnAccess.gemini
 # Not .obsidian/community-plugins.json: it only toggles which plugins load, and the user's checkout keeps it edited,
 # which would refuse every Gemini review (Codex verifier, GEMINI-REVIEWER-4).
 function Get-CcxGeminiReviewBlock {
     param($Task)
-    if ($Task.owner -eq 'gemini') { return 'Gemini owns this task' }
-    # geminiImplemented is sticky: the run history keeps only the latest runs (Codex review, GEMINI-REVIEWER-2).
-    $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
-    if ($Task.geminiImplemented -or @($runs | Where-Object { $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { return 'Gemini implemented part of this task' }
+    return (Get-CcxReviewBlock -Task $Task -Agent 'gemini')
+}
+function Get-CcxReviewBlock {
+    param($Task, [string]$Agent)
+    $block = Get-CcxReviewBlockCore -Task $Task -Agent $Agent
+    # ponytail: Claude and Codex review tasks that were never started (no review range); for them an unknown range
+    # falls back to the owns check, which the scope stage backs (unowned changes fail verify). Gemini fails closed.
+    if ($Agent -ne 'gemini' -and $block -match 'review range is unknown$') { return $null }
+    return $block
+}
+function Get-CcxReviewBlockCore {
+    param($Task, [string]$Agent)
+    if ($Agent -eq 'gemini') {
+        if ($Task.owner -eq 'gemini') { return 'Gemini owns this task' }
+        # geminiImplemented is sticky: the run history keeps only the latest runs (Codex review, GEMINI-REVIEWER-2).
+        $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
+        if ($Task.geminiImplemented -or @($runs | Where-Object { $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { return 'Gemini implemented part of this task' }
+    }
     # 1. What the task may change: its owns.
-    $block = Find-CcxGeminiProtected @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') })
+    $block = Find-CcxOwnAccess -Agent $Agent -Subjects @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') })
     if ($block) { return $block }
     # 2. What it did change: everything since its recorded start commit on every tip it has (its branch, read from the
     # main repo, and its worktree's HEAD), plus uncommitted changes. Fails closed (security reviews, Codex review):
@@ -443,16 +465,18 @@ function Get-CcxGeminiReviewBlock {
             $subjects += @((Invoke-CcxGit -Root $t.root -Arguments @('diff', '--no-renames', '--name-only', '-z', $t.base, $t.tip, '--')).Split([char]0) | Where-Object { $_ })
         }
     } catch { return 'its committed changes cannot be listed, so the review range is unknown' }
-    return (Find-CcxGeminiProtected $subjects)
+    return (Find-CcxOwnAccess -Agent $Agent -Subjects $subjects)
 }
-function Find-CcxGeminiProtected([string[]]$Subjects) {
+function Find-CcxOwnAccess([string]$Agent, [string[]]$Subjects) {
+    $name = (Get-Culture).TextInfo.ToTitleCase($Agent)
     foreach ($subject in $Subjects) {
-        foreach ($protected in $script:CcxGeminiProtected) {
-            if (Test-CcxPathOverlap -A $subject -B $protected) { return "the task touches $subject, which decides Gemini's routing or access" }
+        foreach ($protected in @($script:CcxOwnAccess[$Agent])) {
+            if (Test-CcxPathOverlap -A $subject -B $protected) { return "the task touches $subject, which decides $name's routing or access" }
         }
     }
     return $null
 }
+function Find-CcxGeminiProtected([string[]]$Subjects) { return (Find-CcxOwnAccess -Agent 'gemini' -Subjects $Subjects) }
 
 function Test-CcxPathOverlap {
     param([string]$A, [string]$B)
@@ -1502,10 +1526,9 @@ function Invoke-CcxCmdTask {
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
                 # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
                 if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
-                if ($Parameters.By -eq 'gemini') {
-                    $block = Get-CcxGeminiReviewBlock $task
-                    if ($block) { throw (New-CcxError "Gemini may not review or verify this task: $block" 2) }
-                }
+                # No agent reviews or verifies changes to its own access (AGY-PARITY-1).
+                $block = Get-CcxReviewBlock -Task $task -Agent $Parameters.By
+                if ($block) { throw (New-CcxError "$((Get-Culture).TextInfo.ToTitleCase($Parameters.By)) may not review or verify this task: $block" 2) }
                 $task.reviews = @($task.reviews) + @(@{at=Get-CcxNow; by=$Parameters.By; kind=$kind; result=$Parameters.Result; note=$Parameters.Note})
                 if ($Parameters.Result -eq 'changes') { $task.reviewCycles++ }
                 if ($task.reviewCycles -gt $budget.maxReviewCycles) {
@@ -1547,9 +1570,11 @@ function Invoke-CcxCmdTask {
                 $missing = @()
                 # Gemini rows count only on a task Gemini may review; this also discards older rows recorded before
                 # the guard, or made stale by an owner handoff (GEMINI-REVIEWER).
-                $geminiBlock = Get-CcxGeminiReviewBlock $task
+                # Rows by an agent whose own access the task touches never count either (AGY-PARITY-1).
                 $claudeWrote = Test-CcxClaudeImplemented $task
-                $validReviews = @($task.reviews | Where-Object { ($_.by -ne 'gemini' -or -not $geminiBlock) -and ($_.by -ne 'claude' -or -not $claudeWrote) })
+                $blocked = @{}
+                foreach ($agent in @($task.reviews | ForEach-Object { $_.by } | Select-Object -Unique)) { $blocked[$agent] = [bool](Get-CcxReviewBlock -Task $task -Agent $agent) }
+                $validReviews = @($task.reviews | Where-Object { -not $blocked[$_.by] -and ($_.by -ne 'claude' -or -not $claudeWrote) })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
                 if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }

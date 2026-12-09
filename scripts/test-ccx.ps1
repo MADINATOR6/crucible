@@ -389,12 +389,9 @@ try {
     Assert ($r.Stdout -match 'cross-model-review') 'a stale Gemini review satisfied done'
   }
   Case 'GR-C3 protected owns are found by file, parent folder and case; unrelated paths stay eligible' {
-    foreach ($owns in @('Scripts/Codex-Dispatch.ps1', 'scripts/', 'ccx/policy.json', '.agents/plugins/crucible-tools/mcp_config.json', 'GEMINI.md', 'agents.md', 'scripts/crucible.ps1', 'scripts/ccx-core.ps1',
-        # Security review (GEMINI-REVIEWER-4): the entry point, its ops module, all of ccx/, the handoff contract and
-        # Gemini's own config.
-        'scripts/ccx.ps1', 'Scripts/CCX-Ops.ps1', 'ccx/ARCHITECTURE.md', 'HANDOFF.md', '.gemini/settings.json', '.agy/rules.md', '.geminiignore',
-        # Codex verifier: the Obsidian launcher and the blind-review checklist.
-        '.obsidian/plugins/crucible/main.js', 'reference/review checklist.md', '.claude/skills/fable-judge/SKILL.md',
+    # AGY-PARITY-1: Gemini's own access is its config, the code that sets its sandbox and routing, and this rule.
+    foreach ($owns in @('Scripts/Codex-Dispatch.ps1', 'scripts/', 'ccx/policy.json', '.agents/plugins/crucible-tools/mcp_config.json', 'GEMINI.md', 'scripts/ccx-core.ps1',
+        '.gemini/settings.json', '.agy/rules.md', '.geminiignore', '.claude/skills/fable-judge/SKILL.md',
         # HARDEN-1: agy's other customization folder names and its ignore file.
         '.agent/rules/x.md', '_agents/hooks.json', '_agent/plugins/p/mcp_config.json', '.antigravityignore')) {
       $block = Get-CcxGeminiReviewBlock @{ owner = 'claude'; owns = @($owns) }
@@ -402,18 +399,30 @@ try {
     }
     $head = (& $git -C $repo rev-parse HEAD).Trim()
     $mb = (& $git -C $repo rev-parse --abbrev-ref HEAD).Trim()
-    foreach ($owns in @('src/app.js', 'scripts/test-ccx.ps1', 'handoffs/report.md', 'agency/')) {
+    # AGY-PARITY-1: shared wiring is reviewable by any non-author, Gemini included.
+    foreach ($owns in @('src/app.js', 'scripts/test-ccx.ps1', 'handoffs/report.md', 'agency/', 'agents.md', 'HANDOFF.md', 'scripts/crucible.ps1',
+        'scripts/ccx.ps1', 'Scripts/CCX-Ops.ps1', 'ccx/ARCHITECTURE.md', '.obsidian/plugins/crucible/main.js', 'reference/review checklist.md')) {
       Assert ($null -eq (Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @($owns); reviewBase = $head; addHead = $head; addBranch = $mb })) "unrelated owns blocked: $owns"
     }
     # Codex review (GEMINI-REVIEWER-3): with no recorded start nothing proves what changed, so Gemini is refused.
     Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('src/') }) -match 'no start commit') 'a task with no recorded start passed'
     # Codex review (GEMINI-REVIEWER-2): the Gemini-implemented mark is sticky, so a trimmed run history cannot clear it.
     Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('src/'); geminiImplemented = $true }) -match 'Gemini implemented') 'sticky Gemini-implemented mark ignored'
+    # AGY-PARITY-1: the same rule for Codex and Claude, each on its own access only.
+    $range = @{ reviewBase = $head; addHead = $head; addBranch = $mb }
+    Assert ((Get-CcxReviewBlock -Agent 'codex' -Task (@{ owner = 'claude'; owns = @('.codex/config.toml') } + $range)) -match "decides Codex's") 'Codex may review its own config'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task (@{ owner = 'codex'; owns = @('.claude/settings.json') } + $range)) -match "decides Claude's") 'Claude may review its own settings'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task (@{ owner = 'codex'; owns = @('.mcp.json') } + $range)) -match "decides Claude's") 'Claude may review its MCP config'
+    Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task (@{ owner = 'claude'; owns = @('GEMINI.md', 'scripts/codex-dispatch.ps1', '.claude/settings.json') } + $range))) "Codex refused another agent's access files"
+    Assert ($null -eq (Get-CcxReviewBlock -Agent 'claude' -Task (@{ owner = 'codex'; owns = @('scripts/crucible.ps1', '.codex/config.toml') } + $range))) "Claude refused another agent's access files"
+    # Claude and Codex review never-started tasks: an unknown range falls back to the owns check; Gemini fails closed.
+    Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/') })) 'Codex refused a never-started task'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('.claude/agents/x.md') }) -match "decides Claude's") 'owns check skipped on a never-started task'
   }
   Case 'GR-C4 a protected file committed on a task branch blocks Gemini though the task owns something else (Codex review)' {
     # A protected file already on the base branch, for the rename case below.
-    Write-Utf8File (Join-Path $repo 'CLAUDE.md') 'rules'
-    Run-Git @('add', 'CLAUDE.md'); Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'base rules')
+    Write-Utf8File (Join-Path $repo '.geminiignore') 'rules'
+    Run-Git @('add', '.geminiignore'); Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'base rules')
     $wt = Join-Path $scratch ('gr-c4-' + [Guid]::NewGuid().ToString('N').Substring(0, 6))
     Run-Git @('worktree', 'add', '-b', 'gr-c4', $wt, 'HEAD')
     $start = (& $git -C $repo rev-parse HEAD).Trim()
@@ -445,10 +454,10 @@ try {
       # Rename a protected file that exists on the base branch: --no-renames lists the old name too.
       & $git -C $wt rm -q --cached GEMINI.md | Out-Null; [IO.File]::Delete((Join-Path $wt 'GEMINI.md'))
       & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m 'drop GEMINI.md' | Out-Null
-      & $git -C $wt mv CLAUDE.md docs/moved.md | Out-Null; & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m rename | Out-Null
-      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches (CLAUDE|GEMINI).md') 'a renamed protected path was missed'
+      & $git -C $wt mv .geminiignore docs/moved.md | Out-Null; & $git -C $wt -c user.name=t -c user.email=t@t commit -q -m rename | Out-Null
+      Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'touches (\.geminiignore|GEMINI\.md)') 'a renamed protected path was missed'
       $renameOnly = Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = $wt; branch = 'gr-c4'; reviewBase = (& $git -C $wt rev-parse HEAD~1).Trim(); addHead = $start; addBranch = $mb }
-      Assert ($renameOnly -match 'touches CLAUDE.md') "a rename alone hid the protected path: $renameOnly"
+      Assert ($renameOnly -match 'touches \.geminiignore') "a rename alone hid the protected path: $renameOnly"
       Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); worktree = (Join-Path $scratch 'gone'); reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'review range is unknown') 'a missing worktree passed'
       Assert ((Get-CcxGeminiReviewBlock @{ owner = 'codex'; owns = @('docs/'); branch = 'no-such-branch'; reviewBase = $start; addHead = $start; addBranch = $mb }) -match 'review range is unknown') 'an unknown branch passed'
       # Codex verifier: a task without a worktree also checks main's uncommitted edits when a branch is recorded.
