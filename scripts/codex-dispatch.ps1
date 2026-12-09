@@ -522,6 +522,10 @@ try {
     # and Rea can run targets and capture traffic, which needs a task's explicit scope (security review, 2026-11-28).
     # Both stay available in interactive Antigravity, where the user approves each call.
     $deny += @('mcp(crucible-tools_higgsfield/*)', 'mcp(crucible-tools_rea/*)')
+    # The writable sandbox must not touch Git's internals (refs, index, commondir): a planted .git file can run code
+    # when the launcher next runs git on the host. Codex's workspace-write keeps .git read-only too (ccx-reviewer).
+    $gitPath = Join-Path ([IO.Path]::GetFullPath($root).TrimEnd('\','/')) '.git'
+    $deny += "write_file($gitPath$(if ([IO.Directory]::Exists($gitPath)) { [IO.Path]::DirectorySeparatorChar }))"
     # A read-only run's sandboxed shell may read and run Git but not write the checkout (AGY-PARITY-1, probe E).
     if ($Sandbox -eq 'read-only') { $deny += "write_file($([IO.Path]::GetFullPath($root).TrimEnd('\','/'))$([IO.Path]::DirectorySeparatorChar))" }
     # Turbo drops only the terminal sandbox (tests must write); file tools stay inside the workspace either way.

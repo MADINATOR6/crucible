@@ -407,7 +407,9 @@ function Get-CcxReviewBlock {
     # ponytail: Claude and Codex review tasks that were never started (no start commit, branch or worktree); for those
     # only, the check is the owns, which the scope stage backs (unowned changes fail verify). Every other unknown range
     # (gone branch, missing worktree, failed diff) blocks every agent; Gemini also fails closed on never-started tasks.
-    if ($Agent -ne 'gemini' -and -not $Task.reviewBase -and -not $Task.branch -and -not $Task.worktree) {
+    # Keyed on the explicit started=false mark: a task started any way (task update -Status active records no
+    # reviewBase), or a legacy task without the mark, takes the full range and fails closed (ccx-reviewer).
+    if ($Agent -ne 'gemini' -and $Task.started -eq $false -and -not $Task.reviewBase -and -not $Task.branch -and -not $Task.worktree) {
         return (Find-CcxOwnAccess -Agent $Agent -Subjects @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') }))
     }
     return (Get-CcxReviewBlockCore -Task $Task -Agent $Agent)

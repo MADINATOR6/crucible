@@ -296,6 +296,16 @@ try {
     Assert (Test-CcxPathOverlap -A 'Src/' -B 'src/one.txt') 'directory overlap is not case insensitive'
     Assert (-not (Test-CcxPathOverlap -A 'src/' -B 'src-other/a.txt')) 'sibling incorrectly overlaps'
   }
+  Case 'AGY-PARITY-1 task review refuses Codex and Claude on their own access files' {
+    Add-Task 'T1' '.codex/config.toml'
+    $r = Run-Cli @('task','review','-Id','T1','-Result','pass','-By','codex','-Kind','verifier')
+    Check-Code $r 2
+    Assert ($r.Stdout -match "Codex may not review or verify this task: .*decides Codex's") "Codex reviewed its own config: $($r.Stdout)"
+    Add-Task 'T2' '.claude/settings.json'
+    $r = Run-Cli @('task','review','-Id','T2','-Result','pass','-By','claude','-Kind','verifier')
+    Check-Code $r 2
+    Assert ($r.Stdout -match "Claude may not review or verify this task: .*decides Claude's") "Claude reviewed its own settings: $($r.Stdout)"
+  }
   Case 'review author rule, verifier exception, review cap and budget extension' {
     Add-Task
     $r = Run-Cli @('task','review','-Id','T1','-Result','pass','-By','codex')
@@ -416,8 +426,12 @@ try {
     Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task (@{ owner = 'claude'; owns = @('GEMINI.md', 'scripts/codex-dispatch.ps1', '.claude/settings.json') } + $range))) "Codex refused another agent's access files"
     Assert ($null -eq (Get-CcxReviewBlock -Agent 'claude' -Task (@{ owner = 'codex'; owns = @('scripts/crucible.ps1', '.codex/config.toml') } + $range))) "Claude refused another agent's access files"
     # Claude and Codex review never-started tasks: an unknown range falls back to the owns check; Gemini fails closed.
-    Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/') })) 'Codex refused a never-started task'
-    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('.claude/agents/x.md') }) -match "decides Claude's") 'owns check skipped on a never-started task'
+    Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/'); started = $false })) 'Codex refused a never-started task'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('.claude/agents/x.md'); started = $false }) -match "decides Claude's") 'owns check skipped on a never-started task'
+    # ccx-reviewer: a task started without a recorded start commit (task update -Status active), or one with no
+    # started mark at all, does not take the owns-only shortcut.
+    Assert ((Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/'); started = $true; addHead = $head; addBranch = $mb }) -match 'review range is unknown') 'a started task without reviewBase took the owns-only shortcut'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('src/') }) -match 'review range is unknown') 'a task without a started mark took the owns-only shortcut'
     # Security review: only a never-started task falls back; a started task whose range is lost blocks every agent.
     Assert ((Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/'); branch = 'no-such-branch'; reviewBase = $head; addHead = $head; addBranch = $mb }) -match 'review range is unknown') 'Codex passed a task whose branch is gone'
     Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('src/'); reviewBase = $head }) -match 'review range is unknown') 'Claude passed a started task with no base branch'

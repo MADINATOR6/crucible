@@ -1077,6 +1077,7 @@ else {
       Assert (-not @($s.permissions.allow).Count -and $s.toolPermission -eq 'proceed-in-sandbox' -and $s.enableTerminalSandbox -eq $true) "sandboxed shell settings wrong: $(ConvertTo-Json $s -Depth 4 -Compress)"
       Assert (@($s.permissions.deny) -contains 'mcp(crucible-tools_higgsfield/*)' -and @($s.permissions.deny) -contains 'mcp(crucible-tools_rea/*)') 'plugin MCP denies lost'
       Assert (-not @($denies | Where-Object { $_.TrimEnd('\','/') -ieq ([IO.Path]::GetFullPath($repo)).TrimEnd('\','/') }).Count) 'a writable run denied its own checkout'
+      Assert (@($denies | Where-Object { $_.TrimEnd('\','/') -ieq (Join-Path ([IO.Path]::GetFullPath($repo).TrimEnd('\','/')) '.git') }).Count) "a writable run may write .git internals: $($denies -join '; ')"
       Assert ($denies.Count -gt 0 -and -not @($denies | Where-Object { -not [IO.Path]::IsPathRooted($_) }).Count) "deny paths not absolute: $($denies -join '; ')"
       Assert (-not @($denies | Where-Object { $_ -match '[\\/]scripts[\\/]?$' }).Count -and @($denies | Where-Object { $_ -match '[\\/]\.obsidian[\\/]$' }).Count) "owned scripts/ still denied or .obsidian/ not denied: $($denies -join '; ')"
       # Security review: the owned file opens, its existing sibling stays denied by its own path.
