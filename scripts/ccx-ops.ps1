@@ -567,6 +567,13 @@ function Invoke-CcxCmdWorktree($P) {
             if ($current.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot create a worktree.' 2) }
             Assert-CcxTaskOwnership $state $current
             $null = Invoke-CcxGit -Root $main -Arguments @('worktree','add','-b',$branch,$path,$baseRef)
+            # Commits here credit the agent and keep the user as committer (AGENTS.md, Git and Working Tree; AGENT-AUTHOR-1).
+            # Without extensions.worktreeConfig, config --worktree would write the shared config, so turn it on first.
+            $null = Invoke-CcxGit -Root $main -Arguments @('config','extensions.worktreeConfig','true')
+            $author = @{ claude = @('Claude','noreply@anthropic.com'); codex = @('Codex','267193182+codex@users.noreply.github.com')
+                gemini = @('Gemini','176961590+gemini-code-assist[bot]@users.noreply.github.com') }[$agent]
+            $null = Invoke-CcxGit -Root $path -Arguments @('config','--worktree','author.name',$author[0])
+            $null = Invoke-CcxGit -Root $path -Arguments @('config','--worktree','author.email',$author[1])
             Start-CcxTaskInState -State $state -Task $current -Worktree $path -Branch $branch
             $current.worktreeCreatedBy = 'ccx'
             Add-CcxHistory @{ kind='worktree-add'; at=Get-CcxNow; taskId=$current.id; path=$path; branch=$branch }

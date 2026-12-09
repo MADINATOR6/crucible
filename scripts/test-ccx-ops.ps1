@@ -539,6 +539,14 @@ try {
       $created = (Task 'T1').worktree
       Assert ($created -like '*gemini-t1') "worktree path not gemini-: $created"
       Assert ((Run-Git @('rev-parse','--abbrev-ref','HEAD') $created).Trim() -eq 'gemini/t1') 'gemini worktree not on gemini/t1'
+      # AGENT-AUTHOR-1: commits in the worktree credit Gemini; the committer and the main checkout's config are untouched.
+      Write-Text (Join-Path $created 'src/one.txt') 'gemini edit'
+      $null = Run-Git @('-c','core.hooksPath=NUL','commit','-qam','gemini change') $created
+      $who = (Run-Git @('log','-1','--format=%an <%ae>|%cn <%ce>') $created).Trim()
+      $committer = (Run-Git @('config','user.name')).Trim() + ' <' + (Run-Git @('config','user.email')).Trim() + '>'
+      Assert ($who -ceq "Gemini <176961590+gemini-code-assist[bot]@users.noreply.github.com>|$committer") "gemini worktree commit identity wrong: $who"
+      $leak = Run-Process 'git.exe' 'config --get-regexp ^author\.' $script:repo
+      Assert ($leak.Code -eq 1 -and -not $leak.Out) "author setting leaked into the main checkout config: $($leak.Out)"
     } finally {
       $created = (Task 'T1').worktree
       if ($created -and (Test-Path -LiteralPath $created)) { try { $null = Run-Git @('worktree','remove','--force',$created) } catch { } }
