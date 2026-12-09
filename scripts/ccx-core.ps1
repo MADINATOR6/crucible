@@ -404,11 +404,13 @@ function Get-CcxGeminiReviewBlock {
 }
 function Get-CcxReviewBlock {
     param($Task, [string]$Agent)
-    $block = Get-CcxReviewBlockCore -Task $Task -Agent $Agent
-    # ponytail: Claude and Codex review tasks that were never started (no review range); for them an unknown range
-    # falls back to the owns check, which the scope stage backs (unowned changes fail verify). Gemini fails closed.
-    if ($Agent -ne 'gemini' -and $block -match 'review range is unknown$') { return $null }
-    return $block
+    # ponytail: Claude and Codex review tasks that were never started (no start commit, branch or worktree); for those
+    # only, the check is the owns, which the scope stage backs (unowned changes fail verify). Every other unknown range
+    # (gone branch, missing worktree, failed diff) blocks every agent; Gemini also fails closed on never-started tasks.
+    if ($Agent -ne 'gemini' -and -not $Task.reviewBase -and -not $Task.branch -and -not $Task.worktree) {
+        return (Find-CcxOwnAccess -Agent $Agent -Subjects @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') }))
+    }
+    return (Get-CcxReviewBlockCore -Task $Task -Agent $Agent)
 }
 function Get-CcxReviewBlockCore {
     param($Task, [string]$Agent)

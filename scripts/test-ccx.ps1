@@ -418,6 +418,9 @@ try {
     # Claude and Codex review never-started tasks: an unknown range falls back to the owns check; Gemini fails closed.
     Assert ($null -eq (Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/') })) 'Codex refused a never-started task'
     Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('.claude/agents/x.md') }) -match "decides Claude's") 'owns check skipped on a never-started task'
+    # Security review: only a never-started task falls back; a started task whose range is lost blocks every agent.
+    Assert ((Get-CcxReviewBlock -Agent 'codex' -Task @{ owner = 'claude'; owns = @('src/'); branch = 'no-such-branch'; reviewBase = $head; addHead = $head; addBranch = $mb }) -match 'review range is unknown') 'Codex passed a task whose branch is gone'
+    Assert ((Get-CcxReviewBlock -Agent 'claude' -Task @{ owner = 'codex'; owns = @('src/'); reviewBase = $head }) -match 'review range is unknown') 'Claude passed a started task with no base branch'
   }
   Case 'GR-C4 a protected file committed on a task branch blocks Gemini though the task owns something else (Codex review)' {
     # A protected file already on the base branch, for the rename case below.
