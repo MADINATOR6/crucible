@@ -146,7 +146,11 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   }
   $p = New-Object Diagnostics.Process
   $p.StartInfo = $info
-  [void]$p.Start()
+  # Process.Start builds the stdin writer from [Console]::InputEncoding; a UTF-8 console with a BOM preamble would
+  # prefix the first request with a BOM and break the worker's Base64 decode. Start under BOM-less UTF-8.
+  $inEnc = [Console]::InputEncoding
+  if ($inEnc.GetPreamble().Length) { [Console]::InputEncoding = New-Object Text.UTF8Encoding $false }
+  try { [void]$p.Start() } finally { if ($inEnc.GetPreamble().Length) { [Console]::InputEncoding = $inEnc } }
   $script:cliWorker = @{ Process = $p }
   return $script:cliWorker
 }
