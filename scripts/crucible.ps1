@@ -601,6 +601,58 @@ function Get-TaskView($Task, $State, $Policy) {
   $view
 }
 
+function Invoke-QuotaProbe([string]$Command, [string]$Arguments, [int]$TimeoutMs = 10000) {
+  $cmd = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $cmd) { return $null }
+  $info = New-Object Diagnostics.ProcessStartInfo
+  if ($cmd.Source -match '\.(cmd|bat)$') {
+    $info.FileName = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+    $info.Arguments = '/d /s /c ""' + $cmd.Source + '" ' + $Arguments + '"'
+  } else {
+    $info.FileName = $cmd.Source; $info.Arguments = $Arguments
+  }
+  $info.WorkingDirectory = $root
+  $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+  $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+  $p = New-Object Diagnostics.Process; $p.StartInfo = $info
+  try {
+    [void]$p.Start(); $p.StandardInput.Close()
+    $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
+    if (-not $p.WaitForExit($TimeoutMs)) { try { $p.Kill() } catch { }; return $null }
+    if (-not $out.Wait(2000) -or -not $err.Wait(2000) -or $p.ExitCode -ne 0) { return $null }
+    return $out.Result
+  } catch { return $null } finally { $p.Dispose() }
+}
+
+function Get-AiProQuotaLine($Policy) {
+  $parts = @()
+  $agyCmd = if ($Policy.providers -and $Policy.providers.gemini -and $Policy.providers.gemini.command) { [string]$Policy.providers.gemini.command } else { 'agy.exe' }
+  $agyOut = Invoke-QuotaProbe $agyCmd 'usage'
+  if ($agyOut) {
+    $pools = [ordered]@{}
+    foreach ($line in ($agyOut -split '\r?\n')) {
+      if ($line -match '^([^\t]+)\t(Five Hour|Weekly) Limit Remaining\t([0-9]+%)') {
+        $label = $Matches[1].Trim() -replace '\s+Models$', '' -replace '^Claude and GPT$', 'Claude & GPT'
+        $window = if ($Matches[2] -eq 'Five Hour') { '5h' } else { 'wk' }
+        if (-not $pools.Contains($label)) { $pools[$label] = @{} }
+        $pools[$label][$window] = $Matches[3]
+      }
+    }
+    foreach ($label in $pools.Keys) {
+      $w = @()
+      if ($pools[$label].ContainsKey('5h')) { $w += "5h $($pools[$label]['5h'])" }
+      if ($pools[$label].ContainsKey('wk')) { $w += "wk $($pools[$label]['wk'])" }
+      if ($w.Count) { $parts += "$label $($w -join ' / ')" }
+    }
+  }
+  $colabOut = Invoke-QuotaProbe 'colab' 'usage'
+  if ($colabOut -and $colabOut -match 'Current balance:\s*([0-9]+(?:\.[0-9]+)?)\s*compute units') {
+    $parts += "Colab $($Matches[1]) units"
+  }
+  if (-not $parts.Count) { return $null }
+  return ('> **AI Pro quota:** ' + (Protect-CcxText ($parts -join '; ') -Full))
+}
+
 function Invoke-Board {
   $policy = Get-CcxPolicy
   $state = Get-CcxState
@@ -634,6 +686,8 @@ function Invoke-Board {
       (-not $_.taskId -or $state.tasks[$_.taskId].status -notin @('done', 'abandoned'))
   } | Select-Object -Last 5)
   $board = @("# Board", "_Generated $([DateTime]::Now.ToString('yyyy-MM-dd HH:mm')) from ccx state. Edit briefs, not this note._", '')
+  $quotaLine = Get-AiProQuotaLine $policy
+  if ($quotaLine) { $board += @($quotaLine, '') }
   $board += & $section 'Needs you' 'needs' $(if ($pending.Count) { 'No brief is waiting on you; approvals below.' } else { 'Nothing waiting on you.' })
   if ($pending.Count) {
     $board += '**Approvals (terminal only; Obsidian never approves):**'

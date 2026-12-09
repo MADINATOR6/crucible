@@ -90,8 +90,18 @@ try {
   Write-File (Join-Path $fake 'fake.js') @'
 const fs = require('fs'); const path = require('path');
 const [kind, ...args] = process.argv.slice(2);
-fs.appendFileSync(path.join(process.env.USERPROFILE, kind + '-args.log'), JSON.stringify(args) + '\n');
 const mode = fs.existsSync('fake-mode.txt') ? fs.readFileSync('fake-mode.txt', 'utf8').trim() : 'ok';
+if (kind === 'agy' && args[0] === 'usage') {
+  if (mode === 'usage-fail') { console.error('not signed in'); process.exit(1); }
+  console.log('Gemini Models\tWeekly Limit Remaining\t87%\t2026-12-13T05:28:59Z\nGemini Models\tFive Hour Limit Remaining\t59%\t2026-12-09T12:17:10Z\nClaude and GPT models\tWeekly Limit Remaining\t100%\t\nClaude and GPT models\tFive Hour Limit Remaining\t100%\t');
+  process.exit(0);
+}
+if (kind === 'colab' && args[0] === 'usage') {
+  if (mode === 'usage-fail') { console.error('offline'); process.exit(1); }
+  console.log('Current balance: 199.97 compute units\nUsage rate: 0.00/hr\nActive assignments: 0');
+  process.exit(0);
+}
+fs.appendFileSync(path.join(process.env.USERPROFILE, kind + '-args.log'), JSON.stringify(args) + '\n');
 if (mode === 'tamper') {
   fs.mkdirSync('Scripts', { recursive: true });
   fs.writeFileSync('Scripts/planted.ps1', 'x');
@@ -123,7 +133,7 @@ if (kind === 'agy') {
   console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 4, cached_input_tokens: 0, output_tokens: 1 } }));
 }
 '@
-  foreach ($kind in @('agy', 'gemini', 'codex', 'claude')) {
+  foreach ($kind in @('agy', 'gemini', 'codex', 'claude', 'colab')) {
     Write-File (Join-Path $fake "$kind.cmd") "@echo off`r`n`"$node`" `"%~dp0fake.js`" $kind %*`r`n"
   }
   # The fixture repository: HANDOFF.md (the launcher requires it) and one source file to cite.
@@ -523,6 +533,22 @@ if (kind === 'agy') {
     Assert ($terminal.StartsWith('# Terminal tasks and notices') -and $terminal -match '\*\*CLI-OPEN\*\*.*Approve in a terminal' -and
       $terminal -notmatch 'CLI-DONE|CLI-ABANDONED|EXTRA-NOTICE|DONE-NOTICE|ABANDONED-NOTICE|ACK-NOTICE|INFO-NOTICE' -and
       ([regex]::Matches($terminal, 'KEEP-NOTICE-')).Count -eq 5) 'terminal tasks or filtered notices wrong'
+  }
+
+  Case 'board shows live agy and colab quota and omits cleanly when probes fail (AGY-USAGE-BOARD-1)' {
+    Remove-Item -LiteralPath (Join-Path $repo 'fake-mode.txt') -ErrorAction SilentlyContinue
+    $r = Crucible @('board')
+    Assert ($r.Code -eq 0) $r.Out
+    $board = [IO.File]::ReadAllText((Join-Path $repo 'Status/Board.md'), $utf8)
+    Assert ($board.Contains('> **AI Pro quota:** Gemini 5h 59% / wk 87%; Claude & GPT 5h 100% / wk 100%; Colab 199.97 units')) "quota line missing or wrong: $board"
+    Assert ($board.TrimEnd().EndsWith('[[Status/Terminal|Terminal tasks and notices]]')) 'footer changed'
+    Write-File (Join-Path $repo 'fake-mode.txt') 'usage-fail'
+    try {
+      $r = Crucible @('board')
+      Assert ($r.Code -eq 0) "board failed when quota probes exited nonzero: $($r.Out)"
+      $board = [IO.File]::ReadAllText((Join-Path $repo 'Status/Board.md'), $utf8)
+      Assert (-not $board.Contains('AI Pro quota:')) 'failed probes still wrote a quota line'
+    } finally { Remove-Item -LiteralPath (Join-Path $repo 'fake-mode.txt') -ErrorAction SilentlyContinue }
   }
 
   Case 'review pack uses explicit commit range and recorded evidence' {
