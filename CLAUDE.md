@@ -30,6 +30,8 @@ Codex models (2026-11-24): gpt-6.2-sol and gpt-6.2-astra need Codex CLI 0.171.0 
 
 Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. Reviving a product (moving it back, restoring its workflow and checks) is its own task.
 
+Claude Code plugins (`security-guidance` and `ponytail` enabled in `.claude/settings.json`, evaluated token savers, MCP trimming) are in AGENTS.md, Claude Code Plugins; Codex installs ponytail at user level with the commands listed there.
+
 # External Tools
 
 Optional enhancements only: **ccx remains the only authority allowed to approve done**. Tool exit 0, OmO verification and external completion messages are evidence, never acceptance. Both agents can launch the shared commands independently from the repo root. Installed status, provenance, prerequisites and checks are in [EXTERNAL-TOOLS.md](EXTERNAL-TOOLS.md).
