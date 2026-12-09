@@ -82,7 +82,103 @@ function Start-Cli([string[]]$Arguments) {
   }
   return Start-Child ("& $(Quote-Ps $cli) " + ($parts -join ' ') + '; exit $LASTEXITCODE')
 }
-function Run-Cli([string[]]$Arguments) { return Finish-Child (Start-Cli $Arguments) }
+$script:cliWorker = $null
+function Stop-CliWorker {
+  if (-not $script:cliWorker) { return }
+  $w = $script:cliWorker; $script:cliWorker = $null
+  try { $w.Process.StandardInput.Close() } catch { }
+  try { if (-not $w.Process.WaitForExit(2000)) { $w.Process.Kill(); [void]$w.Process.WaitForExit(2000) } } catch { }
+  try { $w.Process.Dispose() } catch { }
+}
+function Start-CliWorker {
+  if ($script:cliWorker -and -not $script:cliWorker.Process.HasExited) { return $script:cliWorker }
+  Stop-CliWorker
+  $workerScript = @'
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Web.Extensions
+$utf8 = New-Object Text.UTF8Encoding $false
+$ser = New-Object Web.Script.Serialization.JavaScriptSerializer
+$ser.MaxJsonLength = [int]::MaxValue
+$protoOut = [Console]::Out
+$protoErr = [Console]::Error
+$homeDir = (Get-Location).ProviderPath
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  if (-not $line) { continue }
+  $req = $ser.DeserializeObject($utf8.GetString([Convert]::FromBase64String($line)))
+  foreach ($k in $req.env.Keys) { [Environment]::SetEnvironmentVariable($k, $req.env[$k], 'Process') }
+  $swOut = New-Object IO.StringWriter
+  $swErr = New-Object IO.StringWriter
+  $code = 0
+  try {
+    Set-Location -LiteralPath $req.cwd
+    [Environment]::CurrentDirectory = $req.cwd
+    [Console]::SetOut($swOut)
+    [Console]::SetError($swErr)
+    $global:LASTEXITCODE = 0
+    $psItems = @(& ([scriptblock]::Create($req.cmd)) 6>&1)
+    foreach ($item in $psItems) { if ($null -ne $item) { $swOut.WriteLine([string]$item) } }
+    $code = [int]$global:LASTEXITCODE
+  } catch {
+    $swErr.WriteLine(($_ | Out-String))
+    $code = 1
+  } finally {
+    [Console]::SetOut($protoOut)
+    [Console]::SetError($protoErr)
+    try { Set-Location -LiteralPath $homeDir; [Environment]::CurrentDirectory = $homeDir } catch { }
+    if ($code -ne 0) { [GC]::Collect(); [GC]::WaitForPendingFinalizers() }
+  }
+  $reply = @{ code = $code; stdout = $swOut.ToString(); stderr = $swErr.ToString() } | ConvertTo-Json -Compress -Depth 2
+  $protoOut.WriteLine([Convert]::ToBase64String($utf8.GetBytes($reply)))
+  $protoOut.Flush()
+}
+'@
+  $info = New-Object Diagnostics.ProcessStartInfo
+  $info.FileName = $powershell
+  $info.Arguments = '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($workerScript))
+  $info.WorkingDirectory = $scratch
+  $info.UseShellExecute = $false
+  $info.CreateNoWindow = $true
+  $info.RedirectStandardInput = $true
+  $info.RedirectStandardOutput = $true
+  $info.RedirectStandardError = $true
+  foreach ($key in @('GIT_DIR','GIT_WORK_TREE','GIT_COMMON_DIR','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE')) {
+    [void]$info.EnvironmentVariables.Remove($key)
+  }
+  $p = New-Object Diagnostics.Process
+  $p.StartInfo = $info
+  [void]$p.Start()
+  $script:cliWorker = @{ Process = $p }
+  return $script:cliWorker
+}
+function Run-Cli([string[]]$Arguments, [int]$TimeoutSeconds = 30) {
+  $parts = foreach ($arg in $Arguments) {
+    if ($arg -cmatch '^-[A-Za-z]+$') { $arg } else { Quote-Ps $arg }
+  }
+  $cmd = "& $(Quote-Ps $cli) " + ($parts -join ' ')
+  $envMap = @{}
+  foreach ($name in @('CCX_STATE_DIR', 'CCX_POLICY', 'CODEX_HOME', 'PATH', 'CCX_TEST_CLOUD_KEY')) {
+    $envMap[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+  }
+  $w = Start-CliWorker
+  $reqJson = @{ cwd = [string]$script:repo; cmd = [string]$cmd; env = $envMap } | ConvertTo-Json -Compress -Depth 4
+  $payload = [Convert]::ToBase64String($utf8.GetBytes($reqJson))
+  $w.Process.StandardInput.WriteLine($payload)
+  $w.Process.StandardInput.Flush()
+  $readTask = $w.Process.StandardOutput.ReadLineAsync()
+  if (-not $readTask.Wait($TimeoutSeconds * 1000)) {
+    Stop-CliWorker
+    throw "CLI worker exceeded ${TimeoutSeconds}s"
+  }
+  $raw = $readTask.Result
+  if (-not $raw) {
+    $errText = ''
+    try { $errText = $w.Process.StandardError.ReadToEnd() } catch { }
+    Stop-CliWorker
+    throw "CLI worker exited unexpectedly: $errText"
+  }
+  $res = $json.DeserializeObject($utf8.GetString([Convert]::FromBase64String($raw)))
+  return @{ Code = [int]$res.code; Stdout = [string]$res.stdout; Stderr = [string]$res.stderr }
+}
 function Cli-Json([string[]]$Arguments) {
   $r = Run-Cli ($Arguments + @('-Json'))
   Check-Code $r 0
@@ -111,11 +207,20 @@ function Run-Git([string[]]$Arguments) {
     Assert ($p.ExitCode -eq 0) ("git fixture command failed: " + $err.Result)
   } finally { if (-not $p.HasExited) { $p.Kill() }; $p.Dispose() }
 }
+function Copy-Tree([string]$Source, [string]$Destination) {
+  [void][IO.Directory]::CreateDirectory($Destination)
+  foreach ($file in [IO.Directory]::GetFiles($Source)) {
+    [IO.File]::Copy($file, (Join-Path $Destination ([IO.Path]::GetFileName($file))), $true)
+  }
+  foreach ($dir in [IO.Directory]::GetDirectories($Source)) {
+    Copy-Tree $dir (Join-Path $Destination ([IO.Path]::GetFileName($dir)))
+  }
+}
+$script:templateRepo = $null
 function New-Fixture([switch]$PlainPath) {
   $fixture = Join-Path $scratch ('case-' + $script:total)
   $script:repo = Join-Path $fixture "repo & (test) [1]'s"
   if ($PlainPath) { $script:repo = Join-Path $fixture 'repo-file' }
-  [void][IO.Directory]::CreateDirectory($script:repo)
   $env:CCX_STATE_DIR = Join-Path $fixture 'state'
   $env:CCX_POLICY = Join-Path $fixture 'policy.json'
   $env:CODEX_HOME = Join-Path $fixture 'catalog'
@@ -132,15 +237,24 @@ function New-Fixture([switch]$PlainPath) {
   foreach ($type in 'implement','refactor','docs') { $script:policy.taskTypes[$type].agent = 'codex' }
   Write-Json $env:CCX_POLICY $script:policy
   Write-Json (Join-Path $env:CODEX_HOME $script:policy.models.codex.catalogFile) @{ models = @(@{ slug = $script:policy.models.codex.default }) }
+  if (-not $script:templateRepo) {
+    $tpl = Join-Path $scratch 'template-repo'
+    [void][IO.Directory]::CreateDirectory($tpl)
+    $savedRepo = $script:repo
+    $script:repo = $tpl
+    Run-Git @('init', '-q')
+    Run-Git @('config', 'user.name', 'CCX synthetic test')
+    Run-Git @('config', 'user.email', 'ccx@example.test')
+    [void][IO.Directory]::CreateDirectory((Join-Path $tpl 'src'))
+    Write-Utf8File (Join-Path $tpl 'src/one.txt') 'fixture'
+    Write-Utf8File (Join-Path $tpl '.gitignore') "ignored/`n"
+    Run-Git @('add', 'src/one.txt', '.gitignore')
+    Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'synthetic fixture')
+    $script:repo = $savedRepo
+    $script:templateRepo = $tpl
+  }
+  Copy-Tree $script:templateRepo $script:repo
   Set-Location -LiteralPath $script:repo
-  Run-Git @('init', '-q')
-  Run-Git @('config', 'user.name', 'CCX synthetic test')
-  Run-Git @('config', 'user.email', 'ccx@example.test')
-  [void][IO.Directory]::CreateDirectory((Join-Path $script:repo 'src'))
-  Write-Utf8File (Join-Path $script:repo 'src/one.txt') 'fixture'
-  Write-Utf8File (Join-Path $script:repo '.gitignore') "ignored/`n"
-  Run-Git @('add', 'src/one.txt', '.gitignore')
-  Run-Git @('-c', 'core.hooksPath=NUL', 'commit', '-qm', 'synthetic fixture')
 }
 function Case([string]$Name, [scriptblock]$Body, [switch]$PlainPath) {
   $script:total++
@@ -1071,6 +1185,7 @@ try {
     }
   }
 } finally {
+  Stop-CliWorker
   Set-Location -LiteralPath $originalLocation.Path
   foreach ($child in $children) {
     try { if (-not $child.Process.HasExited) { $child.Process.Kill(); [void]$child.Process.WaitForExit(2000) } } catch { }

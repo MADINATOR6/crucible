@@ -44,10 +44,141 @@ function Run-Git([string[]]$gitArgs) {
   $p.WaitForExit()
   if ($p.ExitCode -ne 0) { throw "git failed: $errorText" }
 }
+$script:warmWorker = $null
+function Stop-WarmWorker {
+  if (-not $script:warmWorker) { return }
+  $w = $script:warmWorker; $script:warmWorker = $null
+  try { $w.Process.StandardInput.Close() } catch { }
+  try {
+    if (-not $w.Process.WaitForExit(2000)) {
+      try { & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /T /F /PID $w.Process.Id *> $null } catch { }
+      if (-not $w.Process.WaitForExit(2000)) { $w.Process.Kill(); [void]$w.Process.WaitForExit(2000) }
+    }
+  } catch { }
+  try { $w.Process.Dispose() } catch { }
+}
+function Start-WarmWorker {
+  if ($script:warmWorker -and -not $script:warmWorker.Process.HasExited) { return $script:warmWorker }
+  Stop-WarmWorker
+  $workerScript = @'
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Web.Extensions
+$utf8 = New-Object Text.UTF8Encoding $false
+[Console]::OutputEncoding = $utf8
+$OutputEncoding = $utf8
+$ser = New-Object Web.Script.Serialization.JavaScriptSerializer
+$ser.MaxJsonLength = [int]::MaxValue
+$homeDir = (Get-Location).ProviderPath
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  if (-not $line) { continue }
+  $req = $ser.DeserializeObject($utf8.GetString([Convert]::FromBase64String($line)))
+  foreach ($rk in @($req.removeEnv)) { [Environment]::SetEnvironmentVariable([string]$rk, $null, 'Process') }
+  foreach ($k in $req.env.Keys) { [Environment]::SetEnvironmentVariable([string]$k, $req.env[$k], 'Process') }
+  $code = 0
+  try {
+    Set-Location -LiteralPath $req.cwd
+    [Environment]::CurrentDirectory = $req.cwd
+    $global:LASTEXITCODE = 0
+    & ([scriptblock]::Create($req.cmd)) 6>&1 | ForEach-Object {
+      if ($null -ne $_) { [Console]::Out.WriteLine([string]$_) }
+    }
+    $code = [int]$global:LASTEXITCODE
+  } catch {
+    [Console]::Error.WriteLine(($_ | Out-String))
+    $code = 1
+  } finally {
+    try { Set-Location -LiteralPath $homeDir; [Environment]::CurrentDirectory = $homeDir } catch { }
+    if ($code -ne 0) { [GC]::Collect(); [GC]::WaitForPendingFinalizers() }
+  }
+  [Console]::Out.Flush()
+  [Console]::Error.Flush()
+  [Console]::Out.WriteLine("__W_END__:$($req.nonce):$code")
+  [Console]::Out.Flush()
+  [Console]::Error.WriteLine("__W_END__:$($req.nonce)")
+  [Console]::Error.Flush()
+}
+'@
+  $info = New-Object Diagnostics.ProcessStartInfo
+  $info.FileName = $powershell
+  $info.Arguments = '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($workerScript))
+  $info.WorkingDirectory = $scratch
+  $info.UseShellExecute = $false
+  $info.CreateNoWindow = $true
+  $info.RedirectStandardInput = $true
+  $info.RedirectStandardOutput = $true
+  $info.RedirectStandardError = $true
+  $info.StandardOutputEncoding = $utf8
+  $info.StandardErrorEncoding = $utf8
+  foreach ($key in @('GIT_DIR','GIT_WORK_TREE','GIT_COMMON_DIR','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE')) {
+    [void]$info.EnvironmentVariables.Remove($key)
+  }
+  $p = New-Object Diagnostics.Process
+  $p.StartInfo = $info
+  [void]$p.Start()
+  $script:warmWorker = @{ Process = $p }
+  return $script:warmWorker
+}
+function Invoke-WarmWorker {
+  param([string]$cwd, [string]$command, [hashtable]$envMap, [string[]]$removeEnv = @(), [int]$limitSeconds = 30)
+  $nonce = [Guid]::NewGuid().ToString('N')
+  $w = Start-WarmWorker
+  $reqJson = @{ nonce = $nonce; cwd = $cwd; cmd = $command; env = $envMap; removeEnv = $removeEnv } | ConvertTo-Json -Compress -Depth 4
+  $w.Process.StandardInput.WriteLine([Convert]::ToBase64String($utf8.GetBytes($reqJson)))
+  $w.Process.StandardInput.Flush()
+  $outLines = New-Object 'System.Collections.Generic.List[string]'
+  $errLines = New-Object 'System.Collections.Generic.List[string]'
+  $outMarker = "__W_END__:${nonce}:"
+  $errMarker = "__W_END__:${nonce}"
+  $outDone = $false; $errDone = $false; $code = 1
+  $outTask = $w.Process.StandardOutput.ReadLineAsync()
+  $errTask = $w.Process.StandardError.ReadLineAsync()
+  $deadline = [DateTime]::UtcNow.AddSeconds($limitSeconds)
+  while (-not ($outDone -and $errDone)) {
+    $waitList = @()
+    if (-not $outDone) { $waitList += $outTask }
+    if (-not $errDone) { $waitList += $errTask }
+    $remaining = [int][Math]::Max(1, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
+    $idx = [Threading.Tasks.Task]::WaitAny([Threading.Tasks.Task[]]$waitList, $remaining)
+    if ($idx -lt 0) {
+      Stop-WarmWorker
+      throw "launcher child exceeded ${limitSeconds}s"
+    }
+    if (-not $outDone -and $outTask.IsCompleted) {
+      $line = $outTask.Result
+      if ($null -eq $line) { Stop-WarmWorker; throw 'warm worker stdout closed unexpectedly' }
+      if ($line.StartsWith($outMarker, [StringComparison]::Ordinal)) {
+        $code = [int]$line.Substring($outMarker.Length)
+        $outDone = $true
+      } else {
+        $outLines.Add($line)
+        $outTask = $w.Process.StandardOutput.ReadLineAsync()
+      }
+    }
+    if (-not $errDone -and $errTask.IsCompleted) {
+      $line = $errTask.Result
+      if ($null -eq $line) { Stop-WarmWorker; throw 'warm worker stderr closed unexpectedly' }
+      if ($line -ceq $errMarker) {
+        $errDone = $true
+      } else {
+        $errLines.Add($line)
+        $errTask = $w.Process.StandardError.ReadLineAsync()
+      }
+    }
+  }
+  $stdout = if ($outLines.Count) { ($outLines -join "`r`n") + "`r`n" } else { '' }
+  $stderr = if ($errLines.Count) { ($errLines -join "`r`n") + "`r`n" } else { '' }
+  return [pscustomobject]@{
+    Code = $code
+    Stdout = $stdout
+    Stderr = $stderr
+    Bytes = $utf8.GetBytes($stdout)
+    ProbeRead = $false
+  }
+}
 function Run-Launcher {
   param([string]$cwd, [string[]]$arguments = @(), [string]$mode = 'success',
         [string]$pathMode = 'fake', [bool]$keepStdin = $false,
-        [int]$limitSeconds = 25, [string]$fakeLog = '', [bool]$probeCapture = $false)
+        [int]$limitSeconds = 25, [string]$fakeLog = '', [bool]$probeCapture = $false, [bool]$rawBytes = $false)
   Assert (($arguments.Count % 2) -eq 0) 'test harness arguments must be name/value pairs'
   $parts = New-Object 'System.Collections.Generic.List[string]'
   for ($i = 0; $i -lt $arguments.Count; $i += 2) {
@@ -62,6 +193,23 @@ function Run-Launcher {
   } else {
     "if (Get-Command codex.cmd -CommandType Application -ErrorAction SilentlyContinue) { throw 'SAFETY: real codex.cmd resolved in missing case' };"
   }
+  $systemPath = (Join-Path $env:SystemRoot 'System32') + ';' + $env:SystemRoot + ';' + (Split-Path $git -Parent)
+  if ($pathMode -eq 'fake') { $systemPath = (Join-Path $scratch 'fakebin') + ';' + $systemPath }
+  if ($pathMode -eq 'noCodex') { $systemPath = (Join-Path $scratch 'agybin') + ';' + $systemPath }
+  if (-not $keepStdin -and -not $probeCapture -and -not $rawBytes -and $mode -notin @('sleep','sleep503')) {
+    $envMap = @{
+      PATH = $systemPath
+      FAKE_MODE = $mode
+      FAKE_LOG = $fakeLog
+      CCX_STATE_DIR = [Environment]::GetEnvironmentVariable('CCX_STATE_DIR', 'Process')
+      CCX_POLICY = [Environment]::GetEnvironmentVariable('CCX_POLICY', 'Process')
+      CODEX_HOME = [Environment]::GetEnvironmentVariable('CODEX_HOME', 'Process')
+    }
+    $workerCmd = "$guard & $(Quote-Ps $launcher) $argText"
+    $result = Invoke-WarmWorker -cwd $cwd -command $workerCmd -envMap $envMap -removeEnv @('DEEPSEEK_API_KEY','GEMINI_API_KEY') -limitSeconds $limitSeconds
+    Assert ($result.Stderr -notmatch 'SAFETY:') $result.Stderr
+    return $result
+  }
   $command = "Set-Location -LiteralPath $(Quote-Ps $cwd); $guard & $(Quote-Ps $launcher) $argText; exit `$LASTEXITCODE"
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
   $info = New-Object System.Diagnostics.ProcessStartInfo
@@ -73,9 +221,6 @@ function Run-Launcher {
   $info.RedirectStandardOutput = $true
   $info.RedirectStandardError = $true
   $info.WorkingDirectory = $cwd
-  $systemPath = (Join-Path $env:SystemRoot 'System32') + ';' + $env:SystemRoot + ';' + (Split-Path $git -Parent)
-  if ($pathMode -eq 'fake') { $systemPath = (Join-Path $scratch 'fakebin') + ';' + $systemPath }
-  if ($pathMode -eq 'noCodex') { $systemPath = (Join-Path $scratch 'agybin') + ';' + $systemPath }
   $info.EnvironmentVariables['PATH'] = $systemPath
   $info.EnvironmentVariables['FAKE_MODE'] = $mode
   $info.EnvironmentVariables['FAKE_LOG'] = $fakeLog
@@ -198,30 +343,13 @@ function Write-CcxState($state) {
 }
 function Run-Ccx([string[]]$arguments) {
   $parts = @($arguments | ForEach-Object { if ($_ -cmatch '^-[A-Za-z]+$') { $_ } else { Quote-Ps $_ } }) -join ' '
-  $command = "Set-Location -LiteralPath $(Quote-Ps $repo); & $(Quote-Ps $ccx) $parts; exit `$LASTEXITCODE"
-  $info = New-Object Diagnostics.ProcessStartInfo
-  $info.FileName = $powershell
-  $info.Arguments = '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
-  $info.WorkingDirectory = $repo
-  $info.UseShellExecute = $false
-  $info.CreateNoWindow = $true
-  $info.RedirectStandardInput = $true
-  $info.RedirectStandardOutput = $true
-  $info.RedirectStandardError = $true
-  $p = New-Object Diagnostics.Process
-  $p.StartInfo = $info
-  try {
-    [void]$p.Start()
-    $p.StandardInput.Close()
-    $out = $p.StandardOutput.ReadToEndAsync()
-    $err = $p.StandardError.ReadToEndAsync()
-    Assert ($p.WaitForExit(30000)) 'ccx child timed out'
-    Assert ($out.Wait(5000) -and $err.Wait(5000)) 'ccx capture pipe stayed open'
-    return [pscustomobject]@{ Code=$p.ExitCode; Stdout=$out.Result; Stderr=$err.Result }
-  } finally {
-    if (-not $p.HasExited) { $p.Kill() }
-    $p.Dispose()
+  $envMap = @{
+    PATH = [Environment]::GetEnvironmentVariable('PATH', 'Process')
+    CCX_STATE_DIR = [Environment]::GetEnvironmentVariable('CCX_STATE_DIR', 'Process')
+    CCX_POLICY = [Environment]::GetEnvironmentVariable('CCX_POLICY', 'Process')
+    CODEX_HOME = [Environment]::GetEnvironmentVariable('CODEX_HOME', 'Process')
   }
+  return Invoke-WarmWorker -cwd $repo -command "& $(Quote-Ps $ccx) $parts" -envMap $envMap -limitSeconds 30
 }
 function Ccx-Case([string]$name, [scriptblock]$ccxBody) {
   # Not $body: Case's own $body would shadow it and the wrapper would call itself.
@@ -587,7 +715,7 @@ else {
     Assert ($before -eq $after) 'capture created before executable check'
   }
   Case 'UTF-8 report bytes' {
-    $r = Run-Launcher $repo $common; Check-Code $r 0
+    $r = Run-Launcher $repo $common 'success' 'fake' $false 25 '' $false $true; Check-Code $r 0
     $expected = [byte[]]@(0xE2, 0x86, 0x92)
     $hex = [BitConverter]::ToString($r.Bytes)
     Assert ($hex.Contains('E2-86-92') -and $hex.Contains('E2-80-93')) 'UTF-8 arrow or dash bytes missing'
@@ -1611,6 +1739,7 @@ else {
     Assert ($r.ProbeRead) 'capture streams could not be opened while fake Codex ran'
   }
 } finally {
+  Stop-WarmWorker
   $timeoutLog = Join-Path $scratch 'timeout.json'
   if (Test-Path -LiteralPath $timeoutLog) {
     try {
