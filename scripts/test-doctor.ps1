@@ -147,6 +147,26 @@ try {
     Assert ($c.result -eq 'FAIL') "git-writable $($c.result) on an explicit deny: $($c.detail)"
   }
 
+  Case 'the nearest inherited rule decides: a parent grant beats a grandparent deny' {
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    # Codex review 6, DOCTOR-PV: grandparent denies CreateFiles, parent grants it, both inherited by .git.
+    $outer = Join-Path $repo 'outer'; $mid = Join-Path $outer 'mid'; $inner = Join-Path $mid 'r'
+    [void][IO.Directory]::CreateDirectory($inner)
+    $script:repo = $inner; Set-Location -LiteralPath $inner
+    $null = Git 'init -q'; $null = Git 'config user.name fixture'; $null = Git 'config user.email fixture@example.test'
+    [IO.File]::WriteAllText((Join-Path $inner 'a.txt'), 'a', $utf8); $null = Git 'add a.txt'; $null = Git '-c core.hooksPath=NUL commit -qm fixture'
+    $acl = Get-Acl -LiteralPath $outer
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', 'ContainerInherit', 'None', 'Deny')))
+    Set-Acl -LiteralPath $outer -AclObject $acl
+    $acl = Get-Acl -LiteralPath $mid
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', 'ContainerInherit', 'None', 'Allow')))
+    Set-Acl -LiteralPath $mid -AclObject $acl
+    $rules = @((Get-Acl -LiteralPath (Join-Path $inner '.git')).GetAccessRules($false, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference -eq $me -and ($_.FileSystemRights -band 'CreateFiles') })
+    Assert ($rules.Count -ge 2 -and $rules[0].AccessControlType -eq 'Allow') "fixture: expected the parent's grant first, got $(@($rules | ForEach-Object { $_.AccessControlType }) -join ',')"
+    $c = Check (Doctor) 'git-writable'
+    Assert ($c.result -eq 'PASS') "git-writable $($c.result) when the parent's grant wins: $($c.detail)"
+  }
+
   Case 'many loose files or a live task without its worktree says clean up first' {
     Add-Task 'T3'
     $wt = Join-Path $repo '.ccx-worktrees\claude-T3'

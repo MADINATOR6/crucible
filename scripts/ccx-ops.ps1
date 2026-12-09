@@ -975,12 +975,10 @@ function Invoke-CcxDoctor {
             ($_.FileSystemRights -band $writeRights) -and $_.IdentityReference.Value -in $mine })
         # A rule counts only if it applies to .git itself (not inherit-only) and covers creating index.lock.
         $onGit = @($rules | Where-Object { ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::CreateFiles) -and -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) })
-        # Windows checks explicit rules before inherited ones, and deny before allow within each, so an explicit
-        # grant beats an inherited deny (Codex review 5, DOCTOR-PV): the first rule in that order decides.
-        $first = @(@($onGit | Where-Object { -not $_.IsInherited -and $_.AccessControlType -eq 'Deny' }) +
-            @($onGit | Where-Object { -not $_.IsInherited -and $_.AccessControlType -eq 'Allow' }) +
-            @($onGit | Where-Object { $_.IsInherited -and $_.AccessControlType -eq 'Deny' }) +
-            @($onGit | Where-Object { $_.IsInherited -and $_.AccessControlType -eq 'Allow' }) | Select-Object -First 1)
+        # Windows checks the rules in their stored order (explicit first, then inherited nearest parent first, deny
+        # before allow at each level), so the first matching rule decides: an explicit grant beats an inherited deny,
+        # and a parent's grant beats a grandparent's deny (Codex reviews 5 and 6, DOCTOR-PV).
+        $first = @($onGit | Select-Object -First 1)
         $denied = $first.Count -and $first[0].AccessControlType -eq 'Deny'
         $allowed = $first.Count -and $first[0].AccessControlType -eq 'Allow'
         # ponytail: reads the ACL rules for this shell's user and groups in canonical order, not the full
