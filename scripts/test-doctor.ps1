@@ -185,6 +185,27 @@ try {
     Assert ($text.Code -eq 1 -and ($text.Out -split "`r?`n")[0] -like 'clean up first: *') "first text line: $(($text.Out -split "`r?`n")[0])"
     Assert ($text.Out -match '(?m)^  do: ') 'text output has no do: lines'
   }
+
+  Case 'doctor never offers to prune a worktree an unfinished task still uses (WORKTREE-MATCH-1)' {
+    Add-Task 'T1'
+    Add-Task 'T2'
+    $wt = Join-Path $repo '.ccx-worktrees\claude-T1'
+    $null = Git "worktree add -q -b claude/t1 `"$wt`""
+    foreach ($liveStatus in @('planned','active','verifying','blocked')) {
+      Invoke-CcxLocked { param($s)
+        $s.tasks.T1.status = 'done'; $s.tasks.T1.worktree = $wt; $s.tasks.T1.branch = 'claude/t1'; $s.tasks.T1.worktreeCreatedBy = 'ccx'
+        $s.tasks.T2.status = $liveStatus; $s.tasks.T2.worktree = $wt; $s.tasks.T2.worktreeCreatedBy = $null
+      } | Out-Null
+      $d = Doctor
+      Assert (-not (Check $d 'worktree-prune')) "doctor offered worktree-prune while T2 was $liveStatus"
+      Assert ((Check $d 'worktrees').result -eq 'PASS') "worktrees not PASS while T2 was ${liveStatus}: $((Check $d 'worktrees').detail)"
+    }
+    # When all tasks at that path are finished, doctor still flags worktree-prune as before.
+    Invoke-CcxLocked { param($s) $s.tasks.T2.status = 'done' } | Out-Null
+    $d = Doctor
+    $p = Check $d 'worktree-prune'
+    Assert ($p -and $p.result -eq 'WARN' -and $p.detail -match '1 finished') "finished-only worktree not offered for prune: $($p.detail)"
+  }
 } finally {
   Set-Location -LiteralPath $originalLocation
   foreach ($name in $oldEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $oldEnv[$name], 'Process') }

@@ -503,9 +503,21 @@ function Get-CcxWorktrees {
     }
     if ($item) { $items += $item }
     foreach ($item in $items) {
-        $task = @($State.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -eq [IO.Path]::GetFullPath($item.path).TrimEnd('\','/') } | Select-Object -First 1)
-        $task = if ($task.Count) { $task[0] } else { $null }
-        $item.taskId = $task.id; $item.status = $task.status; $item.createdBy = $task.worktreeCreatedBy
+        $pathKey = [IO.Path]::GetFullPath($item.path).TrimEnd('\','/')
+        $matched = @($State.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $pathKey })
+        # WORKTREE-MATCH-1: inspect every task at this path. Any unfinished task keeps the worktree live
+        # (never offered for pruning in doctor or worktree prune), even when a finished task appears first.
+        $unfinished = @($matched | Where-Object { $_.status -notin @('done','abandoned') })
+        if ($unfinished.Count) {
+            $ccxUnfinished = @($unfinished | Where-Object { $_.worktreeCreatedBy -eq 'ccx' } | Select-Object -First 1)
+            $task = if ($ccxUnfinished.Count) { $ccxUnfinished[0] } else { $unfinished[0] }
+        } elseif ($matched.Count) {
+            $preferred = @($matched | Where-Object { $_.worktreeCreatedBy -eq 'ccx' -and $_.branch -eq $item.branch } | Select-Object -First 1)
+            if (-not $preferred.Count) { $preferred = @($matched | Where-Object { $_.worktreeCreatedBy -eq 'ccx' } | Select-Object -First 1) }
+            $task = if ($preferred.Count) { $preferred[0] } else { $matched[0] }
+        } else { $task = $null }
+        $item.taskId = $task.id; $item.status = $task.status
+        $item.createdBy = if (@($matched | Where-Object { $_.worktreeCreatedBy -eq 'ccx' }).Count) { 'ccx' } else { $task.worktreeCreatedBy }
         $item.exists = [IO.Directory]::Exists($item.path)
         $item.dirty = $true; $item.merged = $false; $item.stale = $false
         if ($item.exists) {
@@ -588,6 +600,10 @@ function Invoke-CcxCmdWorktree($P) {
             # Refuse a forged/stale state entry before any deletion. Resolve inside the configured root.
             $expectedRoot = Get-CcxSafeFile -Root $main -Path ($policy.worktrees.root.Replace('\','/').TrimEnd('/') + '/')
             $actual = [IO.Path]::GetFullPath($item.path)
+            $actualKey = $actual.TrimEnd('\','/')
+            if (@($state.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $actualKey -and $_.status -notin @('done','abandoned') }).Count) {
+                @{ path=$item.path; result='KEEP'; reason='task is not terminal' }; continue
+            }
             if (-not $actual.StartsWith($expectedRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or $task.branch -ne $item.branch) { throw (New-CcxError 'Worktree removal target is outside its recorded CCX location.') }
             $relative = $actual.Substring([IO.Path]::GetFullPath($main).TrimEnd('\','/').Length + 1).Replace('\','/')
             $null = Get-CcxSafeFile -Root $main -Path $relative
@@ -596,8 +612,10 @@ function Invoke-CcxCmdWorktree($P) {
             # Git rechecks cleanliness; never use force, including if the worktree changed after inspection.
             $null = Invoke-CcxGit -Root $main -Arguments @('worktree','remove',$actual)
             $null = Invoke-CcxGit -Root $main -Arguments @('branch','-d',$item.branch)
-            $task.worktree = $null; $task.updated = Get-CcxNow
-            $task.checkpoints = @($task.checkpoints) + @(@{ at=Get-CcxNow; note='Pruned clean merged CCX worktree ' + $item.branch })
+            foreach ($doneTask in @($state.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $actualKey })) {
+                $doneTask.worktree = $null; $doneTask.updated = Get-CcxNow
+                $doneTask.checkpoints = @($doneTask.checkpoints) + @(@{ at=Get-CcxNow; note='Pruned clean merged CCX worktree ' + $item.branch })
+            }
             @{ path=$item.path; result='REMOVED'; reason='clean and merged' }
         }
     }

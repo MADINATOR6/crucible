@@ -498,6 +498,36 @@ try {
       Assert (-not (Task 'T1').worktree) 'prune did not clear task worktree'
     } finally { $null = Run-Git @('worktree','remove',$manual) }
   }
+  Case 'worktree prune keeps a worktree when any task at that path is unfinished (WORKTREE-MATCH-1)' {
+    Add-Task 'A1' 'src/one.txt'
+    Add-Task 'Z2' 'src/two.txt'
+    Check-Code (Run-Cli @('worktree','add','-TaskId','A1')) 0
+    $wt = (Task 'A1').worktree
+    try {
+      foreach ($liveStatus in @('planned','active','verifying','blocked')) {
+        State-Edit { param($s)
+          $s.tasks.A1.status = 'done'
+          $s.tasks.Z2.status = $liveStatus
+          $s.tasks.Z2.worktree = $wt
+          $s.tasks.Z2.worktreeCreatedBy = $null
+        }
+        $dry = Cli-Json @('worktree','prune')
+        $row = @($dry | Where-Object { $_.path -eq $wt })
+        Assert ($row.Count -eq 1 -and $row[0].result -eq 'KEEP' -and $row[0].reason -eq 'task is not terminal') "status=$liveStatus offered for prune: $($row | ConvertTo-Json -Compress)"
+        $applied = Cli-Json @('worktree','prune','-Apply')
+        $appliedRow = @($applied | Where-Object { $_.path -eq $wt })
+        Assert ($appliedRow.Count -eq 1 -and $appliedRow[0].result -eq 'KEEP' -and (Test-Path -LiteralPath $wt)) "status=$liveStatus worktree was removed"
+      }
+      # Once every task at that path is finished, pruning removes the clean merged worktree and clears both pointers.
+      State-Edit { param($s) $s.tasks.Z2.status = 'done' }
+      $final = Cli-Json @('worktree','prune','-Apply')
+      $finalRow = @($final | Where-Object { $_.path -eq $wt })
+      Assert ($finalRow.Count -eq 1 -and $finalRow[0].result -eq 'REMOVED' -and -not (Test-Path -LiteralPath $wt)) 'worktree with only finished tasks was not pruned'
+      Assert (-not (Task 'A1').worktree -and -not (Task 'Z2').worktree) 'prune did not clear worktree pointer on all finished tasks'
+    } finally {
+      if ($wt -and (Test-Path -LiteralPath $wt)) { try { $null = Run-Git @('worktree','remove','--force',$wt) } catch { } }
+    }
+  }
   Case 'worktree add accepts gemini and branches under gemini/ (GEMINI-ACCESS-1)' {
     Add-Task 'T1' 'src/one.txt'
     try {
