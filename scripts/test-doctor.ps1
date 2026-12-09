@@ -125,6 +125,28 @@ try {
     Assert ($c.result -ne 'FAIL') "git-writable FAIL on a deny that leaves index.lock creatable: $($c.detail)"
   }
 
+  Case 'an explicit grant on .git beats an inherited deny, as Windows decides it' {
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $gitDir = Join-Path $repo '.git'
+    # Codex review 5, DOCTOR-PV: inherited CreateFiles deny from the parent, explicit CreateFiles grant on .git.
+    $parent = Get-Acl -LiteralPath $repo
+    $parent.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', 'ContainerInherit', 'None', 'Deny')))
+    Set-Acl -LiteralPath $repo -AclObject $parent
+    $acl = Get-Acl -LiteralPath $gitDir
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', 'None', 'None', 'Allow')))
+    Set-Acl -LiteralPath $gitDir -AclObject $acl
+    $rules = @((Get-Acl -LiteralPath $gitDir).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference -eq $me -and ($_.FileSystemRights -band 'CreateFiles') })
+    Assert (@($rules | Where-Object { $_.IsInherited -and $_.AccessControlType -eq 'Deny' }).Count) 'fixture: no inherited deny on .git'
+    $c = Check (Doctor) 'git-writable'
+    Assert ($c.result -eq 'PASS') "git-writable $($c.result) when an explicit grant wins: $($c.detail)"
+    # The same deny made explicit on .git still fails.
+    $acl = Get-Acl -LiteralPath $gitDir
+    $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($me, 'CreateFiles', 'None', 'None', 'Deny')))
+    Set-Acl -LiteralPath $gitDir -AclObject $acl
+    $c = Check (Doctor) 'git-writable'
+    Assert ($c.result -eq 'FAIL') "git-writable $($c.result) on an explicit deny: $($c.detail)"
+  }
+
   Case 'many loose files or a live task without its worktree says clean up first' {
     Add-Task 'T3'
     $wt = Join-Path $repo '.ccx-worktrees\claude-T3'

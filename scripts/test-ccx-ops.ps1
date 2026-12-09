@@ -310,6 +310,13 @@ try {
     $utc = [DateTime]::SpecifyKind([DateTime]'2026-04-04T16:00:00', 'Utc')
     Assert ((Get-CcxElapsedMs $utc.ToLocalTime() $utc.AddSeconds(2)) -eq 2000) 'local start and UTC end disagree'
     Assert ((Get-CcxElapsedMs $utc $utc.AddSeconds(2).ToLocalTime()) -eq 2000) 'UTC start and local end disagree'
+    # Codex review 5: both polling checks (exited and still running) must measure through the helper, so a
+    # rollback of either caller to raw local-time subtraction fails here.
+    $ast = (Get-Command Invoke-CcxParallelStages).ScriptBlock.Ast
+    $calls = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Get-CcxElapsedMs' }, $true))
+    Assert ($calls.Count -eq 2) "expected 2 Get-CcxElapsedMs calls, found $($calls.Count)"
+    $times = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.MemberExpressionAst] -and $n.Member.Extent.Text -in @('StartTime','ExitTime') }, $true))
+    foreach ($t in $times) { Assert ($t.Parent -is [Management.Automation.Language.CommandAst] -and $t.Parent.GetCommandName() -eq 'Get-CcxElapsedMs') "process time used outside Get-CcxElapsedMs: $($t.Parent.Extent.Text)" }
   }
   Case 'an owned file changed while verify runs fails it, serial and parallel (DOCTOR-PV)' {
     $policy.verify.stages += @{name='edit-owned';command='echo x>> src\one.txt';when=@('src/*');timeoutMinutes=1}; Save-Policy

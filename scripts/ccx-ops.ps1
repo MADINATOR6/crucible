@@ -975,10 +975,17 @@ function Invoke-CcxDoctor {
             ($_.FileSystemRights -band $writeRights) -and $_.IdentityReference.Value -in $mine })
         # A rule counts only if it applies to .git itself (not inherit-only) and covers creating index.lock.
         $onGit = @($rules | Where-Object { ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::CreateFiles) -and -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) })
-        $denied = @($onGit | Where-Object { $_.AccessControlType -eq 'Deny' }).Count
-        $allowed = @($onGit | Where-Object { $_.AccessControlType -eq 'Allow' }).Count
-        # ponytail: reads the ACL rules for this shell's user and groups, not the full effective-access calculation
-        # (integrity levels, sandbox tokens); a deny is certain, a missing grant is only a warning.
+        # Windows checks explicit rules before inherited ones, and deny before allow within each, so an explicit
+        # grant beats an inherited deny (Codex review 5, DOCTOR-PV): the first rule in that order decides.
+        $first = @(@($onGit | Where-Object { -not $_.IsInherited -and $_.AccessControlType -eq 'Deny' }) +
+            @($onGit | Where-Object { -not $_.IsInherited -and $_.AccessControlType -eq 'Allow' }) +
+            @($onGit | Where-Object { $_.IsInherited -and $_.AccessControlType -eq 'Deny' }) +
+            @($onGit | Where-Object { $_.IsInherited -and $_.AccessControlType -eq 'Allow' }) | Select-Object -First 1)
+        $denied = $first.Count -and $first[0].AccessControlType -eq 'Deny'
+        $allowed = $first.Count -and $first[0].AccessControlType -eq 'Allow'
+        # ponytail: reads the ACL rules for this shell's user and groups in canonical order, not the full
+        # effective-access calculation (integrity levels, sandbox tokens, a non-canonical ACL); a deny is certain,
+        # a missing grant is only a warning.
         $result = if ($denied) { 'FAIL' } elseif (-not $allowed) { 'WARN' } else { 'PASS' }
         $detail = if ($denied) { 'this shell is denied writing .git' } elseif (-not $allowed) { 'no rule grants this shell write access to .git' } else { 'this shell is granted write access to .git' }
         $checks += New-CcxDoctorCheck 'git-writable' $result $detail 'run ccx and git from your own terminal, not a sandboxed agent shell'
