@@ -19,8 +19,8 @@
       "headless": { "command": "claude.exe", "antigravityModel": "claude-opus-5-5-high", "note": "A claude-owned task launched through codex-dispatch.ps1 (for example from Obsidian) runs claude -p: acceptEdits for implement (file edits, no shell except the permitted checks), plan mode otherwise. Interactive Claude sessions are unchanged. While a recorded Claude limit lasts, it runs antigravityModel through agy on the Google AI Pro quota instead (AGY-LANES-1); the owner stays claude and Codex or the user reviews." }
     },
     "codex": {
-      "default": "gpt-6.2-astra",
-      "fallbacks": ["gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol"],
+      "default": "gpt-6.3-astra",
+      "fallbacks": ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol"],
       "note": "default serves complex and higher classes; a class's codexModel overrides it. A model missing from the catalog falls back to default, then fallbacks.",
       "catalogFile": "models_cache.json",
       "unavailableBackoffMinutes": 60,
@@ -35,7 +35,7 @@
       "requiredVerification": ["independent-review", "deterministic", "human-approval-if-consequential"],
       "fallback": [
         { "agent": "claude", "model": "claude-opus-5-5", "effort": "max" },
-        { "agent": "codex", "model": "gpt-6.2-astra", "effort": "xhigh" }
+        { "agent": "codex", "model": "gpt-6.3-astra", "effort": "xhigh" }
       ],
       "note": "Escalation-only tier. Set available=true, agent and model only when the account has legitimate, authorised access. Never spoof identifiers or work around provider controls."
     }
