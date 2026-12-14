@@ -186,7 +186,7 @@ function Run-Launcher {
   Assert (($arguments.Count % 2) -eq 0) 'test harness arguments must be name/value pairs'
   $parts = New-Object 'System.Collections.Generic.List[string]'
   for ($i = 0; $i -lt $arguments.Count; $i += 2) {
-    Assert ($arguments[$i] -in @('-CaptureDir', '-TimeoutMinutes', '-Sandbox', '-Role', '-TaskFile', '-Effort', '-Model', '-TaskId', '-Reviewer')) 'unexpected test harness parameter'
+    Assert ($arguments[$i] -in @('-CaptureDir', '-TimeoutMinutes', '-IdleMinutes', '-Sandbox', '-Role', '-TaskFile', '-Effort', '-Model', '-TaskId', '-Reviewer')) 'unexpected test harness parameter'
     $parts.Add($arguments[$i])
     $parts.Add((Quote-Ps $arguments[$i + 1]))
   }
@@ -566,6 +566,32 @@ else {
     $fakePid = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).pid
     Start-Sleep -Milliseconds 500
     Assert (-not (Get-Process -Id $fakePid -ErrorAction SilentlyContinue)) "fake pid $fakePid still alive"
+  }
+  Case 'a silent run is stopped as stalled long before its deadline (STALL-GUARD-1)' {
+    if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    $log = Join-Path $scratch 'stall.json'
+    $r = Run-Launcher $repo ($common + @('-TimeoutMinutes', '30', '-IdleMinutes', '0.05')) 'sleep' 'fake' $false 30 $log
+    Check-Code $r 5
+    Assert ($r.Stdout -match 'STALLED: no output for 0\.05 min' -and $r.Stdout -notmatch 'TIMEOUT after') "stall message missing: $($r.Stdout)"
+    $fakePid = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).pid
+    Start-Sleep -Milliseconds 500
+    Assert (-not (Get-Process -Id $fakePid -ErrorAction SilentlyContinue)) "fake pid $fakePid still alive"
+  }
+  Case 'agent-run.ps1 stops a silent agent that never reads its 1 MiB brief, and keeps quotes (STALL-GUARD-1)' {
+    if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    $dir = Join-Path $scratch 'agent-run'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $dir 'big.md'), ('x' * 1048576))
+    $deaf = Join-Path $dir 'deaf.cmd'
+    [IO.File]::WriteAllText($deaf, "@echo off`r`nping -n 120 127.0.0.1 >nul`r`n")
+    $runner = Join-Path $PSScriptRoot 'agent-run.ps1'
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $runner -Agent codex -WorkDir $dir -PromptFile (Join-Path $dir 'big.md') -Out (Join-Path $dir 'deaf.out') -IdleMinutes 0.05 -Exe $deaf
+    Assert ($LASTEXITCODE -eq 5 -and "$out" -match 'STALLED' -and $sw.Elapsed.TotalSeconds -lt 60) "agent-run did not stop the deaf agent: exit $LASTEXITCODE, $out"
+    $echo = Join-Path $dir 'echo.cmd'
+    [IO.File]::WriteAllText($echo, "@echo off`r`necho %*`r`n")
+    [IO.File]::WriteAllText((Join-Path $dir 'q.md'), 'say {"ok":true,"p":"C:\t\"}')
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $runner -Agent agy -WorkDir $dir -PromptFile (Join-Path $dir 'q.md') -Out (Join-Path $dir 'echo.out') -Exe $echo | Out-Null
+    Assert ([IO.File]::ReadAllText((Join-Path $dir 'echo.out')).Contains('-p "say {\"ok\":true,\"p\":\"C:\t\\\"}"')) 'brief not escaped for Windows argument rules'
   }
   Case 'open caller stdin' {
     $r = Run-Launcher $repo $common 'stdin' 'fake' $true
@@ -978,6 +1004,28 @@ else {
       $task = (Read-CcxState).tasks.T1
       Assert ($task.lastDispatch.provider -eq 'gemini' -and $task.lastDispatch.status -eq 'READY_FOR_CLAUDE_REVIEW') 'gemini dispatch not recorded'
       Assert ($task.tokens.input -eq 10 -and $task.tokens.output -eq 4) 'gemini tokens not parsed'    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
+  }
+  Ccx-Case 'agy streams progress and the launcher reads its final result event (STALL-GUARD-1)' {
+    $text = [IO.File]::ReadAllText($env:CCX_POLICY).Replace('"command": "agy.exe"', '"command": "agy.cmd"')
+    Write-Utf8File $env:CCX_POLICY $text
+    Add-CcxTask
+    $state = Read-CcxState
+    $state.agents.codex.unavailableUntil = [DateTime]::UtcNow.AddHours(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    Write-CcxState $state
+    $argLog = Join-Path $scratch 'agy-stream-args.txt'
+    $fakeGemini = Join-Path $fakeDir 'agy.cmd'
+    Write-Utf8File $fakeGemini ("@echo off`r`necho %*>`"$argLog`"`r`n" +
+      "echo {`"event`":`"init`",`"conversation_id`":`"c1`"}`r`n" +
+      "echo {`"event`":`"step_update`",`"step_update`":{`"state`":`"ACTIVE`",`"text_delta`":`"Status: NOT_THIS`"}}`r`n" +
+      "echo {`"event`":`"result`",`"result`":{`"status`":`"SUCCESS`",`"response`":`"Status: READY_FOR_CLAUDE_REVIEW`",`"usage`":{`"input_tokens`":7,`"cache_read_tokens`":1,`"output_tokens`":2,`"thinking_tokens`":1}}}`r`n")
+    try {
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 0
+      Assert ([IO.File]::ReadAllText($argLog) -match '"--output-format" "stream-json"') 'agy not asked to stream'
+      $task = (Read-CcxState).tasks.T1
+      Assert ($task.lastDispatch.status -eq 'READY_FOR_CLAUDE_REVIEW') "streamed result not read: $($task.lastDispatch.status)"
+      Assert ($task.tokens.input -eq 7 -and $task.tokens.output -eq 3) 'streamed usage not parsed'
+    } finally { Remove-Item -LiteralPath $fakeGemini -Force }
   }
   Ccx-Case 'a read-only agy run keeps plan mode: no --disable-slash-commands, which makes agy ignore it (GEMINI-ACCESS-1)' {
     $text = [IO.File]::ReadAllText($env:CCX_POLICY).Replace('"command": "agy.exe"', '"command": "agy.cmd"')

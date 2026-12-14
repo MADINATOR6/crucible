@@ -6,6 +6,7 @@ configured default when omitted), -Role implement|verify|research
 -TaskId <id> (optional ccx task integration),
   which can launch Codex, Gemini via its CLI, or Claude via headless claude -p,
 -CaptureDir <path> (%USERPROFILE%\codex-captures), -TimeoutMinutes <n> (60; fractions allowed),
+-IdleMinutes <n> (20; 0 turns it off): stop a run that prints nothing for that long (STALL-GUARD-1),
 -Sandbox read-only|workspace-write|danger-full-access (workspace-write for
 implement, read-only otherwise). Relative paths use the caller's directory.
 Exit codes: 0 success; Codex's own code otherwise; 3 missing/blank report;
@@ -21,6 +22,8 @@ param(
   [string]$TaskFile = 'TASK.md',
   [string]$CaptureDir = (Join-Path $env:USERPROFILE 'codex-captures'),
   [ValidateRange(0.01, 10080)] [double]$TimeoutMinutes = 60,
+  # A hung command or a wait with no end leaves an agent silent; all three stream progress, so silence means stuck.
+  [ValidateRange(0, 10080)] [double]$IdleMinutes = 20,
   [ValidateSet('read-only', 'workspace-write', 'danger-full-access')] [string]$Sandbox = 'workspace-write',
   [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$')] [string]$TaskId,
   # GEMINI-REVIEWER: run a verify or research pass on Gemini on purpose (read-only), never on its own routing.
@@ -85,6 +88,16 @@ function Invoke-Git([string]$Arguments) {
     if ($gitProcess.ExitCode -eq 0) { return $stdout.Result.Trim() }
     return $null
   } finally { $gitProcess.Dispose() }
+}
+
+function Read-FinalResult([string]$Path, [scriptblock]$Pick) {
+  # A stream's last line that $Pick accepts; with none, the whole file as one JSON object (throws if it is not one).
+  $lines = @([IO.File]::ReadAllLines($Path, $utf8) | Where-Object { $_.Trim() })
+  for ($i = $lines.Count - 1; $i -ge 0; $i--) {
+    try { $found = & $Pick ($lines[$i] | ConvertFrom-Json -ErrorAction Stop) } catch { continue }
+    if ($found) { return $found }
+  }
+  return ([IO.File]::ReadAllText($Path, $utf8) | ConvertFrom-Json -ErrorAction Stop)
 }
 
 function Stop-CodexTree([Diagnostics.Process]$Child) {
@@ -549,7 +562,7 @@ try {
     # agy ignores --mode plan when slash commands are disabled (it warns so), so a read-only run keeps plan mode
     # as its write guard and only writable runs disable slash commands (GEMINI-ACCESS-1).
     $slashFlag = if ($mode -eq 'plan') { @() } else { @('--disable-slash-commands') }
-    $arguments = @($agy.Source, '-p', $prompt, '--output-format', 'json', '--mode', $mode, $sandboxFlag) + $slashFlag +
+    $arguments = @($agy.Source, '-p', $prompt, '--output-format', 'stream-json', '--mode', $mode, $sandboxFlag) + $slashFlag +
       @('--settings', ($base + '.settings.json'), '--print-timeout', ([string][Math]::Ceiling($TimeoutMinutes) + 'm')) + $agyModel + $agyEffort
   } elseif ($isClaude) {
     $claude = Get-Command $policy.models.claude.headless.command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -558,7 +571,7 @@ try {
     $mode = if ($Sandbox -eq 'read-only') { 'plan' } else { 'acceptEdits' }
     $allowed = @($agentShell | ForEach-Object { '--allowedTools'; "Bash($_`:*)" })
     foreach ($path in $deniedPaths) { $allowed += @('--disallowedTools', "Edit($(if ($path.EndsWith('/')) { $path + '**' } else { $path }))") }
-    $arguments = @($claude.Source, '-p', $prompt, '--output-format', 'json', '--permission-mode', $mode) + $(if ($Model) { @('--model', $Model) } else { @() }) + $allowed
+    $arguments = @($claude.Source, '-p', $prompt, '--output-format', 'stream-json', '--verbose', '--permission-mode', $mode) + $(if ($Model) { @('--model', $Model) } else { @() }) + $allowed
   } else {
     $arguments = @($codex.Source, 'exec', '-s', $Sandbox, '-c', "model_reasoning_effort=$(if ($codexEffort) { $codexEffort } else { $Effort })") + $modelArguments + @($providerArguments) + @('--json', '--output-last-message', ($base + '.report.md'), $prompt)
   }
@@ -582,8 +595,9 @@ try {
   $info.RedirectStandardError = $true
   $process = New-Object Diagnostics.Process
   $process.StartInfo = $info
-  $eventsStream = [IO.File]::Open($base + '.events.jsonl', 'Create', 'Write', 'Read')
-  $stderrStream = [IO.File]::Open($base + '.stderr.log', 'Create', 'Write', 'Read')
+  # Unbuffered, so the file length the stall guard reads is every byte the agent has printed.
+  $eventsStream = New-Object IO.FileStream(($base + '.events.jsonl'), 'Create', 'Write', 'Read', 1)
+  $stderrStream = New-Object IO.FileStream(($base + '.stderr.log'), 'Create', 'Write', 'Read', 1)
   # Briefs are user inputs exempt from scope; snapshot them so a brief changed during this run is reported.
   $briefHashes = @{}
   foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $root 'tasks') -Recurse -Filter *.md -File -ErrorAction SilentlyContinue)) { $briefHashes['tasks/' + $file.FullName.Substring((Join-Path $root 'tasks').Length + 1).Replace('\', '/')] = (Get-FileHash -LiteralPath $file.FullName).Hash }
@@ -593,12 +607,26 @@ try {
   $eventsCopy = $process.StandardOutput.BaseStream.CopyToAsync($eventsStream)
   $stderrCopy = $process.StandardError.BaseStream.CopyToAsync($stderrStream)
   $deadline = [DateTime]::UtcNow.AddMinutes($TimeoutMinutes)
+  # The retired Gemini CLI prints only at the end, so it keeps the deadline alone.
+  $watchIdle = $IdleMinutes -gt 0 -and -not $isGemini
+  $lastBytes = -1L; $lastActivity = [DateTime]::UtcNow
   while (-not $process.WaitForExit(200)) {
-    if ([DateTime]::UtcNow -ge $deadline) {
+    $now = [DateTime]::UtcNow
+    if ($now -ge $deadline) {
       $timedOut = $true
       Write-Output "TIMEOUT after $TimeoutMinutes min"
       Stop-CodexTree $process
       break
+    }
+    if ($watchIdle) {
+      $bytes = (New-Object IO.FileInfo($base + '.events.jsonl')).Length + (New-Object IO.FileInfo($base + '.stderr.log')).Length
+      if ($bytes -ne $lastBytes) { $lastBytes = $bytes; $lastActivity = $now }
+      elseif (($now - $lastActivity).TotalMinutes -ge $IdleMinutes) {
+        $timedOut = $true
+        Write-Output "STALLED: no output for $IdleMinutes min (a hung command or a wait with no end); stopped. Its edits are kept: review them."
+        Stop-CodexTree $process
+        break
+      }
     }
   }
   $code = $process.ExitCode
@@ -634,9 +662,10 @@ $sawErrorEvent = $false
     } catch { }
   }
   if ($isAgy) {
-    # agy -p --output-format json prints one object: status (SUCCESS), response, usage, and an error when it fails.
+    # agy -p --output-format stream-json ends with {"event":"result","result":{status, response, usage, error}};
+    # plain json (older agy, test fixtures) prints that inner object alone.
     try {
-      $result = [IO.File]::ReadAllText($base + '.events.jsonl', $utf8) | ConvertFrom-Json -ErrorAction Stop
+      $result = Read-FinalResult ($base + '.events.jsonl') { param($o) if ($o.event -eq 'result') { $o.result } }
       if ($result.status -eq 'SUCCESS' -and $result.response) { [IO.File]::WriteAllText($base + '.report.md', [string]$result.response, $utf8) }
       elseif ($result.status -ne 'SUCCESS') {
         $agyDetail = if ($result.error.message) { [string]$result.error.message } elseif ($result.error) { [string]$result.error } else { $null }
@@ -650,9 +679,9 @@ $sawErrorEvent = $false
     } catch { }
   }
   if ($isClaude) {
-    # claude -p --output-format json prints one result object: result, is_error, usage.
+    # claude -p stream-json ends with the same type:result object that json mode prints alone: result, is_error, usage.
     try {
-      $result = [IO.File]::ReadAllText($base + '.events.jsonl', $utf8) | ConvertFrom-Json -ErrorAction Stop
+      $result = Read-FinalResult ($base + '.events.jsonl') { param($o) if ($o.type -eq 'result') { $o } }
       if ($result.is_error) { $messages.Add([string]$result.result); if ($result.result) { $errorDetail = $true } }
       elseif ($result.result) { [IO.File]::WriteAllText($base + '.report.md', [string]$result.result, $utf8) }
       if ($result.usage) {

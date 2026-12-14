@@ -26,6 +26,8 @@ Headless Antigravity (2026-11-26) works with Codex-level access (UPGRADE-3, AGY-
 
 Commit authors (2026-11-28): when you commit, pass `--author` for the agent that wrote the change (AGENTS.md, Git and Working Tree), including Codex's and Gemini's work you commit for them, so all three show as GitHub contributors; the user stays the committer. Since AGENT-AUTHOR-1 (2026-12-09), `ccx worktree add` sets the agent as author in that worktree's git config, so Gemini's commits there no longer need fixing by hand.
 
+Stalled runs (2026-12-15, STALL-GUARD-1, user request; AGENTS.md Unattended Sessions has the rule): the launcher stops any agent run silent for 20 minutes (exit 5, `STALLED:`), and your own ad-hoc runs of agy, Codex or Claude outside ccx go through `scripts/agent-run.ps1`, never bare with `--print-timeout 0`.
+
 Codex models (2026-11-24, astra updated 2026-12-14): gpt-6.2-sol (routine, normal) needs Codex CLI 0.171.0 or later; gpt-6.3-astra (complex and higher, user decision 2026-12-14) needs 0.177.4 (0.172.0 rejected it for a ChatGPT account; Crucible runs and verified 0.177.4). With `-TaskId`, let ccx pick model and effort by class (AGENTS.md, Effort); pass `-Model` and `-Effort` only as an intentional override, and then always both, since `-Effort` alone turns the route to the CLI default model (FRICTION.md, 2026-11-23).
 
 Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. Reviving a product (moving it back, restoring its workflow and checks) is its own task.
