@@ -62,3 +62,5 @@ archive/instagram/output/
 !.obsidian/plugins/crucible/
 .obsidian/plugins/crucible/data.json
 /Status/
+# Suggestions from outside agents (ChatGPT Dots, Claude Duet) via tools/crucible-mcp; reviewed in Obsidian, never committed
+Inbox/

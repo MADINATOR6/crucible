@@ -1,0 +1,9 @@
+{
+  "name": "crucible-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server exposing Crucible OS workspace names, memory and allowlisted files (for ChatGPT dots and other remote agents)",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18.11" },
+  "scripts": { "start": "node server.js", "test": "node --test" }
+}

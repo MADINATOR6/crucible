@@ -20,9 +20,17 @@ export function hostAllowed(hostHeader, allowedHosts) {
   return allowedHosts.has(host);
 }
 
+// Opt-in (pathToken: true): /mcp/<token> also authenticates, for clients whose connector setup offers
+// only "no auth" or OAuth. The token is still compared in constant time and never logged.
+export function pathTokenMatches(path, token) {
+  if (typeof token !== 'string' || token.length < 32) return false;
+  const m = /^\/mcp\/([A-Za-z0-9_-]{32,128})$/.exec(path || '');
+  return Boolean(m) && timingSafeEqual(digest(m[1]), digest(token));
+}
+
 export function createHttp({
   mcp, getToken, publicHosts = [], toolNames = [], maxBody = 512 * 1024, maxInFlight = 8,
-  failLimit = 20, failWindowMs = 60_000, now = Date.now, log = () => {}
+  failLimit = 20, failWindowMs = 60_000, now = Date.now, log = () => {}, pathToken = false
 }) {
   const allowedHosts = new Set([...LOOPBACK, ...publicHosts.map((h) => h.toLowerCase())]);
   const tools = new Set(toolNames);
@@ -63,11 +71,13 @@ export function createHttp({
 
   const server = createServer(async (req, res) => {
     try {
-      const path = (req.url || '').split('?')[0];
+      let path = (req.url || '').split('?')[0];
       if (!hostAllowed(req.headers.host, allowedHosts)) { log('403 host'); return send(res, 403, { error: 'host not allowed' }); }
       if (req.headers.origin !== undefined) { log('403 origin'); return send(res, 403, { error: 'browser origins are not allowed' }); }
       if (path === '/healthz' && req.method === 'GET') return send(res, 200, { ok: true });
-      if (!tokenMatches(req.headers.authorization, getToken())) {
+      const viaPath = pathToken && pathTokenMatches(path, getToken());
+      if (viaPath) path = '/mcp';
+      if (!viaPath && !tokenMatches(req.headers.authorization, getToken())) {
         if (locked()) return send(res, 429, { error: 'too many failed attempts' }, { 'retry-after': '60' });
         failures.push(now());
         log('401');
