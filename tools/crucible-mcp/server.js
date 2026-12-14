@@ -3,7 +3,7 @@
 // and other remote agents. Reuses the hardened codex-mcp HTTP front, auth and redaction.
 //   node server.js --init [--rotate]     create/replace the token file (path printed, token never)
 //   node server.js [options]             HTTP on 127.0.0.1:8790/mcp (put a tunnel in front)
-// Options: --public-host a,b   --port 8790   --hours 8 (max 24)   --allow general,projects (default: all)
+// Options: --public-host a,b   --port 8790   --hours 8 (max 24) or --always (no time limit; for the sign-in task)   --allow general,projects (default: all)
 //          --crucible <dir> (default C:\Users\Madison\.gemini\antigravity\scratch\crucible-os)
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -76,8 +76,9 @@ async function main() {
   const server = createHttp({ mcp, getToken, publicHosts, toolNames: mcp.toolNames, log, pathToken: flag('--path-token') });
   const stop = (why) => { log(`shutting down: ${why}`); server.close(); setTimeout(() => process.exit(0), 1500).unref(); };
   for (const s of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(s, () => stop(s));
-  setTimeout(() => stop(`lifetime of ${hours} h reached`), hours * 3_600_000);
-  server.listen(port, '127.0.0.1', () => log(`crucible-mcp ${VERSION} on http://127.0.0.1:${port}/mcp; public hosts: ${publicHosts.join(', ') || 'none'}; workspaces: ${allow ? allow.join(',') : 'all'}; stops in ${hours} h`));
+  const always = flag('--always');
+  if (!always) setTimeout(() => stop(`lifetime of ${hours} h reached`), hours * 3_600_000);
+  server.listen(port, '127.0.0.1', () => log(`crucible-mcp ${VERSION} on http://127.0.0.1:${port}/mcp; public hosts: ${publicHosts.join(', ') || 'none'}; workspaces: ${allow ? allow.join(',') : 'all'}; ${always ? 'always on' : `stops in ${hours} h`}`));
 }
 
 main().catch((e) => fail(e && e.message ? e.message : 'startup failed'));
