@@ -105,6 +105,7 @@ Never start a new repository-writing harness session in the base checkout; only 
 <!-- claude-reflect: learned rules (saved from the band; edit freely) -->
 ## Learned rules
 - Retain the animation production workflow (Veo prompts, Gemini references, shot timing, lessons) and apply it proactively so future animations are high quality with minimal user input.
+- Track AI usage limits and make sure the collaboration workflow keeps working when any AI reaches its limit.
 <!-- end claude-reflect -->
 
 # Windows
