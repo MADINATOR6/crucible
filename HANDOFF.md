@@ -116,6 +116,7 @@ With ccx, the steps before committing are:
 1. `ccx verify -TaskId <id>`.
 2. `ccx task review -Id <id> -Result pass|changes -By claude`, plus `-Kind verifier` for a verifier run.
 3. `ccx task done -Id <id>`.
+4. Copy the report's reusable `Lessons:` lines into LESSONS.md (no duplicates, within the cap, no private data).
 
 Stop after two review cycles: decide on evidence or ask the user. Before merging a task branch, `ccx merge-check -Branch <b>` must be clean.
 
@@ -168,6 +169,7 @@ Intent / Twins: <INTENT and TWINS lines when the Judge checklist requires them, 
 Checks: <command or procedure - PASS|FAIL|NOT RUN|BLOCKED|UNKNOWN - evidence>
 Acceptance: <Done When item - status - next owner>
 Untested: <Done When items no check in this run covered - next owner, or none>
+Lessons: <optional; one line per reusable lesson for LESSONS.md, omit when there is none>
 UNKNOWN / CHECKED / NEEDED: <or none>
 Out-of-scope findings: <or none>
 Final git status --short: <output>

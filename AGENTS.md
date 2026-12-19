@@ -259,6 +259,14 @@ If something material is unverified, report UNKNOWN (what is uncertain), CHECKED
 
 Log real friction in FRICTION.md: date, symptom, cost, fix proposal, count. Count 1: log only. Count 2: observe. Count 3+, or one costly failure (lost work, a blocked session): make the simplest justified fix. If FRICTION.md is outside your write allowlist or another task owns it, put the friction in your report or handoff note instead.
 
+# Lessons
+
+- Before non-trivial work, read LESSONS.md; it is short by rule.
+- After a run, if you learned something a later run should do differently, put one `Lessons:` line in your report (HANDOFF.md, Report format).
+- The agent that handles After return copies the worthwhile ones into LESSONS.md, newest first, without duplicates and within the cap. An agent whose write allowlist lacks LESSONS.md reports the lesson instead of writing it.
+- Friction is a problem and its cost (FRICTION.md); a lesson is what to do differently next time.
+- Lessons never override AGENTS.md, a task spec or the user, and never touch permissions, routing, approvals or safety rules.
+
 # Unattended Sessions
 
 - MEMORY.md holds a long session's state: task queue, decisions, findings, failure modes, checkpoints. Claude reads it first and updates it at every task boundary and at least every 30 minutes. Its `Last task commit` is the newest commit that finished a task; plan and state commits may follow it.
