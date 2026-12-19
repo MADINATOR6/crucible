@@ -182,31 +182,35 @@ if (kind === 'agy') {
     Assert ($start.Count -eq 1) "expected one start line, found $($start.Count)"
     Assert ($start[0] -match "'conhost\.exe'\) -Argument `"--headless ```"\`$powershell```" .* run -Id \`$taskId`"") "start line opens a window: $($start[0].Trim())"
   }
-  Case 'stop ends a run that recorded no pid, its child too, whatever state its task is in (OBS-WINDOW-1)' {
+  Case 'a run without a recorded pid: launch refuses a second one, stop ends it and its child, whatever its task says (OBS-WINDOW-1)' {
     # Scheduled tasks are one per user, so the id is this suite's own. The stand-in has the real run's console host and
     # command-line ending; it starts a child, as the launcher starts an AI, and waits.
     $id = 'STOP-' + $scratch.Substring($scratch.Length - 8)
     New-Brief $id 'gemini' 'source-research' 'handoffs/stop-2.md'
-    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in.ps1'
+    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in.ps1'; $record = Join-Path $repo "Status/.runs/$id.json"
     Write-File $standIn "`$c = Start-Process ping.exe -ArgumentList '-n','90','127.0.0.1' -WindowStyle Hidden -PassThru; [IO.File]::WriteAllText('$pids', `"`$PID `$(`$c.Id)`"); Start-Sleep 90"
     $task = @{ TaskName = "Run $id"; TaskPath = '\Crucible\' }
     $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" `"$crucible`" run -Id $id"
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -MultipleInstances Queue -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-    try { Register-ScheduledTask @task -Action $action -Settings $settings -Force -ErrorAction Stop | Out-Null }
-    catch { throw "SKIP: this environment cannot register a scheduled task ($($_.Exception.Message))" }
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
     $left = { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match "run -Id $id" }) }
     $child = 0
     try {
-      # 'task ended' is what a Stop that failed halfway, or someone ending the task by hand, leaves: Ready, the run alive.
-      foreach ($when in 'running', 'task ended', 'second start queued') {
-        Write-File (Join-Path $repo "Status/.runs/$id.json") ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
+      # Ended is what a Stop that failed halfway, or someone ending the task by hand, leaves: Ready, with the run alive.
+      foreach ($when in 'Running', 'Ended') {
+        try { Register-ScheduledTask @task -Action $action -Settings $settings -Force -ErrorAction Stop | Out-Null }
+        catch { throw "SKIP: this environment cannot register a scheduled task ($($_.Exception.Message))" }
         Remove-Item -LiteralPath $pids -Force -ErrorAction SilentlyContinue
         Start-ScheduledTask @task
         for ($i = 0; $i -lt 60 -and -not [IO.File]::Exists($pids); $i++) { Start-Sleep -Milliseconds 250 }
         $child = [int][IO.File]::ReadAllText($pids).Split(' ')[1]
-        if ($when -eq 'task ended') { Stop-ScheduledTask @task }
-        if ($when -eq 'second start queued') { Start-ScheduledTask @task }
-        Assert (@(& $left).Count -eq 1) "$when`: expected one stand-in run before stop: the case proves nothing"
+        if ($when -eq 'Ended') { Stop-ScheduledTask @task }
+        Assert (@(& $left).Count -eq 1) "$when`: expected one stand-in run: the case proves nothing"
+        # No record: as after a finished run. Not inline, so the real start is what gets refused.
+        Remove-Item -LiteralPath $record -Force -ErrorAction SilentlyContinue
+        $r = Crucible @('launch', '-Note', "tasks/$id.md") @{ CRUCIBLE_INLINE = '' }
+        Assert ($r.Code -eq 3 -and $r.Out -match 'still finishing its last run') "$when`: launch was not refused: $($r.Code) $($r.Out)"
+        Assert (@(& $left).Count -eq 1 -and -not [IO.File]::Exists($record)) "$when`: the refused launch started a run or left its claim"
+        Write-File $record ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
         $r = Crucible @('stop', '-Note', "tasks/$id.md") @{ CRUCIBLE_STOP_WAIT = '1' }
         Assert ($r.Code -eq 0 -and $r.Out -match 'never recorded its process') "$when`: unexpected stop result: $($r.Code) $($r.Out)"
         Assert (-not @(& $left).Count -and -not (Get-Process -Id $child -ErrorAction SilentlyContinue)) "$when`: stop reported success but the run or its child is still alive"
