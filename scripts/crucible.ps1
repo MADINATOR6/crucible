@@ -465,9 +465,9 @@ function Get-StopTaskState([string]$TaskName) {
 
 function Get-RunProcess([string]$TaskId) {
   # A brief's background run, found by its command line: the only trace of it before it records its pid.
-  $tail = ' run -Id ' + [regex]::Escape($TaskId) + '\s*$'
-  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 |
-    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($PSCommandPath) -and $_.CommandLine -match $tail }
+  # Any checkout's copy counts: the scheduled task Stop has just ended is one per id, whoever launched it.
+  $line = 'crucible\.ps1"?\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
+  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 | Where-Object { $_.CommandLine -match $line }
 }
 
 function Invoke-Stop {
