@@ -10,4 +10,4 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 - 2026-12-19 [claude] [limits] Antigravity's limit message "Resets in ..." gives the launcher no reset time: record the reset in ccx by hand (source: FRICTION.md)
 - 2026-12-15 [claude] [agents] Never launch agy, Codex or Claude bare with no time limit: use scripts/agent-run.ps1 or the launcher, which stop a run silent for 20 minutes (source: STALL-GUARD-1)
-- 2026-12-09 [claude] [tests] Run the PowerShell suites and ccx verify from PowerShell, not Bash: Bash-launched runs hit git timeouts (source: FRICTION.md)
+- 2026-11-26 [claude] [tests] Run the PowerShell suites and ccx verify from PowerShell, not Bash: Bash-launched runs hit git timeouts (source: FRICTION.md)
