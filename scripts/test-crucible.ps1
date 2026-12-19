@@ -17,7 +17,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $powershell = Join-Path $PSHOME 'powershell.exe'
 $git = (Get-Command git.exe -ErrorAction Stop).Source
 $node = (Get-Command node.exe -ErrorAction Stop).Source
-$passed = 0; $total = 0
+$passed = 0; $total = 0; $skipped = 0
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
 function Assert([bool]$Condition, [string]$Reason) { if (-not $Condition) { throw $Reason } }
@@ -48,7 +48,10 @@ function Ccx([string[]]$Arguments) { Run $ccx $Arguments }
 function State { [IO.File]::ReadAllText((Join-Path $state 'state.json'), $utf8) | ConvertFrom-Json }
 function Case([string]$Name, [scriptblock]$Body) {
   $script:total++
-  try { & $Body; $script:passed++; Write-Output "PASS $Name" } catch { Write-Output "FAIL $Name :: $($_.Exception.Message)" }
+  try { & $Body; $script:passed++; Write-Output "PASS $Name" } catch {
+    if ($_.Exception.Message.StartsWith('SKIP:')) { $script:skipped++; Write-Output "SKIP ${Name}: $($_.Exception.Message.Substring(5).Trim())"; return }
+    Write-Output "FAIL $Name :: $($_.Exception.Message)"
+  }
 }
 function New-Brief([string]$TaskId, [string]$Owner, [string]$Type, [string]$Owns, [string]$Checks = '', [string]$Class = 'normal') {
   Write-File (Join-Path $repo "tasks/$TaskId.md") @"
@@ -179,27 +182,38 @@ if (kind === 'agy') {
     Assert ($start.Count -eq 1) "expected one start line, found $($start.Count)"
     Assert ($start[0] -match "'conhost\.exe'\) -Argument `"--headless ```"\`$powershell```" .* run -Id \`$taskId`"") "start line opens a window: $($start[0].Trim())"
   }
-  Case 'stop ends a run that never recorded its process, not only its task (OBS-WINDOW-1)' {
-    New-Brief 'STOP-2' 'gemini' 'source-research' 'handoffs/stop-2.md'
-    Write-File (Join-Path $repo 'Status/.runs/STOP-2.json') ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
-    # Stands in for the run: the same console host and command-line ending as the real one, but it only sleeps.
-    $standIn = Join-Path $scratch 'stand-in.ps1'
-    Write-File $standIn "[IO.File]::WriteAllText('$(Join-Path $scratch 'stand-in.pid')', [string]`$PID); Start-Sleep 60"
-    $task = @{ TaskName = 'Run STOP-2'; TaskPath = '\Crucible\' }
-    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" `"$crucible`" run -Id STOP-2"
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+  Case 'stop ends a run that recorded no pid, its child too, whatever state its task is in (OBS-WINDOW-1)' {
+    # Scheduled tasks are one per user, so the id is this suite's own. The stand-in has the real run's console host and
+    # command-line ending; it starts a child, as the launcher starts an AI, and waits.
+    $id = 'STOP-' + $scratch.Substring($scratch.Length - 8)
+    New-Brief $id 'gemini' 'source-research' 'handoffs/stop-2.md'
+    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in.ps1'
+    Write-File $standIn "`$c = Start-Process ping.exe -ArgumentList '-n','90','127.0.0.1' -WindowStyle Hidden -PassThru; [IO.File]::WriteAllText('$pids', `"`$PID `$(`$c.Id)`"); Start-Sleep 90"
+    $task = @{ TaskName = "Run $id"; TaskPath = '\Crucible\' }
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" `"$crucible`" run -Id $id"
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -MultipleInstances Queue -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
     try { Register-ScheduledTask @task -Action $action -Settings $settings -Force -ErrorAction Stop | Out-Null }
-    catch { Write-Output "NOT RUN: this environment cannot register a scheduled task ($($_.Exception.Message))"; return }
-    $standInPid = 0
+    catch { throw "SKIP: this environment cannot register a scheduled task ($($_.Exception.Message))" }
+    $left = { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match "run -Id $id" }) }
+    $child = 0
     try {
-      Start-ScheduledTask @task
-      for ($i = 0; $i -lt 40 -and -not [IO.File]::Exists((Join-Path $scratch 'stand-in.pid')); $i++) { Start-Sleep -Milliseconds 250 }
-      $standInPid = [int][IO.File]::ReadAllText((Join-Path $scratch 'stand-in.pid'))
-      $r = Crucible @('stop', '-Note', 'tasks/STOP-2.md') @{ CRUCIBLE_STOP_WAIT = '1' }
-      Assert ($r.Code -eq 0 -and $r.Out -match 'STOP-2 never recorded its process') "unexpected stop result: $($r.Code) $($r.Out)"
-      Assert (-not (Get-Process -Id $standInPid -ErrorAction SilentlyContinue)) 'stop reported success but the run is still alive'
+      # 'task ended' is what a Stop that failed halfway, or someone ending the task by hand, leaves: Ready, the run alive.
+      foreach ($when in 'running', 'task ended', 'second start queued') {
+        Write-File (Join-Path $repo "Status/.runs/$id.json") ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
+        Remove-Item -LiteralPath $pids -Force -ErrorAction SilentlyContinue
+        Start-ScheduledTask @task
+        for ($i = 0; $i -lt 60 -and -not [IO.File]::Exists($pids); $i++) { Start-Sleep -Milliseconds 250 }
+        $child = [int][IO.File]::ReadAllText($pids).Split(' ')[1]
+        if ($when -eq 'task ended') { Stop-ScheduledTask @task }
+        if ($when -eq 'second start queued') { Start-ScheduledTask @task }
+        Assert (@(& $left).Count -eq 1) "$when`: expected one stand-in run before stop: the case proves nothing"
+        $r = Crucible @('stop', '-Note', "tasks/$id.md") @{ CRUCIBLE_STOP_WAIT = '1' }
+        Assert ($r.Code -eq 0 -and $r.Out -match 'never recorded its process') "$when`: unexpected stop result: $($r.Code) $($r.Out)"
+        Assert (-not @(& $left).Count -and -not (Get-Process -Id $child -ErrorAction SilentlyContinue)) "$when`: stop reported success but the run or its child is still alive"
+      }
     } finally {
-      if ($standInPid) { Stop-Process -Id $standInPid -Force -ErrorAction SilentlyContinue }
+      & $left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+      Get-Process -Id $child -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'PING' } | Stop-Process -Force -ErrorAction SilentlyContinue
       Unregister-ScheduledTask @task -Confirm:$false -ErrorAction SilentlyContinue
     }
   }
@@ -631,5 +645,5 @@ if (kind === 'agy') {
   } else { Write-Output "NOT REMOVED: scratch path $actual is outside $scratchParent" }
 }
 $clock.Stop()
-Write-Output "$passed/$total passed in $([math]::Round($clock.Elapsed.TotalSeconds))s"
-if ($passed -ne $total) { exit 1 }
+Write-Output "$passed/$total passed in $([math]::Round($clock.Elapsed.TotalSeconds))s$(if ($skipped) { ", $skipped skipped" })"
+if ($passed + $skipped -ne $total) { exit 1 }
