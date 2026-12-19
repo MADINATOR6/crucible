@@ -173,6 +173,36 @@ if (kind === 'agy') {
       Assert ($sleeper.WaitForExit(10000)) 'the run process is still alive after stop'
     } finally { if (-not $sleeper.HasExited) { $sleeper.Kill() } }
   }
+  Case 'a background run starts through the windowless console host (OBS-WINDOW-1)' {
+    # The suite runs inline, so this pins the start line itself; tasks/OBS-WINDOW-1.md records the real runs.
+    $start = @([IO.File]::ReadAllLines($crucible, $utf8) | Where-Object { $_ -match '^\s+\$action = New-ScheduledTaskAction ' })
+    Assert ($start.Count -eq 1) "expected one start line, found $($start.Count)"
+    Assert ($start[0] -match "'conhost\.exe'\) -Argument `"--headless ```"\`$powershell```" .* run -Id \`$taskId`"") "start line opens a window: $($start[0].Trim())"
+  }
+  Case 'stop ends a run that never recorded its process, not only its task (OBS-WINDOW-1)' {
+    New-Brief 'STOP-2' 'gemini' 'source-research' 'handoffs/stop-2.md'
+    Write-File (Join-Path $repo 'Status/.runs/STOP-2.json') ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
+    # Stands in for the run: the same console host and command-line ending as the real one, but it only sleeps.
+    $standIn = Join-Path $scratch 'stand-in.ps1'
+    Write-File $standIn "[IO.File]::WriteAllText('$(Join-Path $scratch 'stand-in.pid')', [string]`$PID); Start-Sleep 60"
+    $task = @{ TaskName = 'Run STOP-2'; TaskPath = '\Crucible\' }
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" `"$crucible`" run -Id STOP-2"
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    try { Register-ScheduledTask @task -Action $action -Settings $settings -Force -ErrorAction Stop | Out-Null }
+    catch { Write-Output "NOT RUN: this environment cannot register a scheduled task ($($_.Exception.Message))"; return }
+    $standInPid = 0
+    try {
+      Start-ScheduledTask @task
+      for ($i = 0; $i -lt 40 -and -not [IO.File]::Exists((Join-Path $scratch 'stand-in.pid')); $i++) { Start-Sleep -Milliseconds 250 }
+      $standInPid = [int][IO.File]::ReadAllText((Join-Path $scratch 'stand-in.pid'))
+      $r = Crucible @('stop', '-Note', 'tasks/STOP-2.md') @{ CRUCIBLE_STOP_WAIT = '1' }
+      Assert ($r.Code -eq 0 -and $r.Out -match 'STOP-2 never recorded its process') "unexpected stop result: $($r.Code) $($r.Out)"
+      Assert (-not (Get-Process -Id $standInPid -ErrorAction SilentlyContinue)) 'stop reported success but the run is still alive'
+    } finally {
+      if ($standInPid) { Stop-Process -Id $standInPid -Force -ErrorAction SilentlyContinue }
+      Unregister-ScheduledTask @task -Confirm:$false -ErrorAction SilentlyContinue
+    }
+  }
   Case 'triage suggests type, class and risk; -Apply writes them, keeping comments; bad replies change nothing (TRIAGE-1)' {
     $r = Crucible @('new', '-Title', 'Triage me')
     $brief = Join-Path $repo 'tasks/TRIAGE-ME.md'

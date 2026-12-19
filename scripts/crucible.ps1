@@ -351,7 +351,9 @@ function Invoke-Launch {
     $record = @{ startedAt = Get-CcxNow; input = $inputSha; owner = $owner; log = $log; checks = $checks }
     [IO.File]::WriteAllText($runPath, (ConvertTo-Json $record -Compress), $utf8)
     try {
-      $action = New-ScheduledTaskAction -Execute $powershell -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" run -Id $taskId" -WorkingDirectory $root
+      # conhost --headless: no window at all. -WindowStyle Hidden still left one (Windows Terminal is the default
+      # terminal), and closing it ended the run (OBS-WINDOW-1).
+      $action = New-ScheduledTaskAction -Execute (Join-Path ([Environment]::SystemDirectory) 'conhost.exe') -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" run -Id $taskId" -WorkingDirectory $root
       $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
       $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
       Register-ScheduledTask -TaskName "Run $taskId" -TaskPath '\Crucible\' -Action $action -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
@@ -461,6 +463,13 @@ function Get-StopTaskState([string]$TaskName) {
   }
 }
 
+function Get-RunProcess([string]$TaskId) {
+  # A brief's background run, found by its command line: the only trace of it before it records its pid.
+  $tail = ' run -Id ' + [regex]::Escape($TaskId) + '\s*$'
+  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($PSCommandPath) -and $_.CommandLine -match $tail }
+}
+
 function Invoke-Stop {
   $brief = Read-Brief $Note
   $run = Get-Run $brief.fm.id
@@ -470,12 +479,21 @@ function Invoke-Stop {
   $taskName = "Run $($brief.fm.id)"
   if (-not ($run -and $run.pid)) {
     if (-not $run -and (Get-StopTaskState $taskName) -ne 'Running') { Write-Output "$($brief.fm.id) is not running."; return }
-    for ($i = 0; $i -lt 30 -and -not ($run -and $run.pid); $i++) { Start-Sleep -Seconds 1; $run = Get-Run $brief.fm.id }
+    $wait = if ($env:CRUCIBLE_STOP_WAIT) { [int]$env:CRUCIBLE_STOP_WAIT } else { 30 } # shorter in tests only
+    for ($i = 0; $i -lt $wait -and -not ($run -and $run.pid); $i++) { Start-Sleep -Seconds 1; $run = Get-Run $brief.fm.id }
   }
   if (-not ($run -and $run.pid)) {
     if ((Get-StopTaskState $taskName) -ne 'Running') { Write-Output "$($brief.fm.id) is not running."; return }
     try { Stop-ScheduledTask -TaskName $taskName -TaskPath '\Crucible\' -ErrorAction Stop } catch { Fail "Could not stop $($brief.fm.id): $($_.Exception.Message)" 1 }
     if ((Get-StopTaskState $taskName) -eq 'Running') { Fail "Could not stop $($brief.fm.id): its scheduled task is still running." 1 }
+    # The task's own program is only the console host: ending it leaves the run alive, so end the run as well.
+    for ($i = 0; $i -lt 5; $i++) {
+      $left = @(Get-RunProcess $brief.fm.id)
+      if (-not $left.Count) { break }
+      foreach ($p in $left) { & (Join-Path ([Environment]::SystemDirectory) 'taskkill.exe') /T /F /PID $p.ProcessId | Out-Null }
+      Start-Sleep -Milliseconds 300
+    }
+    if ($left.Count) { Fail "Could not stop $($brief.fm.id): its process is still running." 1 }
     Write-Output "$($brief.fm.id) never recorded its process; its scheduled task was stopped. Check Status before launching again."
     Invoke-Board; return
   }
