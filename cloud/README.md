@@ -2,28 +2,38 @@
 
 Everything in this folder is for Claude Code sessions that run in the cloud (Linux container, started from the phone or web) while the PC is off. **The PC workflow is unchanged:** `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `ccx` and the PowerShell launchers stay the authority there. Nothing in `cloud/` is read by them, and a cloud session never changes them without the user asking.
 
+## This vault in a session
+
+The repo root is the Obsidian vault. A new session has only the repos picked when it starts, so pick this one (`MADINATOR6/crucible`) too, or ask Claude to add it (about a minute). Only what is committed and pushed is here. A cloud edit reaches Obsidian on the PC once its PR is merged and the PC's checkout pulls `main`; the OneDrive phone copy follows when `scripts\sync-mirror.ps1` runs there.
+
 ## What a cloud session has
 
 - Claude Code (the session itself).
-- Codex CLI and Antigravity (`agy`), installed by the environment's setup script (`CRUCIBLE LITE` environment).
-- `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs. Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory.
+- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; limited network: package registries, GitHub, OpenAI and Antigravity) or `CRUCIBLE LITE` (unrestricted network).
+- `Default` also installs Gemini CLI (no personal sign-in, see below) and Blender 5 as a Python module. `bpy-python <script.py>` runs a script that imports `bpy`; Cycles renders on the CPU. There is no `blender` command.
+- From the container image (checked 2026-12-19): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg and ImageMagick.
+- `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs. Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets.
+- The Crucible connector (`tools/crucible-mcp`), if the session has it and the PC is on: it reads status and briefs, and `suggest_brief` leaves a note in the PC's `Inbox/` for the user to review.
 
 ## What it does not have
 
 - No ccx gates, task state, Obsidian board or `Status/`. The user approves the PR instead. "Done" here means a reviewed PR, not a ccx approval; run `ccx verify` on the PC before merging anything that touches the control plane.
-- No Windows tools (PowerShell launchers, Blender, Higgsfield, ffmpeg media tasks).
+- No Windows tools: no PowerShell, so none of the `scripts/*.ps1` launchers. Without `blender.ps1 audit`, open downloaded `.blend` files on the PC, not here. No Higgsfield CLI, no `yt-dlp` and no GPU.
+- No gitignored PC files: `Inbox/`, `nursing-a2/`, `media-out/`, spreadsheets and `.env` files stay on the PC.
+- No Gemini CLI sign-in: on 2026-12-19 Google refused the personal Google AI Pro sign-in ("This client is no longer supported for Gemini Code Assist for individuals"). Use `agy` for Gemini models.
 - No saved logins. Each new container starts signed out.
+- Nothing made here outlives the container. Files in the cloud `media-out/` are gitignored, so ask Claude to send finished renders before the session ends.
 
 ## Start of every phone session (about 3 minutes)
 
-1. Ask Claude: "sign in Codex and Antigravity".
+1. Ask Claude: "sign in Codex and Antigravity". Claude starts one sign-in at a time, once the user is ready: the Codex code expires after 15 minutes, and `agy` waits about 5 minutes for its code.
 2. Codex: Claude runs `codex login --device-auth`; the user opens the link and enters the code.
-3. Antigravity: Claude starts `agy`; the user opens the Google link, approves, and pastes back the code. The code is one-time and tied to that login.
-4. Check: `codex login status`, and `agy -p "Reply with exactly: ok" --mode plan`.
+3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes back the code. The code is one-time and tied to that login.
+4. Check: `codex login status` and `agy login --status` (they show the sign-in without running a model), then `agy -p "Reply with exactly: ok" --mode plan`.
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
 
-`AGENTS.md` is 47 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming.
+`AGENTS.md` is about 53 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming. If it grows past 64 KiB, raise that value in the script.
 
 ## Rules for cloud sessions
 
