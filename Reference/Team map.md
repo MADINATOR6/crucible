@@ -1,32 +1,82 @@
 # Team map
 
-Who does what in the team, and what every feature of the two subscriptions (Google AI Pro, ChatGPT Plus) is good for. Read it before you hand out a job. Checked on 20 December 2026 against Google's and OpenAI's own pages and against the user's accounts; limits change, so look again before relying on a number.
+Who does what in the team, and what every feature of the three subscriptions (Claude Ultra, Google AI Pro, ChatGPT Plus) is good for. Read it before you hand out a job. Checked on 20 December 2026 against the makers' own pages and against the user's accounts; limits change, so look again before relying on a number.
 
 ## Which AI first
 
 | The job | First | Then | Why |
 | --- | --- | --- | --- |
 | Big build: website, 3D scene, film from nothing | ChatGPT Dots | Claude Code joins and tests | Six helpers at once, own allowance |
-| Judge films with picture and sound | Antigravity, helper `film-judge` | Gemini app | Many films at the same time, under 1% of its week for six |
+| Judge films with picture and sound | Antigravity, helper `film-judge` | Gemini app | Eight films at a time in two minutes, about 1.5% of its week |
 | Moving shots that do not exist yet | Google Flow | Higgsfield | 1,000 credits a month on the plan |
 | Songs and film music | Google Flow Music | Google Vids | Own credits, commercial use listed by Google |
+| Natural voices from a script | Google AI Studio, Speech Playground | Google Vids | Two speakers in one go; not tried yet |
 | Pictures, character sheets | Gemini (Nano Banana) | ChatGPT Images when text must be in the picture | No Flow credits for pictures |
-| Cutting, sound, joining, tests on the PC | Claude Code | Codex | Has the files and the tools |
+| Building with care, cutting, sound, joining, tests on the PC | Claude Code | Codex | Has the files and the tools, and the largest paid plan |
 | Short, hard check or a plan | Codex | Antigravity | Strongest checker, small allowance |
-| Many files or many parts at once | Antigravity | Dots | Largest free allowance on the PC |
+| Many files or many parts at once | Antigravity | Claude's own helpers, Dots | Cheapest first; all three run in parallel |
 | Research on live websites | Gemini Agent | ChatGPT Deep research | Writes its result into the shared page |
 | Mail, calendar, reminders | Gemini Agent or Dots | Claude Duet | They ask before they send |
 | Work while the PC is off | Dots, Claude cloud session | Codex cloud, Antigravity Remote Agents | All of them need the work on GitHub or Drive |
+
+## Where to read what is left
+
+| Allowance | Where |
+| --- | --- |
+| Claude: app, Claude Code, Duet and helpers together | Claude app, Settings, Usage; inside Claude Code the usage tool |
+| Antigravity | `agy usage --json`, no window needed |
+| Gemini app and its Agent | gemini.google.com/usage |
+| Google Flow credits | Account menu in Flow; Flow Music and Vids count on their own |
+| Codex, ChatGPT and Work together | The control center reads it from Codex by itself |
+| Dots' own work | No meter found. At its daily limit it still chats but starts no new job until the reset; it does not count as Codex |
+
+The control center shows the first three and Codex under AI usage; a Claude session writes the numbers of Claude and the Gemini app.
 
 ## Where the AIs meet
 
 - **On the PC:** Claude Code, Codex and Antigravity share this repository, ccx and [LESSONS.md](../LESSONS.md).
 - **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. A line there is a suggestion; only the user starts a job. Claude Code copies reusable lessons between the Desk and LESSONS.md.
-- **Status:** Dots and Duet also read the team's status through the Crucible connector. Google offers own connectors only in the US.
+- **Status:** Dots and Duet also read the team's status through the Crucible connector. For the Gemini app Google's page lists own connectors in the US only, although the button shows in the user's account; not tried.
+
+## Claude Ultra, feature by feature
+
+"By itself" means a script, schedule or mail can start it without anyone opening its window. One weekly allowance covers the app, Claude Code, Duet and all helpers.
+
+| Feature | Job in the team | By itself? | State |
+| --- | --- | --- | --- |
+| Claude Code on the PC | Joins the parts, tests, cuts films, keeps rules and lists | Yes: `claude -p`, ccx | In use |
+| Own helpers and background sessions | Reading or building many things at once | Inside a run | In use |
+| Workflows, `ultracode` | Up to 1,000 helpers with checks, for one very large job | Inside a run | Only when the user says so |
+| Cloud sessions | Work on GitHub with the PC off | Yes: phone, web, `claude --cloud`, timer | In use, one kept session |
+| Cloud scheduled tasks | Repeated checks; a GitHub event or a web call can start them too | Yes | Ready |
+| Scheduled tasks in the app and on the PC | Daily briefs, local jobs on a timer | Yes; local ones need the PC on | Ready |
+| Remote Control | Steer the PC's session from the phone | From the phone | In use |
+| Claude Code projects | One conversation, several threads at the same time | Timer, watched pull request | Beta: needs the user to join |
+| Claude Duet | Plans, mail, reminders, checks on the Desk; own cloud computer | Yes | In use; only the user opens it |
+| Auto-fix on pull requests, `/ship`, `/steward` | Repairs failed checks and review comments | GitHub wakes it; the two commands only when the user types them | Ready |
+| `/code-review`, security check | Looks at every change | Yes | In use |
+| Ultrareview | A cloud team for one big change; 3 free, then US$5 to 25 each | Yes | Only with the user's yes |
+| Fable models | The hardest jobs; at most half of the week's allowance | Yes | In use; long-time subscribers have one to three free resets until 8 March 2027 (Settings, Usage) |
+| Docs, Slides, Sheets, Data, Whiteboards, Design | Finished documents, dashboards and website drafts with a link | A task can make one | Ready |
+| Word, Excel, PowerPoint, PDF files | Office files | Inside a job | Ready |
+| Android widgets | Team status on the phone's home screen | Refreshes by itself | In use |
+| Connectors | Drive, Docs, Gmail, Calendar, GitHub and more; sending or publishing needs a yes | Inside a job | In use |
+| Own connector | Crucible's status for the cloud AIs | Yes | In use |
+| Chrome, built-in and cloud browser | Websites without a connector, such as Flow and the Gemini app | Chrome must be open; the cloud browser not | In use |
+| Computer use | Windows programs, one approval each | PC on | In use |
+| Blender connector | Builds and checks 3D scenes | Blender open | Ready |
+| Adobe and other creative tools | Photo, video and PDF edits | Inside a job | Needs the user's own sign-in |
+| Skills, plugins, hooks, memory | Know-how, rules and lessons in every session | Yes | In use |
+| Research and web search | Reports with sources | Inside a job | Ready |
+| Claude beside Word, Excel, Outlook, Google Docs | Help in the open file | No | Ready |
+| `@claude` on GitHub | Starts work from an issue or pull request | Yes | Needs the user: install the GitHub app |
+| API credits, US$200 a month | Own programs and hosted agents when the plan is used up | Yes | Needs the user: Settings, Billing, link an organisation; no card needed, unused credits expire |
+| Voice, dictation, quick write, live translation | The user's own typing and talking | No | Ready |
+| Pictures, video, sound | None: no Claude model makes them | No | Use Google, ChatGPT or Higgsfield |
+| Science, Academy, profile, recap | Private or not needed | No | No job in the team |
+| Motion, Meetings, Tag, Ship, Approvals | Team and Enterprise plans only | No | Not for us |
 
 ## Google AI Pro, feature by feature
-
-"By itself" means a script, schedule or mail can start it without anyone opening its window.
 
 | Feature | Job in the team | By itself? | State |
 | --- | --- | --- | --- |
@@ -55,12 +105,13 @@ Who does what in the team, and what every feature of the two subscriptions (Goog
 | Claude models inside Antigravity | Extra Claude work on Google's allowance | Yes | Own weekly limit |
 | Developer credits, US$10 a month | The official way to run Google's video, picture and text models from a script | Yes | Needs the user: link the plan in a Google Developer Profile |
 | Google Colab, 200 units a month | A rented graphics card for long Blender renders | No | Ready |
-| AI Studio | Trying models; without credits no video or pictures | With an API key | Spare |
+| AI Studio | Two natural voices from one script (Speech Playground, free of charge; Google may then use the text to improve its products); trying models | With an API key | Ready, not tried; needs the user's yes |
 | Gemini in Gmail, Docs, Sheets, Slides, Meet, Chrome | Small help where the user already is | No | Ready |
 | 5 TB of Drive | Second home of every project, and the Desk | Yes, connectors | In use |
 | AI Mode in Search | Quick look-ups | No | Ready |
 | Photos, Home, Health, YouTube extras | Private life | No | No job in the team |
-| Own connectors in the Gemini app, Chrome auto browse | Not offered in Australia | No | Not for us |
+| Own connectors in the Gemini app | The Crucible connector, so Gemini sees the team's status too | Yes | Listed for the US only, but the button is there: not tried, needs the user |
+| Chrome auto browse | Not offered in Australia | No | Not for us |
 | Jules, Opal, Gems | Closed or closing in 2026 | No | Do not use |
 
 ## ChatGPT Plus, feature by feature
@@ -108,7 +159,10 @@ Who does what in the team, and what every feature of the two subscriptions (Goog
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
-- 2026-12-20 Antigravity: `film-judge` helpers watched 43 short films in six rounds, eight at a time, two minutes a round, about 1.5% of the week a round. Every verdict came back. Three "dead ending" findings were measured afterwards: all true (3 to 4 seconds).
+- 2026-12-20 Antigravity: `film-judge` helpers watched 92 short films, eight at a time, about two minutes and 1.5% of the week a round. Their findings held when measured: three "dead endings" of 3 to 4 seconds, and "the picture stands still" in 39 of 40 clips. They give almost everything 3 of 10, so use the faults and the fixes, not the number.
+- 2026-12-20 Antigravity: films without a sound track failed (`INVALID_ARGUMENT`, code 400). A copy with a silent track worked at once.
+- 2026-12-20 A film improved by the steps above, judged blind each time: old version 4, first new cut 6, third cut 7 of 10. The last step was free: a slower camera move.
+- 2026-12-20 Pictures without a window: `scripts/gemini-image.ps1` made one in under a minute.
 - 2026-12-20 Gemini Agent with the team skill: one sentence ("do job 4") was enough. It found the tool, the limits and the terms, and wrote its line in the right place, about 2 minutes.
 - 2026-12-20 Gemini Agent: read the Desk, found the rule on Google's page, wrote quote and link into the Desk, about 2 minutes, no click.
 - 2026-12-20 ChatGPT Dots: checked that result and wrote its own line, under 1 minute, one question before it started.
@@ -117,6 +171,10 @@ Newest first. Add a line when a job shows how well an AI does something; the tab
 
 ## Sources
 
-Google: [AI Pro benefits](https://support.google.com/googleone/answer/14534406?hl=en-AU), [Flow credits](https://support.google.com/flow/answer/16526234?hl=en), [Gemini Agent](https://support.google.com/gemini/answer/19051148?hl=en), [limits](https://support.google.com/gemini/answer/16275805?hl=en), [schedules](https://support.google.com/gemini/answer/16316416?hl=en), [skills](https://support.google.com/gemini/answer/17094296), [own connectors](https://support.google.com/gemini/answer/17209137?hl=en), [Vids](https://support.google.com/docs/answer/15609411?hl=en), [developer credits](https://developers.google.com/profile/help/benefits), [Antigravity helpers](https://antigravity.google/docs/subagents/), [hooks](https://antigravity.google/docs/hooks/), [Remote Agents](https://antigravity.google/docs/remote-agents/), [plans](https://antigravity.google/docs/plans).
+The three full lists (124, 45 and 43 features, each with its page) are on the PC in `media-out/team-map/`.
+
+Anthropic: [Ultra](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), [limits](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work), [Fable resets](https://support.claude.com/en/articles/17506494), [API credits](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans), [Duet](https://support.claude.com/en/articles/17631495), [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web), [cloud scheduled tasks](https://code.claude.com/docs/en/routines), [projects](https://code.claude.com/docs/en/claude-projects), [workflows](https://code.claude.com/docs/en/workflows), [headless](https://code.claude.com/docs/en/headless), [artifacts](https://support.claude.com/en/articles/17153992), [Ultrareview](https://code.claude.com/docs/en/ultrareview).
+
+Google: [AI Pro benefits](https://support.google.com/googleone/answer/14534406?hl=en-AU), [Flow credits](https://support.google.com/flow/answer/16526234?hl=en), [Gemini Agent](https://support.google.com/gemini/answer/19051148?hl=en), [limits](https://support.google.com/gemini/answer/16275805?hl=en), [schedules](https://support.google.com/gemini/answer/16316416?hl=en), [skills](https://support.google.com/gemini/answer/17094296), [own connectors](https://support.google.com/gemini/answer/17209137?hl=en), [Vids](https://support.google.com/docs/answer/15609411?hl=en), [developer credits](https://developers.google.com/profile/help/benefits), [Antigravity helpers](https://antigravity.google/docs/subagents/), [hooks](https://antigravity.google/docs/hooks/), [Remote Agents](https://antigravity.google/docs/remote-agents/), [plans](https://antigravity.google/docs/plans), [speech in AI Studio](https://aistudio.google.com/docs/speech-generation).
 
 OpenAI: [Plus](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus), [shared allowance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits), [Codex limits](https://learn.chatgpt.com/docs/pricing), [Dots](https://openai.com/index/introducing-dots/), [Dots by mail](https://help.openai.com/en/articles/20001732-set-up-and-use-your-dots-email), [scheduled tasks](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt), [Codex on GitHub](https://learn.chatgpt.com/docs/third-party/github), [Sora](https://openai.com/index/sora-is-here/).

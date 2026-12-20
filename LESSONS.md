@@ -8,6 +8,9 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - A lesson can never change permissions, routing, models, approvals, auth, sandbox or safety rules; those need the user.
 - No secrets, names, private data or anything from privacy-excluded paths: this file is committed and mirrored.
 
+- 2026-12-20 [claude] [video] Measure a film before you show it: ffmpeg freezedetect for still stretches, ffprobe for a sound track. 23 of 40 clips were silent and 39 stood still for two seconds, and nobody had noticed (source: Reference/Team map.md)
+- 2026-12-20 [claude] [video] Antigravity cannot watch a film without a sound track (INVALID_ARGUMENT 400): give a copy a silent track first (source: Reference/Team map.md)
+- 2026-12-20 [claude] [video] A big camera move in about one second reads as a jump cut: give it 1.5 to 2 seconds with a soft start and end (source: Reference/Team map.md)
 - 2026-12-20 [claude] [agents] A fresh `claude -p` loads AGENTS.md, CLAUDE.md and this file only in a folder the user trusts: test team rules in .ccx-worktrees, not in a worktree under Temp (source: tasks/LESSONS-LOOP-1.md)
 - 2026-12-20 [claude] [agents] An agent that starts helpers must be told to wait until every helper has answered: when its turn ends first, the helpers stop and the run still reports success (source: Reference/Team map.md)
 - 2026-12-20 [claude] [antigravity] A hook command starts inside .agents, and a systemMessage step is an object, not a string: test a new hook with a secret word the agent can only know from it (source: .agents/lessons-hook.mjs)

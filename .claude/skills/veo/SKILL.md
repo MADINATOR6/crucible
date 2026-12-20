@@ -75,6 +75,8 @@ Added 2026-12-01 at the user's request ("Can we use Veo in the workflow? ... add
   - **Panel trap:** switching from picture to video put the panel on 15 s and x2 = 120 credits. Set length and count first, then read the quote.
   - **Colour:** Flow clips are tagged smpte170m, films from code usually bt709. Convert every part (`scale=in_color_matrix=smpte170m:out_color_matrix=bt709`) or the cut shows.
   - **Close-up into wide shot without a cut:** lay both on the same fixed object and pull back in code. Look at every frame of the join: the first versions showed picture corners and a second lighthouse.
+  - **Give that move time:** 1.1 s read as a smear and a jump cut to a blind judge (6 of 10); 1.75 s with a soft start and end, made in code for 0 credits, scored 7, the only film of 92 that day whose first seconds held the judge.
+  - **A second judging after the fixes pays:** it named the one fault left, and its remedy cost nothing.
 - First full run: Bakunawa 2D (FOLK-7). Check on that run: Flow's live credit costs, whether "Ingredients" keep a 2D creature on-model, clip time per generation, download format and resolution.
 
 ### FOLK-9 lessons (2026-12-02, Bakunawa hybrid)
