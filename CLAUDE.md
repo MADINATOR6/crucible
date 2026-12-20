@@ -30,6 +30,8 @@ Stalled runs (2026-12-15, STALL-GUARD-1, user request; AGENTS.md Unattended Sess
 
 Codex models (2026-11-24, astra updated 2026-12-14): gpt-6.2-sol (routine, normal) needs Codex CLI 0.171.0 or later; gpt-6.3-astra (complex and higher, user decision 2026-12-14) needs 0.177.4 (0.172.0 rejected it for a ChatGPT account; Crucible runs and verified 0.177.4). With `-TaskId`, let ccx pick model and effort by class (AGENTS.md, Effort); pass `-Model` and `-Effort` only as an intentional override, and then always both, since `-Effort` alone turns the route to the CLI default model (FRICTION.md, 2026-11-23).
 
+Dots builds, Codex checks (2026-12-20, user decision; AGENTS.md Roles has the rule): when a job is large or splits into parallel parts, offer the user a Dots brief (Reference/Dots.md, Building jobs, with its first lines unchanged) before you spend Codex or your own quota on it; you join, test and review what comes back, and what you change while joining gets its usual check by Codex or Gemini. Your own Codex calls stay short: one check per finished change, with a narrow brief.
+
 Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. Reviving a product (moving it back, restoring its workflow and checks) is its own task.
 
 # External Tools
@@ -104,7 +106,7 @@ Rea is optional local analysis tooling, shared through the same pinned MCP comma
 
 ## Boundary for external harness work
 
-Never start a new repository-writing harness session in the base checkout; only version/help inspection runs from the repo root. The wrappers do not enforce this boundary. Use the existing [external-tool procedure](HANDOFF.md#optional-external-tool-trial) for repository-writing trials: a task-owned isolated worktree and exact file allowlist. No external harness may modify ccx, dispatch/sync scripts, task specs, shared workflow instructions or another agent's files. It must not commit, push, merge, publish, sync the mirror or approve itself. Claude/Codex inspect its diff, run applicable checks and use normal ccx verification/review/done gates. No provider calls or repository-writing trial are required to verify these command-line integrations.
+Never start a new repository-writing harness session in the base checkout; only version/help inspection runs from the repo root. The wrappers do not enforce this boundary. Use the existing [external-tool procedure](HANDOFF.md#optional-external-tool-trial) for repository-writing trials: a task-owned isolated worktree and exact file allowlist. No external harness may modify ccx, dispatch/sync scripts, task specs, shared workflow instructions or another agent's files. It must not commit, push, merge, publish, sync the mirror or approve itself (one exception: Dots' own `dot/` branches and draft PR, AGENTS.md Roles). Claude/Codex inspect its diff, run applicable checks and use normal ccx verification/review/done gates. No provider calls or repository-writing trial are required to verify these command-line integrations.
 
 <!-- claude-reflect: learned rules (saved from the band; edit freely) -->
 ## Learned rules
