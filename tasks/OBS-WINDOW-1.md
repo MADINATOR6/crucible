@@ -38,9 +38,9 @@ Out of scope: the Obsidian plugin, the dispatcher, ccx, pruning old `\Crucible\R
 - [ ] A Gemini run under the new start can use its sandboxed shell (see Untested).
 - [ ] Passed by an agent that is not Claude (Codex, twice: findings, now fixed; Gemini next).
 
-## Evidence (2026-12-19, Windows 11, real Task Scheduler, throwaway repositories with their own ccx state)
+## Evidence (2026-12-19 and 20, Windows 11, real Task Scheduler, throwaway repositories with their own ccx state)
 
-- Whole flow with a real headless Claude run, on the final code: launch, no new console window, `claude` running under `conhost.exe`; Stop ended the run, Claude and all its helper processes and the task was Ready; `launch -Again` finished with the file written, dispatch exit 0, `ccx verify` exit 0 and the status page.
+- Whole flow with a real headless Claude run, repeated on 2026-12-20 after the last fix (e2b5ab1): launch, no new console window, `claude` running under `conhost.exe`; Stop ended the run, Claude and all 10 helper processes and the task was Ready; `launch -Again` finished with the file written by a shell command that really ran, dispatch exit 0, `ccx verify` exit 0 and the status page.
 - False alarm on the ordinary path: seen in one of the three real Claude runs that still had the old check (`taskkill` exit 128, everything ended, record kept). An ended process was still visible right after `taskkill` in 14 of 14 tries, for up to 38 ms. With exit 128 forced, the old check said "still running" and the new one "Stopped"; with the kill left out, the new one still reports the failure after 5 s.
 - A repository path with a space: start and Stop without a recorded pid both work.
 - First Stop made to fail at the process query, then Stop pressed again. First version of this change: "is not running", exit 0, run and child alive. Final code: both gone.
