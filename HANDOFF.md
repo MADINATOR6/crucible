@@ -31,7 +31,7 @@ Only when an open decision would change what gets built. The user has little tim
 
 1. Look up every fact yourself (code, files, tools, web). Ask only for decisions that belong to the user: goal, taste, money, risk, what to leave out.
 2. Send one message with at most five numbered questions that do not depend on each other. Give each your recommended answer and word it so that "yes" accepts it.
-3. A question that hangs on an open answer waits for the second round. After two rounds go on with your recommendations and write them into the task file as assumptions. Anything that needs approval (AGENTS.md, Control Plane) still waits for a clear yes; silence is never one.
+3. A question that hangs on an open answer waits for the second round. After two rounds, go on with your recommendation only where a wrong guess is cheap to undo, and write it into the task file as an assumption. Everything else stays open: the stop conditions of the task and of your role still hold, and anything that needs approval (AGENTS.md, Control Plane) waits for a clear yes; silence is never one.
 4. Write the answers into the task file, under `## Answers` for an Obsidian brief, so the next agent does not ask again. A headless run cannot wait: it puts the round in its BLOCKED report.
 
 ### Plan critique (Claude)
@@ -213,7 +213,7 @@ Adapted from [fable-method](https://github.com/Sahir619/fable-method) (MIT, Sahi
 
 Missing evidence and a demonstrated defect are different verdicts. A check you could not re-run, or a claim with no run behind it, is a caveat: say what is unproven and who can prove it. `REFUTED` needs output that contradicts the claim. Correct work with every claim re-run is `VERIFIED`; do not add caveats to look careful. The Worked examples above (under Plan critique) show the report lines to expect.
 
-**Second check of findings.** A finding is a claim too. For risky or security work, and before a fix that rests on a finding alone, give each high or medium finding to a fresh agent that did not write it: the file, the claimed failure, and the order to disprove it from the code. It answers confirmed, refuted or unclear and names the lines it read. Fix what is confirmed, drop what is refuted and note why, and keep what is unclear as UNKNOWN. One agent can take about ten findings; use Claude's own helpers or Antigravity and save Codex for the final check. A second check does not replace the review by a non-author. Method adapted from Cloudflare's [security-audit](https://github.com/cloudflare/security-audit-skill) skill (MIT).
+**Second check of findings.** A finding is a claim too. For risky or security work, and before a fix that rests on a finding alone, give each high or medium finding to a fresh agent that did not write it: the file, the claimed failure, and the order to disprove it from the code. It answers confirmed, refuted or unclear and names the lines it read. Fix what is confirmed, drop what is refuted and note why, and keep what is unclear as UNKNOWN. One agent can take about ten findings; use Claude's own helpers or Antigravity and save Codex for the final check. The same rules on who may check what apply as for a review (AGENTS.md, Self-access rule), and it adds no review cycle to the cap of two. If no agent that may check it is free, as can happen in a headless run, do not fix on the finding alone: report it as UNKNOWN under `Untested:`, with Claude or the user as next owner. A second check does not replace the review by a non-author. Method adapted from Cloudflare's [security-audit](https://github.com/cloudflare/security-audit-skill) skill (MIT).
 
 Forced lines in the implementer's report, when they apply:
 - `INTENT: code does <X>; the failing check or task expects <Y>; the spec says <Z>` before editing behaviour to satisfy a failing check. Open the spec to fill Z. If X, Y and Z disagree, do not edit: report the disagreement (UNKNOWN / CHECKED / NEEDED).
@@ -285,7 +285,7 @@ The user picks one per project at intake; Claude recommends from this table.
 
 Veo media goes to `media-out/veo/<project>/`; Codex's part there is a `media-edit` task (no paid-action gate, no credit cap). `/generate` video stays for when the user asks for it by name.
 
-**Explainer with words, numbers or diagrams.** Use code animation, not an AI video model: the words must be exact. What carries a 7.5 minute [ByteByteGo explainer](https://www.youtube.com/watch?v=-7M4JuxdWwc) with no music (Gemini watched it, Claude checked nine moments and the sound, 2026-12-20):
+**Explainer with words, numbers or diagrams.** At intake, recommend code animation for the shots whose words, numbers or diagrams must be exact, since AI video models draw those badly; the user still picks. What carries a 7.5 minute [ByteByteGo explainer](https://www.youtube.com/watch?v=-7M4JuxdWwc) with no music (Gemini watched it, Claude checked nine moments and the sound, 2026-12-20):
 - The same four steps for every point, about 30 s in all: title, a concrete failure (a November row in an October report), how the fix works, before and after with real numbers.
 - One picture per spoken sentence, 2-5 s. Something is always being written, counted or drawn; no still longer than about 2 s.
 - The voice says the idea in plain words, the screen shows the exact command, file or number.
