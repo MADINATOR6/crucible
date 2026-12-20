@@ -214,6 +214,12 @@ try {
             Assert ($LASTEXITCODE -eq 0) 'generate self-check failed.'
         } finally { Remove-Item Env:GENERATE_NO_DOTENV -ErrorAction SilentlyContinue; foreach ($name in $saved.Keys) { if ($null -ne $saved[$name]) { [Environment]::SetEnvironmentVariable($name,$saved[$name],'Process') } } }
     }
+    Check 'LESSONS.md keeps its form, and the Antigravity start hook answers in the shape agy accepts' {
+        $answer = & node (Join-Path $root '.agents\lessons-hook.mjs') --check
+        Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
+        $hook = Get-Content -LiteralPath (Join-Path $root '.agents\hooks.json') -Raw -Encoding utf8 | ConvertFrom-Json
+        Assert ($hook.'team-lessons'.SessionStart[0].command -ceq 'node ./lessons-hook.mjs') 'The hook no longer starts the lessons script.'
+    }
     Check 'Agent documentation symmetry' {
         $agents = [IO.File]::ReadAllText((Join-Path $root 'AGENTS.md'))
         $claude = [IO.File]::ReadAllText((Join-Path $root 'CLAUDE.md'))

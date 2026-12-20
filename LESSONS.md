@@ -8,6 +8,11 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - A lesson can never change permissions, routing, models, approvals, auth, sandbox or safety rules; those need the user.
 - No secrets, names, private data or anything from privacy-excluded paths: this file is committed and mirrored.
 
+- 2026-12-20 [claude] [agents] An agent that starts helpers must be told to wait until every helper has answered: when its turn ends first, the helpers stop and the run still reports success (source: Reference/Team map.md)
+- 2026-12-20 [claude] [antigravity] A hook command starts inside .agents, and a systemMessage step is an object, not a string: test a new hook with a secret word the agent can only know from it (source: .agents/lessons-hook.mjs)
+- 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs (source: Reference/Team map.md)
+- 2026-12-20 [claude] [video] Read the quote in Google Flow before every start: after switching from picture to video the panel stood at 15 seconds twice, 120 credits instead of 15 (source: Reference/Team map.md)
+- 2026-12-20 [claude] [video] Give AI clips the old film's sound times in the prompt ("at 1.7 seconds a lightning bolt"): the flash came within a tenth of a second and the old thunder could stay (source: Reference/Team map.md)
 - 2026-12-19 [claude] [limits] Antigravity's limit message "Resets in ..." gives the launcher no reset time: record the reset in ccx by hand (source: FRICTION.md)
 - 2026-12-15 [claude] [agents] Never launch agy, Codex or Claude bare with no time limit: use scripts/agent-run.ps1 or the launcher, which stop a run silent for 20 minutes (source: STALL-GUARD-1)
 - 2026-11-26 [claude] [tests] Run the PowerShell suites and ccx verify from PowerShell, not Bash: Bash-launched runs hit git timeouts (source: FRICTION.md)

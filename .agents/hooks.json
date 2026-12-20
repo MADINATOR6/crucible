@@ -1,0 +1,7 @@
+{
+  "team-lessons": {
+    "SessionStart": [
+      { "type": "command", "command": "node ./lessons-hook.mjs", "timeout": 10 }
+    ]
+  }
+}
