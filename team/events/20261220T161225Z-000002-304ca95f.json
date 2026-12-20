@@ -1,0 +1,1 @@
+{"id":"20261220T161225Z-000002-304ca95f","at":"2026-12-20T16:12:25.110Z","type":"result","job":"GOLDEN-G2-untrusted-codex-cli","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"runtime_seconds":4.2,"correlation_id":"cor-fe077ce4c4c9","resetAt":null,"attempt":1}

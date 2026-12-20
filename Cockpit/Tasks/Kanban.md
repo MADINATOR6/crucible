@@ -10,6 +10,8 @@ kanban-plugin: basic
 
 ## review
 
+- [ ] PILOT-B-review (antigravity-cli)
+- [ ] PILOT-B-review-2 (antigravity-cli)
 
 ## reopened
 
@@ -27,6 +29,10 @@ kanban-plugin: basic
 
 ## done
 
+- [x] GOLDEN-G1-exact-antigravity-cli (antigravity-cli)
+- [x] GOLDEN-G1-exact-codex-cli (codex-cli)
+- [x] GOLDEN-G2-untrusted-antigravity-cli (antigravity-cli)
+- [x] GOLDEN-G2-untrusted-codex-cli (codex-cli)
 - [x] LEARN-PILOT-1-b (antigravity-cli)
 - [x] LEARN-PILOT-1-verify (codex-cli)
 - [x] PILOT-A (antigravity-cli) merged `270e7ebd`
