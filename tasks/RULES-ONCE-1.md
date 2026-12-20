@@ -14,7 +14,7 @@ Out of scope: the wording of any rule, shortening AGENTS.md itself, `prompts/` (
 
 - [x] No rule is lost: every line of the section removed from CLAUDE.md is still in AGENTS.md (compared line by line; one line only got a new first sentence).
 - [x] CLAUDE.md still imports AGENTS.md: a fresh Claude (haiku-5.5, no tools) named the Generate budget and the Blender audit exit code, and counted the section once instead of twice. Instructions loaded: 80,235 tokens on main, 72,228 here.
-- [x] `scripts/test-external-tools.ps1` (25 of 25) checks the one copy. Broken on purpose, it refused: one rule copied back (also with Windows line ends), the whole old CLAUDE.md, a missing import, a tool gone from the section.
+- [x] `scripts/test-external-tools.ps1` (25 of 25) checks the one copy. Broken on purpose in eight ways, it refused each: one rule or one table row copied back, a copy with a new line break, the whole old CLAUDE.md, its own section again, a missing import, an import inside a code block, a tool gone from the section.
 - [x] `node scripts/test-rea.mjs` passes.
 - [x] HANDOFF.md, EXTERNAL-TOOLS.md and BOOTSTRAP.md no longer speak of two copies.
 - [ ] `ccx verify -TaskId RULES-ONCE-1` passes and Codex reviewed the change.
@@ -24,3 +24,7 @@ INTENT: the check "External sections differ" is replaced on purpose. It kept two
 ## For the reviewer
 
 Read `git diff main...HEAD`. Try to find a rule Claude, Codex or Gemini no longer receives, a check that became weaker than its purpose, and a sentence elsewhere that still expects the copy. Verdict: pass or changes, with file and line.
+
+## Review
+
+- Codex, first look (2026-12-20, gpt-6.2-sol): no rule lost, but changes wanted. The checks accepted an import inside a code block and a copied rule with a new line break. Both repaired in the two test files; `CLAUDE.md` and `AGENTS.md` unchanged since that look.

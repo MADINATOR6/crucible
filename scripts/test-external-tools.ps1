@@ -244,10 +244,13 @@ try {
         foreach ($name in @('Gajae-Code','Claw-Code','Claude-Red','OmO','gjc.ps1','claw.ps1','load-claude-skill.ps1','codex-load-skill.ps1','codex.ps1','check-external-tools.ps1','connect-claw.ps1','generate.ps1','higgsfield.ps1','blender.ps1','footage.ps1','Choosing a tool','tool: none')) {
             Assert ($section.Contains($name)) "Missing tool: $name"
         }
-        # One copy: CLAUDE.md imports AGENTS.md, so a line that stands in both reaches Claude twice.
-        Assert ($claude -match '(?m)^@AGENTS\.md\r?$') 'CLAUDE.md no longer imports AGENTS.md.'
-        $agentLines = $agents -split '\r?\n'
-        $twice = @($claude -split '\r?\n' | Where-Object { $_.Length -ge 80 -and -not $_.StartsWith('> Symmetry rule:') -and $agentLines -ccontains $_ })
+        # One copy: CLAUDE.md imports AGENTS.md, so a rule that stands in both reaches Claude twice.
+        # The import must follow the symmetry line: Claude skips an import inside a code fence.
+        Assert ($claude -match '\A> Symmetry rule:[^\r\n]*(\r?\n){2}@AGENTS\.md\r?\n') 'CLAUDE.md no longer imports AGENTS.md right after the symmetry rule.'
+        Assert ($claude -notmatch '(?m)^#+ External Tools') 'CLAUDE.md has its own External Tools section again.'
+        # Lines and whole paragraphs, with every line break read as a space, so a rewrapped copy is found too.
+        $agentText = $agents -replace '\s+',' '
+        $twice = @(@($claude -split '\r?\n') + @($claude -split '(?:\r?\n){2,}') | ForEach-Object { ($_ -replace '\s+',' ').Trim() } | Where-Object { $_.Length -ge 80 -and -not $_.StartsWith('> Symmetry rule:') -and $agentText.Contains($_) } | Select-Object -Unique)
         Assert ($twice.Count -eq 0) "In both AGENTS.md and CLAUDE.md: $(@($twice | ForEach-Object { $_.Substring(0,60) }) -join '; ')"
     }
 } finally {
