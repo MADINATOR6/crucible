@@ -1,0 +1,34 @@
+# PROPOSAL, NOT ACTIVE. The owner turns it on by moving this file to .github/workflows/team-gate.yml: a workflow
+# change needs the owner's approval (Reference/Team_Policy.yaml), and AGENTS.md says no workflow runs today.
+# It reruns the team checks on every pull request, so a reviewer's APPROVE is never the only evidence.
+# Standard runners are free on a public repository; the job holds no secrets and a read-only token.
+name: team-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Configs, ledger and experience store
+        run: node scripts/team-route.mjs check
+      - name: Team router tests
+        run: node --test --test-timeout=120000 scripts/test-team-route.mjs
+      - name: Changed reports meet the contract; changed files hold no secrets or private data
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          for f in $(git diff --name-only --diff-filter=AM "$BASE" HEAD); do
+            case "$f" in handoffs/*-report.md) node scripts/team-route.mjs check-report "$f" || status=1 ;; esac
+            node scripts/team-route.mjs guard scan "$f" > /dev/null || { echo "guard: $f"; status=1; }
+          done
+          exit $status

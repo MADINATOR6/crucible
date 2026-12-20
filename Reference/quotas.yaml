@@ -1,0 +1,101 @@
+# Crucible usage meters: one meter per billing boundary, for every AI and paid tool in the stack.
+# JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
+# Live numbers never stand here: current estimate, last official value and its time come from the append-only
+# ledger Reference/Usage_Ledger.jsonl (`node scripts/team-route.mjs usage status`, Cockpit/Usage.md), so this file
+# cannot go stale. Thresholds are fractions of the limit USED. A limit of null is UNKNOWN: the meter still logs
+# usage and burn rate, and its tiers apply only once an official reading or a known limit exists.
+# sourceOfTruth: api (a CLI or API returns it), dashboard (only a product page shows it: entered by hand, never
+# shown as live), manual (the owner enters it), estimate (the dispatcher computes it; estimated=true until reconciled).
+# The owner's field names: limit and window stand per meter; soft = thresholds.info (60%), hard = thresholds.warn (85%),
+# source_of_truth = sourceOfTruth, fallback_routing = fallback; current_estimate, last_official_value and
+# last_official_at are computed from the ledger. `usage status --json` prints every meter under exactly those names.
+{
+  "schema": 1,
+  "updated": "2026-12-20",
+  "defaults": {
+    "thresholds": { "info": 0.60, "warn": 0.85, "gate": 0.95, "stop": 1.00 },
+    "tierActions": {
+      "info": "alert only (Inbox and Alerts log)",
+      "warn": "alert, and routing prefers the meter's fallback",
+      "gate": "dispatch on this meter queues until the owner approves continuing for this window; P0 jobs are raised in the Inbox first",
+      "stop": "dispatch on this meter stops and reroutes to the fallback; no approval overrides a provider's own limit"
+    },
+    "unknownPolicy": "allow-and-estimate",
+    "officialStaleAfterHours": 24,
+    "pollMinutes": 15,
+    "reconcileEveryDays": 7,
+    "driftLimit": 0.10
+  },
+  "meters": {
+    "claude_code_cloud_sessions": { "provider": "anthropic", "plan": "Claude Ultra", "unit": "session-hours", "window": "weekly", "limit": null, "sourceOfTruth": "estimate", "collector": "dispatcher rows for each cloud session started (this session, create_session siblings, scheduled tasks)", "fallback": ["antigravity_gemini_models"], "note": "UNKNOWN cap: the plan publishes no session-hour limit the team has read" },
+    "claude_code_usage": { "provider": "anthropic", "plan": "Claude Ultra", "unit": "tokens", "window": "weekly", "limit": null, "sourceOfTruth": "estimate", "collector": "headless `claude -p --output-format json` reports usage per run (official for that run); cloud sessions expose none, so they are estimated", "fallback": ["antigravity_gemini_models"] },
+    "claude_duet_usage": { "provider": "anthropic", "plan": "Claude Ultra", "unit": "minutes", "window": "weekly", "limit": null, "sourceOfTruth": "manual", "collector": "the owner or Duet's report on the Desk gives cloud-computer and browser minutes", "fallback": ["dots_separate_allowance"] },
+    "claude_plan_limits": { "provider": "anthropic", "plan": "Claude Ultra", "unit": "fraction", "window": "weekly", "limit": 1, "sourceOfTruth": "dashboard", "collector": "claude.ai usage page entered by hand; a usage-limit exit (ccx exit 4) records 100% until its reset", "fallback": ["antigravity_gemini_models", "antigravity_claude_gpt_models"], "note": "the owner's item claude_pro_limits; the plan is Claude Ultra (CLAUDE.md)" },
+
+    "shared_chatgpt_codex_allowance": { "provider": "openai", "plan": "ChatGPT Plus", "unit": "fraction", "window": "5h+weekly", "limit": 1, "sourceOfTruth": "api", "collector": "Codex CLI rate_limits event in the newest ~/.codex/sessions rollout file (primary 300 min, secondary 10080 min); the higher window counts", "fallback": ["antigravity_claude_gpt_models", "antigravity_gemini_models", "claude_code_usage"], "note": "shared by ChatGPT, Codex CLI, Codex cloud and any Codex task Dots or the app starts" },
+    "codex_cloud_tasks": { "provider": "openai", "plan": "ChatGPT Plus", "unit": "tasks", "window": "weekly", "limit": null, "parent": "shared_chatgpt_codex_allowance", "sourceOfTruth": "estimate", "collector": "dispatcher rows; each cloud task also uses its own VM", "fallback": ["claude_code_cloud_sessions"], "note": "route untested; used only for jobs that need Codex Cloud features" },
+    "codex_delegated_from_dots": { "provider": "openai", "plan": "ChatGPT Plus", "unit": "tasks", "window": "weekly", "limit": null, "parent": "shared_chatgpt_codex_allowance", "sourceOfTruth": "manual", "collector": "Dots' result line on the Desk names any Codex or ChatGPT Work task it started; Dots briefs forbid them, so the expected count is 0", "fallback": [] },
+    "dots_separate_allowance": { "provider": "openai", "plan": "ChatGPT Plus (Dots)", "unit": "fraction", "window": "daily", "limit": 1, "sourceOfTruth": "dashboard", "collector": "Dots' product page entered by hand (`usage reading`); between readings the dispatcher estimates from slot-hours", "thresholds": { "info": 0.60, "warn": 0.80, "gate": 0.95, "stop": 1.00 }, "fallback": ["claude_code_cloud_sessions", "antigravity_gemini_models"], "note": "Dot-internal subagents use this, never the shared Codex meter (owner, 2026-12-20). Alert below 20% headroom = warn at 80% used" },
+    "dots_subagent_slots": { "provider": "openai", "plan": "ChatGPT Plus (Dots)", "unit": "slots", "window": "live", "limit": 6, "perSession": 6, "maxConcurrentDots": 1, "sourceOfTruth": "estimate", "collector": "swarm claim and release rows; slot-hours = slots x hours", "fallback": ["claude_code_cloud_sessions"], "note": "6 per Dot is the owner's observation (2026-12-20); maxConcurrentDots 1 is an ASSUMPTION until the owner says otherwise" },
+    "dots_internal_vs_delegated": { "provider": "openai", "plan": "ChatGPT Plus (Dots)", "unit": "split", "window": "weekly", "limit": null, "derived": true, "sourceOfTruth": "estimate", "collector": "report only: rows with task class dot_internal against dot_delegated_codex", "fallback": [] },
+
+    "google_ai_pro_quota": { "provider": "google", "plan": "Google AI Pro", "unit": "fraction", "window": "weekly", "limit": 1, "derived": true, "children": ["antigravity_gemini_models", "antigravity_claude_gpt_models"], "sourceOfTruth": "api", "collector": "the worse of its children", "fallback": ["claude_code_usage"] },
+    "antigravity_gemini_models": { "provider": "google", "plan": "Google AI Pro", "unit": "fraction", "window": "5h+weekly", "limit": 1, "parent": "google_ai_pro_quota", "sourceOfTruth": "api", "collector": "`agy usage --json`, group Gemini Models (buckets gemini-weekly, gemini-5h)", "agyGroup": "Gemini Models", "fallback": ["claude_code_usage", "shared_chatgpt_codex_allowance"] },
+    "antigravity_claude_gpt_models": { "provider": "google", "plan": "Google AI Pro", "unit": "fraction", "window": "5h+weekly", "limit": 1, "parent": "google_ai_pro_quota", "sourceOfTruth": "api", "collector": "`agy usage --json`, group Claude and GPT models", "agyGroup": "Claude and GPT models", "fallback": ["antigravity_gemini_models"] },
+    "antigravity_remote_sessions": { "provider": "google", "plan": "Google AI Pro", "unit": "sessions", "window": "weekly", "limit": null, "parent": "antigravity_gemini_models", "sourceOfTruth": "estimate", "collector": "dispatcher rows", "fallback": ["antigravity_gemini_models"], "note": "remote route failed (not headless, 2026-12-20): expected 0" },
+    "antigravity_sandbox_resources": { "provider": "google", "plan": "Google AI Pro", "unit": "vcpu-hours", "window": "weekly", "limit": null, "sourceOfTruth": "estimate", "collector": "runtime x vCPUs of the machine agy ran on (agy runs locally; Google exposes no sandbox meter)", "fallback": [] },
+    "gemini_cli_usage": { "provider": "google", "plan": "Google AI Pro", "unit": "tokens", "window": "weekly", "limit": null, "sourceOfTruth": "api", "collector": "agy --output-format json usage block per run (input, output, thinking, cache tokens)", "fallback": [] },
+    "gemini_a2a_subagent_invocations": { "provider": "google", "plan": "Google AI Pro", "unit": "calls", "window": "weekly", "limit": null, "parent": "antigravity_gemini_models", "sourceOfTruth": "estimate", "collector": "count of helper-team subagents a brief starts (invoke_subagent); the A2A route is blocked", "fallback": [] },
+
+    "gemini_app_usage": { "provider": "google", "plan": "Google AI Pro (Gemini app and Agent)", "unit": "tasks", "window": "daily", "limit": null, "sourceOfTruth": "manual", "collector": "the Gemini app shows its own limits; the owner or the Agent's Desk line gives the count", "fallback": [], "note": "separate from Antigravity's two groups (UNKNOWN how Google counts it; never assumed to share them)" },
+
+    "colab_compute_units_month": { "provider": "google", "plan": "Google AI Pro (Colab)", "unit": "compute-units", "window": "monthly", "limit": 200, "limitSource": "Colab plans page as read 2026-12-20 (Pro: 200 units a month); versioned, re-verify monthly", "limitVerifiedAt": "2026-12-20", "sourceOfTruth": "api", "collector": "`colab usage` before and after each job when signed in; else rate x runtime, estimated", "fallback": ["local_cpu"], "note": "GPU, ML or large-memory jobs only; normal coding never spends units" },
+    "colab_gpu_hours": { "provider": "google", "plan": "Google AI Pro (Colab)", "unit": "gpu-hours", "window": "monthly", "limit": null, "parent": "colab_compute_units_month", "sourceOfTruth": "estimate", "collector": "per job: accelerator from the fallback chain A100, L4, T4, CPU high-RAM", "fallback": ["local_cpu"] },
+    "colab_session_minutes": { "provider": "google", "plan": "Google AI Pro (Colab)", "unit": "minutes", "window": "monthly", "limit": null, "parent": "colab_compute_units_month", "sourceOfTruth": "estimate", "collector": "runtime, idle and disconnect events from the wrapper", "fallback": ["local_cpu"] },
+    "colab_storage": { "provider": "google", "plan": "Google AI Pro", "unit": "GB", "window": "live", "limit": null, "sourceOfTruth": "manual", "collector": "size of checkpoints and artifacts the wrapper saved; plan storage total UNKNOWN until read from the plan page", "fallback": [] },
+
+    "github_actions_minutes": { "provider": "github", "plan": "public repository", "unit": "minutes", "window": "monthly", "limit": null, "sourceOfTruth": "estimate", "collector": "workflow run durations from the REST API", "fallback": [], "note": "standard runners are free for public repositories; re-check if the repository goes private" },
+    "github_api_calls": { "provider": "github", "plan": "token", "unit": "requests", "window": "hourly", "limit": null, "sourceOfTruth": "api", "collector": "`gh api rate_limit` (core resource: limit, remaining, reset)", "fallback": [] },
+    "mcp_a2a_messages": { "provider": "team", "plan": "none", "unit": "messages", "window": "daily", "limit": null, "sourceOfTruth": "estimate", "collector": "Desk lines, Dots emails, suggest_brief notes and sibling messages the dispatcher sends", "fallback": [] },
+    "cloud_watcher_runtime": { "provider": "anthropic", "plan": "Claude Ultra", "unit": "minutes", "window": "weekly", "limit": null, "parent": "claude_code_cloud_sessions", "sourceOfTruth": "estimate", "collector": "`tick --record` rows: the scheduled watcher's own runtime (the cloud session around it counts in claude_code_cloud_sessions); no paid runner", "fallback": [] },
+
+    "higgsfield_credits": { "provider": "higgsfield", "plan": "credits", "unit": "credits", "window": "monthly", "limit": null, "sourceOfTruth": "api", "collector": "media-out/higgsfield/<project> ledger and `higgsfield account transactions`; L4 paid action", "fallback": [] },
+    "flow_credits": { "provider": "google", "plan": "Google AI Pro (Flow)", "unit": "credits", "window": "monthly", "limit": null, "sourceOfTruth": "dashboard", "collector": "scripts/flow.mjs --max-credits per run; balance from the Flow page", "fallback": [] },
+    "generate_usd": { "provider": "kie/fal/wavespeed", "plan": "pay as you go", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "api", "collector": "media-out/generations/log.jsonl quotes and charges", "fallback": [] },
+    "firecrawl_credits": { "provider": "firecrawl", "plan": "connector", "unit": "credits", "window": "monthly", "limit": null, "sourceOfTruth": "dashboard", "collector": "count of connector calls; balance only on Firecrawl's page", "fallback": [] },
+
+    "anthropic_usd": { "provider": "anthropic", "plan": "usage beyond the flat plan", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "dashboard", "collector": "billing page entered by hand; flat-plan use costs 0", "fallback": [] },
+    "openai_usd": { "provider": "openai", "plan": "usage beyond the flat plan", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "dashboard", "collector": "billing page entered by hand; Codex credits show in the rollout (has_credits)", "fallback": [] },
+    "google_usd": { "provider": "google", "plan": "usage beyond the flat plan", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "dashboard", "collector": "billing page entered by hand (AI credits stay off: useG1Credits false)", "fallback": [] },
+    "colab_usd": { "provider": "google", "plan": "Colab pay-as-you-go units", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "dashboard", "collector": "`colab pay` is never run by agents; overage would need the owner", "fallback": [] },
+    "github_usd": { "provider": "github", "plan": "Actions and runners", "unit": "usd", "window": "monthly", "limit": 0, "budget": true, "sourceOfTruth": "dashboard", "collector": "billing page; free for public repositories", "fallback": [] }
+  },
+  "taskClasses": {
+    "claude_session": { "meters": ["claude_code_cloud_sessions", "claude_code_usage", "claude_plan_limits"] },
+    "claude_headless": { "meters": ["claude_code_usage", "claude_plan_limits"] },
+    "codex_cli": { "meters": ["shared_chatgpt_codex_allowance"] },
+    "codex_cloud": { "meters": ["codex_cloud_tasks", "shared_chatgpt_codex_allowance"] },
+    "dot_internal": { "meters": ["dots_separate_allowance", "dots_subagent_slots"], "quotaSource": "dots_separate_allowance" },
+    "dot_delegated_codex": { "meters": ["codex_delegated_from_dots", "shared_chatgpt_codex_allowance"], "quotaSource": "shared_chatgpt_codex_allowance" },
+    "agy_gemini": { "meters": ["antigravity_gemini_models", "gemini_cli_usage", "antigravity_sandbox_resources"] },
+    "agy_other_models": { "meters": ["antigravity_claude_gpt_models", "gemini_cli_usage", "antigravity_sandbox_resources"] },
+    "agy_remote": { "meters": ["antigravity_remote_sessions", "antigravity_gemini_models"] },
+    "colab_compute": { "meters": ["colab_compute_units_month", "colab_gpu_hours", "colab_session_minutes"] },
+    "local_cpu": { "meters": [] },
+    "duet_job": { "meters": ["claude_duet_usage", "claude_plan_limits"] },
+    "gemini_agent_job": { "meters": ["gemini_app_usage"] },
+    "github_ci": { "meters": ["github_actions_minutes"] },
+    "cloud_watcher": { "meters": ["cloud_watcher_runtime"] },
+    "desk_message": { "meters": ["mcp_a2a_messages"] },
+    "paid_media": { "meters": ["higgsfield_credits"] },
+    "paid_generate": { "meters": ["generate_usd"] },
+    "api_google": { "meters": ["google_usd"] },
+    "api_openai": { "meters": ["openai_usd"] }
+  },
+  "estimators": {
+    "codexFractionPerKiloToken": { "value": null, "note": "calibrated by reconciliation rows from rate_limits before and after runs" },
+    "agyFractionPerKiloToken": { "value": null, "note": "calibrated the same way from agy usage readings" },
+    "dotsFractionPerSlotHour": { "value": null, "note": "UNKNOWN until two owner readings bracket a Dots job" },
+    "colabUnitsPerHour": { "T4": null, "L4": null, "A100": null, "CPU-highmem": null, "note": "read from `colab usage` (rate) when signed in; UNKNOWN until then" }
+  }
+}

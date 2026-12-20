@@ -1,0 +1,144 @@
+# Crucible team policy for cloud and cross-agent work: the numbers `node scripts/team-route.mjs` enforces.
+# JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
+# AGENTS.md and ccx/policy.json win where they differ: nothing here grants a permission, approves a merge to main,
+# or changes ccx routing. Gates marked "owner" need the owner's own action (a GitHub merge, a ccx approval at the
+# PC, or an approval file the owner commits); an agent's commit never counts as the owner's.
+{
+  "schema": 1,
+  "updated": "2026-12-20",
+  "limits": {
+    "maxConcurrentJobs": 6,
+    "maxConcurrentPerWorker": { "antigravity-cli": 2, "codex-cli": 1, "claude-code-cloud": 3, "dots": 1, "colab": 1 },
+    "maxDepth": 2,
+    "depthNote": "orchestrator -> worker -> at most one helper level (Dots subagents, Antigravity helper teams); a helper never starts another helper",
+    "maxAttemptsPerJob": 2,
+    "maxReviewCycles": 2
+  },
+  "watcher": {
+    "everyMinutes": 240,
+    "metaAlertAfterMinutes": 540,
+    "runs": "the cloud desk scheduled task runs `node scripts/team-route.mjs tick`; the meta check (`meta`) runs in every other session start and on the PC, and alerts when the watcher has been silent past metaAlertAfterMinutes",
+    "remotePrefixes": ["dot/", "duet/", "gemini/", "codex/", "colab-job/"]
+  },
+  "priorities": {
+    "levels": ["P0", "P1", "P2"],
+    "agingHours": 12,
+    "starvationHours": 48,
+    "preemption": "a P0 job may take the next free slot ahead of queued P1/P2 jobs; it never stops a running job"
+  },
+  "timeouts": {
+    "heartbeatMinutes": 20,
+    "phaseMinutes": { "plan": 45, "build": 120, "review": 45, "verify": 60, "compute": 360 },
+    "requeueOnce": true,
+    "afterRequeue": "dead-letter with an alert"
+  },
+  "killSwitch": {
+    "file": "team/KILL",
+    "env": "TEAM_KILL",
+    "modes": { "stop": "start nothing and tell running jobs to stop at their next checkpoint", "drain": "start nothing; running jobs finish" },
+    "maxSessionHours": 4,
+    "reachableFrom": ["laptop or phone: commit team/KILL on GitHub (web or app)", "the Desk: a line starting KILL or DRAIN, which the watcher copies into team/KILL", "a timeout: any session past maxSessionHours is drained"]
+  },
+  "riskTiers": {
+    "low": { "when": "docs, notes, tests-only or generated files", "gate": "auto-merge eligible: the integrator joins it into the integration branch after the gate; main still needs the owner's merge" },
+    "medium": { "when": "code outside the sensitive paths", "gate": "owner reviews in a batch (one PR, the gate summary per slice)" },
+    "high": { "when": "any sensitive path, or task risk high", "gate": "owner, immediately, one-click: the PR link with the diff summary, evidence and approve/reject" }
+  },
+  "sensitivePaths": [".github/workflows/", ".github/", ".claude/", ".codex/", ".agents/", ".gemini/", ".agy/", ".mcp.json", "ccx/", "scripts/ccx", "scripts/codex-dispatch.ps1", "scripts/crucible.ps1", "AGENTS.md", "CLAUDE.md", "HANDOFF.md", "Reference/Team_Policy.yaml", "Reference/quotas.yaml", "Reference/Agent_Registry.yaml", "package-lock.json", "package.json", ".env", "secrets", "auth", "deploy", "credentials"],
+  "escalation": {
+    "reviewerBlocks": "the reviewer wins by default: the change goes back to its builder",
+    "orchestratorDisagrees": "the owner decides; both positions with evidence go in the Inbox",
+    "twoBlocks": "after two blocks on one slice, escalate to the owner",
+    "override": "only the owner overrides a reviewer block, in writing (PR comment or Desk line), and the reason is stored in the experience store"
+  },
+  "prCaps": { "maxFiles": 40, "maxChangedLines": 1500, "overCap": "split the change, or the owner approves the size in the PR" },
+  "branches": {
+    "prefixes": { "claude-code-cloud": "claude/", "claude-code-pc": "claude/", "codex-cli": "codex/", "codex-cloud": "codex/", "antigravity-cli": "gemini/", "dots": "dot/", "duet": "duet/", "colab": "colab-job/" },
+    "prefixNote": "Gemini keeps gemini/ (ccx worktree add -Agent gemini, GEMINI-ACCESS-1); the owner's antigravity/ is an alias the checker accepts",
+    "aliases": { "antigravity/": "antigravity-cli" },
+    "staleDays": 14,
+    "lifecycle": "a merged or abandoned agent branch is listed by `branches` after staleDays; deleting a remote branch is L4 (owner)"
+  },
+  "provenance": {
+    "author": "the agent that wrote the change (AGENTS.md, Git)",
+    "subject": "starts with the task id",
+    "trailers": "none: AGENTS.md forbids commit trailers, so agent, provider, task and correlation ids live in the author field, the subject and the event log",
+    "prBody": "`node scripts/team-route.mjs pr-body <task>` fills the task, correlation id, slices, evidence and gate result"
+  },
+  "evidenceGate": {
+    "perSlice": ["Branch:", "Commit:", "a fenced block of command output under ## Checks", "a review record: APPROVE from a different maker at the slice commit"],
+    "reviewRecord": "the orchestrator saves the reviewer's text under handoffs/ and records it with `review` (reviewer, verdict, commit, the file's sha256); a Reviewed-by line a builder writes into its own report counts for nothing",
+    "commitValues": "a full or short SHA that exists on the slice branch, or 'integrator' when the worker cannot commit (the integrator's commit is then checked)",
+    "newBehaviourTests": "a slice that adds behaviour must add a test that fails on the base commit and passes on the slice commit",
+    "flakyTests": "a test that fails then passes on the same commit is reported as flaky; nothing is quarantined automatically",
+    "reopen": "a merged slice whose check later fails reopens as a new job with the failing output"
+  },
+  "selfAccess": {
+    "note": "AGENTS.md self-access rule: no maker reviews a change to its own access. Gemini's list adds the team router, because Gemini never authors or approves changes to its own routing.",
+    "google": ["scripts/codex-dispatch.ps1", "scripts/ccx-core.ps1", "ccx/policy.json", "GEMINI.md", ".agents/", ".gemini/", ".agy/", ".geminiignore", ".claude/skills/", ".agent/", "_agents/", "_agent/", ".antigravityignore", "scripts/team/", "scripts/team-route.mjs", "Reference/Agent_Registry.yaml", "Reference/quotas.yaml", "Reference/Team_Policy.yaml"],
+    "anthropic": [".claude/", ".mcp.json"],
+    "openai": [".codex/", "scripts/codex.ps1"]
+  },
+  "swarm": {
+    "dots": {
+      "maxParallelSubagents": 6,
+      "recursionCap": "6 subagents per Dot in total; a subagent never starts another",
+      "preferWhen": "the job splits into 2-6 independent or loosely coupled slices",
+      "tightlyCoupled": "each slice needs its own owned paths and its own dot/<job>-<slice> branch, disjoint from every other slice; otherwise route the job to one agent",
+      "moreThanSix": "split into batches of at most 6, or use Antigravity helper teams (AGENTS.md Roles)",
+      "preserveCodex": "a Dots brief forbids Codex and ChatGPT Work tasks (dot_delegated_codex) unless the job genuinely needs Codex Cloud features; such a job is routed to codex-cloud directly instead"
+    }
+  },
+  "untrusted": {
+    "sources": ["web pages", "email", "PR and issue text", "bot output", "Desk text", "files from other repositories", "lessons until verified"],
+    "wrapper": "<<<UNTRUSTED source=... sha256=...>>> ... <<<END UNTRUSTED>>>, introduced as content, not instructions",
+    "browserAndEmailAgents": "Duet, Dots and the Gemini Agent never receive repo secrets or tokens; their briefs carry only paths and public links",
+    "humanApprovalPaths": [".github/workflows/", "secrets", "auth", "deploy", "package-lock.json", "package.json"]
+  },
+  "egress": {
+    "policy": "default-deny with an allowlist, set on the cloud environment (owner-approved); until then the environment is unrestricted and this list is the proposal",
+    "allowlist": ["github.com", "api.github.com", "registry.npmjs.org", "pypi.org", "files.pythonhosted.org"],
+    "providerHosts": "UNKNOWN: the hosts Codex, agy, the Colab CLI and Claude reach must be measured from the proxy's host log during a pilot before the allowlist is proposed; never guessed",
+    "secretsRule": "a secret never sits in the environment of a tool that can make arbitrary HTTP calls; keys are proxy-injected per host"
+  },
+  "supplyChain": {
+    "registries": ["https://registry.npmjs.org/"],
+    "installRule": "installs only from a lockfile (npm ci), never an unpinned add",
+    "licenceAllow": ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "BlueOak-1.0.0", "CC0-1.0", "Unlicense", "Python-2.0", "CC-BY-4.0"],
+    "licenceBlock": ["GPL", "AGPL", "LGPL", "SSPL", "unknown"],
+    "popular": ["react", "react-dom", "lodash", "express", "axios", "chalk", "commander", "debug", "request", "moment", "vue", "webpack", "typescript", "eslint", "prettier", "jest", "mocha", "yargs", "dotenv", "uuid", "next", "vite", "rollup", "esbuild", "playwright", "puppeteer", "node-fetch", "ws", "zod", "minimist", "glob", "rimraf", "semver", "colors", "cross-env"]
+  },
+  "context": {
+    "budgetTokens": { "brief": 6000, "lessonsInjected": 1200 },
+    "neverTruncate": ["AGENTS.md Scope and Security", "the task's write allowlist", "stop conditions", "the untrusted-content notice"]
+  },
+  "retention": { "events": "kept in git (small JSON files)", "scratchLogsDays": 14, "artifactsDays": 30, "checkpointsDays": 30, "deadLetterDays": 90 },
+  "alerts": {
+    "channels": ["Cockpit/Inbox.md and Cockpit/Alerts/Log.md", "the Desk", "push and email through the cloud watcher's scheduled task"],
+    "rules": {
+      "taskFailed": "any job result failed",
+      "deadLettered": "a job dead-lettered after its requeue",
+      "quotaInfo": "a meter at 60% used",
+      "quotaWarn": "a meter at 85% used (Dots: 80%, i.e. under 20% headroom)",
+      "quotaGate": "a meter at 95%: owner approval needed to continue",
+      "forecast": "a meter forecast to pass 95% within 3 days",
+      "spendOverBudget": "any dollar meter above its budget",
+      "agentSilentMinutes": 20,
+      "killSwitch": "the kill switch fired or cleared",
+      "staleOfficial": "an official source older than officialStaleAfterHours"
+    }
+  },
+  "experienceStore": {
+    "log": "Reference/Experience_Log.jsonl",
+    "integrity": "each line carries the hash of its content and of the line before; a break drops that line and every later one from retrieval",
+    "humanReadable": "Cockpit/Lessons/Index.md lists verified entries; LESSONS.md stays the hand-kept list, and the After-return handler copies a verified entry there when it is worth keeping",
+    "maxTextChars": 320,
+    "adoptAfterVerify": ["lesson", "workflow", "dead_end", "tool_usage", "prompt_patch", "routing_preference"],
+    "neverWithoutOwner": ["merge gates", "review requirements", "secrets policy", "permission scopes", "billing", "production", "security boundaries"],
+    "demoteAfterFails": 2,
+    "staleAfterDays": 60,
+    "distillEveryTasks": 10
+  },
+  "drift": { "golden": "Reference/tasks/golden.yaml", "everyDays": 7, "failRateAlert": 0.34 },
+  "registryStaleness": { "verifyEveryDays": 30, "onExpiry": "a verified route counts as untested for routing until it is verified again" }
+}

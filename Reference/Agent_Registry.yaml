@@ -1,0 +1,949 @@
+# Crucible team registry: every agent worker, how it starts, what it may do, what is proven.
+# Written in YAML's JSON-compatible style (valid YAML 1.2), so `node scripts/team-route.mjs` and PowerShell's
+# ConvertFrom-Json read it without a YAML library. Lines starting with # may stand only above the opening brace.
+# ccx tasks keep their own routing in ccx/policy.json (`ccx route`); this file adds the cloud workers ccx cannot
+# launch and the job steps the Desk uses. Rules stay in AGENTS.md; nothing here grants a permission.
+# Check after any edit: node scripts/team-route.mjs check
+{
+  "schema": "crucible-agent-registry/1",
+  "updated": "2026-12-20",
+  "sources": {
+    "ccxRouting": "ccx/policy.json",
+    "rules": "AGENTS.md",
+    "jobs": "Reference/tasks/",
+    "guide": "Reference/Cloud device.md"
+  },
+  "statusValues": {
+    "verified": "ran here, with the evidence named",
+    "verified-manual": "works, but a person starts it each time",
+    "documented": "the provider or the owner says it works; not run by the team",
+    "untested": "not tried yet",
+    "failed": "tried and did not work; see evidence",
+    "blocked": "cannot work until the blocker is removed"
+  },
+  "autonomyValues": {
+    "autonomous": "starts and returns work with no person",
+    "semi": "autonomous after a one-time setup by the owner",
+    "manual": "a person starts each job"
+  },
+  "workerContract": {
+    "input": [
+      "job spec (Reference/tasks/<id>.yaml)",
+      "repo and base branch",
+      "the worker's own branch name",
+      "budget and time cap",
+      "expected artifacts"
+    ],
+    "output": [
+      "artifacts on the worker's own branch, or the report text when it cannot push",
+      "a report that passes `node scripts/team-route.mjs check-report <file>`",
+      "status done, blocked or failed"
+    ]
+  },
+  "reportContract": {
+    "requiredHeadings": [
+      "## Result",
+      "## Evidence",
+      "## Checks"
+    ],
+    "requiredLines": [
+      "Status:",
+      "Worker:",
+      "Untested:"
+    ],
+    "statusValues": [
+      "done",
+      "blocked",
+      "failed"
+    ],
+    "needsCodeBlock": true
+  },
+  "quotaRules": {
+    "minHeadroom": 0.15,
+    "codex": "ChatGPT Plus: small, shared by Codex CLI, Codex Cloud tasks and any Codex task Dots or the app starts. Plans of complex work and one short check per finished change only.",
+    "gemini": "Google AI Pro, read live with `agy usage --json`: a Gemini weekly and a 5-hour bucket, plus a separate Claude-and-GPT-models group inside Antigravity.",
+    "claude": "Claude Ultra: the largest allowance; no readout from the CLI.",
+    "dots": "Its own daily limit for its coding helpers, separate from the Codex allowance, unless it starts a Codex task (forbidden in its briefs).",
+    "paid": "Generate, Higgsfield, Flow credits and any API billing are L4: quote, the owner's yes, `ccx gate -Action paid-action`."
+  },
+  "workers": {
+    "claude-code-pc": {
+      "name": "Claude Code on the owner's Windows PC",
+      "maker": "anthropic",
+      "provider": "Anthropic",
+      "plan": "Claude Ultra",
+      "runsOn": "pc",
+      "execution": "the owner's computer",
+      "machine": {
+        "status": "not measured in a cloud session",
+        "notes": "the owner reports it is weak; full ccx, dispatch and Windows suites run here"
+      },
+      "interfaces": [
+        "git",
+        "github-rest",
+        "mcp",
+        "obsidian",
+        "ccx-dispatch",
+        "desk"
+      ],
+      "capabilities": [
+        "orchestrate",
+        "build",
+        "review",
+        "integrate"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": "claude",
+      "routes": {
+        "launch": {
+          "how": "Obsidian Start Here.md or a terminal; ccx task lifecycle",
+          "status": "verified",
+          "evidence": "AGENTS.md Commands (Obsidian bridge verified 2026-11-25)"
+        },
+        "returnWork": {
+          "how": "commits on its own branch; pushes; mirror sync",
+          "status": "verified",
+          "evidence": "git log of main"
+        },
+        "joinOthers": {
+          "how": "fetch any agent's branch; ccx review and verify",
+          "status": "verified",
+          "evidence": "AGENTS.md Roles"
+        }
+      },
+      "blockers": [
+        "off when the PC is off or asleep"
+      ],
+      "automationLevel": "cli_scripted",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "claude_headless",
+      "branchPrefix": "claude/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent",
+      "automationNote": "headless runs only for claude-owned ccx tasks through the launcher"
+    },
+    "claude-code-cloud": {
+      "name": "Claude Code in a claude.ai cloud session (this device)",
+      "maker": "anthropic",
+      "provider": "Anthropic",
+      "plan": "Claude Ultra",
+      "runsOn": "cloud",
+      "execution": "container (Anthropic-managed Firecracker VM), one per session",
+      "machine": {
+        "status": "measured 2026-12-20",
+        "cpu": "4 vCPU Intel Xeon @ 2.30GHz",
+        "memoryGB": 15,
+        "diskGB": 252,
+        "gpu": "none",
+        "os": "Linux 6.18.44-fc-v3140 x86_64",
+        "session": "ephemeral: reclaimed when idle; uncommitted files and the Codex and agy sign-ins go with it"
+      },
+      "interfaces": [
+        "git",
+        "github-rest",
+        "mcp",
+        "email-gmail",
+        "drive",
+        "desk",
+        "scheduled-task",
+        "sibling-session"
+      ],
+      "capabilities": [
+        "orchestrate",
+        "plan",
+        "build",
+        "review",
+        "integrate",
+        "research"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": null,
+      "probes": [
+        {
+          "platform": "linux",
+          "run": [
+            "claude",
+            "--version"
+          ],
+          "expect": "Claude Code"
+        }
+      ],
+      "routes": {
+        "launch": {
+          "how": "claude.ai/code or the app; the scheduled task Crucible cloud desk (every 4 h); create_session from another session; CLI `claude --cloud` (in 2.1.353 help, not run)",
+          "status": "verified",
+          "evidence": "this session (claude/kind-carson-52cd6z); sibling-session route: PILOT-B in Reference/tasks/pilot.yaml (pending)"
+        },
+        "returnWork": {
+          "how": "pushes its own claude/ branch and a draft PR",
+          "status": "verified",
+          "evidence": "MADINATOR6/crucible#20 on claude/kind-carson-52cd6z"
+        },
+        "joinOthers": {
+          "how": "fetches other agents' branches, reads the Desk, emails Dots, runs ccx verify on Linux",
+          "status": "verified",
+          "evidence": "tasks/CLOUD-CCX-1.md; scripts/test-ccx-linux.ps1"
+        }
+      },
+      "blockers": [
+        "no Windows: ccx dispatch and the Windows suites run only on the PC (CLOUD-CCX-2)",
+        "sign in Codex and agy again in each new container"
+      ],
+      "automationLevel": "cli_scripted",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "claude_session",
+      "branchPrefix": "claude/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "codex-cli": {
+      "name": "Codex CLI (on the PC, or in Claude's cloud container)",
+      "maker": "openai",
+      "provider": "OpenAI",
+      "plan": "ChatGPT Plus",
+      "runsOn": "here",
+      "execution": "runs on the machine that launches it, in Codex's read-only or workspace-write sandbox",
+      "machine": {
+        "status": "same as the host machine"
+      },
+      "interfaces": [
+        "git",
+        "mcp",
+        "ccx-dispatch"
+      ],
+      "capabilities": [
+        "plan",
+        "review",
+        "verify",
+        "research",
+        "media"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": "codex",
+      "quota": "codex",
+      "probes": [
+        {
+          "platform": "linux",
+          "run": [
+            "codex",
+            "--version"
+          ],
+          "expect": "codex"
+        },
+        {
+          "platform": "linux",
+          "run": [
+            "codex",
+            "login",
+            "status"
+          ],
+          "expect": "Logged in"
+        }
+      ],
+      "routes": {
+        "launch": {
+          "how": "PC: scripts/codex-dispatch.ps1 -TaskId; cloud: codex exec --sandbox read-only with a time limit",
+          "status": "verified",
+          "evidence": "handoffs/CLOUD-CCX-1-plan-report.md (cloud run, 82,618 tokens)"
+        },
+        "returnWork": {
+          "how": "report text; never commits in Dispatch mode",
+          "status": "verified",
+          "evidence": "handoffs/CLOUD-CCX-1-plan-report.md"
+        },
+        "joinOthers": {
+          "how": "reads any branch read-only for plans and reviews",
+          "status": "verified",
+          "evidence": "CLOUD-CCX-1 review (Reference/Cloud device.md)"
+        }
+      },
+      "blockers": [
+        "no quota readout: a run that hits the limit exits 4 and ccx records the reset"
+      ],
+      "automationLevel": "cli_scripted",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "codex_cli",
+      "branchPrefix": "codex/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "codex-cloud": {
+      "name": "Codex Cloud tasks (OpenAI-managed isolated workspace per task)",
+      "maker": "openai",
+      "provider": "OpenAI",
+      "plan": "ChatGPT Plus",
+      "runsOn": "provider",
+      "execution": "isolated task container on OpenAI's cloud",
+      "machine": {
+        "status": "unknown: not run by the team"
+      },
+      "interfaces": [
+        "git",
+        "github-app"
+      ],
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "autonomy": "manual",
+      "ccxProvider": null,
+      "quota": "codex",
+      "routes": {
+        "launch": {
+          "how": "the owner starts a task in the ChatGPT or Codex app; or an @codex comment on a PR once the Codex GitHub connector is installed",
+          "status": "untested",
+          "evidence": "codex CLI 0.179.0: `codex cloud` is an unrecognized subcommand (2026-12-20); no Codex connector comment on any PR"
+        },
+        "returnWork": {
+          "how": "a branch and PR from the Codex GitHub app",
+          "status": "untested",
+          "evidence": "none"
+        },
+        "joinOthers": {
+          "how": "works on a branch it checks out",
+          "status": "untested",
+          "evidence": "none"
+        }
+      },
+      "blockers": [
+        "no CLI route",
+        "draws on the small shared Codex allowance",
+        "a PR comment is an L4 message: the owner's yes first"
+      ],
+      "automationLevel": "human_click_only",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "codex_cloud",
+      "branchPrefix": "codex/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent",
+      "automationNote": "the Codex CLI has no cloud command (checked 2026-12-20); started from the Codex app or web"
+    },
+    "dots": {
+      "name": "ChatGPT Dots (always-on agent with its own computer and browser)",
+      "maker": "openai",
+      "provider": "OpenAI",
+      "plan": "ChatGPT Plus",
+      "runsOn": "provider",
+      "execution": "its own cloud computer and browser",
+      "machine": {
+        "status": "unknown: no public API to ask"
+      },
+      "interfaces": [
+        "email",
+        "browser",
+        "github-app",
+        "drive"
+      ],
+      "capabilities": [
+        "build",
+        "build-large",
+        "browse"
+      ],
+      "autonomy": "semi",
+      "ccxProvider": null,
+      "quota": "dots",
+      "routes": {
+        "launch": {
+          "how": "email the Dots inbox (its address stands on the AI Team Desk and in the owner's Gmail, never in this repository) naming a Desk job (standing approval, Desk jobs only)",
+          "status": "verified",
+          "evidence": "Gmail thread Re: AI Team Desk: job 5: sent 13:01:32Z, reply 13:02:50Z (78 s); Dots asked the owner to confirm because Claude sent it"
+        },
+        "returnWork": {
+          "how": "dot/ branches and one draft PR (Reference/Dots.md)",
+          "status": "untested",
+          "evidence": "no dot/ branch or PR has ever reached GitHub (checked 2026-12-20)"
+        },
+        "joinOthers": {
+          "how": "reads the Desk and public GitHub branches",
+          "status": "documented",
+          "evidence": "Reference/Team map.md"
+        }
+      },
+      "blockers": [
+        "no public API or developer key",
+        "until the owner replies once with the standing rule, every Claude-sent job waits for the owner",
+        "never merges, publishes or approves (AGENTS.md Roles)"
+      ],
+      "automationLevel": "email_triggered",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "dot_internal",
+      "branchPrefix": "dot/",
+      "tos": "verify-before-scale",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent",
+      "swarm": {
+        "maxParallelSubagents": 6,
+        "recursionCap": "six subagents per Dot in total; a subagent never starts another",
+        "nestedSubagents": false,
+        "observedConfig": {
+          "subagentModel": "6.2 Astra ultra effort",
+          "kind": "observed_config",
+          "source": "owner observation in Dots, 2026-12-20",
+          "lastVerifiedAt": "2026-12-20",
+          "verifyEveryDays": 14,
+          "providerFact": false,
+          "onDrift": "re-verify with the owner; the scorecard flags it when older than verifyEveryDays"
+        },
+        "taskClasses": {
+          "dot_internal": {
+            "quotaSource": "dots_separate_allowance",
+            "meters": [
+              "dots_separate_allowance",
+              "dots_subagent_slots"
+            ]
+          },
+          "dot_delegated_codex": {
+            "quotaSource": "shared_chatgpt_codex_allowance",
+            "meters": [
+              "codex_delegated_from_dots",
+              "shared_chatgpt_codex_allowance"
+            ],
+            "rule": "forbidden in Dots briefs unless the job needs Codex Cloud features"
+          }
+        },
+        "evidencePerSubagent": [
+          "Branch:",
+          "Commit:",
+          "command output",
+          "Reviewed-by: APPROVE from a different maker"
+        ],
+        "subBranches": "dot/<job>-<slice> per subagent when slices are tightly coupled"
+      }
+    },
+    "duet": {
+      "name": "Claude Duet (own cloud computer and remote browser)",
+      "maker": "anthropic",
+      "provider": "Anthropic",
+      "plan": "Claude Ultra",
+      "runsOn": "provider",
+      "execution": "its own cloud computer and remote browser",
+      "machine": {
+        "status": "unknown"
+      },
+      "interfaces": [
+        "desk",
+        "drive",
+        "browser"
+      ],
+      "capabilities": [
+        "browse",
+        "research"
+      ],
+      "autonomy": "semi",
+      "ccxProvider": null,
+      "routes": {
+        "launch": {
+          "how": "the owner sends the one-time setup message (Reference/Cloud device.md); then it reads the Desk every 4 h",
+          "status": "untested",
+          "evidence": "setup message not sent yet"
+        },
+        "returnWork": {
+          "how": "one line under Results on the Desk; files in Drive",
+          "status": "untested",
+          "evidence": "none"
+        },
+        "joinOthers": {
+          "how": "reads the Desk and shared Drive files",
+          "status": "untested",
+          "evidence": "none"
+        }
+      },
+      "blockers": [
+        "no published inbound task API",
+        "the owner's one-time setup message"
+      ],
+      "automationLevel": "desk_polled",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "duet_job",
+      "branchPrefix": "duet/",
+      "tos": "verify-before-scale",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "antigravity-cli": {
+      "name": "Gemini through the Antigravity CLI (agy) on the machine that launches it",
+      "maker": "google",
+      "provider": "Google",
+      "plan": "Google AI Pro",
+      "runsOn": "here",
+      "execution": "runs on the launching machine; sandboxed shell on the PC",
+      "machine": {
+        "status": "same as the host machine"
+      },
+      "interfaces": [
+        "git",
+        "mcp",
+        "acp",
+        "ccx-dispatch"
+      ],
+      "capabilities": [
+        "build",
+        "review",
+        "research",
+        "creative",
+        "ux-review"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": "gemini",
+      "quota": "gemini",
+      "probes": [
+        {
+          "platform": "linux",
+          "run": [
+            "agy",
+            "--version"
+          ],
+          "expect": "."
+        },
+        {
+          "platform": "linux",
+          "run": [
+            "agy",
+            "login",
+            "--status"
+          ],
+          "expect": ""
+        },
+        {
+          "platform": "linux",
+          "quota": "agy-usage",
+          "group": "Gemini Models"
+        }
+      ],
+      "routes": {
+        "launch": {
+          "how": "PC: codex-dispatch.ps1 -TaskId (owner gemini); cloud: agy -p --print-timeout, or the ACP stdio server",
+          "status": "verified",
+          "evidence": "GEMINI OK print run and two ACP prompts on 2026-12-20 (Reference/Cloud device.md)"
+        },
+        "returnWork": {
+          "how": "edits in its task's worktree; the integrator commits as Gemini",
+          "status": "verified",
+          "evidence": "AGENTS.md Git (AGENT-AUTHOR-1)"
+        },
+        "joinOthers": {
+          "how": "read-only reviews of branches it may review (self-access rule)",
+          "status": "verified",
+          "evidence": "AGENTS.md GEMINI-REVIEWER"
+        }
+      },
+      "blockers": [
+        "never reviews or approves its own routing or access files (AGENTS.md)"
+      ],
+      "automationLevel": "cli_scripted",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "agy_gemini",
+      "branchPrefix": "gemini/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "antigravity-remote": {
+      "name": "Antigravity Remote Agents (Google-managed cloud workspace)",
+      "maker": "google",
+      "provider": "Google",
+      "plan": "Google AI Pro",
+      "runsOn": "provider",
+      "execution": "Google-managed cloud workspace per remote project",
+      "machine": {
+        "status": "unknown: no headless run reached it"
+      },
+      "interfaces": [
+        "agy-interactive",
+        "web-ui",
+        "remote-control"
+      ],
+      "capabilities": [
+        "build",
+        "research"
+      ],
+      "autonomy": "manual",
+      "ccxProvider": null,
+      "quota": "gemini",
+      "routes": {
+        "launch": {
+          "how": "interactive only: agy --remote-agent in a terminal, the Antigravity web UI or Remote Control",
+          "status": "failed",
+          "evidence": "agy 1.6.1: `--remote-agent does not support --print yet` (exit 2); `agy --remote-agent acp` ran the command locally (boot_id equal to this container's); interactive run: Reference/Cloud device.md"
+        },
+        "returnWork": {
+          "how": "none headless",
+          "status": "failed",
+          "evidence": "as above"
+        },
+        "joinOthers": {
+          "how": "none headless",
+          "status": "failed",
+          "evidence": "as above"
+        }
+      },
+      "blockers": [
+        "agy has no headless remote route in 1.6.1; recheck after each agy update (`agy changelog`)"
+      ],
+      "automationLevel": "human_click_only",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "agy_remote",
+      "branchPrefix": "gemini/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "gemini-agent": {
+      "name": "Gemini Agent in the Gemini app",
+      "maker": "google",
+      "provider": "Google",
+      "plan": "Google AI Pro",
+      "runsOn": "provider",
+      "execution": "Google-managed agent session",
+      "machine": {
+        "status": "unknown"
+      },
+      "interfaces": [
+        "desk",
+        "drive",
+        "browser"
+      ],
+      "capabilities": [
+        "research",
+        "browse"
+      ],
+      "autonomy": "semi",
+      "ccxProvider": null,
+      "routes": {
+        "launch": {
+          "how": "the owner sends the one-time setup message; then it reads the Desk on its schedule",
+          "status": "untested",
+          "evidence": "setup message not sent yet"
+        },
+        "returnWork": {
+          "how": "one line under Results on the Desk",
+          "status": "untested",
+          "evidence": "none"
+        },
+        "joinOthers": {
+          "how": "reads the Desk and Drive",
+          "status": "untested",
+          "evidence": "none"
+        }
+      },
+      "blockers": [
+        "the owner's one-time setup message"
+      ],
+      "automationLevel": "desk_polled",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "gemini_agent_job",
+      "branchPrefix": "gemini/",
+      "tos": "verify-before-scale",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "gemini-cli-a2a": {
+      "name": "Gemini CLI remote subagents over A2A",
+      "maker": "google",
+      "provider": "Google",
+      "plan": "Google AI Pro",
+      "runsOn": "provider",
+      "execution": "a hosted A2A agent behind an agent card",
+      "machine": {
+        "status": "unknown"
+      },
+      "interfaces": [
+        "a2a"
+      ],
+      "capabilities": [
+        "build"
+      ],
+      "autonomy": "manual",
+      "ccxProvider": null,
+      "routes": {
+        "launch": {
+          "how": ".gemini/agents/*.md with kind: remote and a hosted agent card",
+          "status": "blocked",
+          "evidence": "AGENTS.md: Google refuses the AI Pro sign-in in Gemini CLI; no A2A server or agent card exists"
+        },
+        "returnWork": {
+          "how": "none",
+          "status": "blocked",
+          "evidence": "as above"
+        },
+        "joinOthers": {
+          "how": "none",
+          "status": "blocked",
+          "evidence": "as above"
+        }
+      },
+      "blockers": [
+        "AI Pro sign-in refused in Gemini CLI",
+        "needs a hosted agent card",
+        ".gemini/ is Gemini's own access path: changes need Claude or Codex and the owner's approval"
+      ],
+      "automationLevel": "cli_scripted",
+      "lastVerifiedAt": "2026-12-20",
+      "verifyEveryDays": 30,
+      "taskClass": "agy_gemini",
+      "branchPrefix": "gemini/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent"
+    },
+    "gemini-interactions-api": {
+      "name": "Gemini Interactions API with a remote environment",
+      "maker": "google",
+      "provider": "Google",
+      "plan": "API (not part of Google AI Pro)",
+      "runsOn": "provider",
+      "execution": "Google-managed sandbox per API call (as claimed; not checked)",
+      "machine": {
+        "status": "unknown"
+      },
+      "interfaces": [
+        "api"
+      ],
+      "capabilities": [
+        "build"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": null,
+      "routes": {
+        "launch": {
+          "how": "an API call with a Gemini API key",
+          "status": "untested",
+          "evidence": "only described in the 2026-12-20 mission text; no key in this container; billing unknown"
+        },
+        "returnWork": {
+          "how": "API response",
+          "status": "untested",
+          "evidence": "none"
+        },
+        "joinOthers": {
+          "how": "none",
+          "status": "untested",
+          "evidence": "none"
+        }
+      },
+      "blockers": [
+        "needs an API key kept out of prompts and the repo",
+        "possible API billing: L4 before first use"
+      ],
+      "automationLevel": "full_api",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "api_google",
+      "branchPrefix": "gemini/",
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent",
+      "automationNote": "metered: every call is a paid action (L4)"
+    },
+    "openai-agents-api": {
+      "name": "OpenAI Agents API with a hosted sandbox",
+      "maker": "openai",
+      "provider": "OpenAI",
+      "plan": "API (not part of ChatGPT Plus)",
+      "runsOn": "provider",
+      "execution": "OpenAI-hosted sandbox or a self-hosted executor",
+      "machine": {
+        "status": "unknown"
+      },
+      "interfaces": [
+        "api"
+      ],
+      "capabilities": [
+        "build"
+      ],
+      "autonomy": "autonomous",
+      "ccxProvider": null,
+      "routes": {
+        "launch": {
+          "how": "an API call with an OpenAI API key",
+          "status": "untested",
+          "evidence": "no key; API use bills separately from ChatGPT Plus"
+        },
+        "returnWork": {
+          "how": "API response",
+          "status": "untested",
+          "evidence": "none"
+        },
+        "joinOthers": {
+          "how": "none",
+          "status": "untested",
+          "evidence": "none"
+        }
+      },
+      "blockers": [
+        "pay-as-you-go billing: L4",
+        "needs an API key kept out of prompts and the repo"
+      ],
+      "automationLevel": "full_api",
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "api_openai",
+      "branchPrefix": null,
+      "tos": "ok",
+      "residency": "provider-managed; processing location not verified (UNKNOWN); no residency guarantee on consumer plans, so no PII or private data is sent",
+      "automationNote": "metered: every call is a paid action (L4)"
+    }
+  },
+  "steps": {
+    "orchestrator": {
+      "contract": "splits work into jobs, assigns each by this table, tracks status on the Desk and ccx, never merges to main",
+      "primary": "claude-code-pc",
+      "fallbacks": [
+        "claude-code-cloud"
+      ]
+    },
+    "planner": {
+      "contract": "returns a plan (HANDOFF.md, Planner instruction); never edits",
+      "primary": "codex-cli",
+      "fallbacks": [
+        "antigravity-cli",
+        "claude-code-cloud"
+      ]
+    },
+    "builder": {
+      "contract": "works only on its own branch and owned paths; returns artifacts and a report that passes check-report",
+      "primary": "claude-code-cloud",
+      "fallbacks": [
+        "antigravity-cli",
+        "claude-code-pc"
+      ]
+    },
+    "builder-large": {
+      "contract": "large or parallel builds from a Dots brief (Reference/Dots.md); returns dot/ branches and one draft PR",
+      "primary": "dots",
+      "fallbacks": [
+        "claude-code-cloud",
+        "antigravity-cli"
+      ]
+    },
+    "reviewer": {
+      "contract": "reads the diff and the evidence, reruns the checks it can, records a verdict; never fixes",
+      "primary": "codex-cli",
+      "fallbacks": [
+        "antigravity-cli",
+        "claude-code-cloud",
+        "claude-code-pc"
+      ],
+      "differentMakerFromBuilder": true
+    },
+    "integrator": {
+      "contract": "joins reviewed branches, runs every verify command, refreshes the draft PR; the owner merges to main",
+      "primary": "claude-code-pc",
+      "fallbacks": [
+        "claude-code-cloud"
+      ]
+    },
+    "researcher": {
+      "contract": "returns sourced findings (node scripts/check-sources.mjs) and never edits code",
+      "primary": "antigravity-cli",
+      "fallbacks": [
+        "claude-code-cloud",
+        "gemini-agent"
+      ]
+    },
+    "browser": {
+      "contract": "does a task in a logged-in browser; asks the owner before any sign-in, purchase, message or post",
+      "primary": "duet",
+      "fallbacks": [
+        "dots"
+      ]
+    }
+  },
+  "automationValues": {
+    "full_api": {
+      "rank": 0,
+      "means": "a documented API starts and returns the job"
+    },
+    "cli_scripted": {
+      "rank": 1,
+      "means": "a CLI the team runs headless with a time limit"
+    },
+    "webhook_triggered": {
+      "rank": 2,
+      "means": "an inbound webhook or scheduled task starts it"
+    },
+    "email_triggered": {
+      "rank": 3,
+      "means": "an email starts it; the reply or a branch returns the work"
+    },
+    "desk_polled": {
+      "rank": 4,
+      "means": "it reads the Desk on its own schedule"
+    },
+    "human_click_only": {
+      "rank": 5,
+      "means": "a person starts each job"
+    }
+  },
+  "routingRule": "routing prefers the lowest automation rank whose route is verified and fresh, then quota headroom, then the step order; a route not verified within verifyEveryDays counts as untested",
+  "tosValues": {
+    "ok": "automating this route is the product's documented use",
+    "verify-before-scale": "unclear for unattended or high-volume use: read the terms before scaling",
+    "unknown": "not read"
+  },
+  "computeBackends": {
+    "colab": {
+      "kind": "compute_backend",
+      "peerWorker": false,
+      "provider": "Google",
+      "plan": "Google AI Pro (Colab)",
+      "ephemeral": true,
+      "automationLevel": "cli_scripted",
+      "tos": "verify-before-scale",
+      "branchPrefix": "colab-job/",
+      "useFor": "GPU, ML or large-memory jobs only; normal coding never spends compute units",
+      "accelerators": [
+        "A100",
+        "L4",
+        "T4"
+      ],
+      "fallbackChain": [
+        "A100",
+        "L4",
+        "T4",
+        "CPU-highmem",
+        "local_cpu",
+        "queue"
+      ],
+      "limits": "monthly compute units: meter colab_compute_units_month (Reference/quotas.yaml)",
+      "jobContract": {
+        "code": "a script or notebook in this repo (colab/jobs/)",
+        "inputs": "GitHub or Drive paths, no secrets",
+        "outputs": "result.json and checkpoints downloaded to media-out/colab/<job>/ or Drive",
+        "launch": "node scripts/team-route.mjs colab run <job.yaml>",
+        "checkpoints": "mandatory; the job resumes from the last one",
+        "secrets": "only through --env from a secret store, never in the repo or the job file"
+      },
+      "routes": {
+        "launch": {
+          "how": "google-colab-cli 0.8.1 (`colab new --gpu`, upload, exec, download, usage, stop)",
+          "status": "blocked",
+          "evidence": "installed in the cloud container 2026-12-20; sign-in needs the owner (OAuth code typed into the CLI); Linux and macOS only"
+        }
+      },
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "colab_compute"
+    },
+    "local_cpu": {
+      "kind": "compute_backend",
+      "peerWorker": false,
+      "ephemeral": true,
+      "automationLevel": "cli_scripted",
+      "tos": "ok",
+      "useFor": "the fallback runtime: the same job script and checkpoint folder on the machine running the wrapper",
+      "routes": {
+        "launch": {
+          "how": "node scripts/team-route.mjs colab run <job.yaml> --runtime local",
+          "status": "untested",
+          "evidence": "PILOT Test B (pending)"
+        }
+      },
+      "lastVerifiedAt": null,
+      "verifyEveryDays": 30,
+      "taskClass": "local_cpu"
+    }
+  }
+}

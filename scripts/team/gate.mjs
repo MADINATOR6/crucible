@@ -1,0 +1,232 @@
+// Evidence gate for one slice of team work: the report contract, owned paths, size caps, risk tier, private data,
+// the verify commands at the slice commit, a test that fails on the base, a review by a different maker, and a
+// conflict-free merge. It decides eligibility for the integration branch; merging to main stays the owner's.
+import { existsSync, readFileSync, mkdtempSync, rmSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { join, dirname, normalize } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { ROOT, git, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
+import { registry, policy } from './route.mjs';
+import { scanDiff, scanText } from './guard.mjs';
+import { ownerApprovals } from './usage.mjs';
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Lines inside a fenced block are quoted output (another agent's report, a log), never this report's own fields or
+// headings.
+const FENCE = /^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm;
+const unfenced = (text) => text.replace(FENCE, '');
+const field = (text, name) => { const m = unfenced(text).match(new RegExp('^' + esc(name) + '[ \\t]*(.*)$', 'm')); return m ? m[1].trim() : null; };
+export function section(text, heading) {
+  const fenced = [...text.matchAll(FENCE)].map((m) => [m.index, m.index + m[0].length]);
+  const outside = (i) => !fenced.some(([a, b]) => i >= a && i < b);
+  const start = [...text.matchAll(new RegExp('^' + esc(heading) + '[ \\t]*$', 'gm'))].map((m) => m.index).find(outside);
+  if (start === undefined) return '';
+  const from = start + heading.length;
+  const next = [...text.matchAll(/^## /gm)].map((m) => m.index).find((i) => i >= from && outside(i));
+  return text.slice(from, next === undefined ? text.length : next);
+}
+
+// ---- report contract -------------------------------------------------------------------------------------------------
+export function checkReport(text, reg = registry(), { slice = false, root = ROOT } = {}) {
+  const c = reg.reportContract; const errors = [];
+  for (const h of c.requiredHeadings) if (!new RegExp('^' + esc(h) + '\\s*$', 'm').test(unfenced(text))) errors.push(`missing heading ${h}`);
+  for (const l of c.requiredLines) if (!field(text, l)) errors.push(`missing line "${l} <value>"`);
+  const status = field(text, 'Status:');
+  if (status && !c.statusValues.includes(status.split(/[\s(]/)[0])) errors.push(`Status "${status}" is not one of ${c.statusValues.join(', ')}`);
+  const worker = field(text, 'Worker:');
+  if (worker && !reg.workers[worker] && !reg.computeBackends?.[worker]) errors.push(`Worker "${worker}" is not in Reference/Agent_Registry.yaml`);
+  if (c.needsCodeBlock && !/```[^\n]*\n[\s\S]*?\n```/.test(section(text, '## Checks'))) errors.push('## Checks holds no fenced block of command output');
+  const untested = field(text, 'Untested:');
+  if (untested && !/^none\b/i.test(untested) && !/owner/i.test(untested)) errors.push('Untested: names no next owner (HANDOFF.md: each untested item and who takes it)');
+  if (slice) {
+    if (!field(text, 'Branch:')) errors.push('missing line "Branch: <the slice branch>"');
+    const commit = field(text, 'Commit:');
+    if (!commit) errors.push('missing line "Commit: <sha or integrator>"');
+    else if (commit !== 'integrator' && !/^[0-9a-f]{7,40}$/.test(commit)) errors.push(`Commit "${commit}" is not a SHA or "integrator"`);
+  }
+  for (const h of scanText(text, root)) errors.push(`the report holds ${h.kind === 'secret' ? 'a secret-like value' : `private data (${h.kind})`}`);
+  return { ok: errors.length === 0, errors, fields: { status, worker, untested, branch: field(text, 'Branch:'), commit: field(text, 'Commit:') } };
+}
+
+// ---- doc check: every link, path and command in the doc is real --------------------------------------------------------
+const RUNTIME = /^(media-out|Status|team\/logs|team\/events|node_modules)\//;
+const TOP = /^(scripts|Reference|tools|ccx|colab|team|handoffs|tasks|Cockpit|archive|\.claude|\.agents|\.codex|\.obsidian)\//;
+const ROOT_FILES = /^(AGENTS|CLAUDE|HANDOFF|TASK|LESSONS|FRICTION|MEMORY|EXTERNAL-TOOLS|GEMINI|README|Start Here)\.md$/;
+export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
+  const errors = []; const file = join(root, rel);
+  if (!existsSync(file)) return { ok: false, errors: [`${rel} does not exist`], checked: 0 };
+  const text = readFileSync(file, 'utf8'); let checked = 0;
+  const exists = (p) => existsSync(join(root, p));
+  if (!/^# /m.test(text)) errors.push('no top heading');
+  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    const target = m[1].split('#')[0];
+    if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    const p = normalize(join(dirname(rel), decodeURIComponent(target))).replace(/\\/g, '/');
+    checked++; if (!exists(p)) errors.push(`link ${m[1]} does not resolve`);
+  }
+  const tokens = new Set();
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) for (const t of m[1].split(/\s+/)) tokens.add(t);
+  for (const block of text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) for (const t of block[1].split(/\s+/)) tokens.add(t);
+  for (let t of tokens) {
+    t = t.replace(/^["'(]+|["'),;:]+$/g, '').replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!t || /[<>*$%{}~]/.test(t) || RUNTIME.test(t)) continue;
+    if (TOP.test(t) || ROOT_FILES.test(t)) { checked++; if (!exists(t.replace(/\/$/, ''))) errors.push(`path ${t} does not exist in the repo`); }
+  }
+  if (commands.length) for (const m of text.matchAll(/node scripts\/team-route\.mjs ([a-z][a-z-]*)/g)) { checked++; if (!commands.includes(m[1])) errors.push(`team-route has no command "${m[1]}"`); }
+  for (const h of scanText(text, root)) errors.push(`the doc holds ${h.kind === 'secret' ? 'a secret-like value' : `private data (${h.kind})`}`);
+  return { ok: errors.length === 0, errors, checked };
+}
+
+// ---- change facts ----------------------------------------------------------------------------------------------------------
+export const isOwned = (path, owns) => owns.some((o) => path === o || (o.endsWith('/') && path.startsWith(o)));
+export function changedFiles(base, tip, root = ROOT) {
+  return git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
+}
+export function size(base, tip, root = ROOT) {
+  let files = 0, lines = 0;
+  for (const l of git(['diff', '--no-renames', '--numstat', base, tip], root).split('\n').filter(Boolean)) {
+    const [a, d] = l.split('\t'); files++; lines += (a === '-' ? 0 : Number(a)) + (d === '-' ? 0 : Number(d));
+  }
+  return { files, lines };
+}
+const isTest = (p) => /(^|\/)(test[_-][^/]*|[^/]*[_.-]test\.[a-z]+|[^/]*\.test\.[a-z]+|tests?\/)/i.test(p);
+const isDoc = (p) => /\.(md|txt)$/i.test(p) || p.startsWith('handoffs/');
+export function sensitiveHits(paths, pol) {
+  return paths.filter((p) => pol.sensitivePaths.some((s) => (s.endsWith('/') ? p.startsWith(s) || p.includes('/' + s) : p === s || p.startsWith(s) || p.split('/').some((seg) => seg.toLowerCase() === s.toLowerCase() || seg.toLowerCase().startsWith(s.toLowerCase() + '.')))));
+}
+export function riskTier(paths, pol, taskRisk = 'low') {
+  if (taskRisk === 'high' || sensitiveHits(paths, pol).length) return 'high';
+  if (paths.every((p) => isDoc(p) || isTest(p))) return taskRisk === 'medium' ? 'medium' : 'low';
+  return 'medium';
+}
+// The self-access rule (AGENTS.md): no maker reviews a change to its own access.
+export function selfAccessHit(maker, paths, pol) {
+  const own = pol.selfAccess?.[maker] || [];
+  return paths.filter((p) => own.some((o) => (o.endsWith('/') ? p.startsWith(o) : p === o)));
+}
+
+// ---- running checks in a throwaway worktree ---------------------------------------------------------------------------------
+function withWorktree(commit, root, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'team-gate-'));
+  const wt = join(dir, 'wt');
+  git(['worktree', 'add', '--detach', '--quiet', wt, commit], root);
+  try { return fn(wt); } finally { tryGit(['worktree', 'remove', '--force', wt], root); rmSync(dir, { recursive: true, force: true }); }
+}
+function runCommand(cmd, cwd, timeoutSec) {
+  const started = Date.now();
+  const r = spawnSync('bash', ['-c', cmd], { cwd, encoding: 'utf8', timeout: timeoutSec * 1000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }, maxBuffer: 32 * 1024 * 1024 });
+  const out = ((r.stdout || '') + (r.stderr || '')).split('\n');
+  return { cmd, code: r.status ?? (r.signal ? 124 : 1), seconds: Math.round((Date.now() - started) / 100) / 10, tail: out.slice(-25).join('\n').slice(-2000), timedOut: !!r.error && /ETIMEDOUT/.test(String(r.error.code)) };
+}
+export function runVerify(commands, commit, root = ROOT, { timeoutSec = 600 } = {}) {
+  return withWorktree(commit, root, (wt) => commands.map((cmd) => {
+    const first = runCommand(cmd, wt, timeoutSec);
+    if (first.code === 0) return { ...first, ok: true, flaky: false };
+    const second = runCommand(cmd, wt, timeoutSec); // a pass on the rerun is reported as flaky, never quarantined
+    return { ...second, ok: false, flaky: second.code === 0, firstCode: first.code };
+  }));
+}
+// New tests from the slice, run against the base code: they must fail there, or they test nothing new.
+export function failsOnBase(commands, base, tip, testPaths, root = ROOT, { timeoutSec = 600 } = {}) {
+  return withWorktree(base, root, (wt) => {
+    for (const p of testPaths) { const target = join(wt, p); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, git(['show', `${tip}:${p}`], root)); }
+    return commands.map((cmd) => { const r = runCommand(cmd, wt, timeoutSec); return { ...r, ok: r.code !== 0 }; });
+  });
+}
+export function mergeConflicts(into, tip, root = ROOT) {
+  const r = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', into, tip], { cwd: root, encoding: 'utf8' });
+  if (r.status === 0) return { ok: true, files: [] };
+  // Output: the tree id, the conflicted files (--name-only), a blank line, then the CONFLICT messages.
+  const lines = (r.stdout || '').split('\n'); const blank = lines.indexOf('', 1);
+  return { ok: false, files: lines.slice(1, blank < 0 ? undefined : blank).filter(Boolean), detail: lines.filter((l) => l.startsWith('CONFLICT')).slice(0, 5).concat(r.status > 1 ? [(r.stderr || '').slice(0, 200)] : []) };
+}
+
+// ---- the review record ----------------------------------------------------------------------------------------------------------
+// A review is an event the orchestrator writes after running the reviewer; it points at the saved review text by hash,
+// so a builder cannot approve itself by writing "Reviewed-by" into its own report.
+export function recordReview({ job, reviewer, verdict, commit, file, findings = [] }, root = ROOT) {
+  const reg = registry(root);
+  if (!reg.workers[reviewer]) throw new Error(`reviewer ${reviewer} is not in the registry`);
+  if (!['APPROVE', 'REQUEST_CHANGES', 'BLOCK'].includes(verdict)) throw new Error('verdict is APPROVE, REQUEST_CHANGES or BLOCK');
+  const text = readFileSync(join(root, file), 'utf8');
+  const named = (text.match(/\b(APPROVE|REQUEST_CHANGES|BLOCK)\b/g) || []).pop();
+  if (named !== verdict) throw new Error(`the review file's last verdict is ${named || 'missing'}, not ${verdict}`);
+  return writeEvent({ type: 'review', job, reviewer, maker: reg.workers[reviewer].maker, verdict, commit, file, fileSha256: sha256(text), findings: findings.slice(0, 10) }, root);
+}
+export function latestReview(job, tip, events, root = ROOT) {
+  const mine = events.filter((e) => e.type === 'review' && e.job === job && e.commit && (tip.startsWith(e.commit) || e.commit.startsWith(tip)));
+  const r = mine.pop();
+  if (!r) return null;
+  const path = join(root, r.file);
+  const intact = existsSync(path) && sha256(readFileSync(path, 'utf8')) === r.fileSha256;
+  return { ...r, intact };
+}
+
+// ---- the gate -----------------------------------------------------------------------------------------------------------------------
+export function gateSlice(slice, { root = ROOT, into = 'HEAD', run = true } = {}) {
+  const reg = registry(root), pol = policy(root);
+  const checks = []; const add = (name, ok, detail) => checks.push({ name, ok, detail });
+  const tipR = tryGit(['rev-parse', '--verify', `${slice.branch}^{commit}`], root);
+  if (!tipR.ok) return { job: slice.id, ok: false, checks: [{ name: 'branch', ok: false, detail: `${slice.branch} does not exist here` }] };
+  const tip = tipR.out.trim(); const base = git(['merge-base', into, tip], root).trim();
+  const builder = reg.workers[slice.worker]; const changed = changedFiles(base, tip, root);
+  add('builder', !!builder, builder ? `${slice.worker} (${builder.maker})` : `${slice.worker} is not in the registry`);
+  const foreign = changed.filter((p) => !isOwned(p, slice.owns));
+  add('owned paths only', changed.length > 0 && foreign.length === 0, foreign.length ? `outside the owned paths: ${foreign.join(', ')}` : `${changed.length} file(s), all owned`);
+  const report = tryGit(['show', `${tip}:${slice.report}`], root);
+  if (!report.ok) add('report', false, `${slice.report} is not on the slice commit`);
+  else {
+    const rep = checkReport(report.out, reg, { slice: true, root });
+    add('report', rep.ok, rep.ok ? `${slice.report}: Status ${rep.fields.status}` : rep.errors.join('; '));
+    if (rep.ok) add('report matches the slice', rep.fields.worker === slice.worker && rep.fields.branch === slice.branch && rep.fields.status === 'done', `worker ${rep.fields.worker}, branch ${rep.fields.branch}, status ${rep.fields.status}`);
+  }
+  const sz = size(base, tip, root);
+  add('size cap', sz.files <= pol.prCaps.maxFiles && sz.lines <= pol.prCaps.maxChangedLines, `${sz.files} files, ${sz.lines} changed lines (caps ${pol.prCaps.maxFiles} and ${pol.prCaps.maxChangedLines})`);
+  const privacy = scanDiff(base, tip, root);
+  add('no secrets or private data', privacy.length === 0, privacy.length ? privacy.slice(0, 5).join('; ') : 'added lines scanned');
+  const tier = riskTier(changed, pol, slice.risk);
+  const sensitive = sensitiveHits(changed, pol);
+  const code = changed.filter((p) => !isDoc(p) && !isTest(p)); const tests = changed.filter(isTest);
+  add('new behaviour has a test', code.length === 0 || tests.length > 0, code.length ? `${code.length} code file(s), ${tests.length} test file(s)` : 'no code changed');
+  let verify = [], onBase = [];
+  if (run) {
+    verify = runVerify(slice.verify, tip, root);
+    for (const v of verify) add(`verify: ${v.cmd}`, v.ok, `exit ${v.code} in ${v.seconds} s${v.flaky ? ' (FLAKY: failed, then passed on rerun)' : ''}`);
+    if (tests.length) {
+      onBase = failsOnBase(slice.verify, base, tip, tests, root);
+      for (const v of onBase) add(`fails on base: ${v.cmd}`, v.ok, `exit ${v.code} at ${base.slice(0, 8)} with the slice's tests`);
+    }
+  }
+  const rv = latestReview(slice.id, tip, readEvents(root), root);
+  if (!rv) add('review', false, `no review of ${tip.slice(0, 8)} recorded`);
+  else {
+    const self = selfAccessHit(rv.maker, changed, pol);
+    add('review', rv.verdict === 'APPROVE' && rv.intact && !!builder && rv.maker !== builder.maker && self.length === 0,
+      `${rv.reviewer} (${rv.maker}) ${rv.verdict}${rv.intact ? '' : ', review file changed since it was recorded'}${builder && rv.maker === builder.maker ? ', same maker as the builder' : ''}${self.length ? `, touches the reviewer's own access: ${self.join(', ')}` : ''}`);
+  }
+  const mc = mergeConflicts(into, tip, root);
+  add('merges cleanly', mc.ok, mc.ok ? `into ${into}` : `conflicts: ${(mc.detail || []).join('; ') || mc.files.join(', ')}`);
+  const ok = checks.every((c) => c.ok);
+  const needsOwner = tier === 'high';
+  return { job: slice.id, branch: slice.branch, tip, base, tier, sensitive, needsOwner, ok, checks, verify: verify.map(({ tail, ...v }) => v), size: sz };
+}
+export function recordGate(result, root = ROOT) {
+  return writeEvent({ type: 'gate', job: result.job, branch: result.branch, tip: result.tip, base: result.base, ok: result.ok, tier: result.tier, needsOwner: result.needsOwner, checks: result.checks.map((c) => ({ name: c.name.slice(0, 80), ok: c.ok, detail: String(c.detail).slice(0, 200) })) }, root);
+}
+// Merge a gated slice into the integration branch (the current checkout). Main is never touched here.
+export function mergeSlice(slice, { root = ROOT, author = 'Claude <noreply@anthropic.com>' } = {}) {
+  const events = readEvents(root);
+  const tip = git(['rev-parse', `${slice.branch}^{commit}`], root).trim();
+  const gate = events.filter((e) => e.type === 'gate' && e.job === slice.id).pop();
+  if (!gate || !gate.ok || gate.tip !== tip) throw new Error(`no passing gate for ${slice.id} at ${tip.slice(0, 8)}: run the gate first`);
+  // An owner approval is a file in team/approvals/ the owner commits (an agent's event or commit never counts).
+  if (gate.needsOwner && !ownerApprovals(root).some((a) => a.job === slice.id && a.tip && tip.startsWith(a.tip))) throw new Error(`${slice.id} is high risk: the owner approves it first (team/approvals/${slice.id}.json with its tip)`);
+  const current = git(['rev-parse', '--abbrev-ref', 'HEAD'], root).trim();
+  if (current === 'main' || current === 'master') throw new Error('the integrator never merges into main');
+  const [name, email] = author.match(/^(.*) <(.*)>$/).slice(1);
+  const r = spawnSync('git', ['merge', '--no-ff', '--no-edit', '-m', `${slice.id}: merge ${slice.branch} after the team gate (gate ${gate.id})`, tip], { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email } });
+  if (r.status !== 0) { tryGit(['merge', '--abort'], root); throw new Error(`merge failed: ${(r.stderr || r.stdout).slice(0, 300)}`); }
+  const merged = git(['rev-parse', 'HEAD'], root).trim();
+  writeEvent({ type: 'merged', job: slice.id, branch: slice.branch, tip, mergeCommit: merged, into: current, gate: gate.id }, root);
+  return { merged, tip, gate: gate.id };
+}

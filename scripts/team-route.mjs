@@ -1,0 +1,367 @@
+#!/usr/bin/env node
+// Crucible team router: the cloud and cross-agent layer beside ccx. Node's standard library only.
+// Usage: node scripts/team-route.mjs <command> [options]   (`help` lists the commands)
+// ccx stays the authority for ccx tasks (`ccx route`, `ccx verify`, `task done`); nothing here approves done,
+// merges to main or grants a permission.
+import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawn } from 'node:child_process';
+import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId } from './team/core.mjs';
+
+const HELP = {
+  check: 'validate the registry, quotas, policy, job specs, the ledger and the experience store',
+  'check-report': '<file> [--slice]: a worker report against the report contract',
+  'check-doc': '<file>: every link, repo path and team-route command in a doc is real',
+  route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
+  preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
+  usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
+  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook',
+  swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
+  job: 'add --job J --worker W --owns a,b [--step s] [--priority P1] [--depends x] [--merge-expected] | set --job J --status s [--reason r] | list',
+  heartbeat: '--job J [--phase p] [--note n]',
+  kill: 'stop|drain --reason r | clear | status',
+  tick: '[--no-collect] [--no-remote] [--record]: the watcher pass (jobs, meters, returns, owner rejects, alerts, cockpit); --record logs its runtime',
+  meta: 'the meta-watcher: alert when the watcher has been silent too long',
+  conflicts: 'owned-path overlaps and dependency cycles among active jobs',
+  gate: '<spec.yaml> <slice> [--no-run] [--into ref]: the evidence gate for one slice',
+  review: '--job J --reviewer W --verdict APPROVE|REQUEST_CHANGES|BLOCK --commit sha --file handoffs/x.md',
+  merge: '<spec.yaml> <slice>: merge a gated slice into the current (integration) branch',
+  'integrate-check': '<spec.yaml>: rerun every merged slice\'s verify at HEAD; a failure reopens the slice',
+  'pr-body': '<spec.yaml>: the PR description from the gate, review and merge records',
+  branches: 'agent branches by prefix, age and staleness',
+  guard: 'scan <file> | wrap --source s <file> | injection <file> | deps --before a.json --after b.json [--lock l.json]',
+  learn: 'reflect --json {...} | propose --json {...} | retrieve <query> [--task t] [--all] | verify --id x --reviewer W --evidence f --result pass|fail | outcome --id x --task t --result success|fail | rollback --id x --reason r | distill | metrics | list',
+  colab: 'run <job.yaml> [--runtime auto|colab|local] [--simulate-disconnect-at n]: a compute job with checkpoints and the fallback chain',
+  cockpit: 'render the Obsidian cockpit (Cockpit/) from the event store and the ledger',
+  help: 'this list'
+};
+export const COMMANDS = Object.keys(HELP);
+
+function parse(argv) {
+  const opts = { _: [] }; const dash = argv.indexOf('--');
+  const head = dash < 0 ? argv : argv.slice(0, dash); opts['--'] = dash < 0 ? [] : argv.slice(dash + 1);
+  for (let i = 0; i < head.length; i++) {
+    const a = head[i];
+    if (a.startsWith('--')) { const k = a.slice(2); const v = head[i + 1]; if (v === undefined || v.startsWith('--')) opts[k] = true; else { opts[k] = v; i++; } }
+    else opts._.push(a);
+  }
+  return opts;
+}
+const list = (v) => (v && v !== true ? String(v).split(',').map((s) => s.trim()).filter(Boolean) : []);
+const out = (v) => console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+const need = (v, what) => { if (!v || v === true) throw new Usage(`missing ${what}`); return v; };
+class Usage extends Error {}
+const loadSpec = (rel) => loadConfig(rel, ROOT);
+const sliceOf = (spec, id) => { const s = spec.slices.find((x) => x.id === id); if (!s) throw new Usage(`no slice ${id} in ${spec.id}`); return s; };
+
+async function main(argv) {
+  const [cmd, ...rest] = argv; const o = parse(rest);
+  switch (cmd) {
+    case undefined: case 'help': case '--help':
+      out(Object.entries(HELP).map(([k, v]) => `${k.padEnd(16)} ${v}`).join('\n')); return 0;
+    case 'check': return check();
+    case 'check-report': {
+      const { checkReport } = await import('./team/gate.mjs');
+      const r = checkReport(readFileSync(need(o._[0], 'a report file'), 'utf8'), undefined, { slice: !!o.slice });
+      out(r.ok ? `report ok: ${o._[0]} (Status ${r.fields.status}, Worker ${r.fields.worker})` : `report FAILED: ${o._[0]}\n- ${r.errors.join('\n- ')}`); return r.ok ? 0 : 1;
+    }
+    case 'check-doc': {
+      const { checkDoc } = await import('./team/gate.mjs');
+      const r = checkDoc(need(o._[0], 'a doc'), ROOT, { commands: COMMANDS });
+      out(r.ok ? `doc ok: ${o._[0]} (${r.checked} links, paths and commands checked)` : `doc FAILED: ${o._[0]}\n- ${r.errors.join('\n- ')}`); return r.ok ? 0 : 1;
+    }
+    case 'route': {
+      const { route } = await import('./team/route.mjs');
+      const job = { id: o.id || 'adhoc', step: o.step, kind: o.kind || 'code', compute: o.compute, coupling: o.coupling, needsCodexCloud: !!o['codex-cloud'], priority: o.priority, builderMaker: o['builder-maker'] };
+      if (o.slices) job.slices = list(o.slices).map((s, i) => { const [id, ...owns] = s.split(':'); return { id: id || `s${i + 1}`, owns: owns.join(':').split('+').filter(Boolean) }; });
+      out(route(job)); return 0;
+    }
+    case 'preflight': {
+      const { preflight } = await import('./team/usage.mjs');
+      const r = preflight({ taskClass: need(o.class, '--class'), priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
+      out({ go: r.go, action: r.action, preferFallback: r.preferFallback, needsApproval: r.needsApproval, reasons: r.reasons }); return r.go ? 0 : 4;
+    }
+    case 'usage': return usage(o);
+    case 'run': return runHook(o);
+    case 'swarm': {
+      const u = await import('./team/usage.mjs');
+      if (o._[0] === 'claim') { out(u.claimSlots({ sessionId: need(o.session, '--session'), jobId: need(o.job, '--job'), slices: list(need(o.slices, '--slices')), correlationId: o.correlation || null, parentSlot: o['parent-slot'] ? Number(o['parent-slot']) : null }).map((r) => ({ slot: r.subagent_slot, slice: r.slice, branch: `dot/${o.job}-${r.slice}` }))); return 0; }
+      if (o._[0] === 'release') { out(u.releaseSlot({ sessionId: need(o.session, '--session'), slot: Number(need(o.slot, '--slot')), outcome: o.outcome || 'success' })); return 0; }
+      const st = u.slotState(u.ledger(), u.quotas()); out({ active: st.active, activeSessions: st.activeSessions, capacity: st.capacity, sessions: Object.fromEntries(Object.entries(st.sessions).map(([k, s]) => [k, { claims: s.claims, active: [...s.active], slotHours: Math.round(s.slotHours * 100) / 100 }])) }); return 0;
+    }
+    case 'job': {
+      const ops = await import('./team/ops.mjs');
+      if (o._[0] === 'add') { out(ops.addJob({ job: need(o.job, '--job'), worker: o.worker, step: o.step, owns: list(o.owns), dependsOn: list(o.depends), priority: o.priority, mergeExpected: !!o['merge-expected'], phase: o.phase, title: o.title })); return 0; }
+      if (o._[0] === 'set') { out(ops.setJob(need(o.job, '--job'), need(o.status, '--status'), o.reason ? { reason: o.reason } : {})); return 0; }
+      out(Object.values(ops.jobStates(readEvents())).map((j) => ({ job: j.job, status: j.status, worker: j.worker, priority: j.priority, owns: j.owns, waitingFor: j.waitingFor, updatedAt: j.updatedAt }))); return 0;
+    }
+    case 'heartbeat': { const ops = await import('./team/ops.mjs'); out(ops.heartbeat(need(o.job, '--job'), o.phase || null, o.note || null)); return 0; }
+    case 'kill': {
+      const ops = await import('./team/ops.mjs');
+      if (o._[0] === 'stop' || o._[0] === 'drain') { out(ops.killSet(o._[0], o.reason || 'no reason given')); return 0; }
+      if (o._[0] === 'clear') { out(ops.killClear()); return 0; }
+      out(killState()); return 0;
+    }
+    case 'tick': {
+      const t0 = Date.now();
+      const ops = await import('./team/ops.mjs'); const r = ops.tick(ROOT, now(), { collectors: !o['no-collect'], remote: !o['no-remote'] });
+      try { const c = await import('./team/cockpit.mjs'); r.cockpit = c.renderCockpit(ROOT).written.length; } catch (e) { r.cockpit = `not rendered: ${e.message}`; }
+      // --record (the scheduled watcher passes it): the tick's own runtime goes on cloud_watcher_runtime.
+      if (o.record) { const u = await import('./team/usage.mjs'); u.recordRun({ task_class: 'cloud_watcher', agent_id: o.agent || 'claude-code-cloud', task_id: 'WATCHER', phase: 'tick', correlation_id: correlationId(), runtime_seconds: Math.round((Date.now() - t0) / 100) / 10, status: 'success', note: 'tick --record' }); r.recorded = 'cloud_watcher_runtime'; }
+      out(r); return 0;
+    }
+    case 'meta': { const ops = await import('./team/ops.mjs'); const r = ops.meta(); out(r); return r.ok ? 0 : 1; }
+    case 'conflicts': {
+      const [{ conflicts }, ops] = await Promise.all([import('./team/route.mjs'), import('./team/ops.mjs')]);
+      const active = Object.values(ops.jobStates(readEvents())).filter((j) => ['queued', 'running', 'review', 'reopened'].includes(j.status));
+      const r = conflicts(active.map((j) => ({ id: j.job, owns: j.owns || [], dependsOn: j.dependsOn || [], mergeExpected: !!j.mergeExpected }))); out(r); return r.ok ? 0 : 1;
+    }
+    case 'gate': {
+      const g = await import('./team/gate.mjs');
+      const spec = loadSpec(need(o._[0], 'a job spec')); const slice = sliceOf(spec, need(o._[1], 'a slice id'));
+      const r = g.gateSlice(slice, { root: ROOT, into: o.into || 'HEAD', run: !o['no-run'] });
+      if (r.tip && !o['no-run']) r.event = g.recordGate(r).id;
+      out({ job: r.job, ok: r.ok, tip: r.tip, base: r.base, tier: r.tier, needsOwner: r.needsOwner, event: r.event || null, checks: r.checks.map((c) => `${c.ok ? 'PASS' : 'FAIL'}  ${c.name}: ${c.detail}`) }); return r.ok ? 0 : 1;
+    }
+    case 'review': {
+      const g = await import('./team/gate.mjs');
+      out(g.recordReview({ job: need(o.job, '--job'), reviewer: need(o.reviewer, '--reviewer'), verdict: need(o.verdict, '--verdict'), commit: need(o.commit, '--commit'), file: need(o.file, '--file'), findings: list(o.findings) })); return 0;
+    }
+    case 'merge': {
+      const g = await import('./team/gate.mjs');
+      const spec = loadSpec(need(o._[0], 'a job spec')); out(g.mergeSlice(sliceOf(spec, need(o._[1], 'a slice id')), { root: ROOT })); return 0;
+    }
+    case 'integrate-check': return integrateCheck(loadSpec(need(o._[0], 'a job spec')));
+    case 'pr-body': { const ops = await import('./team/ops.mjs'); out(ops.prBody(loadSpec(need(o._[0], 'a job spec')))); return 0; }
+    case 'branches': { const ops = await import('./team/ops.mjs'); out(ops.branches().map((b) => `${b.stale ? 'STALE ' : ''}${b.branch}  ${b.worker || '-'}  ${b.sha}  ${b.ageDays} d${b.note ? '  (' + b.note + ')' : ''}`).join('\n')); return 0; }
+    case 'guard': {
+      const g = await import('./team/guard.mjs');
+      if (o._[0] === 'deps') { const rd = (f) => (f && f !== true ? JSON.parse(readFileSync(f, 'utf8')) : null); const r = g.checkDependencies(rd(o.before), rd(need(o.after, '--after')), rd(o.lock), loadConfig('Reference/Team_Policy.yaml').supplyChain); out(r); return r.problems.length ? 1 : 0; }
+      const text = readFileSync(need(o._[1], 'a file'), 'utf8');
+      if (o._[0] === 'wrap') { out(g.wrapUntrusted(text, o.source || o._[1])); return 0; }
+      if (o._[0] === 'injection') { const hits = g.detectInjection(text); out(hits.length ? `possible injection: ${hits.join(', ')}` : 'no injection pattern found (a tripwire, not proof)'); return hits.length ? 1 : 0; }
+      if (o._[0] === 'scan') { const hits = g.scanText(text); out(hits.length ? hits : 'no secrets or private data found'); return hits.length ? 1 : 0; }
+      throw new Usage('guard scan|wrap|injection|deps');
+    }
+    case 'learn': return learn(o);
+    case 'colab': {
+      const c = await import('./team/colab.mjs');
+      if (o._[0] !== 'run') throw new Usage('colab run <job.yaml>');
+      const r = await c.runJob(loadSpec(need(o._[1], 'a job spec')), { runtime: o.runtime || 'auto', simulateDisconnectAt: o['simulate-disconnect-at'] ? Number(o['simulate-disconnect-at']) : null });
+      out(r); return r.ok ? 0 : r.queued ? 4 : 1;
+    }
+    case 'cockpit': { const c = await import('./team/cockpit.mjs'); const r = c.renderCockpit(ROOT); out(`cockpit: ${r.written.length} file(s) written, ${r.unchanged} unchanged`); return 0; }
+    default: throw new Usage(`unknown command ${cmd}; run help`);
+  }
+}
+
+// ---- check ----------------------------------------------------------------------------------------------------------------
+async function check() {
+  const errors = []; const ok = [];
+  const load = (rel) => { try { return loadConfig(rel); } catch (e) { errors.push(e.message); return null; } };
+  const reg = load('Reference/Agent_Registry.yaml'), q = load('Reference/quotas.yaml'), pol = load('Reference/Team_Policy.yaml');
+  if (reg) {
+    for (const [id, w] of Object.entries(reg.workers)) {
+      if (!reg.automationValues[w.automationLevel]) errors.push(`registry: ${id} automationLevel ${w.automationLevel} is not defined`);
+      if (w.tos && !reg.tosValues[w.tos]) errors.push(`registry: ${id} tos ${w.tos} is not defined`);
+      for (const [rn, r] of Object.entries(w.routes || {})) if (!reg.statusValues[r.status]) errors.push(`registry: ${id}.${rn} status ${r.status} is not defined`);
+      if (q && w.taskClass && !q.taskClasses[w.taskClass]) errors.push(`registry: ${id} taskClass ${w.taskClass} is not in quotas.yaml`);
+      if (pol && w.branchPrefix && pol.branches.prefixes[id] && pol.branches.prefixes[id] !== w.branchPrefix) errors.push(`registry: ${id} branchPrefix ${w.branchPrefix} differs from the policy's ${pol.branches.prefixes[id]}`);
+    }
+    for (const [sid, s] of Object.entries(reg.steps)) for (const id of [s.primary, ...(s.fallbacks || [])]) if (!reg.workers[id]) errors.push(`registry: step ${sid} names unknown worker ${id}`);
+    for (const [id, b] of Object.entries(reg.computeBackends || {})) if (q && !q.taskClasses[b.taskClass]) errors.push(`registry: backend ${id} taskClass ${b.taskClass} is not in quotas.yaml`);
+    ok.push(`registry: ${Object.keys(reg.workers).length} workers, ${Object.keys(reg.steps).length} steps`);
+  }
+  if (q) {
+    for (const [id, m] of Object.entries(q.meters)) {
+      const t = { ...q.defaults.thresholds, ...(m.thresholds || {}) };
+      if (!(t.info < t.warn && t.warn < t.gate && t.gate <= t.stop)) errors.push(`quotas: ${id} thresholds are not in order`);
+      if (m.parent && !q.meters[m.parent]) errors.push(`quotas: ${id} parent ${m.parent} is unknown`);
+      for (const c of m.children || []) if (!q.meters[c]) errors.push(`quotas: ${id} child ${c} is unknown`);
+      for (const f of m.fallback || []) if (!q.meters[f] && f !== 'local_cpu') errors.push(`quotas: ${id} fallback ${f} is not a meter`);
+      if (!['api', 'dashboard', 'manual', 'estimate'].includes(m.sourceOfTruth)) errors.push(`quotas: ${id} sourceOfTruth ${m.sourceOfTruth}`);
+    }
+    for (const [id, c] of Object.entries(q.taskClasses)) for (const m of c.meters) if (!q.meters[m]) errors.push(`quotas: task class ${id} names unknown meter ${m}`);
+    if (q.taskClasses.dot_internal?.meters.some((m) => ['shared_chatgpt_codex_allowance', 'codex_delegated_from_dots'].includes(m))) errors.push('quotas: dot_internal may never touch the shared Codex meter');
+    ok.push(`quotas: ${Object.keys(q.meters).length} meters, ${Object.keys(q.taskClasses).length} task classes`);
+  }
+  if (pol && reg) {
+    for (const w of Object.keys(pol.branches.prefixes)) if (!reg.workers[w] && !reg.computeBackends[w] && w !== 'claude-code-pc') errors.push(`policy: branch prefix for unknown worker ${w}`);
+    for (const w of Object.keys(pol.limits.maxConcurrentPerWorker)) if (!reg.workers[w] && !reg.computeBackends[w]) errors.push(`policy: concurrency limit for unknown worker ${w}`);
+    ok.push('policy: prefixes and limits name known workers');
+  }
+  const dir = join(ROOT, 'Reference', 'tasks');
+  if (existsSync(dir) && reg && pol) for (const f of readdirSync(dir).filter((n) => n.endsWith('.yaml')).sort()) {
+    const spec = load(`Reference/tasks/${f}`); if (!spec) continue;
+    for (const s of spec.slices || []) {
+      const w = reg.workers[s.worker]; const rv = reg.workers[s.reviewer];
+      if (!w) { errors.push(`${f}: ${s.id} worker ${s.worker} is unknown`); continue; }
+      const prefixes = [pol.branches.prefixes[s.worker], ...Object.entries(pol.branches.aliases).filter(([, v]) => v === s.worker).map(([p]) => p)].filter(Boolean);
+      if (!prefixes.some((p) => s.branch.startsWith(p))) errors.push(`${f}: ${s.id} branch ${s.branch} lacks ${s.worker}'s prefix ${prefixes.join(' or ')}`);
+      if (!s.owns?.length || !s.verify?.length) errors.push(`${f}: ${s.id} needs owns and verify`);
+      if (s.report && !s.owns.includes(s.report)) errors.push(`${f}: ${s.id} report ${s.report} is not in its owned paths`);
+      if (!rv) errors.push(`${f}: ${s.id} reviewer ${s.reviewer} is unknown`);
+      else if (rv.maker === w.maker) errors.push(`${f}: ${s.id} reviewer ${s.reviewer} has the builder's maker (${w.maker})`);
+    }
+    if (spec.slices) { const { conflicts } = await import('./team/route.mjs'); const c = conflicts(spec.slices.map((s) => ({ id: s.id, owns: s.owns, dependsOn: s.dependsOn || [], mergeExpected: !!s.mergeExpected }))); if (!c.ok) errors.push(`${f}: ${c.problems.join('; ')}`); }
+    ok.push(`${f}: ${(spec.slices || []).length} slice(s)${spec.kind ? `, kind ${spec.kind}` : ''}`);
+  }
+  if (q) {
+    const u = await import('./team/usage.mjs'); const rows = u.ledger(); let bad = 0;
+    for (const r of rows) { const e = u.validateRow(r, q); if (e.length) { bad++; if (bad <= 5) errors.push(`ledger ${r.row_id}: ${e.join('; ')}`); } }
+    ok.push(`ledger: ${rows.length} rows${bad ? `, ${bad} invalid` : ''}`);
+  }
+  try { const l = await import('./team/learn.mjs'); const r = l.integrity(ROOT); if (r.bad.length) errors.push(...r.bad.map((b) => `experience store: ${b}`)); ok.push(`experience store: ${r.entries} entries, ${r.verified} verified`); } catch (e) { if (!/Cannot find module/.test(e.message)) errors.push(`experience store: ${e.message}`); }
+  out([...ok.map((s) => `ok   ${s}`), ...errors.map((s) => `FAIL ${s}`)].join('\n'));
+  return errors.length ? 1 : 0;
+}
+
+// ---- usage ------------------------------------------------------------------------------------------------------------------
+async function usage(o) {
+  const u = await import('./team/usage.mjs'); const sub = o._[0] || 'status';
+  if (sub === 'poll') {
+    const which = o._.slice(1).length ? o._.slice(1) : ['agy', 'codex', 'github', 'colab'];
+    const fns = { agy: () => u.pollAgy(), codex: () => u.pollCodex(), github: () => u.pollGithub(), colab: () => u.pollColab() };
+    const res = {}; for (const w of which) { try { const r = fns[w](); res[w] = r.ok ? `${r.rows.length} reading(s)` : `not read: ${r.reason}`; } catch (e) { res[w] = `error: ${e.message}`; } }
+    out(res); return 0;
+  }
+  if (sub === 'status') {
+    const rows = u.allStatus();
+    if (o.json) {
+      const q = u.quotas();
+      out(rows.map((s) => {
+        const m = q.meters[s.id]; const t = { ...q.defaults.thresholds, ...(m.thresholds || {}) };
+        return { meter: s.id, provider: m.provider, unit: m.unit, limit: m.limit ?? s.limit ?? null, window: m.window, soft: t.info, hard: t.warn, gate: t.gate, stop: t.stop,
+          current_estimate: s.used, estimated: s.estimated, tier: s.tier, last_official_value: s.officialValue ?? null, last_official_at: s.officialAt || null, stale: s.stale,
+          source_of_truth: m.sourceOfTruth || (m.derived ? 'derived' : null), fallback_routing: m.fallback || [], resets_at: s.resetsAt || null };
+      }));
+      return 0;
+    }
+    const bar = (x) => (x == null ? '   ?      ' : '█'.repeat(Math.round(Math.min(1, x) * 10)).padEnd(10, '░'));
+    out(rows.map((s) => `${s.id.padEnd(34)} ${bar(s.used)} ${s.used == null ? (s.count != null ? `${s.count} ${s.unit}`.padStart(5) : '  n/a') : String(Math.round(s.used * 100)).padStart(4) + '%'} ${(s.used == null && s.count != null ? 'no limit' : s.tier).padEnd(7)} ${s.source || '-'}${s.estimated ? ' (estimated)' : ''}${s.stale ? ' STALE' : ''}`).join('\n')); return 0;
+  }
+  if (sub === 'reading') { out(u.manualReading({ meter: need(o.meter, '--meter'), used: Number(need(o.used, '--used')), source: o.source || 'dashboard', note: o.note || null })); return 0; }
+  if (sub === 'record') { out(u.recordRun(JSON.parse(need(o.json, '--json')))); return 0; }
+  if (sub === 'fix') { const fix = {}; for (const k of ['timestamp', 'task_id', 'phase', 'correlation_id']) if (o[k.replace('_', '-')] != null) fix[k] = o[k.replace('_', '-')]; if (!Object.keys(fix).length) throw new Usage('usage fix --row <id> --timestamp|--task-id|--phase|--correlation-id <value> --reason <text>'); out(u.fixRow(need(o.row, '--row'), fix, need(o.reason, '--reason'))); return 0; }
+  if (sub === 'backfill-codex') { const rows = u.backfillCodex(); out(`${rows.length} row(s) added from Codex rollout files`); return 0; }
+  if (sub === 'query') {
+    const since = o.since ? Date.now() - Number(String(o.since).replace(/d$/, '')) * 86400000 : 0;
+    out(u.ledger().filter((r) => (!o.meter || r.quota_meter === o.meter) && (!o.task || r.task_id === o.task) && (!o.kind || r.kind === o.kind) && Date.parse(r.timestamp) >= since)); return 0;
+  }
+  if (sub === 'rollup') { const { taskOutcomes } = await import('./team/ops.mjs'); out(u.rollups(ROOT, now(), taskOutcomes(readEvents()))); return 0; }
+  if (sub === 'forecast') { const q = u.quotas(), rows = u.ledger(); out(Object.keys(q.meters).map((id) => u.forecast(id, rows, q)).filter((f) => f.used != null)); return 0; }
+  if (sub === 'reconcile') { out(u.reconcile(ROOT, now(), o.days ? { since: Number(o.days) * 86400000 } : {})); return 0; }
+  if (sub === 'alerts') { out(u.usageAlerts()); return 0; }
+  throw new Usage('usage poll|status|reading|record|fix|backfill-codex|query|rollup|forecast|reconcile|alerts');
+}
+
+// ---- the dispatcher hook ---------------------------------------------------------------------------------------------------------
+// Wraps any agent command: kill switch, preflight, readings before and after, an idle and a total time limit, token
+// parsing, a result event for the provider's breaker, ledger rows with the correlation id, and retry on transient errors.
+async function runHook(o) {
+  const u = await import('./team/usage.mjs'); const { registry, policy } = await import('./team/route.mjs');
+  const job = need(o.job, '--job'), agent = need(o.agent, '--agent'), taskClass = need(o.class, '--class'); const cmd = o['--'];
+  if (!cmd.length) throw new Usage('give the command after --');
+  const reg = registry(), pol = policy(); const w = reg.workers[agent] || reg.computeBackends[agent];
+  if (!w) throw new Usage(`agent ${agent} is not in the registry`);
+  const k = killState(); if (k.killed) { out(`not started: kill switch (${k.mode}): ${k.reason}`); return 3; }
+  const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
+  if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
+  const cor = o.correlation || correlationId(); const q = u.quotas(); const meters = q.taskClasses[taskClass].meters;
+  const poll = () => { const res = {}; if (/^agy_/.test(taskClass)) res.agy = u.pollAgy(); if (/^codex_/.test(taskClass)) res.codex = u.pollCodex(); return res; };
+  const headroom = () => Object.fromEntries(u.allStatus().filter((s) => meters.includes(s.id)).map((s) => [s.id, s.used == null ? null : Math.round((1 - s.used) * 1e6) / 1e6]));
+  poll(); const before = headroom();
+  // The row is stamped when the run starts: after the first reading, and before the second (agy's is taken after the run,
+  // Codex's is the last snapshot inside the run's own rollout), so reconcile finds the run between the two.
+  const startedAt = now().toISOString();
+  const attempts = Math.max(1, Math.min(Number(o.attempts || pol.limits.maxAttemptsPerJob), pol.limits.maxAttemptsPerJob));
+  let result = null;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    writeEvent({ type: 'job', job, status: 'running', worker: agent, phase: o.phase || 'build', correlation_id: cor, attempt });
+    result = await spawnWatched(cmd, { job, cor, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
+    writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
+    if (result.outcome !== 'transient' || attempt === attempts) break;
+    await new Promise((r) => setTimeout(r, Math.min(60000 * 2 ** (attempt - 1), 300000))); // backoff 1, 2, 4 minutes
+  }
+  poll(); const after = headroom();
+  const tokens = parseTokens(result.stdout);
+  u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
+  writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
+  out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
+  return result.outcome === 'success' ? 0 : result.outcome === 'stalled' ? 5 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
+}
+function spawnWatched(cmd, { job, cor, timeoutMin, idleMin }) {
+  return new Promise((resolve) => {
+    const logDir = join(ROOT, 'team', 'logs'); mkdirSync(logDir, { recursive: true });
+    const log = join(logDir, `${job}-${cor}.log`); const stream = createWriteStream(log, { flags: 'a' });
+    const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false;
+    const child = spawn(cmd[0], cmd.slice(1), { cwd: process.cwd(), env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const onData = (d) => { const s = d.toString(); stream.write(s); if (stdout.length < 4e6) stdout += s; lastOut = Date.now(); if (Date.now() - lastBeat > 300000) { lastBeat = Date.now(); writeEvent({ type: 'heartbeat', job, phase: 'run', correlation_id: cor }); } };
+    child.stdout.on('data', onData); child.stderr.on('data', onData);
+    const timer = setInterval(() => {
+      if (idleMin > 0 && Date.now() - lastOut > idleMin * 60000) { stalled = true; child.kill('SIGTERM'); }
+      if (Date.now() - started > timeoutMin * 60000) { timedOut = true; child.kill('SIGTERM'); }
+    }, 5000);
+    child.on('error', (e) => { stdout += `\nspawn failed: ${e.message}`; });
+    child.on('close', (code) => {
+      clearInterval(timer); stream.end();
+      const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);
+      let outcome = code === 0 ? 'success' : 'failed';
+      if (stalled) outcome = 'stalled'; else if (timedOut) outcome = 'timeout';
+      else if (code !== 0 && /usage limit|rate limit|quota (?:exceeded|exhausted)|limit reached|\b429\b/i.test(tail)) outcome = 'limit';
+      else if (code !== 0 && /\b(50[0234]|529)\b|overloaded|at capacity|temporarily unavailable|ECONNRESET|ETIMEDOUT/i.test(tail)) outcome = 'transient';
+      const reset = tail.match(/(?:resets?|try again)\s+(?:at|in)\s+([0-9T:\-.Z ]{10,30})/i);
+      resolve({ code: code ?? 1, outcome, seconds, stdout, log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
+    });
+  });
+}
+// Token counts from the agent's own output: agy and claude JSON, or Codex's closing "tokens used" line.
+export function parseTokens(text) {
+  const s = String(text || '').trim();
+  const tryJson = (t) => { try { return JSON.parse(t); } catch { return null; } };
+  const j = tryJson(s) || tryJson(s.slice(s.lastIndexOf('\n{') + 1));
+  if (j?.usage) {
+    const x = j.usage;
+    if (x.input_tokens != null) return { in: x.input_tokens, out: x.output_tokens || 0, note: [x.thinking_tokens != null ? `thinking ${x.thinking_tokens}` : null, x.cache_read_tokens != null ? `cache_read ${x.cache_read_tokens}` : null, x.cache_read_input_tokens != null ? `cache_read ${x.cache_read_input_tokens}` : null].filter(Boolean).join(', ') || null };
+  }
+  const m = s.match(/tokens used\s*:?\s*\n?\s*([\d,]+)/i);
+  return m ? { in: Number(m[1].replace(/,/g, '')), out: 0, note: 'Codex prints one total (uncached input + output)' } : null;
+}
+
+// ---- integration check -------------------------------------------------------------------------------------------------------
+async function integrateCheck(spec) {
+  const g = await import('./team/gate.mjs'); const ops = await import('./team/ops.mjs');
+  const merged = readEvents().filter((e) => e.type === 'merged');
+  const head = (await import('./team/core.mjs')).git(['rev-parse', 'HEAD']).trim(); const res = [];
+  for (const s of spec.slices.filter((x) => merged.some((m) => m.job === x.id))) {
+    const v = g.runVerify(s.verify, head, ROOT);
+    const ok = v.every((x) => x.ok);
+    res.push({ slice: s.id, ok, checks: v.map((x) => `${x.ok ? 'PASS' : 'FAIL'} ${x.cmd} (exit ${x.code}${x.flaky ? ', flaky' : ''})`) });
+    if (!ok) { writeEvent({ type: 'job', job: s.id, status: 'reopened', reason: `verify failed at ${head.slice(0, 8)} after the merge: ${v.find((x) => !x.ok).cmd}` }); ops.raiseAlerts([{ key: `reopen:${s.id}:${head}`, level: 'warn', text: `${s.id} reopened: its check failed at ${head.slice(0, 8)}`, rule: 'reopen', affected: [s.id] }]); }
+  }
+  out({ head, slices: res }); return res.every((r) => r.ok) ? 0 : 1;
+}
+
+// ---- learning -----------------------------------------------------------------------------------------------------------------------
+async function learn(o) {
+  const l = await import('./team/learn.mjs'); const sub = o._[0] || 'list';
+  if (sub === 'reflect') { out(l.reflect(JSON.parse(need(o.json, '--json')))); return 0; }
+  if (sub === 'propose') { out(l.propose(JSON.parse(need(o.json, '--json')))); return 0; }
+  if (sub === 'retrieve') { const r = l.retrieve(o._.slice(1).join(' '), { task: o.task || null, all: !!o.all, k: Number(o.k || 5) }); out(o.context ? r.context : r.hits.map((h) => ({ id: h.id, score: h.score, status: h.status, text: h.text }))); return 0; }
+  if (sub === 'verify') { out(l.verify({ id: need(o.id, '--id'), reviewer: need(o.reviewer, '--reviewer'), evidence: need(o.evidence, '--evidence'), result: need(o.result, '--result'), heldOut: o['held-out'] || null })); return 0; }
+  if (sub === 'outcome') { out(l.outcome({ id: need(o.id, '--id'), task: need(o.task, '--task'), result: need(o.result, '--result') })); return 0; }
+  if (sub === 'rollback') { out(l.rollback({ id: need(o.id, '--id'), reason: need(o.reason, '--reason') })); return 0; }
+  if (sub === 'distill') { out(l.distill()); return 0; }
+  if (sub === 'metrics') { out(l.metrics()); return 0; }
+  if (sub === 'list') { out(l.current().map((e) => `${e.status.padEnd(10)} ${e.id}  ${e.type}/${e.scope}  c${e.confidence}  ${e.text.slice(0, 90)}`).join('\n') || 'the store is empty'); return 0; }
+  throw new Usage('learn reflect|propose|retrieve|verify|outcome|rollback|distill|metrics|list');
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isMain) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }).catch((e) => {
+    console.error(e instanceof Usage ? `usage: ${e.message}` : `error: ${e.message}`);
+    process.exitCode = e instanceof Usage ? 2 : 1;
+  });
+}
