@@ -38,7 +38,7 @@ The tool was already installed (1.3.10) behind `scripts/mpt.ps1`. What the video
 
 ## For the reviewer
 
-Round 3 is one short check of `git diff 743577b HEAD` only: are Gemini's three points closed, and did closing them break an accepted command line? The questions below were answered in rounds 1 and 2.
+Round 3 is one short check of `git diff 743577b a65d48a -- scripts` only: are Gemini's three points closed, and did closing them break an accepted command line? The questions below were answered in rounds 1 and 2.
 
 Read `git diff main...HEAD`. Can any accepted command line reach an LLM, a paid service, stock footage or a download? Does `mpt-launch.py` weaken certificate checks in any way? Can `--video-script-file` be used to slip an option past the allowlist? Is there a case where captions are missing and the run still reports success?
 
