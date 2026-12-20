@@ -10,6 +10,10 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [video] Antigravity counts a video again at every opening and drops it past roughly 8 to 10 MB in all: "could not view" or a 400. gemini-video.ps1 now sends a copy under 4 MB; for small text or exact moments give it one minute at a time (source: tasks/FREEFALL-1.md)
+- 2026-12-20 [claude] [windows] Avast signs HTTPS on the PC with its own root: yt-dlp needs `--compat-options no-certifi`, its subtitles need CURL_CA_BUNDLE with the Windows roots. Never switch certificate checks off (source: tasks/FREEFALL-1.md)
+- 2026-12-20 [claude] [agents] "Done" from a tool that clicks or types means sent, not arrived: look at the screen or read the text back before you report it. Freefall said done after four failed tries (source: EXTERNAL-TOOLS.md, Freefall)
+- 2026-12-20 [claude] [agents] Several sessions may repair the same script at once: check `git diff` in the main folder and the other sessions first, then tell them who owns the file (source: tasks/FREEFALL-1.md)
 - 2026-12-20 [claude] [video] Old against new in one film, unnamed, shows a repair clearly (2-3 to 7-8); strict judges who see each film alone gave 3.4 and 4.5 on average over 8 verdicts each. Say both numbers, and let real viewers decide before you repair a whole series (source: dots-projects, Ward Lore film 20)
 - 2026-12-20 [claude] [video] A judge saw a two-picture drawing fault that my own checks had missed (wall across a face at a blink). When a judge names a fault with a time, look at those pictures, then write a check that finds it everywhere (source: dots-projects, Ward Lore film 20)
 - 2026-12-20 [claude] [video] Free natural voices: AI Studio's speech page, several takes, then a listening test in two orders without names. Harsh s-sounds show in the spectrum: hold the band above 4 kHz below the vowels (source: dots-projects, Ward Lore film 20)
