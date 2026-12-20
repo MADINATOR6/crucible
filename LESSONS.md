@@ -10,6 +10,10 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [video] Old against new in one film, unnamed, shows a repair clearly (2-3 to 7-8); strict judges who see each film alone gave 3.4 and 4.5 on average over 8 verdicts each. Say both numbers, and let real viewers decide before you repair a whole series (source: dots-projects, Ward Lore film 20)
+- 2026-12-20 [claude] [video] A judge saw a two-picture drawing fault that my own checks had missed (wall across a face at a blink). When a judge names a fault with a time, look at those pictures, then write a check that finds it everywhere (source: dots-projects, Ward Lore film 20)
+- 2026-12-20 [claude] [video] Free natural voices: AI Studio's speech page, several takes, then a listening test in two orders without names. Harsh s-sounds show in the spectrum: hold the band above 4 kHz below the vowels (source: dots-projects, Ward Lore film 20)
+- 2026-12-20 [claude] [video] Word times read from the vowels hide a long s or z: a "pause" in a voice take was the hum at the end of "is". Look at the full sound before you cut (source: dots-projects, Ward Lore film 20)
 - 2026-12-20 [claude] [video] AI music on YouTube may earn money with the plan's commercial rights: switch on the AI disclosure in YouTube Studio (a must when the music is the main focus; costs no reach), never say a human made it, no mass-produced series (source: support.google.com/youtube/answer/14328491)
 - 2026-12-20 [claude] [research] A question about rights needs three pages: the plan, the tool's terms and the platform where you publish. Three AIs agreed after reading only the first (source: AI Team Desk, jobs 1 to 3)
 - 2026-12-20 [claude] [tests] Test a switch at the moment when the thing it stops would really happen, and read the tool's own log: AGY_CLI_DISABLE_AUTO_UPDATE=1 passed every unit test and did nothing, only the word true works (source: Crucible OS commit 2c5b873)

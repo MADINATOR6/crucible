@@ -160,6 +160,8 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-20 Google AI Studio's free speech page: five takes of a 12-second scene for two voices, no credits. Antigravity's listening test, in two orders without names, gave the best take 18 of 20 both times and the others 4 to 16. Side by side with the old computer voices: 2 against 7 to 8 of 10. Google may use the text.
+- 2026-12-20 Antigravity as film judge, the same cartoon before and after a repair: side by side 2-3 against 7-8 (six rounds, three in each order), each film alone 3.4 against 4.5 on average (eight verdicts each). It also saw a drawing fault of two pictures that my own checks had missed.
 - 2026-12-20 Antigravity: `film-judge` helpers watched 92 short films, eight at a time, about two minutes and 1.5% of the week a round. Their findings held when measured: three "dead endings" of 3 to 4 seconds, and "the picture stands still" in 39 of 40 clips. They give almost everything 3 of 10, so use the faults and the fixes, not the number. One finding was wrong (two correct chess positions), so check a fact before you change the film.
 - 2026-12-20 Antigravity: films without a sound track failed (`INVALID_ARGUMENT`, code 400). A copy with a silent track worked at once.
 - 2026-12-20 A film improved by the steps above, judged blind each time: old version 4, first new cut 6, third cut 7 of 10. The last step was free: a slower camera move.
