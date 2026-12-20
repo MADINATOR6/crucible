@@ -16,7 +16,7 @@ Fix round 2 answers Gemini's review of `28e13f6` (REQUEST_CHANGES): it confirmed
 
 ## Evidence
 
-- `Reference/Setup.md` (commits `ec2e091`, `cb81476` and `be3003e` on `claude/pilot-setup`)
+- `Reference/Setup.md` (commits `ec2e091`, `cb81476`, `be3003e` and `208016b` on `claude/pilot-setup`; the last makes the approval claim in section 5 precise: an agent's approval file under its own name does not count, one under a false name is caught only by the git log)
 - Checked here on Sun 20 Dec 2026: `codex login --help` lists `--device-auth`; `agy login --help` lists `--no-browser` and `--status`; `pwsh -NoProfile -File scripts/ccx.ps1 status -Brief` exits 0 in the container; `ccx/policy.json` gives L4 the approval routes interactive and chat; the repository's visibility is public; `node` resolves to `/opt/node22/bin/node`.
 - `metaAlertAfterMinutes` is 540 in `Reference/Team_Policy.yaml`; the `kill`, `handoff`, `golden`, `agy-settings`, `tick` and `meta` commands are in `node scripts/team-route.mjs help`.
 
@@ -25,7 +25,7 @@ Fix round 2 answers Gemini's review of `28e13f6` (REQUEST_CHANGES): it confirmed
 Command: `node scripts/team-route.mjs check-doc Reference/Setup.md`
 
 ```text
-doc ok: Reference/Setup.md (42 links, paths and commands checked)
+doc ok: Reference/Setup.md (43 links, paths and commands checked)
 exit 0
 ```
 
