@@ -16,10 +16,12 @@ Fix round 2 answers Gemini's review of `28e13f6` (REQUEST_CHANGES): it confirmed
 
 Fix round 3 answers that review (`handoffs/BATCH-REVIEW-1-review.md` on the integration branch, at `6a7464b`: REQUEST_CHANGES for this slice, BLOCK for the batch). Codex confirmed all six of Gemini's findings fixed and found five sentences that promised more than the code kept: `kill stop` did not end running jobs (the run hook now does, in the batch's code fix), the meta-watch's `meta` does write an alert event inside its own container, `agy-settings` lifted a whole protected folder for one owned file, the full-access check missed several flag forms, and `handoff confirm` was not checked again at run time. Section 2, section 3, section 4 and section 8 now say what the fixed code does and where its limits are (`87f6a57`).
 
+Fix round 4 answers Codex's re-check (`handoffs/BATCH-REVIEW-2-review.md` on the integration branch, at `b44e6d7`: REQUEST_CHANGES for this slice, BLOCK for the batch). Codex found that four of the round 3 sentences still promised more than the code kept: `agy` reads `--sandbox=f` as false and the check let it and `--allowedTools=Bash` through; an owned parent folder next to an owned child lifted the whole protected folder; a run on another branch, or after a run that never started, passed the handoff check, and a new file with an accented name left an empty patch; and `kill stop` signalled only the agent's first process, so a background job outlived it. The batch's code now closes each, with a test that fails when its fix is removed, and section 2, section 4 and section 8 say what it does and where its limits are (`a905d1f`). This round is the batch's third: the second was the last review cycle (AGENTS.md, Caps), so no other maker has reviewed it, and the owner decides whether it gets a third review.
+
 ## Evidence
 
-- `Reference/Setup.md` (commits `ec2e091`, `cb81476`, `be3003e`, `208016b` and `87f6a57` on `claude/pilot-setup`; `208016b` makes the approval claim in section 5 precise, `87f6a57` answers Codex's review)
-- The behaviour section 2, section 4 and section 8 now describe is in the batch's code fix on the integration branch, each part with a test that fails when the part is removed: `kill stop` ends a running job, `agy-settings` opens a protected folder only along an owned path, the full-access check, and the handoff check at run time.
+- `Reference/Setup.md` (commits `ec2e091`, `cb81476`, `be3003e`, `208016b`, `87f6a57` and `a905d1f` on `claude/pilot-setup`; `208016b` makes the approval claim in section 5 precise, `87f6a57` answers Codex's review, `a905d1f` its re-check)
+- The behaviour section 2, section 4 and section 8 now describe is in the batch's code fixes on the integration branch, each part with a test that fails when the part is removed (18 such checks after the re-check): `kill stop` signals the run's whole process group, SIGTERM and then SIGKILL, and a signal to the run hook reaches it too; `agy-settings` opens a protected folder only along an owned path; the full-access check; and the handoff check of the checkout each run is in.
 - Checked here on Sun 20 Dec 2026: `codex login --help` lists `--device-auth`; `agy login --help` lists `--no-browser` and `--status`; `pwsh -NoProfile -File scripts/ccx.ps1 status -Brief` exits 0 in the container; `ccx/policy.json` gives L4 the approval routes interactive and chat; the repository's visibility is public; `node` resolves to `/opt/node22/bin/node`.
 - `metaAlertAfterMinutes` is 540 in `Reference/Team_Policy.yaml`; the `kill`, `handoff`, `golden`, `agy-settings`, `tick` and `meta` commands are in `node scripts/team-route.mjs help`.
 
@@ -28,7 +30,7 @@ Fix round 3 answers that review (`handoffs/BATCH-REVIEW-1-review.md` on the inte
 Command: `node scripts/team-route.mjs check-doc Reference/Setup.md`
 
 ```text
-doc ok: Reference/Setup.md (45 links, paths and commands checked)
+doc ok: Reference/Setup.md (47 links, paths and commands checked)
 exit 0
 ```
 
