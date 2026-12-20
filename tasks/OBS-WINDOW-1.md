@@ -17,12 +17,13 @@ A run launched from Obsidian leaves nothing on the desktop that can be closed by
 ## Change
 
 1. `Invoke-Launch`: the task runs `conhost.exe --headless "<powershell>" -NoProfile -ExecutionPolicy Bypass -File "<crucible.ps1>" run -Id <id>`. The run has a console and no window.
-2. The task's own program is now only the console host. Its state says nothing about the run: ending the task leaves the run alive, and the host stays while anything is left on its console. So `Get-RunProcess` finds a run by its command line (`crucible.ps1` itself as the script PowerShell runs, with exactly this id), and two places use it:
+2. The task's own program is now only the console host. Its state says nothing about the run: ending the task leaves the run alive, and the host stays while anything is left on its console. So `Get-RunProcess` finds a run by its command line (only the start line `launch` writes: its own switches, then `crucible.ps1` itself with exactly this id), and two places use it:
    - `Invoke-Stop`, for a run that recorded no pid: ends the run first, then the task, then looks for the run once more in case it was only just starting. It says "not running" only when neither exists. If it cannot end the run it fails and leaves the task alone, so Stop can be pressed again. The ended run's record goes too: without a pid it counts as live for a minute, so the board still showed a run and a relaunch was refused.
    - `Invoke-Launch`: refuses (exit 3, "still finishing its last run") while a run process or a running task of that id exists, before anything changes in ccx. Before this task, Task Scheduler dropped such a start without a word and Obsidian said "Launched".
-3. `Invoke-Stop`, the ordinary path (recorded pid): waits up to 5 s for the process to be gone, looks once more after the last wait, and judges by that, not by `taskkill`'s exit code. The old check, the same on main, raised a false alarm: "it is still running" after everything had ended.
-4. `CRUCIBLE_STOP_WAIT` shortens Stop's 30 s wait for the pid. Tests only.
-5. The suite reports a case that could not check anything as SKIP, as `test-ccx-ops.ps1` and `test-codex-dispatch.ps1` do, never as PASS. The three cases that need Task Scheduler, process queries or `taskkill` are skipped where those are denied (Codex's sandbox).
+3. Launch and Stop take a run's record one at a time (`Lock-Run`, a lock file that exists only while it is held). Stop, on both of its paths, removes the record only if it is still the stopped run's (`Remove-Run`), so it cannot remove the record of a launch made meanwhile.
+4. `Invoke-Stop`, the ordinary path (recorded pid): waits up to 5 s for the process to be gone, looks once more after the last wait, and judges by that, not by `taskkill`'s exit code. The old check, the same on main, raised a false alarm: "it is still running" after everything had ended.
+5. `CRUCIBLE_STOP_WAIT` shortens Stop's 30 s wait for the pid. Tests only.
+6. The suite reports a case that could not check anything as SKIP, as `test-ccx-ops.ps1` and `test-codex-dispatch.ps1` do, never as PASS. The three cases that need Task Scheduler, process queries or `taskkill` are skipped where those are denied (Codex's sandbox).
 
 Out of scope: the Obsidian plugin, the dispatcher, ccx, pruning old `\Crucible\Run <id>` tasks.
 
@@ -35,7 +36,7 @@ Out of scope: the Obsidian plugin, the dispatcher, ccx, pruning old `\Crucible\R
 - [x] A relaunch while the last run is still finishing is refused aloud, and works once it is over.
 - [x] The suite pins the start line, the refusal and Stop's path without a pid. It does not pin that path's last look for the run, nor the false alarm (see Evidence).
 - [ ] A Gemini run under the new start can use its sandboxed shell (see Untested).
-- [ ] Reviewed by an agent that is not Claude.
+- [ ] Passed by an agent that is not Claude (Codex, twice: findings, now fixed; Gemini next).
 
 ## Evidence (2026-12-19, Windows 11, real Task Scheduler, throwaway repositories with their own ccx state)
 
@@ -63,16 +64,21 @@ Codex (gpt-6.3-astra, high, 2026-12-20) refuted 07e0148 with five findings. All 
 
 The suite fails when the fix for 1, 2 or 3 is taken out again (each tried on a copy). 4 is a race too short to pin. 5 shows only in a sandbox that denies the scheduler.
 
+Codex's second review (same model, same day, 07e0148..6884451) passed 3, 4 and 5 and found the fixes for 1 and 2 not tight enough. Both were right and are fixed:
+
+1. High: the finder still took `powershell.exe -NoProfile -Command Write-Output -File C:\x\crucible.ps1 run -Id X`, which only prints those words. Now only the launcher's own switches may stand before `-File`.
+2. Medium: between Stop's look at the record and its removal, a new launch could write its own, and Stop would remove that one. Now both work under one lock. The ordinary Stop path had the same gap, seconds long, since cb7b162; it uses the same function now.
+
+Each of the four protections taken out again (the strict start line, Stop's lock, Stop's comparison, Launch's lock) makes exactly its own case fail. That is the second and last Codex round (AGENTS.md, Caps); Gemini makes the next check.
+
 ## For the reviewer
 
-Second review: look only at `git diff 07e0148..HEAD`. The rest was reviewed on 07e0148 and is unchanged. Two questions: is each of the five findings closed, and did a fix open something new (a real run the stricter finder no longer sees, a record removed that belongs to a newer launch, a refusal that now comes too early)? Run `scripts\test-crucible.ps1` once: in a sandbox that denies the scheduler three cases must say SKIP and everything else PASS. Keep the report short.
-
-First review:
+The whole change: `git diff main...HEAD -- scripts/`. Codex refuted it twice; the seven findings above are fixed. Is each one closed, and did a fix open something new: a real run the strict finder no longer sees, a record that stays or goes wrongly, a refusal that comes too early, a lock that is never released? Run `scripts\test-crucible.ps1` once: in a sandbox that denies the scheduler three cases must say SKIP and everything else PASS. Keep the report short.
 
 Try to break it: ids that are prefixes of each other (`STOP-1`, `STOP-10`) in `Get-RunProcess`; Stop pressed within a second of Launch; a run still registered with the old start line; a leftover helper that keeps the console host alive for long (Launch refuses until Stop is pressed); anything that reads the task's result code (conhost returns 0 whatever the run returned; nothing in `scripts/`, `tools/` or the plugin reads it).
 
 Known and unchanged: success means the run's top process is gone (`taskkill /T` ends its children first). If that process had already died some other way while its AI lived on, Stop says "not running", as before. Ending the task by hand in Task Scheduler no longer ends the AI; Stop does.
 
 INTENT: no existing check was changed to pass. The three new cases pin new behaviour; SKIP replaces a false PASS, and in a sandbox without Task Scheduler a FAIL that said nothing about the code. On a normal PC nothing is skipped.
-TWINS: the window: the connector (`scripts/team-connector.ps1`) and the Crucible OS server had the same one. Both were changed on the owner's PC on 2026-12-19; the connector's line is not in this branch, because it is still uncommitted in the base checkout with TEAM-CONNECTOR-3. `ccx/ARCHITECTURE.md` documents an optional hourly tick (`schtasks`) that the user would add by hand; it would show a window for a moment each hour and is not changed. No other scheduled task is created in `scripts/`, `tools/`, `ccx/` or the plugin. The false alarm: `Stop-CodexTree` in `scripts/codex-dispatch.ps1` also fails on `taskkill`'s exit code. A stalled run would still end with exit 5, but everything after the kill would be skipped: the protected-file and no-edit checks, the report and the run's record in ccx. Not changed here, because the launcher is outside this task and needs Codex's review (follow-ups list, block B). The cockpit (`tools/crucible-cockpit/src/runs.js`) would only note a failed stop that did not fail. `ccx-ops.ps1` and `agent-run.ps1` judge by the process.
+TWINS: the window: the connector (`scripts/team-connector.ps1`) and the Crucible OS server had the same one. Both were changed on the owner's PC on 2026-12-19; the connector's line is not in this branch, because it is still uncommitted in the base checkout with TEAM-CONNECTOR-3. `ccx/ARCHITECTURE.md` documents an optional hourly tick (`schtasks`) that the user would add by hand; it would show a window for a moment each hour and is not changed. No other scheduled task is created in `scripts/`, `tools/`, `ccx/` or the plugin. The record: the other two places that remove one cannot meet a newer launch. A run removes its own while its process still makes Launch refuse, and a failed launch removes the claim that kept every other launch out. The false alarm: `Stop-CodexTree` in `scripts/codex-dispatch.ps1` also fails on `taskkill`'s exit code. A stalled run would still end with exit 5, but everything after the kill would be skipped: the protected-file and no-edit checks, the report and the run's record in ccx. Not changed here, because the launcher is outside this task and needs Codex's review (follow-ups list, block B). The cockpit (`tools/crucible-cockpit/src/runs.js`) would only note a failed stop that did not fail. `ccx-ops.ps1` and `agent-run.ps1` judge by the process.
 Untested: a Gemini run under the new start, because Antigravity is at its limit until about 2026-12-20 16:30. FRICTION.md (2026-11-27) records that its sandboxed shell once failed under a different start method, so this decides the merge. Next owner: Claude, as the first Gemini run after the reset. Also untested: the Obsidian button itself; the plugin calls the same `launch` command and shows its message.

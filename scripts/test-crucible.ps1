@@ -197,10 +197,38 @@ if (kind === 'agy') {
     $runs = @("$start -File `"C:\my repo\scripts\crucible.ps1`" run -Id STOP-1", "$start -WindowStyle Hidden -File C:\other\scripts\crucible.ps1 run -Id STOP-1 ", "$start -File crucible.ps1 run -Id STOP-1")
     $others = @("$start -File `"C:\x\not-crucible.ps1`" run -Id STOP-1", "$start -File C:\x\not-crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\wrap.ps1`" `"C:\x\crucible.ps1`" run -Id STOP-1",
       "$start -File C:\x\wrap.ps1 C:\x\crucible.ps1 run -Id STOP-1", "$start -File C:\x\wrap.ps1 -File C:\x\crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\crucible.ps1`" run -Id STOP-10",
-      "$start -File `"C:\x\crucible.ps1`" run -Id MY-STOP-1", "$start -File `"C:\x\crucible.ps1`" stop -Note tasks/STOP-1.md", $null)
+      "$start -File `"C:\x\crucible.ps1`" run -Id MY-STOP-1", "$start -File `"C:\x\crucible.ps1`" stop -Note tasks/STOP-1.md", $null,
+      "powershell.exe -NoProfile -Command Write-Output -File C:\x\crucible.ps1 run -Id STOP-1", "$start -EncodedCommand QQ== -File `"C:\x\crucible.ps1`" run -Id STOP-1")
     $lines = $runs + $others
     $found = @(Get-RunProcess 'STOP-1' | ForEach-Object { $_.CommandLine })
     Assert (($found -join '|') -ceq ($runs -join '|')) "wrong processes taken for the run: $($found -join ' | ')"
+  }
+  Case 'Stop never removes the record of a launch made meanwhile: both take the record under one lock (OBS-WINDOW-1, Codex review)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile($crucible, [ref]$null, [ref]$null)
+    $code = "function Fail { throw `"refused: `$args`" }; " + (($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in 'Get-Run', 'Lock-Run', 'Remove-Run' }, $true) | ForEach-Object { $_.Extent.Text }) -join "`n")
+    $runs = Join-Path $repo 'Status/.runs'; $file = Join-Path $runs 'LOCK-1.json'
+    $old = '{"startedAt":"2026-01-01T10:00:00Z"}'; $new = '{"startedAt":"2026-01-01T10:02:00Z"}'
+    $stop = { param($code, $runsDir) $utf8 = New-Object Text.UTF8Encoding $false; . ([scriptblock]::Create($code)); Remove-Run 'LOCK-1' '2026-01-01T10:00:00Z' }
+    Write-File $file $old; & $stop $code $runs
+    Assert (-not [IO.File]::Exists($file)) 'the stopped run''s own record was kept'
+    # The overlap Codex made: a launch is replacing the record while Stop is about to remove it.
+    Write-File $file $old
+    $launch = [IO.File]::Create((Join-Path $runs 'LOCK-1.lock'), 1, 'DeleteOnClose')
+    $shell = [PowerShell]::Create()
+    try {
+      $wait = $shell.AddScript($stop).AddArgument($code).AddArgument($runs).BeginInvoke()
+      Start-Sleep -Milliseconds 700
+      Assert (-not $wait.IsCompleted -and [IO.File]::Exists($file)) 'Stop did not wait for the launch'
+      Write-File $file $new; $launch.Dispose()
+      $null = $shell.EndInvoke($wait)
+      Assert ([IO.File]::Exists($file) -and [IO.File]::ReadAllText($file) -eq $new) 'Stop removed the record of the newer launch'
+    } finally { $launch.Dispose(); $shell.Dispose(); Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+    Assert (-not [IO.File]::Exists((Join-Path $runs 'LOCK-1.lock'))) 'the lock file was left behind'
+    # The other side: a launch takes the same lock before it touches a record.
+    New-Brief 'LOCK-1' 'gemini' 'source-research' 'handoffs/lock-1.md'
+    $hold = [IO.File]::Create((Join-Path $runs 'LOCK-1.lock'), 1, 'DeleteOnClose')
+    try { $r = Crucible @('launch', '-Note', 'tasks/LOCK-1.md') } finally { $hold.Dispose() }
+    Assert ($r.Code -eq 3 -and $r.Out -match 'launched or stopped by another click' -and -not [IO.File]::Exists($file)) "launch ignored the lock: $($r.Code) $($r.Out)"
   }
   Case 'a run without a recorded pid: launch refuses a second one, stop ends it and its child, whatever its task says (OBS-WINDOW-1)' {
     Need-Scheduler

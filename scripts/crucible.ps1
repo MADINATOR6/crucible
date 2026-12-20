@@ -143,6 +143,25 @@ function Get-Run([string]$TaskId) {
   @{ path = $path; live = [bool]$live; pid = $run.pid; startedAt = $run.startedAt; input = $run.input; log = $run.log; owner = $run.owner; checks = @($run.checks) }
 }
 
+function Lock-Run([string]$TaskId) {
+  # Launch replaces an old run's record and Stop removes its own: one at a time, or Stop could remove the record of a
+  # launch made meanwhile. Held for milliseconds; the file goes when it is released or its holder dies.
+  $path = Join-Path $runsDir "$TaskId.lock"
+  for ($i = 0; $i -lt 50; $i++) {
+    try { return [IO.File]::Create($path, 1, 'DeleteOnClose') } catch { Start-Sleep -Milliseconds 100 }
+  }
+  Fail "$TaskId is being launched or stopped by another click. Try again in a moment." 3
+}
+
+function Remove-Run([string]$TaskId, $StartedAt) {
+  # The stopped run's own record only (OBS-WINDOW-1, Codex reviews).
+  $lock = Lock-Run $TaskId
+  try {
+    $left = Get-Run $TaskId
+    if ($left -and $left.startedAt -eq $StartedAt) { Remove-Item -LiteralPath $left.path -Force -ErrorAction SilentlyContinue }
+  } finally { $lock.Dispose() }
+}
+
 function Invoke-New {
   if ([string]::IsNullOrWhiteSpace($Title)) { Fail 'new needs -Title.' }
   if ($Owner -notin @('auto') + $owners) { Fail 'Owner must be auto, gemini, claude or codex.' }
@@ -291,12 +310,15 @@ function Invoke-Launch {
   [void][IO.Directory]::CreateDirectory($runsDir)
   # Claim the launch atomically: a second click, or a second Obsidian window, finds the claim.
   $runPath = Join-Path $runsDir "$taskId.json"
-  $existing = Get-Run $taskId
-  if ($existing -and $existing.live) { Fail "$taskId is already running (since $($existing.startedAt)). Nothing launched." 3 }
-  if ($existing) {
-    try { Remove-Item -LiteralPath $runPath -Force } catch { Fail "$taskId is being launched by another click. Nothing launched." 3 }
-  }
-  try { $claim = [IO.File]::Open($runPath, 'CreateNew', 'Write', 'None') } catch [IO.IOException] { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+  $lock = Lock-Run $taskId
+  try {
+    $existing = Get-Run $taskId
+    if ($existing -and $existing.live) { Fail "$taskId is already running (since $($existing.startedAt)). Nothing launched." 3 }
+    if ($existing) {
+      try { Remove-Item -LiteralPath $runPath -Force } catch { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+    }
+    try { $claim = [IO.File]::Open($runPath, 'CreateNew', 'Write', 'None') } catch [IO.IOException] { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+  } finally { $lock.Dispose() }
   $launched = $false
   try {
     # A missing or old run record does not prove the last run is over: it may be writing its board, or may never have
@@ -472,8 +494,8 @@ function Get-StopTaskState([string]$TaskName) {
 function Get-RunProcess([string]$TaskId) {
   # A brief's background run, found by its command line: the only trace of one that recorded no pid.
   # Any checkout's copy counts: the scheduled task of that name is one per id, whoever launched it. Stop ends what this
-  # finds, so the script must be crucible.ps1 itself: the first -File names it, and all that follows is its arguments.
-  $line = '^(?:(?!\s-File\s).)*\s-File\s+(?:"(?:[^"]*[\\/])?crucible\.ps1"|(?:[^\s"]*[\\/])?crucible\.ps1)\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
+  # finds, so only the start line Launch writes counts: its own switches, then crucible.ps1 itself with this id.
+  $line = '^(?:"[^"]*"|\S+)(?:\s+-NoProfile|\s+-ExecutionPolicy\s+Bypass|\s+-WindowStyle\s+Hidden)*\s+-File\s+(?:"(?:[^"]*[\\/])?crucible\.ps1"|(?:[^\s"]*[\\/])?crucible\.ps1)\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 | Where-Object { $_.CommandLine -match $line }
 }
 
@@ -509,9 +531,8 @@ function Invoke-Stop {
       $null = Stop-RunProcess $brief.fm.id # one that was only just starting
     } elseif (-not $ended) { Write-Output "$($brief.fm.id) is not running."; return }
     # Without a pid the record counts as live for the rest of its first minute: the board would show a run, and a launch
-    # would be refused. Only the stopped run's own goes; a launch made meanwhile has written a newer one.
-    $left = Get-Run $brief.fm.id
-    if ($run -and $left -and $left.startedAt -eq $run.startedAt) { Remove-Item -LiteralPath $left.path -Force -ErrorAction SilentlyContinue }
+    # would be refused.
+    if ($run) { Remove-Run $brief.fm.id $run.startedAt }
     Write-Output "$($brief.fm.id) never recorded its process; its background run was stopped. Check Status before launching again."
     Invoke-Board; return
   }
@@ -524,7 +545,7 @@ function Invoke-Stop {
   # A failed kill keeps the record, so Status still shows the run and Stop can be retried.
   if (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue) { Fail "Could not stop $($brief.fm.id) (taskkill exit $code); it is still running." 1 }
   $null = Invoke-Ccx @('task', 'update', '-Id', $brief.fm.id, '-Note', 'Run stopped from Obsidian; partial output kept in the capture.')
-  Remove-Item -LiteralPath $run.path -Force -ErrorAction SilentlyContinue
+  Remove-Run $brief.fm.id $run.startedAt # the ccx note above takes seconds: a new launch may be here already
   Write-Output "Stopped $($brief.fm.id). Partial output stays in its capture; launch again to resume."
   Invoke-Board
 }
