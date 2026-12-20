@@ -27,7 +27,7 @@ User requests, 2026-12-19 and 20: "MAKE SURE THAT EVERYTIME I USE THE CRUCIBLE O
 - [x] A fresh `agy -p` in this checkout quotes the newest lesson without opening a file (2026-12-20 16:59).
 - [x] A fresh `claude -p` in this checkout does the same (2026-12-20 17:02). In a folder Claude does not trust it loads no project rules at all, so the test needs a trusted folder.
 - [x] The start hook stays silent when `LESSONS.md` is missing, and `--check` fails on a wrong form.
-- [x] Six, then 37 films were judged by `film-judge` helpers; no verdict was lost once the brief said to wait.
+- [x] 92 films were judged by `film-judge` helpers, eight at a time; no verdict was lost once the brief said to wait. Films without a sound track failed until their copies got a silent one.
 - [x] `scripts/test-external-tools.ps1` covers the hook and the form of the file.
 - [ ] Codex reviewed the change.
 
