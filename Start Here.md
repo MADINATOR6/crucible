@@ -36,4 +36,5 @@ The vault is local. Launching sends the brief and whatever the agent reads to th
 ## Reference
 - [[Reference/Approved examples]]: work you approved and why, for agents to match.
 - [[Reference/Decisions]]: decisions worth revisiting, with the condition that reopens each.
+- [[Reference/Skydive]]: control the PC by voice. What to say, what to paste into it, and what to always click yourself.
 - [[HANDOFF]] (how agents hand work over), [[AGENTS]] (rules), `ccx/policy.json` (routing, checks).

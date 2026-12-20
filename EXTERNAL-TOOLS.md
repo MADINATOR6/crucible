@@ -115,6 +115,14 @@ Google's `gemini-api` CLI on the user's `GEMINI_API_KEY`, an AI Studio key with 
 
 Video generation with Veo, and images with Nano Banana Pro, on the user's Pro plan (added 2026-12-01). There is no official API on the plan, so it runs through the web apps. Headless: `scripts/gemini-image.ps1` makes images through agy, and `scripts/flow.mjs` drives Google Flow in its own Chrome profile (the user signs in once with `node scripts/flow.mjs login`; `--max-credits` caps each run). The fallback is Flow or the Gemini app in the user's signed-in Chrome. `gemini-api` and the free key stay refused for generation. Claude generates, Codex writes prompts and edits, Gemini reviews. Flow credits come with the plan (about 50 a day plus 1,000 a month, per third-party sources; check the live figure). Rules, playbook and lessons: `.claude/skills/veo/SKILL.md`; workflow and how to choose between generators: HANDOFF.md, Media task, "Choosing a video generator".
 
+## Skydive (voice control of the PC, the user only)
+
+Skydive is a mode of the ChatGPT desktop app that watches the whole screen live and clicks and types for the user (on Windows since 2026-12-18). Only the user starts it. Codex CLI 0.177.4 has no command or feature flag for it and OpenAI documents no other way in, so no agent can call it, on the PC or in a cloud session, and no route, check or Done When item may depend on it. On ChatGPT Plus it is a trial that ends on 2027-01-02.
+
+- **What agents may do:** when a step needs the user's own screen and no command line, connector or file reaches it, end the report with one line: `Say to Skydive: "<one app, one result>"`. No secrets, no private files, and nothing from the next point.
+- **A click by Skydive looks like a click by the user.** Never suggest it for an approval, sign-in, payment, push, post, message or deletion. Those stay the user's own clicks.
+- **What the user needs:** [Reference/Skydive.md](Reference/Skydive.md) has the setup, the rules to paste into it, example sentences and the cost.
+
 ## Antigravity MCP plugin (Rea and Higgsfield for Gemini)
 
 `.agents/plugins/crucible-tools/` gives Antigravity the same pinned `rea` stdio server and hosted `higgsfield` server as `.mcp.json` and `.codex/config.toml`; Antigravity names them `crucible-tools_rea` (229 tools in Claude's probe, 2026-11-27) and `crucible-tools_higgsfield`. They are for interactive Antigravity, where the user approves each call. Every dispatched Gemini run denies both, `mcp(crucible-tools_higgsfield/*)` and `mcp(crucible-tools_rea/*)`, turbo included (task GEMINI-REVIEWER; a wildcard `mcp(...)` deny held under `--dangerously-skip-permissions` in Claude's probe): Higgsfield spends credits, so spending stays behind the paid-action gate, and Rea can run targets and capture traffic, which needs a task's explicit scope (security review, 2026-11-28). Higgsfield also needs its own sign-in inside the Antigravity app.

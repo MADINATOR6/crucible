@@ -9,10 +9,11 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 ## What a cloud session has
 
 - Claude Code (the session itself).
-- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; limited network: package registries, GitHub, OpenAI and Antigravity) or `CRUCIBLE LITE` (unrestricted network).
+- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; network access Full since 2026-12-20) or `CRUCIBLE LITE` (also unrestricted).
 - `Default` also installs Gemini CLI (no personal sign-in, see below) and Blender 5 as a Python module. `bpy-python <script.py>` runs a script that imports `bpy`; Cycles renders on the CPU. There is no `blender` command.
 - From the container image (checked 2026-12-19): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg and ImageMagick.
 - `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs. Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets.
+- Codex plans and reviews with Astra 6.3 at high effort and researches with Sol 6.2 at medium, the same models as on the PC; `CODEX_MODEL=<name>` picks another. Astra 6.3 needs Codex CLI 0.177.4 or later (`codex --version`). The cloud and the PC share one Codex allowance.
 - The Crucible connector (`tools/crucible-mcp`), if the session has it and the PC is on: it reads status and briefs, and `suggest_brief` leaves a note in the PC's `Inbox/` for the user to review.
 
 ## What it does not have
@@ -21,7 +22,8 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 - No Windows tools: no PowerShell, so none of the `scripts/*.ps1` launchers. Without `blender.ps1 audit`, open downloaded `.blend` files on the PC, not here. No Higgsfield CLI, no `yt-dlp` and no GPU.
 - No gitignored PC files: `Inbox/`, `nursing-a2/`, `media-out/`, spreadsheets and `.env` files stay on the PC.
 - No Gemini CLI sign-in: on 2026-12-19 Google refused the personal Google AI Pro sign-in ("This client is no longer supported for Gemini Code Assist for individuals"). Use `agy` for Gemini models.
-- No saved logins. Each new container starts signed out.
+- No saved logins. Each new container starts signed out. So keep one session, the one where Codex and Antigravity are signed in, and archive the others: its container pauses when idle with its files and sign-ins intact. Anthropic can still reclaim a paused container, and then both sign-ins are needed again.
+- No Skydive. It runs only in the ChatGPT app on the user's PC or Mac, and only the user can start it. For a step that needs that screen, end the report with `Say to Skydive: "..."` (EXTERNAL-TOOLS.md, Skydive). Skydive can also type a job into this session: `Reference/Skydive.md`.
 - Nothing made here outlives the container. Files in the cloud `media-out/` are gitignored, so ask Claude to send finished renders before the session ends.
 
 ## Start of every phone session (about 3 minutes)

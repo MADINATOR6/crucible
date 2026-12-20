@@ -6,6 +6,7 @@
 # plan mode alone is not a write guard (a review of this script found that), so treat agy output as advisory.
 # Cloud-only exception to ccx: no ccx gates here; the user approves the PR.
 # Logins are per container: `codex login --device-auth` and `agy` (Google OAuth) once per session.
+# Codex models follow the PC (ccx/policy.json): Astra 6.3 plans and reviews, Sol 6.2 researches. CODEX_MODEL=<name> overrides.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -39,9 +40,14 @@ $(git diff "$base...HEAD" | head -c 60000)"
 fi
 
 if [ "$agent" = codex ]; then
+  case "$role" in research) model=gpt-6.2-sol effort=medium ;; *) model=gpt-6.3-astra effort=high ;; esac
+  model=${CODEX_MODEL:-$model}
+  echo "codex: $model, effort $effort" >&2
   # The repo's .codex/config.toml raises this limit on the PC, but Codex ignores it until the folder is trusted
   # (never in a fresh container), and AGENTS.md is over the 32 KiB default. Pass the same value here.
-  exec codex exec --skip-git-repo-check -s read-only -c project_doc_max_bytes=65536 "$full"
+  # stdin closed: codex exec also reads a piped stdin, so an open pipe would keep it waiting.
+  exec codex exec --skip-git-repo-check -s read-only -m "$model" -c model_reasoning_effort="$effort" \
+    -c project_doc_max_bytes=65536 "$full" </dev/null
 else
   exec agy -p "$full" --mode plan --sandbox
 fi
