@@ -61,7 +61,7 @@ export function cockpitPages(root = ROOT) {
   }
   for (const j of Object.values(jobs).filter((x) => ['dead-letter', 'reopened', 'blocked'].includes(x.status))) inbox.push(`- [ ] **${j.job} is ${j.status}**: ${cell(j.reason || 'see its report')}`);
   if (kill.killed) inbox.unshift(`- [ ] **Kill switch on (${kill.mode})**: ${cell(kill.reason)}. Clear it with \`node scripts/team-route.mjs kill clear\`, or delete team/KILL.`);
-  pages['Inbox.md'] = `${header('Inbox')}\nOnly what needs you. Approving opens GitHub with the approval file filled in: press **Commit changes** there. Your commit is the approval; an agent's commit of the same file does not count.\n\n${inbox.join('\n') || '_Nothing needs you._'}\n`;
+  pages['Inbox.md'] = `${header('Inbox')}\nOnly what needs you. Approving opens GitHub with the approval file filled in: press **Commit changes** there. Your commit is the approval; an agent's commit of the same file under its own name does not count (Reference/Cloud device.md, Residual constraints, says why that is a rule, not a proof).\n\n${inbox.join('\n') || '_Nothing needs you._'}\n`;
 
   // ---- Usage: the fuel gauge ----
   const byProvider = {};
