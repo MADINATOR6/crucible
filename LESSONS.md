@@ -10,6 +10,9 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [codex] [ccx] Test checkout identity by restarting an existing task through a symlink after an out-of-scope change, and compare Linux paths ordinally: culture rules equate a composed and a decomposed accent, which are two files there (source: tasks/CLOUD-CCX-1.md)
+- 2026-12-20 [codex] [ccx] Test verify applicability with a staged deletion beside a surviving owned file, and case-sensitive scope with a dirty baseline file already present: both gave a false PASS on Linux (source: tasks/CLOUD-CCX-1.md)
+- 2026-12-20 [claude] [tests] On Linux, PowerShell's Join-Path turns \ into /, so a test that needs a backslash inside a file name builds the path as a plain string. Revert one fix at a time to show each new test fails on the bug it targets (source: tasks/CLOUD-CCX-1.md)
 - 2026-12-20 [claude] [agents] Dots answers a job mailed from the owner's address in under a minute, but asks the owner first when the mail says Claude sent it. Never answer that for the owner; the owner gives Dots a standing rule once (source: Reference/Cloud device.md)
 - 2026-12-20 [claude] [codex] Outside a trusted folder Codex ignores .codex/config.toml and reads only 32 KB of AGENTS.md, saying so in one warning line. In the cloud, project_doc_max_bytes sits in /root/.codex/config.toml (source: Reference/Cloud device.md)
 - 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
