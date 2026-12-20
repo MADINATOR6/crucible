@@ -1,13 +1,21 @@
 ## Result
 
-`Reference/Setup.md` is the cold-start checklist for a new container, laptop or operator: the four accounts and where each sign-in lives, the environment's setup script row by row (checked against the stored script on Sun 20 Dec 2026), the sign-ins every new container needs, the first-run commands with what each should print, the two scheduled tasks, the weekly drift and sandbox checks, the Obsidian cockpit on the laptop and phone, the Windows PC commands, twelve one-time owner actions with their state, the scopes, and how a first project qualifies.
+`Reference/Setup.md` is the cold-start checklist for a new container, laptop or operator: the four accounts and where each sign-in lives, the environment's setup script row by row and verbatim (copied from the environment settings on Sun 20 Dec 2026), the sign-ins every new container needs, the first-run commands with what each should print, the two scheduled tasks, the weekly drift and sandbox checks with the limits of `agy`'s sandbox here, getting the vault on a laptop and reading the Inbox on the phone, the Windows PC with a new PC's prerequisites and what ccx does in the container, twelve one-time owner actions with their state, the scopes, and how a first project qualifies.
 
-The doc check (`check-doc`) now also accepts folders that are made on first use (`team/approvals`, `team/handoffs`), with a test that fails when they are dropped (commit `172924b` on the integration branch).
+Fix round 1 answers Gemini's review of `c4a348c` (`handoffs/PILOT-B-review.md`, REQUEST_CHANGES, five findings), all five taken:
+
+1. ccx does run in the container under PowerShell 7 since CLOUD-CCX-1. Section 6 now says so, with what stays on the PC; owner action 10 says A-0001 lives in this container's `.git/ccx` and is decided in the chat (L4 accepts a chat approval with the owner's words).
+2. `--owns` takes one comma-separated list. The doc says so, and `agy-settings` now refuses a second word instead of dropping it (`aec542a`, with a test).
+3. Section 5 starts with getting the vault: clone, the branch until pull request 20 merges, open as a vault. The phone reads the Inbox on GitHub instead, because the Obsidian Git README calls its mobile Git "very unstable" and advises against it.
+4. Section 6 gives each PC command in full and lists a new PC's prerequisites from AGENTS.md.
+5. Section 2 holds the stored script verbatim. To keep that copy checkable, `check-doc` now reads a path followed by a full stop (`aec542a`, with a test).
+
+The slice was rebased, unpushed, onto `aec542a`; Gemini's review named the old tip `c4a348c`.
 
 ## Evidence
 
-- `Reference/Setup.md` (commit `fe13dbe` on `claude/pilot-setup`)
-- Flags checked against the installed CLIs: `codex login --help` lists `--device-auth`; `agy login --help` lists `--no-browser` and `--status`.
+- `Reference/Setup.md` (commits `ec2e091` and `cb81476` on `claude/pilot-setup`)
+- Checked here on Sun 20 Dec 2026: `codex login --help` lists `--device-auth`; `agy login --help` lists `--no-browser` and `--status`; `pwsh -NoProfile -File scripts/ccx.ps1 status -Brief` exits 0 in the container; `ccx/policy.json` gives L4 the approval routes interactive and chat; the repository's visibility is public; `node` resolves to `/opt/node22/bin/node`.
 - `metaAlertAfterMinutes` is 540 in `Reference/Team_Policy.yaml`; the `kill`, `handoff`, `golden`, `agy-settings`, `tick` and `meta` commands are in `node scripts/team-route.mjs help`.
 
 ## Checks
@@ -15,12 +23,18 @@ The doc check (`check-doc`) now also accepts folders that are made on first use 
 Command: `node scripts/team-route.mjs check-doc Reference/Setup.md`
 
 ```text
-doc ok: Reference/Setup.md (37 links, paths and commands checked)
+doc ok: Reference/Setup.md (42 links, paths and commands checked)
 exit 0
+```
+
+Command: `node scripts/team-route.mjs guard scan Reference/Setup.md`
+
+```text
+no secrets or private data found
 ```
 
 Status: done
 Worker: claude-code-cloud
 Branch: claude/pilot-setup
 Commit: integrator
-Untested: the setup script's Colab lines in a freshly built container (next owner: the next cloud session, which runs `colab --version` at start); the Colab sign-in in a headless container (next owner: the owner, before the first GPU job); the PC commands in section 6, which come from AGENTS.md and were not run here (next owner: the owner, on the PC after pulling).
+Untested: the setup script's Colab lines in a freshly built container (next owner: the next cloud session, which runs `colab --version` at start); the Colab sign-in in a headless container (next owner: the owner, before the first GPU job); the PC commands in section 6, which come from AGENTS.md and were not run here (next owner: the owner, on the PC after pulling); Obsidian Git's clone on a second computer (next owner: the owner).
