@@ -238,15 +238,17 @@ try {
     Check 'Agent documentation symmetry' {
         $agents = [IO.File]::ReadAllText((Join-Path $root 'AGENTS.md'))
         $claude = [IO.File]::ReadAllText((Join-Path $root 'CLAUDE.md'))
-        foreach ($document in @($agents,$claude)) {
-            Assert ($document.StartsWith('> Symmetry rule:')) 'Symmetry rule is not at the top.'
-            foreach ($name in @('Gajae-Code','Claw-Code','Claude-Red','OmO','gjc.ps1','claw.ps1','load-claude-skill.ps1','codex-load-skill.ps1','codex.ps1','check-external-tools.ps1','connect-claw.ps1','generate.ps1','higgsfield.ps1','blender.ps1','footage.ps1','Choosing a tool','tool: none')) {
-                Assert ($document.Contains($name)) "Missing tool: $name"
-            }
-        }
         # Windows is the next real heading; comments inside fenced examples are not headings.
-        $sectionPattern = '(?ms)^# External Tools\r?\n.*?(?=^# Windows\r?$|\z)'
-        Assert ([regex]::Match($agents.Replace("`r`n","`n"),$sectionPattern).Value.Trim() -ceq [regex]::Match($claude.Replace("`r`n","`n"),$sectionPattern).Value.Trim()) 'External sections differ.'
+        $section = [regex]::Match($agents.Replace("`r`n","`n"),'(?ms)^# External Tools\n.*?(?=^# Windows$)').Value
+        foreach ($document in @($agents,$claude)) { Assert ($document.StartsWith('> Symmetry rule:')) 'Symmetry rule is not at the top.' }
+        foreach ($name in @('Gajae-Code','Claw-Code','Claude-Red','OmO','gjc.ps1','claw.ps1','load-claude-skill.ps1','codex-load-skill.ps1','codex.ps1','check-external-tools.ps1','connect-claw.ps1','generate.ps1','higgsfield.ps1','blender.ps1','footage.ps1','Choosing a tool','tool: none')) {
+            Assert ($section.Contains($name)) "Missing tool: $name"
+        }
+        # One copy: CLAUDE.md imports AGENTS.md, so a line that stands in both reaches Claude twice.
+        Assert ($claude -match '(?m)^@AGENTS\.md\r?$') 'CLAUDE.md no longer imports AGENTS.md.'
+        $agentLines = $agents -split '\r?\n'
+        $twice = @($claude -split '\r?\n' | Where-Object { $_.Length -ge 80 -and -not $_.StartsWith('> Symmetry rule:') -and $agentLines -ccontains $_ })
+        Assert ($twice.Count -eq 0) "In both AGENTS.md and CLAUDE.md: $(@($twice | ForEach-Object { $_.Substring(0,60) }) -join '; ')"
     }
 } finally {
     Pop-Location
