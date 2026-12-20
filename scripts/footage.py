@@ -165,6 +165,19 @@ def lost(words, drop, frames, fps, length):
             and not any(a / fps <= w['start'] + 0.001 and min(w['end'], length) <= b / fps + 0.001 for a, b in frames)]
 
 
+def through(words, frames, fps, length):
+    """Words that a cut goes through, at their time in the film. Up to one picture of a removed neighbour is only rounding."""
+    out, at = [], 0.0
+    for a, b in frames:
+        a, b = a / fps, b / fps
+        for w in words:
+            start, end = w['start'], min(w['end'], length)
+            if 1 / fps + 0.001 < min(b, end) - max(a, start) < end - start - 0.001:
+                out.append(f'{at + max(start, a) - a:.1f} s: a cut goes through "{w["text"]}"')
+        at += b - a
+    return out
+
+
 def to_frames(pieces, fps, length):
     """Whole frames, so picture and sound are cut at the same place and cannot drift apart. Rounded outwards: a word
     that stays is never clipped; at worst a few hundredths of a second of its removed neighbour stay too."""
@@ -253,8 +266,6 @@ def write_cut(folder, d, drop, frames):
         graph.append(f'[0:a:0]atrim={a:.6f}:{b:.6f},asetpts=PTS-STARTPTS,afade=d=0.01,afade=t=out:st={b - a - 0.01:.6f}:d=0.01[a{n}]')
     graph.append(''.join(f'[a{n}]' for n in range(len(frames))) + f'concat=n={len(frames)}:v=0:a=1[a]')
     script, film = folder / 'cut.filter.txt', folder / ('cut.mp4' if v else 'cut.wav')
-    new = {film.name: None, 'cut.json': json.dumps({'length': round(total, 3), 'frames': frames, 'words': words}, indent=1),
-           'cut.txt': ''.join(f"{w['n']:5} {w['start']:8.2f} {w['text']}\n" for w in words), 'cut.srt': srt(words)}
     script.write_text(';\n'.join(graph), encoding='utf-8')
     for picture in ENCODERS if v else [[]]:
         try:
@@ -265,16 +276,20 @@ def write_cut(folder, d, drop, frames):
             if 'nvenc' not in str(e):
                 raise
             print('the graphics card did not take the film, so the processor makes it')
-    for name, text in new.items():
-        if text is not None:
-            (folder / f'part-{name}').write_text(text, encoding='utf-8')
-    publish(folder, list(new))
+    halves = through(d['words'], frames, fps, d['length'])
+    lists = {'cut.json': json.dumps({'film': stamp(folder / f'part-{film.name}'), 'length': round(total, 3), 'frames': frames, 'through': halves, 'words': words}, indent=1),
+             'cut.txt': ''.join(f"{w['n']:5} {w['start']:8.2f} {w['text']}\n" for w in words), 'cut.srt': srt(words)}
+    for name, text in lists.items():
+        (folder / f'part-{name}').write_text(text, encoding='utf-8')
+    publish(folder, [*lists, film.name])
     print(f'{film.name}: {total:.1f} s of {d["length"]:.1f} s, {len(frames)} pieces, {len(words)} words')
+    print(''.join(f'LISTEN at {x}\n' for x in halves), end='')
     return words
 
 
 def publish(folder, names):
-    """The new film and its lists take the place of the old ones together, or not at all (a player may hold the film open)."""
+    """The new lists and film take the place of the old ones together, or not at all. The film goes last: a player may hold
+    it open, and nothing that can fail comes after it. `check` refuses a film and lists that a crash left unmatched."""
     tried = []
     try:
         for name in names:
@@ -283,14 +298,22 @@ def publish(folder, names):
             tried.append(name)
             (folder / f'part-{name}').replace(folder / name)
     except OSError as e:
+        stuck = []
         for name in tried:
-            if (folder / f'old-{name}').exists():
-                (folder / f'old-{name}').replace(folder / name)
-            elif (folder / name).exists():
-                (folder / name).unlink()
-        raise SystemExit(f'the last cut stays, the new one could not take its place ({e}): close the film in your player and try again')
+            try:
+                if (folder / f'old-{name}').exists():
+                    (folder / f'old-{name}').replace(folder / name)
+                else:
+                    (folder / name).unlink(missing_ok=True)
+            except OSError:
+                stuck.append(name)
+        raise SystemExit(f'the new cut could not take the place of the last one ({e}). '
+                         + (f'Not put back: {", ".join(stuck)}' if stuck else 'The last one stays') + '. Close the film in your player and run this again')
     for name in names:
-        (folder / f'old-{name}').unlink(missing_ok=True)
+        try:
+            (folder / f'old-{name}').unlink(missing_ok=True)
+        except OSError:
+            pass                            # still open somewhere: the next cut replaces it
 
 
 def filmcraft(*args):
@@ -451,12 +474,15 @@ def do_check(folder, model):
     if not film.exists():
         raise SystemExit('there is no cut yet: run `cut` first')
     cut = json.loads((folder / 'cut.json').read_text(encoding='utf-8'))
+    if cut['film'] != stamp(film):
+        raise SystemExit('this film and cut.json are not from the same cut: run `cut` again')
     length, video, audio = probe(film)
     if not audio:
         raise SystemExit('WRONG the cut has no sound')
     wav = plain_sound(film, folder)
     quiet = silences(wav, d['noise'], length)
     wrong, doubts = compare(cut['words'], [w['text'] for w in hear(wav, model)])
+    doubts += cut['through']
     wrong += lengths(cut['length'], video, audio[0]) + (['the picture is missing'] if d['video'] and not video else [])
     wrong += [f'pause of {b - a:.1f} s at {a:.1f} s' for a, b in quiet if b - a > LONGEST + 0.3]
     print(''.join(f'WRONG {x}\n' for x in wrong) + ''.join(f'LISTEN at {x}\n' for x in doubts), end='')
@@ -519,6 +545,9 @@ def selftest():
         (tmp / 'part-a').write_text('new a'), (tmp / 'part-b').write_text('new b')
         publish(tmp, ['a', 'b'])
         assert state() == [('a', 'new a'), ('b', 'new b')]
+    hello = W(('say', 0.2, 0.5), ('hello', 0.8, 1.35), ('now', 1.6, 2.0))
+    assert through(hello, [[0, 30], [45, 60]], 30, 2.0) == ['0.8 s: a cut goes through "hello"']      # by hand, through a word
+    assert through(hello, [[0, 25], [41, 60]], 30, 2.0) == [] == through(hello, [[0, 60]], 30, 1.9)   # one picture of it left; a late last word
     frames = to_frames(pieces, 30, 8.0)
     assert all(isinstance(x, int) for f in frames for x in f) and all(x[1] < y[0] for x, y in zip(frames, frames[1:]))
     assert chosen([[0, 5], [9, 12], [20, 30]]) == 'if(lt(n,9),between(n,0,4),if(lt(n,20),between(n,9,11),between(n,20,29)))'

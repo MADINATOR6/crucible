@@ -10,7 +10,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 
 ## Write allowlist
 
-`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` belong to MPT-5 for now: the installation notes, four lessons and one row of `Reference/Skills reviewed.md` follow as FOOTAGE-2 after its merge.
+`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` belong to MPT-5 for now: the installation notes, four lessons and one row of `Reference/Skills reviewed.md` follow as FOOTAGE-2 after its merge (their text is in commit f9d827d).
 
 ## Decisions
 
@@ -32,7 +32,8 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 - [x] A cut that would lose a word stops; a failed render leaves the last film and its lists; `pull` refuses what it cannot carry over; `check` measures picture and sound apart.
 - [x] Ten minutes with 300 cuts render.
 - [x] Of nine edits made in FilmCraft (ripple delete, speed, gap, clip volume, mute, track volume, position, dissolve, moved piece) `pull` takes over the first and refuses the other eight. A film held open by a player keeps the last cut and its lists. Without a graphics card the processor makes the film.
-- [ ] Codex reviewed the change. First review (2026-12-20, commit 1f5a0e9): refuted, three high, three medium, one low finding, all confirmed and fixed; Claude found the 300-cut fault at the same time. Second review (commit 48b5a9d): two high and four medium findings, all confirmed and fixed; the real-file tests then found two more (track volume, a busy graphics card), fixed too.
+- [x] The film is swapped in after its lists, so nothing that can fail follows it; `check` refuses a film and lists that do not belong together. A trim in FilmCraft through the word "workshop" is named by `pull` and again by `check`.
+- [ ] Codex passed the change, or the user accepted it (`task-accept`). First review (2026-12-20, commit 1f5a0e9): refuted, three high, three medium, one low finding, all confirmed and fixed; Claude found the 300-cut fault at the same time. Second review (commit 48b5a9d): two high and four medium findings, all confirmed and fixed; the real-file tests then found two more (track volume, a busy graphics card), fixed too. Third check (commit 4d46d19): five of the six repairs confirmed, the swap of film and lists refuted (high), and one older fault (a hand cut through a word was silent). Both are fixed and tested by Claude on real files, but no other model has seen these last two fixes: the review cap is reached, so the user decides.
 
 ## For the reviewer
 
