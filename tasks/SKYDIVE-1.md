@@ -28,7 +28,7 @@ Added the same day: the user saw that Dots and Codex have different limits, gets
 - [x] In the cloud session, `cloud/cloud-agents.sh codex review "..." origin/main` answers with Astra 6.3, and its findings are settled (f1cd7fc, 78c9594, and the Dots findings in the commit after that).
 - [x] The two limits in `Reference/Dots.md` are on the OpenAI pages it links, and nothing in it gives Dots a right to merge, publish, spend or approve.
 - [x] Six Dots helpers at once leave the Codex meter unchanged (76% before, 76% until four minutes after the last helper ended; weekly 96% and 96%).
-- [ ] Reviewed by an agent that is not Claude. Codex reviewed 792b99d and 05e91c1. The fixes after that are unreviewed: Gemini, once its limit ends (2026-12-20 16:29 local).
+- [x] Reviewed by an agent that is not Claude. Codex reviewed 792b99d and 05e91c1. Gemini (gemini-4-neon-low, read-only, 2026-12-20 17:02) reviewed the final text at 75d9b66: VERIFIED WITH CAVEATS, no defect. The caveats were commands its sandbox blocks; Claude ran them the same day: only allowlisted files changed, the script's syntax and its three exit-2 cases, and `ccx verify`.
 
 ## For the reviewer
 

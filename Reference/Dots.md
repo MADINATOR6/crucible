@@ -149,9 +149,9 @@ Use your own background agents, at most six, with GPT-6.2 Astra at Ultra effort.
 Work on your own cloud computer, not on my PC.
 Work only in the repository this brief names, on new branches that start with dot/. If it names none, give me the files in this chat.
 One part for each helper, and only the files listed for that part. No two helpers change the same file.
-Never change AGENTS.md, CLAUDE.md, GEMINI.md, HANDOFF.md, ccx/, tasks/, .claude/, .codex/, .agents/ or a script that starts an AI.
+Never change AGENTS.md, CLAUDE.md, GEMINI.md, HANDOFF.md, ccx/, tasks/, a script that starts an AI, or any file or folder whose name starts with a dot.
 Test only what you changed.
-Do not merge, push to main, deploy, publish, spend money or credits, or message anyone. Do not open other branches, the nursing-a2 folder, a training workbook, passwords or keys.
+Do not merge, push to main, deploy, publish, spend money or credits, or message anyone. Do not open other branches, private folders such as nursing-a2, a training workbook, passwords or keys.
 When you are done, open one draft pull request if there is a repository. Say what you built, what you tested and what you did not test.
 ```
 
