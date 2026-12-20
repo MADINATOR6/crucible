@@ -41,13 +41,15 @@ A rule in AGENTS.md or an approval rule would have to change: stop and ask the u
 - Gemini watched the ByteByteGo video: `media-out/ref-7M4JuxdWwc.md` in the main checkout (not committed). Claude checked nine of its moments against the pictures, and the pauses in the sound are digital silence, so there is no music.
 - HyperFrames' usage reporting and how to switch it off: `docs/packages/cli.mdx` in its repository. The PC's memory: `Win32_OperatingSystem`, 7.4 GB in total, 0.4 GB free while several sessions ran.
 - First Codex check (2026-12-20, commit 413c764): fail, three medium and one low finding, all confirmed against the text and fixed: the user's choice of generator, the stop conditions after two rounds, no free checker for a finding, and the HyperFrames row.
+- Second Codex check (2026-12-20, commit b43c423): the four fixes confirmed; fail on one medium and one low finding, both fixed: a read-only agent was told to write the task file, and the Impeccable example used `npx` where Windows needs `npx.cmd`.
+- Still pictures in the ByteByteGo video: ffmpeg's freezedetect (-55 dB, 2 s or longer) found one, 2.2 s long.
 - Transcripts of all three videos read in full; picture sheets looked at (one picture every 7 to 8 seconds); READMEs or skill files read on GitHub on 2026-12-20.
 - Skills in the ByteByteGo video: Superpowers, Matt Pocock, ECC, Karpathy-inspired, Anthropic, Ponytail, UI UX Pro Max, Graphify, Caveman, Agent Skills, Understand Anything, Impeccable.
 - Skills in The AI Way video: find-skills, claude-mem, Ponytail, Superpowers, Matt Pocock, Cloudflare security audit, Archify, HyperFrames, UI UX Pro Max, Hallmark, Unslop, Impeccable. Five are in both, so 19 different ones.
 
 ## Review brief (Codex, read-only, one short check)
 
-Second and last cycle: check first that the four findings on 413c764 are fixed (`git diff 413c764 HEAD`), then look for new problems in `git diff main...HEAD`. Try to disprove these, each with the line you read:
+Confirmation only, after two full cycles: the user's order is to merge once Codex passes. Read `git diff b43c423 HEAD` and the paragraphs it touches. Pass if both findings on b43c423 are fixed and the fixes add no new contradiction; anything else you notice goes under Out-of-scope findings. The points below were judged in the first two cycles. Try to disprove these, each with the line you read:
 
 1. "Questions to the user", "Second check of findings" and "Explainer with words, numbers or diagrams" in HANDOFF.md contradict no rule in AGENTS.md or the rest of HANDOFF.md (approvals, review caps, who may review, media intake, video generators).
 2. An agent that reads only those paragraphs knows what to do: no step is unclear or impossible in a headless run.

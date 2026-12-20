@@ -31,8 +31,8 @@ Only when an open decision would change what gets built. The user has little tim
 
 1. Look up every fact yourself (code, files, tools, web). Ask only for decisions that belong to the user: goal, taste, money, risk, what to leave out.
 2. Send one message with at most five numbered questions that do not depend on each other. Give each your recommended answer and word it so that "yes" accepts it.
-3. A question that hangs on an open answer waits for the second round. After two rounds, go on with your recommendation only where a wrong guess is cheap to undo, and write it into the task file as an assumption. Everything else stays open: the stop conditions of the task and of your role still hold, and anything that needs approval (AGENTS.md, Control Plane) waits for a clear yes; silence is never one.
-4. Write the answers into the task file, under `## Answers` for an Obsidian brief, so the next agent does not ask again. A headless run cannot wait: it puts the round in its BLOCKED report.
+3. A question that hangs on an open answer waits for the second round. After two rounds, go on with your recommendation only where a wrong guess is cheap to undo, and record it as an assumption (step 4). Everything else stays open: the stop conditions of the task and of your role still hold, and anything that needs approval (AGENTS.md, Control Plane) waits for a clear yes; silence is never one.
+4. Answers and assumptions end up in the task file, under `## Answers` for an Obsidian brief, so the next agent does not ask again. The task's owner writes them there; a read-only agent, such as the Codex planner, puts them in its report and edits nothing. A headless run cannot wait: it puts the round in its BLOCKED report.
 
 ### Plan critique (Claude)
 
