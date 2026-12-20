@@ -95,6 +95,7 @@ async function main(argv) {
       return res.some((x) => x.ok === false) ? 1 : 0;
     }
     case 'agy-settings': {
+      if (o._.length) throw new Usage(`unexpected argument ${o._[0]}: --owns takes one comma-separated list`);
       const { agySettings } = await import('./team/guard.mjs');
       const s = agySettings(need(o.workspace, '--workspace'), { owns: list(o.owns), readOnly: !!o['read-only'] });
       if (!o.out) { out(s); return 0; }

@@ -69,7 +69,7 @@ export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
   for (const m of text.matchAll(/`([^`\n]+)`/g)) for (const t of m[1].split(/\s+/)) tokens.add(t);
   for (const block of text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) for (const t of block[1].split(/\s+/)) tokens.add(t);
   for (let t of tokens) {
-    t = t.replace(/^["'(]+|["'),;:]+$/g, '').replace(/\\/g, '/').replace(/^\.\//, '');
+    t = t.replace(/^["'(]+|["'),;:.]+$/g, '').replace(/\\/g, '/').replace(/^\.\//, ''); // "(scripts/x.mjs)." reads as the path
     if (!t || /[<>*$%{}~]/.test(t) || RUNTIME.test(t)) continue;
     if (TOP.test(t) || ROOT_FILES.test(t)) { checked++; if (!exists(t.replace(/\/$/, ''))) errors.push(`path ${t} does not exist in the repo`); }
   }

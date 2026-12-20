@@ -252,7 +252,8 @@ test('doc check: a missing link, path or command fails; folders made on first us
   const root = fixture();
   const doc = ['# Doc', '', '[policy](../ccx/policy.json) and [gone](missing.md).', '',
     'Run `node scripts/team-route.mjs run` and `node scripts/team-route.mjs fly`.', '',
-    'Approvals land in `team/approvals/`, handoffs in `team/handoffs/`, but `scripts/nope.mjs` is not here.', ''].join('\n');
+    'Approvals land in `team/approvals/`, handoffs in `team/handoffs/`, but `scripts/nope.mjs` is not here.', '',
+    '```bash', '# the router (scripts/team-route.mjs).', '```', ''].join('\n');
   mkdirSync(join(root, 'scripts'), { recursive: true }); writeFileSync(join(root, 'scripts/team-route.mjs'), '');
   writeFileSync(join(root, 'Reference/Doc.md'), doc);
   const r = gate.checkDoc('Reference/Doc.md', root, { commands: ['run'] });
@@ -375,6 +376,8 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   assert.ok(s.permissions.deny.includes(`write_file(${root}/.git/)`)); assert.ok(s.permissions.deny.includes('mcp(crucible-tools_higgsfield/*)'));
   assert.ok(!s.permissions.deny.includes(`write_file(${root}/)`));
   assert.ok(guard.agySettings(root, { readOnly: true, root }).permissions.deny.includes(`write_file(${root}/)`));
+  const stray = cli(root, ['agy-settings', '--workspace', root, '--owns', 'a.md', 'b.md']); // a space instead of a comma would drop b.md
+  assert.equal(stray.status, 2); assert.match(stray.stderr, /unexpected argument b\.md/);
 });
 
 test('handoff: a rerouted job resumes only after its new worker confirms the checkpoint', () => {
