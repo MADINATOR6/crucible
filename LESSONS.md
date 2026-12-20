@@ -11,7 +11,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 ## The lessons
 
 - 2026-12-20 [claude] [video] Make the narration first: `mpt.ps1 run ... --stop-at subtitle` gives the MP3 and the time of each sentence in 16 s, without clips. Cut each clip to its sentence, then assemble; equal 4-second pieces drifted up to 2 s from the words (source: tasks/MPT-4.md)
-- 2026-12-20 [claude] [windows] The PC has 7.4 GB of memory and several sessions share it: three speech models at once all timed out, one alone took two minutes. Look at free memory first and run one render or speech model at a time (source: tasks/MPT-4.md)
+- 2026-12-20 [claude] [windows] The PC has 7.4 GB of memory and several sessions share it: three speech models at once all timed out, one alone took 19 s. Look at free memory first and run one render or speech model at a time (source: tasks/MPT-4.md)
 - 2026-12-20 [claude] [agents] A `ccx status` left running in the background held the state lock and stopped other sessions with LOCK TIMEOUT. After a ccx command times out, stop it at once before anything else (source: tasks/MPT-5.md)
 - 2026-12-20 [claude] [video] Antigravity counts a video again at every opening and drops it past roughly 8 to 10 MB in all: "could not view" or a 400. gemini-video.ps1 now sends a copy under 4 MB; for small text or exact moments give it one minute at a time (source: tasks/FREEFALL-1.md)
 - 2026-12-20 [claude] [windows] Avast signs HTTPS on the PC with its own root: yt-dlp needs `--compat-options no-certifi`, its subtitles need CURL_CA_BUNDLE with the Windows roots. Never switch certificate checks off (source: tasks/FREEFALL-1.md)
