@@ -299,6 +299,12 @@ function Invoke-Launch {
   try { $claim = [IO.File]::Open($runPath, 'CreateNew', 'Write', 'None') } catch [IO.IOException] { Fail "$taskId is being launched by another click. Nothing launched." 3 }
   $launched = $false
   try {
+    # A missing or old run record does not prove the last run is over: it may be writing its board, or may never have
+    # recorded its pid. Task Scheduler drops a start made while the task still runs without a word, so say it here,
+    # before ccx is told about a new task or owner.
+    if ($env:CRUCIBLE_INLINE -ne '1' -and (@(Get-RunProcess $taskId).Count -or (Get-StopTaskState "Run $taskId") -eq 'Running')) {
+      Fail "$taskId is still finishing its last run. Try again in a moment, or press Stop first." 3
+    }
     $inputSha = Get-Sha $brief.full
     $owner = $fm.owner
     if ($owner -eq 'auto') {
@@ -348,11 +354,6 @@ function Invoke-Launch {
     # Obsidian (or the terminal that launched it) does not end the run. Not WMI: under Win32_Process.Create
     # agy's sandboxed shell fails with "Access is denied." (GEMINI-ACCESS-1). The run writes its own pid.
     # ponytail: one task definition per brief id is kept and overwritten on the next launch; prune \Crucible\ if it grows.
-    # A missing or old run record does not prove the last run is over: it may be writing its board, or may never have
-    # recorded its pid. Task Scheduler drops a start made while the task still runs without a word, so say it here.
-    if (@(Get-RunProcess $taskId).Count -or (Get-StopTaskState "Run $taskId") -eq 'Running') {
-      Fail "$taskId is still finishing its last run. Try again in a moment, or press Stop first." 3
-    }
     $record = @{ startedAt = Get-CcxNow; input = $inputSha; owner = $owner; log = $log; checks = $checks }
     [IO.File]::WriteAllText($runPath, (ConvertTo-Json $record -Compress), $utf8)
     try {
@@ -470,8 +471,9 @@ function Get-StopTaskState([string]$TaskName) {
 
 function Get-RunProcess([string]$TaskId) {
   # A brief's background run, found by its command line: the only trace of one that recorded no pid.
-  # Any checkout's copy counts: the scheduled task of that name is one per id, whoever launched it.
-  $line = 'crucible\.ps1"?\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
+  # Any checkout's copy counts: the scheduled task of that name is one per id, whoever launched it. Stop ends what this
+  # finds, so the script must be crucible.ps1 itself: the first -File names it, and all that follows is its arguments.
+  $line = '^(?:(?!\s-File\s).)*\s-File\s+(?:"(?:[^"]*[\\/])?crucible\.ps1"|(?:[^\s"]*[\\/])?crucible\.ps1)\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 | Where-Object { $_.CommandLine -match $line }
 }
 
@@ -506,6 +508,10 @@ function Invoke-Stop {
       if ((Get-StopTaskState $taskName) -eq 'Running') { Fail "Could not stop $($brief.fm.id): its scheduled task is still running." 1 }
       $null = Stop-RunProcess $brief.fm.id # one that was only just starting
     } elseif (-not $ended) { Write-Output "$($brief.fm.id) is not running."; return }
+    # Without a pid the record counts as live for the rest of its first minute: the board would show a run, and a launch
+    # would be refused. Only the stopped run's own goes; a launch made meanwhile has written a newer one.
+    $left = Get-Run $brief.fm.id
+    if ($run -and $left -and $left.startedAt -eq $run.startedAt) { Remove-Item -LiteralPath $left.path -Force -ErrorAction SilentlyContinue }
     Write-Output "$($brief.fm.id) never recorded its process; its background run was stopped. Check Status before launching again."
     Invoke-Board; return
   }
@@ -516,7 +522,7 @@ function Invoke-Stop {
   # moment. So the process decides, not the exit code.
   for ($i = 0; $i -lt 25 -and (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }
   # A failed kill keeps the record, so Status still shows the run and Stop can be retried.
-  if ($i -eq 25) { Fail "Could not stop $($brief.fm.id) (taskkill exit $code); it is still running." 1 }
+  if (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue) { Fail "Could not stop $($brief.fm.id) (taskkill exit $code); it is still running." 1 }
   $null = Invoke-Ccx @('task', 'update', '-Id', $brief.fm.id, '-Note', 'Run stopped from Obsidian; partial output kept in the capture.')
   Remove-Item -LiteralPath $run.path -Force -ErrorAction SilentlyContinue
   Write-Output "Stopped $($brief.fm.id). Partial output stays in its capture; launch again to resume."

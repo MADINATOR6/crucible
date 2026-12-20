@@ -17,12 +17,12 @@ A run launched from Obsidian leaves nothing on the desktop that can be closed by
 ## Change
 
 1. `Invoke-Launch`: the task runs `conhost.exe --headless "<powershell>" -NoProfile -ExecutionPolicy Bypass -File "<crucible.ps1>" run -Id <id>`. The run has a console and no window.
-2. The task's own program is now only the console host. Its state says nothing about the run: ending the task leaves the run alive, and the host stays while anything is left on its console. So `Get-RunProcess` finds a run by its command line, and two places use it:
-   - `Invoke-Stop`, for a run that recorded no pid: ends the run first, then the task, then looks for the run once more in case it was only just starting. It says "not running" only when neither exists. If it cannot end the run it fails and leaves the task alone, so Stop can be pressed again.
-   - `Invoke-Launch`: refuses (exit 3, "still finishing its last run") while a run process or a running task of that id exists. Before, Task Scheduler dropped such a start without a word and Obsidian said "Launched".
-3. `Invoke-Stop`, the ordinary path (recorded pid): waits up to 5 s for the process to be gone and judges by that, not by `taskkill`'s exit code. The old check, the same on main, raised a false alarm: "it is still running" after everything had ended.
+2. The task's own program is now only the console host. Its state says nothing about the run: ending the task leaves the run alive, and the host stays while anything is left on its console. So `Get-RunProcess` finds a run by its command line (`crucible.ps1` itself as the script PowerShell runs, with exactly this id), and two places use it:
+   - `Invoke-Stop`, for a run that recorded no pid: ends the run first, then the task, then looks for the run once more in case it was only just starting. It says "not running" only when neither exists. If it cannot end the run it fails and leaves the task alone, so Stop can be pressed again. The ended run's record goes too: without a pid it counts as live for a minute, so the board still showed a run and a relaunch was refused.
+   - `Invoke-Launch`: refuses (exit 3, "still finishing its last run") while a run process or a running task of that id exists, before anything changes in ccx. Before this task, Task Scheduler dropped such a start without a word and Obsidian said "Launched".
+3. `Invoke-Stop`, the ordinary path (recorded pid): waits up to 5 s for the process to be gone, looks once more after the last wait, and judges by that, not by `taskkill`'s exit code. The old check, the same on main, raised a false alarm: "it is still running" after everything had ended.
 4. `CRUCIBLE_STOP_WAIT` shortens Stop's 30 s wait for the pid. Tests only.
-5. The suite reports a case that could not check anything as SKIP, as `test-ccx-ops.ps1` and `test-codex-dispatch.ps1` do, never as PASS.
+5. The suite reports a case that could not check anything as SKIP, as `test-ccx-ops.ps1` and `test-codex-dispatch.ps1` do, never as PASS. The three cases that need Task Scheduler, process queries or `taskkill` are skipped where those are denied (Codex's sandbox).
 
 Out of scope: the Obsidian plugin, the dispatcher, ccx, pruning old `\Crucible\Run <id>` tasks.
 
@@ -46,11 +46,22 @@ Out of scope: the Obsidian plugin, the dispatcher, ccx, pruning old `\Crucible\R
 - Relaunch while the last run wrote its board (made 12 s slower). Before: "Launched", but the AI ran once. Final code: refused with the message, then launched once the run was over; the AI ran twice.
 - A run that appears only as its task is ended (a stand-in that starts when its console host ends). Without the last look: Stop said "stopped" with the run alive. With it: gone. The suite does not cover this moment.
 - The suite's two cases fail when any one part is taken out: the start line, the refusal, the refusal's look for the process, Stop's own look for the run, or its distrust of the task's state.
+- Whole flow with a real headless Codex run (2026-12-20, on 07e0148): no new console window; Stop ended the run and its 5 helpers; the second launch finished with dispatch exit 0, its check and the status page, and the shell command Codex ran worked.
 - What Windows grants a process under the old and the new start line: same session, window station, desktop, integrity level, groups, privileges and job membership. `codex sandbox cmd /c echo` works under both. Only the console window handle differs (none under the new one).
 
 ## Review so far
 
 A fresh Claude reviewer that saw only the diff refuted the first version (828e3a3) on the halfway-failed Stop. On the second (cb7fe56, which queued a second start) it found that two relaunches could wait in line, so the AI would start again after a Stop; the queue was replaced by the refusal. It is the same model family as the author and has not seen the final version (the refusal and the ordinary path's wait), so the review by another agent is still needed.
+
+Codex (gpt-6.3-astra, high, 2026-12-20) refuted 07e0148 with five findings. All five were right and are fixed:
+
+1. High: `Get-RunProcess` also took `not-crucible.ps1 run -Id X`, or a script that was only given the path of `crucible.ps1`, so Stop could have ended somebody else's process.
+2. Medium: Stop without a pid left the run's record behind.
+3. Medium: a refused launch had already added the task or changed its owner in ccx.
+4. Low: a process that ended during the last 200 ms of Stop's wait was reported as still running.
+5. Low: a denied scheduler gave FAIL, and the cleanup could replace the SKIP.
+
+The suite fails when the fix for 1, 2 or 3 is taken out again (each tried on a copy). 4 is a race too short to pin. 5 shows only in a sandbox that denies the scheduler.
 
 ## For the reviewer
 
@@ -58,6 +69,6 @@ Try to break it: ids that are prefixes of each other (`STOP-1`, `STOP-10`) in `G
 
 Known and unchanged: success means the run's top process is gone (`taskkill /T` ends its children first). If that process had already died some other way while its AI lived on, Stop says "not running", as before. Ending the task by hand in Task Scheduler no longer ends the AI; Stop does.
 
-INTENT: no existing check was changed to pass. The two new cases pin new behaviour; SKIP replaces a false PASS.
+INTENT: no existing check was changed to pass. The three new cases pin new behaviour; SKIP replaces a false PASS, and in a sandbox without Task Scheduler a FAIL that said nothing about the code. On a normal PC nothing is skipped.
 TWINS: the window: the connector (`scripts/team-connector.ps1`) and the Crucible OS server had the same one. Both were changed on the owner's PC on 2026-12-19; the connector's line is not in this branch, because it is still uncommitted in the base checkout with TEAM-CONNECTOR-3. `ccx/ARCHITECTURE.md` documents an optional hourly tick (`schtasks`) that the user would add by hand; it would show a window for a moment each hour and is not changed. No other scheduled task is created in `scripts/`, `tools/`, `ccx/` or the plugin. The false alarm: `Stop-CodexTree` in `scripts/codex-dispatch.ps1` also fails on `taskkill`'s exit code. A stalled run would still end with exit 5, but everything after the kill would be skipped: the protected-file and no-edit checks, the report and the run's record in ccx. Not changed here, because the launcher is outside this task and needs Codex's review (follow-ups list, block B). The cockpit (`tools/crucible-cockpit/src/runs.js`) would only note a failed stop that did not fail. `ccx-ops.ps1` and `agent-run.ps1` judge by the process.
-Untested: a Gemini run under the new start, because Antigravity is at its limit until about 2026-12-20 16:30. FRICTION.md (2026-11-27) records that its sandboxed shell once failed under a different start method, so this decides the merge. Next owner: Claude, as the first Gemini run after the reset. Also untested: a Codex run (limit until 2026-12-24) and the Obsidian button itself; the plugin calls the same `launch` command and shows its message.
+Untested: a Gemini run under the new start, because Antigravity is at its limit until about 2026-12-20 16:30. FRICTION.md (2026-11-27) records that its sandboxed shell once failed under a different start method, so this decides the merge. Next owner: Claude, as the first Gemini run after the reset. Also untested: the Obsidian button itself; the plugin calls the same `launch` command and shows its message.

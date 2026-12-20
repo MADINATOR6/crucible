@@ -53,6 +53,11 @@ function Case([string]$Name, [scriptblock]$Body) {
     Write-Output "FAIL $Name :: $($_.Exception.Message)"
   }
 }
+function Need-Scheduler {
+  # Codex's sandbox denies Task Scheduler, process queries and taskkill: a case that needs them can show nothing there.
+  try { $null = New-ScheduledTaskSettingsSet; $null = Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -OperationTimeoutSec 10 }
+  catch { throw "SKIP: this environment denies Task Scheduler or process queries ($($_.Exception.Message.Trim()))" }
+}
 function New-Brief([string]$TaskId, [string]$Owner, [string]$Type, [string]$Owns, [string]$Checks = '', [string]$Class = 'normal') {
   Write-File (Join-Path $repo "tasks/$TaskId.md") @"
 ---
@@ -156,6 +161,7 @@ if (kind === 'agy') {
     Assert ($again.Out.Trim() -eq 'tasks/WRITE-A-GUIDE-2.md') "second brief did not get a new id: $($again.Out)"
   }
   Case 'stop on a brief that never ran asks the scheduler and says not running (Codex narrow check)' {
+    Need-Scheduler
     New-Brief 'STOP-0' 'gemini' 'source-research' 'handoffs/stop-0.md'
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $r = Crucible @('stop', '-Note', 'tasks/STOP-0.md')
@@ -163,6 +169,7 @@ if (kind === 'agy') {
     Assert ($clock.Elapsed.TotalSeconds -lt 20) "stop waited for a run that never existed ($([int]$clock.Elapsed.TotalSeconds) s)"
   }
   Case 'stop waits for a starting run to record its pid, then ends it (GEMINI-ACCESS-1, Codex review)' {
+    Need-Scheduler
     New-Brief 'STOP-1' 'gemini' 'source-research' 'handoffs/stop-1.md'
     $runFile = Join-Path $repo 'Status/.runs/STOP-1.json'
     Write-File $runFile ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
@@ -182,15 +189,29 @@ if (kind === 'agy') {
     Assert ($start.Count -eq 1) "expected one start line, found $($start.Count)"
     Assert ($start[0] -match "'conhost\.exe'\) -Argument `"--headless ```"\`$powershell```" .* run -Id \`$taskId`"") "start line opens a window: $($start[0].Trim())"
   }
+  Case 'Stop and Launch take only crucible.ps1 itself, running this very id, for a run (OBS-WINDOW-1, Codex review)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile($crucible, [ref]$null, [ref]$null)
+    . ([scriptblock]::Create($ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-RunProcess' }, $true).Extent.Text))
+    function Get-CimInstance { $lines | ForEach-Object { [pscustomobject]@{ CommandLine = $_ } } }
+    $start = '"C:\W\powershell.exe" -NoProfile -ExecutionPolicy Bypass'
+    $runs = @("$start -File `"C:\my repo\scripts\crucible.ps1`" run -Id STOP-1", "$start -WindowStyle Hidden -File C:\other\scripts\crucible.ps1 run -Id STOP-1 ", "$start -File crucible.ps1 run -Id STOP-1")
+    $others = @("$start -File `"C:\x\not-crucible.ps1`" run -Id STOP-1", "$start -File C:\x\not-crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\wrap.ps1`" `"C:\x\crucible.ps1`" run -Id STOP-1",
+      "$start -File C:\x\wrap.ps1 C:\x\crucible.ps1 run -Id STOP-1", "$start -File C:\x\wrap.ps1 -File C:\x\crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\crucible.ps1`" run -Id STOP-10",
+      "$start -File `"C:\x\crucible.ps1`" run -Id MY-STOP-1", "$start -File `"C:\x\crucible.ps1`" stop -Note tasks/STOP-1.md", $null)
+    $lines = $runs + $others
+    $found = @(Get-RunProcess 'STOP-1' | ForEach-Object { $_.CommandLine })
+    Assert (($found -join '|') -ceq ($runs -join '|')) "wrong processes taken for the run: $($found -join ' | ')"
+  }
   Case 'a run without a recorded pid: launch refuses a second one, stop ends it and its child, whatever its task says (OBS-WINDOW-1)' {
+    Need-Scheduler
     # Scheduled tasks are one per user, so the id is this suite's own. The stand-in has the real run's console host and
-    # command-line ending; it starts a child, as the launcher starts an AI, and waits.
+    # command line; it starts a child, as the launcher starts an AI, and waits.
     $id = 'STOP-' + $scratch.Substring($scratch.Length - 8)
     New-Brief $id 'gemini' 'source-research' 'handoffs/stop-2.md'
-    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in.ps1'; $record = Join-Path $repo "Status/.runs/$id.json"
+    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in/crucible.ps1'; $record = Join-Path $repo "Status/.runs/$id.json"; $ccxState = Join-Path $state 'state.json'
     Write-File $standIn "`$c = Start-Process ping.exe -ArgumentList '-n','90','127.0.0.1' -WindowStyle Hidden -PassThru; [IO.File]::WriteAllText('$pids', `"`$PID `$(`$c.Id)`"); Start-Sleep 90"
     $task = @{ TaskName = "Run $id"; TaskPath = '\Crucible\' }
-    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" `"$crucible`" run -Id $id"
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" run -Id $id"
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
     $left = { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match "run -Id $id" }) }
     $child = 0
@@ -210,10 +231,12 @@ if (kind === 'agy') {
         $r = Crucible @('launch', '-Note', "tasks/$id.md") @{ CRUCIBLE_INLINE = '' }
         Assert ($r.Code -eq 3 -and $r.Out -match 'still finishing its last run') "$when`: launch was not refused: $($r.Code) $($r.Out)"
         Assert (@(& $left).Count -eq 1 -and -not [IO.File]::Exists($record)) "$when`: the refused launch started a run or left its claim"
+        Assert (-not ([IO.File]::Exists($ccxState) -and (State).tasks.$id)) "$when`: the refused launch had already changed ccx"
         Write-File $record ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
         $r = Crucible @('stop', '-Note', "tasks/$id.md") @{ CRUCIBLE_STOP_WAIT = '1' }
         Assert ($r.Code -eq 0 -and $r.Out -match 'never recorded its process') "$when`: unexpected stop result: $($r.Code) $($r.Out)"
         Assert (-not @(& $left).Count -and -not (Get-Process -Id $child -ErrorAction SilentlyContinue)) "$when`: stop reported success but the run or its child is still alive"
+        Assert (-not [IO.File]::Exists($record)) "$when`: stop left the record: the board still shows a run and a relaunch is refused"
       }
     } finally {
       & $left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
