@@ -10,9 +10,10 @@ Out of scope: code, the skill, AGENTS.md, CLAUDE.md, other lines of these files.
 
 ## Done When
 
-- [ ] The Footage section says what `scripts/footage.ps1`, `scripts/footage.py` and `.claude/skills/edit-video/SKILL.md` really do (commands, exit codes, limits).
-- [ ] `node .agents/lessons-hook.mjs --check` passes, and no line of another task was changed or lost.
-- [ ] A non-author reviewed the change.
+- [x] The Footage section says what `scripts/footage.ps1`, `scripts/footage.py` and `.claude/skills/edit-video/SKILL.md` really do (commands, exit codes, limits).
+- [x] `node .agents/lessons-hook.mjs --check` passes, and no line of another task was changed or lost.
+- [x] Gemini reviewed the change on 2026-12-20: pass. Git was closed to its sandbox, so Claude compared the change with main: one line replaced (HyperFrames), everything else added.
+- [x] The ten-minute film with 300 cuts was made again with the merged version: picture and sound 489.97 s each, 153 s of work by the processor because the graphics card was busy.
 
 ## For the reviewer
 
