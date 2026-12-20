@@ -7,7 +7,7 @@ The checklist for a fresh operator, a new cloud container or a new laptop: every
 | Account | Used for | Who signs in | Where the sign-in lives |
 | --- | --- | --- | --- |
 | GitHub (the owner, MADINATOR6) | The repository MADINATOR6/crucible, pull requests, the approval files | The owner, once | GitHub. The Claude GitHub App on this repository gives a cloud session a token through its git proxy, scoped to this one repository |
-| Claude Ultra (claude.ai) | Claude Code cloud sessions, the scheduled task, Claude Duet, the Gmail, Google Docs and Google Drive connectors | The owner | claude.ai |
+| Claude Ultra (claude.ai) | Claude Code cloud sessions, the two scheduled tasks, Claude Duet, the Gmail, Google Docs and Google Drive connectors | The owner | claude.ai |
 | ChatGPT Plus | The Codex CLI, ChatGPT Dots | The owner; Codex again in every new container | Codex: the container's `/root/.codex` after sign-in. Dots: OpenAI's cloud |
 | Google AI Pro | `agy` (Gemini and the other Antigravity models), Google Colab, the Gemini Agent | The owner; `agy` again in every new container | `agy`: the container. Colab and the Gemini Agent: Google's cloud |
 
@@ -28,6 +28,34 @@ The environment is "CRUCIBLE LITE" in the environment settings of Claude Code on
 
 The image itself brings git 2.43.0, Node v22.23.5, Python 3.13.18, `gh` and the Google Cloud SDK 570.0.0.
 
+The stored script, copied from the environment settings on Sun 20 Dec 2026. If the environment is lost, make a new one with this script, unrestricted network and this repository, then add the PC's network secret again in its settings. When the script changes, change this copy in the same session.
+
+```bash
+npm install -g @openai/codex
+if [ ! -x /root/.local/bin/agy ]; then
+  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /root/.local/bin
+fi
+# Codex sandbox helper and video downloader for the watch and video skills
+command -v bwrap >/dev/null || apt-get install -y -q bubblewrap || (apt-get update -q && apt-get install -y -q bubblewrap)
+command -v yt-dlp >/dev/null || python3 -m pip install -q --root-user-action=ignore yt-dlp
+# PowerShell 7 for the repo's .ps1 scripts
+if [ ! -x /opt/pwsh/pwsh ]; then
+  curl -fsSL -o /tmp/pwsh.tgz https://github.com/PowerShell/PowerShell/releases/download/v7.5.4/powershell-7.5.4-linux-x64.tar.gz
+  mkdir -p /opt/pwsh && tar -xzf /tmp/pwsh.tgz -C /opt/pwsh && chmod +x /opt/pwsh/pwsh && rm -f /tmp/pwsh.tgz
+fi
+ln -sf /opt/pwsh/pwsh /usr/local/bin/pwsh
+# Codex reads all of AGENTS.md (57 KB; default limit 32 KB)
+mkdir -p /root/.codex
+grep -q project_doc_max_bytes /root/.codex/config.toml 2>/dev/null || echo 'project_doc_max_bytes = 65536' >> /root/.codex/config.toml
+# Colab CLI for the team router's compute backend (scripts/team/colab.mjs).
+# Optional: a failure does not stop the session.
+if [ ! -x /root/.local/colab-cli/bin/colab ]; then
+  (python3 -m venv /root/.local/colab-cli && \
+    /root/.local/colab-cli/bin/pip install -q --disable-pip-version-check google-colab-cli==0.8.1) \
+    || echo "Colab CLI not installed: GPU jobs fall back to the CPU or wait" >&2
+fi
+```
+
 ### Sign-ins in every new container
 
 Sign-ins are not saved between containers.
@@ -39,6 +67,7 @@ Sign-ins are not saved between containers.
 ### First run in a container
 
 ```bash
+pwsh -NoProfile -File scripts/ccx.ps1 status -Brief
 node scripts/team-route.mjs check
 node --test --test-timeout=120000 scripts/test-team-route.mjs
 node scripts/team-route.mjs kill status
@@ -47,7 +76,7 @@ node scripts/team-route.mjs usage status
 node scripts/team-route.mjs tick --record
 ```
 
-Expected: `check` prints only `ok` lines; every test passes; `kill status` shows `"killed": false`; `usage poll` reports each provider it could not read instead of logging 0%; `tick --record` re-renders `Cockpit/` and logs its own runtime. Stop dispatch at once with `node scripts/team-route.mjs kill stop --reason <why>` (or `kill drain` to let running jobs finish); `kill clear` resumes.
+Expected: `ccx status -Brief` prints one line of counts and any pending approval; `check` prints only `ok` lines; every test passes; `kill status` shows `"killed": false`; `usage poll` reports each provider it could not read instead of logging 0%; `tick --record` re-renders `Cockpit/` and logs its own runtime. Stop dispatch at once with `node scripts/team-route.mjs kill stop --reason <why>` (or `kill drain` to let running jobs finish); `kill clear` resumes.
 
 ## 3. The scheduled tasks
 
@@ -62,20 +91,26 @@ The `.gitattributes` rule `merge=union` on `Reference/Usage_Ledger.jsonl` lets t
 
 In a session where Codex and `agy` are signed in, run `node scripts/team-route.mjs golden` once a week (`Reference/tasks/golden.yaml`: fixed prompts with one known answer, each run in an empty folder). A failed case marks that worker drifted and routing skips it until a passing run; a worker that is not signed in is reported as not run, never as drift. Sun 20 Dec 2026: Codex 2 of 2 (about 2,600 tokens each), Gemini 2 of 2 after a parser fix (`agy` 1.6.1 puts its reply under `response`).
 
-Before a Gemini run in the cloud, write its sandbox settings with `node scripts/team-route.mjs agy-settings --workspace <checkout> --owns <its paths> --out <file>` (add `--read-only` for a review) and pass the file to `agy --settings`: it denies writes to Git's internals, the team's state and the protected paths of `ccx/policy.json`, and turns the Higgsfield and Rea tools off, as `scripts/codex-dispatch.ps1` does on the PC.
+Before a Gemini run in the cloud, write its sandbox settings with `node scripts/team-route.mjs agy-settings --workspace <checkout> --owns <path>,<path> --out <file>` (add `--read-only` for a review) and pass the file to `agy --settings`: it denies writes to Git's internals, the team's state and the protected paths of `ccx/policy.json`, and turns the Higgsfield and Rea tools off, as `scripts/codex-dispatch.ps1` does on the PC. `--owns` takes one comma-separated list; a second word after it is refused.
+
+Two limits of `agy`'s sandbox in this container, seen Sun 20 Dec 2026: it does not contain `/opt/node22`, where `node` lives, so a sandboxed Gemini run cannot run the Node checks; and in a `git worktree` it cannot reach the main checkout's `.git`, so `git` fails there. Give a Gemini review its own `git clone --local` of the checkout, and run the checks yourself: Gemini reads and reports, the integrator runs.
 
 ## 5. The laptop and the phone: the Obsidian cockpit
 
 The vault is the repository folder (AGENTS.md: the repo root is the vault). The cockpit pages are in `Cockpit/`: start at `Cockpit/Dashboard.md`, act from `Cockpit/Inbox.md`, and see `Cockpit/Usage.md` for every meter. `node scripts/team-route.mjs cockpit` renders them, and every watcher tick renders them again. Until pull request 20 merges they exist only on the branch claude/kind-carson-52cd6z.
 
-1. Install the community plugins Dataview, Templater and Obsidian Git; Kanban is optional. Nothing else is needed.
-2. Obsidian Git: pull every 5 to 10 minutes, with automatic commit and push turned off. The cockpit is a rendered view: an edit there is overwritten, and an approval is never made by editing it.
-3. To approve or reject, press the link in the Inbox. It opens GitHub with the approval file filled in under `team/approvals/`; press **Commit changes**. The owner's commit is the approval (an agent's commit of the same file does not count), and a reject's reason goes into the experience store.
-4. On the 8 GB laptop keep only these plugins and close other browsers while Obsidian (an Electron app) is open. On the phone, use Obsidian mobile with the same vault and Obsidian Git, pull only; the approval links open GitHub in the phone's browser.
+1. Get the vault. The PC already has it (AGENTS.md: the repo root is the vault). On another computer, run `git clone https://github.com/MADINATOR6/crucible.git`, then `git checkout claude/kind-carson-52cd6z` in the new `crucible` folder until pull request 20 merges (afterwards stay on `main`), and in Obsidian open that folder as a vault. The repository is public, so cloning and pulling it need no sign-in.
+2. Install the community plugins Dataview, Templater and Obsidian Git; Kanban is optional. Nothing else is needed.
+3. Obsidian Git: pull every 5 to 10 minutes, with automatic commit and push turned off. The cockpit is a rendered view: an edit there is overwritten, and an approval is never made by editing it.
+4. To approve or reject, press the link in the Inbox. It opens GitHub with the approval file filled in under `team/approvals/`; press **Commit changes**. The owner's commit is the approval (an agent's commit of the same file does not count), and a reject's reason goes into the experience store.
+5. On the 8 GB laptop keep only these plugins and close other browsers while Obsidian (an Electron app) is open.
+6. On the phone, skip Obsidian: the Obsidian Git README says "The Git implementation on mobile is very unstable! I would not recommend using this plugin on mobile" (read Sun 20 Dec 2026). Open the [Inbox on GitHub](https://github.com/MADINATOR6/crucible/blob/claude/kind-carson-52cd6z/Cockpit/Inbox.md) in the phone's browser or the GitHub app instead (after pull request 20 merges, the same file on `main`); its approval links work there the same way. Obsidian's own wiki links show as plain text on GitHub.
 
 ## 6. The Windows PC
 
-**PC**, from AGENTS.md: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 health` checks the control plane, `scripts\test-crucible.ps1` runs the Obsidian bridge's tests, and `& "$env:USERPROFILE\.local\agy\bin\agy.exe" --version` checks Antigravity there. The ccx control plane runs only on Windows .NET (task CLOUD-CCX-1 has the port), so approvals recorded with `ccx gate` happen on the PC.
+**PC**, from AGENTS.md, in Windows PowerShell 5.1 from the repo root: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 health` checks the control plane, `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-crucible.ps1` runs the Obsidian bridge's tests, and `& "$env:USERPROFILE\.local\agy\bin\agy.exe" --version` checks Antigravity. A new PC needs what AGENTS.md (Stack, Commands and Windows) and [EXTERNAL-TOOLS.md](../EXTERNAL-TOOLS.md) list first: Git, Node (verified v24.21.0), the Codex CLI (always called as `codex.cmd`), and `agy` in `%USERPROFILE%\.local\agy\bin`, kept on the Windows user PATH.
+
+ccx also runs in the container, under PowerShell 7 (task CLOUD-CCX-1): `pwsh -NoProfile -File scripts/ccx.ps1 status -Brief` above, and its Linux suite `pwsh -NoProfile -File scripts/test-ccx-linux.ps1` (22 of 22 in that task). Its state lives in the clone's `.git/ccx` and is lost with the container, every verify stage that needs Windows fails there on purpose, and `worktree`, `merge-check` and `doctor` refuse. So real tasks are registered, verified and finished on the PC.
 
 ## 7. One-time owner actions
 
@@ -90,7 +125,7 @@ The vault is the repository folder (AGENTS.md: the repo root is the vault). The 
 | 7 | Send Claude Duet and the Gemini Agent their one setup message | Their own apps | The message is in [Cloud device](Cloud%20device.md) |
 | 8 | Install the Obsidian plugins and set Obsidian Git to pull only | Laptop and phone | Owner |
 | 9 | Turn the CI proposal on: copy `Reference/ci/team-gate.yml` into `.github/workflows/` (a workflow file, so the owner makes this change) | GitHub | Not done |
-| 10 | Approve or reject ccx approval A-0001 (a push from the cloud) | **PC** | Pending |
+| 10 | Approve or reject ccx approval A-0001 (a push from the cloud) | This cloud session: say yes or no in the chat and Claude records your words with `ccx approve -Id A-0001 -Chat -Quote <your words>` (L4 accepts a chat approval) or `ccx deny -Id A-0001`. It lives in this container's `.git/ccx` and is lost with the container | Pending |
 | 11 | Run the Windows suites on the PC after pulling | **PC** | Pending |
 | 12 | Review and merge pull request 20 | GitHub | Pending |
 
