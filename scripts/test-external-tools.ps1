@@ -214,9 +214,18 @@ try {
             Assert ($LASTEXITCODE -eq 0) 'generate self-check failed.'
         } finally { Remove-Item Env:GENERATE_NO_DOTENV -ErrorAction SilentlyContinue; foreach ($name in $saved.Keys) { if ($null -ne $saved[$name]) { [Environment]::SetEnvironmentVariable($name,$saved[$name],'Process') } } }
     }
-    Check 'LESSONS.md keeps its form, and the Antigravity start hook answers in the shape agy accepts' {
+    Check 'LESSONS.md keeps its form, and the Antigravity start hook points at it without quoting it' {
         $answer = & node (Join-Path $root '.agents\lessons-hook.mjs') --check
         Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
+        $bad = Join-Path $temp 'bad-lessons.md'
+        $good = '- 2026-01-02 [claude] [test] good (source: here)'
+        foreach ($line in '- TBD [claude] [test] no date (source: here)', 'loose words', '- 2026-01-03 [claude] [test] newer below older (source: here)', ('- 2026-01-01 [claude] [test] ' + ('x' * 320) + ' (source: here)'), ((1..60 | ForEach-Object { $good }) -join "`n")) {
+            [IO.File]::WriteAllText($bad, "# Lessons`n`n## The lessons`n`n$good`n$line`n")
+            $null = & node (Join-Path $root '.agents\lessons-hook.mjs') --check $bad
+            Assert ($LASTEXITCODE -eq 1) "The form check let this pass: $($line.Substring(0, [Math]::Min(60, $line.Length)))"
+        }
+        $said = (& node (Join-Path $root '.agents\lessons-hook.mjs') | ConvertFrom-Json).injectSteps
+        Assert (@($said).Count -eq 1 -and $said[0].systemMessage.systemMessage -cmatch '^Before you start on a task, read LESSONS\.md ' -and $said[0].systemMessage.systemMessage -notmatch '\(source:') 'The start hook no longer gives only its fixed pointer.'
         $hook = Get-Content -LiteralPath (Join-Path $root '.agents\hooks.json') -Raw -Encoding utf8 | ConvertFrom-Json
         Assert ($hook.'team-lessons'.SessionStart[0].command -ceq 'node ./lessons-hook.mjs') 'The hook no longer starts the lessons script.'
     }

@@ -1,6 +1,6 @@
 # Team map
 
-Who does what in the team, and what every feature of the three subscriptions (Claude Ultra, Google AI Pro, ChatGPT Plus) is good for. Read it before you hand out a job. Checked on 20 December 2026 against the makers' own pages and against the user's accounts; limits change, so look again before relying on a number.
+Who does what in the team, and what each feature we found in the three subscriptions (Claude Ultra, Google AI Pro, ChatGPT Plus) is good for. Read it before you hand out a job. Checked on 20 December 2026 against the makers' own pages and against the user's accounts; limits change, so look again before relying on a number.
 
 ## Which AI first
 
@@ -110,6 +110,7 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 | 5 TB of Drive | Second home of every project, and the Desk | Yes, connectors | In use |
 | AI Mode in Search | Quick look-ups | No | Ready |
 | Photos, Home, Health, YouTube extras | Private life | No | No job in the team |
+| Android Studio with Gemini, Firebase Studio (30 workspaces) | Building an Android app or a web app in Google's own editor | No | Spare: Claude Code, Codex and Dots build in our own folders |
 | Own connectors in the Gemini app | The Crucible connector, so Gemini sees the team's status too | Yes | Listed for the US only, but the button is there: not tried, needs the user |
 | Chrome auto browse | Not offered in Australia | No | Not for us |
 | Jules, Opal, Gems | Closed or closing in 2026 | No | Do not use |
@@ -159,7 +160,7 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
-- 2026-12-20 Antigravity: `film-judge` helpers watched 92 short films, eight at a time, about two minutes and 1.5% of the week a round. Their findings held when measured: three "dead endings" of 3 to 4 seconds, and "the picture stands still" in 39 of 40 clips. They give almost everything 3 of 10, so use the faults and the fixes, not the number.
+- 2026-12-20 Antigravity: `film-judge` helpers watched 92 short films, eight at a time, about two minutes and 1.5% of the week a round. Their findings held when measured: three "dead endings" of 3 to 4 seconds, and "the picture stands still" in 39 of 40 clips. They give almost everything 3 of 10, so use the faults and the fixes, not the number. One finding was wrong (two correct chess positions), so check a fact before you change the film.
 - 2026-12-20 Antigravity: films without a sound track failed (`INVALID_ARGUMENT`, code 400). A copy with a silent track worked at once.
 - 2026-12-20 A film improved by the steps above, judged blind each time: old version 4, first new cut 6, third cut 7 of 10. The last step was free: a slower camera move.
 - 2026-12-20 Pictures without a window: `scripts/gemini-image.ps1` made one in under a minute.
@@ -171,7 +172,7 @@ Newest first. Add a line when a job shows how well an AI does something; the tab
 
 ## Sources
 
-The three full lists (124, 45 and 43 features, each with its page) are on the PC in `media-out/team-map/`.
+The three full lists (124, 45 and 43 features, each with its page) are on the PC in `media-out/team-map/`, outside Git.
 
 Anthropic: [Ultra](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), [limits](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work), [Fable resets](https://support.claude.com/en/articles/17506494), [API credits](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans), [Duet](https://support.claude.com/en/articles/17631495), [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web), [cloud scheduled tasks](https://code.claude.com/docs/en/routines), [projects](https://code.claude.com/docs/en/claude-projects), [workflows](https://code.claude.com/docs/en/workflows), [headless](https://code.claude.com/docs/en/headless), [artifacts](https://support.claude.com/en/articles/17153992), [Ultrareview](https://code.claude.com/docs/en/ultrareview).
 

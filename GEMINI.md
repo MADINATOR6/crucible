@@ -27,7 +27,7 @@ Sections cut from the auto-loaded copy of `AGENTS.md`:
 - `# Risky Changes`
 - `# Uncertainty`
 - `# Friction`
-- `# Lessons` (the lessons themselves arrive at the start of every conversation through `.agents/hooks.json`)
+- `# Lessons` (a start hook, `.agents/hooks.json`, tells you to read LESSONS.md)
 - `# Unattended Sessions`
 - `# Definition of Done`
 
