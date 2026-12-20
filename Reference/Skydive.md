@@ -66,6 +66,12 @@ To every app, a click by Skydive looks like a click by you. Crucible cannot tell
 
 Nothing in Crucible depends on Skydive. When the trial ends, everything else works as before.
 
+## After the trial
+
+**Talk to Claude instead.** Click into Claude's message box, press **Windows + H** and say what you want done on the screen. Claude can click and type on this PC itself, and asks you before it uses an app. It is slower than Skydive, because it looks at one picture at a time.
+
+**Freefall is not ready for Windows.** It is a free, open-source copy of the idea, and the videos about it show a Mac. Checked on 20 December 2026: on Windows its app has no microphone, only shows what it would do when you open it, and typed text can get lost while it says "done". Don't install it yet. Ask Claude to "check Freefall again" in January; the steps are in [EXTERNAL-TOOLS.md](../EXTERNAL-TOOLS.md).
+
 ## Sources
 
 - OpenAI, [Meet Skydive](https://openai.com/index/meet-skydive/): what it does, its pauses, what is kept (no screen video or audio; a transcript, a text summary and the actions if a safety check raises a concern).
