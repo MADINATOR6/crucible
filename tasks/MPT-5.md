@@ -8,13 +8,13 @@ EXTERNAL-TOOLS.md describes `scripts/mpt.ps1` as it is after MPT-4, and LESSONS.
 
 ## Write allowlist
 
-`EXTERNAL-TOOLS.md` (the MoneyPrinterTurbo section only), `LESSONS.md`, this file.
+`EXTERNAL-TOOLS.md` (the MoneyPrinterTurbo section and its row in the tools table), `LESSONS.md`, this file.
 
 ## Done When
 
 - [x] Every option, path and number in the section matches `scripts/mpt.ps1`, `scripts/mpt-launch.py` and `tasks/MPT-4.md`.
 - [x] `node .agents/lessons-hook.mjs --check` passes.
-- [ ] A non-author read it against the code.
+- [x] A non-author read it against the code. (Gemini, round 2: verified; round 1 had looked at a branch without the code.)
 
 ## Verify
 
