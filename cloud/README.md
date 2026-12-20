@@ -31,7 +31,7 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 
 1. Ask Claude: "sign in Codex and Antigravity". Claude starts one sign-in at a time, once the user is ready: the Codex code expires after 15 minutes, and `agy` waits about 5 minutes for its code.
 2. Codex: Claude runs `codex login --device-auth`; the user opens the link and enters the code.
-3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes the code into this chat. There is no other way in: `agy login` has no device sign-in (only `--no-browser`), and a cloud container has no private input. Claude types the code into the waiting sign-in and puts it nowhere else. The code works once, for that sign-in. AGENTS.md (Security) keeps codes out of prompts, so this step is the user's choice; without it, use `agy` on the PC only.
+3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes the code into this chat. There is no other way in: `agy login` has no device sign-in (only `--no-browser`), and a cloud container has no private input. Claude types the code into the waiting sign-in and puts it nowhere else. The code works once, for that sign-in. AGENTS.md (Security) keeps codes out of prompts; this step is the one exception (user decision 2026-12-20). Only the user pastes the code, and Claude does not repeat it.
 4. Check: `codex login status` and `agy login --status` (they show the sign-in without running a model), then `agy -p "Reply with exactly: ok" --mode plan`.
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
