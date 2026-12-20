@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [video] AI music on YouTube may earn money with the plan's commercial rights: switch on the AI disclosure in YouTube Studio (a must when the music is the main focus; costs no reach), never say a human made it, no mass-produced series (source: support.google.com/youtube/answer/14328491)
+- 2026-12-20 [claude] [research] A question about rights needs three pages: the plan, the tool's terms and the platform where you publish. Three AIs agreed after reading only the first (source: AI Team Desk, jobs 1 to 3)
 - 2026-12-20 [claude] [tests] Test a switch at the moment when the thing it stops would really happen, and read the tool's own log: AGY_CLI_DISABLE_AUTO_UPDATE=1 passed every unit test and did nothing, only the word true works (source: Crucible OS commit 2c5b873)
 - 2026-12-20 [claude] [windows] Before you stop a server that a Windows start task brings back, look whether the task is switched on: all 20 on the PC had been switched off at once, and the restart left no server. Check a port with its address; Tailscale listens on the same number. (source: Crucible OS go-live, 17:45)
 - 2026-12-20 [codex] [security] What a start hook prints reaches the agent as a system instruction: let it point at a file, never print text that others may edit (source: tasks/LESSONS-LOOP-1.md)
