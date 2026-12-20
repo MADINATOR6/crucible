@@ -9,10 +9,10 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 ## What a cloud session has
 
 - Claude Code (the session itself).
-- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; network access Full, checked 2026-12-20) or `CRUCIBLE LITE` (also unrestricted).
+- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; network access Full, checked 2026-12-20) or `CRUCIBLE LITE` (also unrestricted; a session cannot see its setup script, so its installs are not checked here).
 - `Default` also installs Gemini CLI (no personal sign-in, see below) and Blender 5 as a Python module. `bpy-python <script.py>` runs a script that imports `bpy`; Cycles renders on the CPU. There is no `blender` command.
 - From the container image (checked 2026-12-19): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg and ImageMagick.
-- `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs that stop after 30 minutes (exit 124). Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets, or that the reset time is unknown.
+- `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs that stop after 30 minutes (exit 124, or 137 if the agent had to be killed). Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets, or that the reset time is unknown.
 - Codex plans and reviews with Astra 6.3 at high effort and researches with Sol 6.2 at medium. These are the PC's two Codex models, but the PC picks by ccx class and the cloud by role. `CODEX_MODEL=<name>` changes the model, not the effort. Astra 6.3 needs Codex CLI 0.177.4 or later (`codex --version`). The cloud and the PC share one Codex allowance.
 - Dots (AGENTS.md, Roles) fits this session: it builds on `dot/` branches on GitHub, so Claude can write its brief and check the result here while the PC is off.
 - The Crucible connector (`tools/crucible-mcp`), if the session has it and the PC is on: it reads status and briefs, and `suggest_brief` leaves a note in the PC's `Inbox/` for the user to review.
@@ -31,7 +31,7 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 
 1. Ask Claude: "sign in Codex and Antigravity". Claude starts one sign-in at a time, once the user is ready: the Codex code expires after 15 minutes, and `agy` waits about 5 minutes for its code.
 2. Codex: Claude runs `codex login --device-auth`; the user opens the link and enters the code.
-3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes the code into this chat, the only way into the container. Claude types it into the waiting sign-in and puts it nowhere else. The code is one-time and tied to that login.
+3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes the code into this chat. There is no other way in: `agy login` has no device sign-in (only `--no-browser`), and a cloud container has no private input. Claude types the code into the waiting sign-in and puts it nowhere else. The code works once, for that sign-in. AGENTS.md (Security) keeps codes out of prompts, so this step is the user's choice; without it, use `agy` on the PC only.
 4. Check: `codex login status` and `agy login --status` (they show the sign-in without running a model), then `agy -p "Reply with exactly: ok" --mode plan`.
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.

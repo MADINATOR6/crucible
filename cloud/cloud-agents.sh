@@ -8,7 +8,8 @@
 # Logins are per container: `codex login --device-auth` and `agy` (Google OAuth) once per session.
 # Codex uses the PC's two models (ccx/policy.json), picked here by role, not by ccx class: Astra 6.3 (high) plans and
 # reviews, Sol 6.2 (medium) researches. CODEX_MODEL=<name> changes the model, not the effort.
-# Every run stops after 30 minutes (exit 124): no agent runs without a time limit (AGENTS.md, Unattended Sessions).
+# Every run stops after 30 minutes (exit 124; 137 if it ignores the stop and is killed 30 s later): no agent runs
+# without a time limit (AGENTS.md, Unattended Sessions). The PC launchers' 20-minute silence guard is not copied here.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 

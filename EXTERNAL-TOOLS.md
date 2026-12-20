@@ -120,7 +120,7 @@ Video generation with Veo, and images with Nano Banana Pro, on the user's Pro pl
 Skydive is a mode of the ChatGPT desktop app that watches the whole screen live and clicks and types for the user (on Windows since 2026-12-18). Only the user starts it. Codex CLI 0.177.4 has no command or feature flag for it and OpenAI documents no other way in, so no agent can call it, on the PC or in a cloud session, and no route, check or Done When item may depend on it. On ChatGPT Plus it is a trial that ends on 2027-01-02.
 
 - **What agents may do:** when a step needs the user's own screen and no command line, connector or file reaches it, end the report with one line: `Say to Skydive: "<one app, one result>"`. No secrets, no private files, and nothing from the next point.
-- **A click by Skydive looks like a click by the user.** Never suggest it for anything its pasted rules forbid (Reference/Skydive.md): approving, allowing or applying, signing in, paying, pushing or merging, sending, posting, sharing or publishing, resetting or deleting, or changing a permission or who can see something. Those stay the user's own clicks.
+- **A click by Skydive looks like a click by the user.** Never suggest it for anything its pasted rules forbid (Reference/Skydive.md): approving, allowing or applying, signing in, paying or spending credits, pushing or merging, sending, posting, sharing or publishing, resetting or deleting, or changing a permission, a security setting or who can see something. Those stay the user's own clicks.
 - **What the user needs:** [Reference/Skydive.md](Reference/Skydive.md) has the setup, the rules to paste into it, example sentences and the cost.
 
 ## Antigravity MCP plugin (Rea and Higgsfield for Gemini)

@@ -10,7 +10,7 @@ Added the same day: the user saw that Dots and Codex have different limits, gets
 
 ## Write allowlist
 
-`Reference/Skydive.md` (new), `EXTERNAL-TOOLS.md` (one section), `Start Here.md` (one link), `cloud/README.md`, `cloud/cloud-agents.sh` (Codex model and effort), `Reference/Dots.md`, `AGENTS.md` (one bullet in Roles), `CLAUDE.md` (one paragraph), this file.
+`Reference/Skydive.md` (new), `EXTERNAL-TOOLS.md` (one section), `Start Here.md` (one link), `cloud/README.md`, `cloud/cloud-agents.sh` (Codex model and effort, a 30-minute limit per run), `Reference/Dots.md`, `AGENTS.md` (one bullet in Roles), `CLAUDE.md` (one paragraph), this file.
 
 ## Decisions
 
