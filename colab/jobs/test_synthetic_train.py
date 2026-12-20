@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import pathlib
 import stat
@@ -385,6 +386,19 @@ class TestSyntheticTrain(unittest.TestCase):
             for name, extra_args in (
                 ("non_finite_weights", ["--lr", "1e308", "--steps", "10", "--checkpoint-every", "1"]),
                 ("non_finite_loss", ["--lr", "1e200", "--steps", "1", "--checkpoint-every", "1"]),
+                (
+                    "non_finite_loss_with_fail_at_step",
+                    [
+                        "--lr",
+                        "1e200",
+                        "--steps",
+                        "1",
+                        "--checkpoint-every",
+                        "50",
+                        "--fail-at-step",
+                        "1",
+                    ],
+                ),
             ):
                 with self.subTest(case=name):
                     ckpt_dir = root / f"ckpt_{name}"
@@ -464,6 +478,41 @@ class TestSyntheticTrain(unittest.TestCase):
             res_cpu = json.loads((out_cpu / "result.json").read_text(encoding="utf-8"))
             self.assertEqual(res_cpu["device"], "cpu")
             self.assertIsNone(res_cpu["accelerator"])
+
+    def test_9_late_divergence_keeps_earlier_valid_checkpoint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ckpt_dir = root / "ckpt"
+            out_dir = root / "out"
+
+            proc = run_trainer(
+                [
+                    "--checkpoint-dir",
+                    str(ckpt_dir),
+                    "--out",
+                    str(out_dir),
+                    "--lr",
+                    "10",
+                    "--steps",
+                    "200",
+                    "--checkpoint-every",
+                    "50",
+                ]
+            )
+            self.assertEqual(proc.returncode, 4, msg=proc.stderr)
+            self.assertEqual(
+                proc.stderr.strip(),
+                "diverged: non-finite weights at step 120",
+            )
+            ckpt_path = ckpt_dir / "ckpt.json"
+            self.assertTrue(ckpt_path.is_file())
+            ckpt = json.loads(ckpt_path.read_text(encoding="utf-8"))
+            self.assertEqual(ckpt["step"], 100)
+            self.assertTrue(math.isfinite(ckpt["w"]))
+            self.assertTrue(math.isfinite(ckpt["b"]))
+            self.assertTrue(math.isfinite(ckpt["lr"]))
+            self.assertFalse((out_dir / "result.json").exists())
+            self.assert_no_tmp_files(ckpt_dir, out_dir)
 
 
 if __name__ == "__main__":

@@ -1,12 +1,11 @@
 ## Result
 
-Addressed all three findings from Codex's review on commit `fb185a9` in `colab/jobs/synthetic_train.py` and `colab/jobs/test_synthetic_train.py`:
+Addressed both findings from Codex's review on commit `aac56e7` (fix round 2), on top of round 1 (`fb185a9` fixes: strict malformed-checkpoint exit 3, divergence exit 4, and `device`/`accelerator` reporting):
 
-1. **Strict malformed-checkpoint refusal (exit 3, untouched bytes):** Added `_reject_duplicate_keys` via `json.load(..., object_pairs_hook=...)`, rejected unknown/extra fields alongside missing fields, handled `OverflowError` in `_is_finite_number`, compared `sha256` as encoded bytes in `hmac.compare_digest` (avoiding `TypeError` on non-ASCII values), and caught `(ValueError, TypeError, OverflowError)` in `main` to exit 3 with one stderr line. Added `test_6_malformed_checkpoint_edge_cases_exit_3_untouched`.
-2. **Divergence guard before writing (exit 4):** Checked `math.isfinite` on `w`, `b` after every step and on `compute_mse` before writing `ckpt.json` or `result.json` (plus `allow_nan=False` in `atomic_write_json`); on non-finite values, writes nothing new and exits 4 with `diverged: non-finite weights at step N` on stderr. Added `test_7_diverging_lr_exits_4_and_writes_nothing`.
-3. **Accurate `device` and `accelerator` fields:** Set `result["device"]` to `"cpu"` and added `result["accelerator"]` from `detect_accelerator()` (`nvidia-smi` GPU name or `null`). Updated `test_1` and `test_2`, and added `test_8_device_is_cpu_and_accelerator_reports_nvidia_smi`.
+1. **Per-step loss finiteness check before `--fail-at-step`:** Moved `math.isfinite(compute_mse(xs, ys, w, b))` into the per-step divergence check in `colab/jobs/synthetic_train.py` before checkpointing and before the `--fail-at-step` disconnect, so a step with non-finite loss exits 4 with `diverged: non-finite weights at step N` on stderr regardless of `--fail-at-step`, while finite runs still exit 75 at `--fail-at-step` with earlier checkpoints kept. Added the `--lr 1e200 --steps 1 --checkpoint-every 50 --fail-at-step 1` subtest in `test_7_diverging_lr_exits_4_and_writes_nothing`.
+2. **Accurate divergence write guarantee:** A divergence stops the job before it writes the failing step (and without writing `result.json`), while earlier valid checkpoints stay on disk. Added `test_9_late_divergence_keeps_earlier_valid_checkpoint` (`--lr 10 --steps 200 --checkpoint-every 50`), asserting exit 4 at step 120, `ckpt.json` at step 100 with finite numbers, and no `result.json`.
 
-All 8 unittest cases pass.
+All 9 unittest cases pass.
 
 ## Evidence
 
@@ -27,9 +26,10 @@ test_5_bad_arguments_exit_2 (colab.jobs.test_synthetic_train.TestSyntheticTrain.
 test_6_malformed_checkpoint_edge_cases_exit_3_untouched (colab.jobs.test_synthetic_train.TestSyntheticTrain.test_6_malformed_checkpoint_edge_cases_exit_3_untouched) ... ok
 test_7_diverging_lr_exits_4_and_writes_nothing (colab.jobs.test_synthetic_train.TestSyntheticTrain.test_7_diverging_lr_exits_4_and_writes_nothing) ... ok
 test_8_device_is_cpu_and_accelerator_reports_nvidia_smi (colab.jobs.test_synthetic_train.TestSyntheticTrain.test_8_device_is_cpu_and_accelerator_reports_nvidia_smi) ... ok
+test_9_late_divergence_keeps_earlier_valid_checkpoint (colab.jobs.test_synthetic_train.TestSyntheticTrain.test_9_late_divergence_keeps_earlier_valid_checkpoint) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 2.152s
+Ran 9 tests in 2.083s
 
 OK
 ```

@@ -290,14 +290,15 @@ def main(argv: list[str] | None = None) -> int:
         w -= args.lr * grad_w
         b -= args.lr * grad_b
 
-        if not (math.isfinite(w) and math.isfinite(b)):
+        if not (
+            math.isfinite(w)
+            and math.isfinite(b)
+            and math.isfinite(compute_mse(xs, ys, w, b))
+        ):
             print(f"diverged: non-finite weights at step {step}", file=sys.stderr)
             return 4
 
         if step % args.checkpoint_every == 0:
-            if not math.isfinite(compute_mse(xs, ys, w, b)):
-                print(f"diverged: non-finite weights at step {step}", file=sys.stderr)
-                return 4
             write_checkpoint(ckpt_path, step, w, b, args.seed, args.lr, args.steps)
             checkpoints_written += 1
 
