@@ -5,7 +5,7 @@
    Certificate and host name checks stay on.
 2. Captions for your own narration (--custom-audio-file): upstream skips them with only a log line, because
    just its Whisper provider can time a finished recording. This selects Whisper for that run, with the
-   English model already on this PC, and forbids downloads.
+   English model already on this PC. Model downloads (gigabytes) are forbidden in every run.
 
 Usage: python mpt-launch.py <path to cli.py> <cli.py args...>
 """
@@ -28,8 +28,8 @@ def main():
     cli = os.path.abspath(sys.argv[1])
     sys.argv = sys.argv[1:]
     sys.path[0] = os.path.dirname(cli)
+    os.environ["HF_HUB_OFFLINE"] = "1"
     if any(arg.split("=", 1)[0] == "--custom-audio-file" for arg in sys.argv[1:]):
-        os.environ["HF_HUB_OFFLINE"] = "1"
         from app.config import config  # cli.py gets this same module, so the change lasts for this run only
 
         config.app["subtitle_provider"] = "whisper"

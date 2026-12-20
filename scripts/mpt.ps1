@@ -62,9 +62,16 @@ function Test-FreeRun([string[]]$CliArgs, [hashtable]$opts) {
             return "--bgm-type custom needs --bgm-file <name> of a file in $env:MPT_HOME\storage\bgm"
         }
     } elseif ($opts.ContainsKey('--bgm-file')) { return '--bgm-file needs --bgm-type custom' }
+    if ($opts.ContainsKey('--custom-audio-file')) {
+        # MPT uses the named voice, paid ones included, whenever it sees no audio file; so never accept both.
+        if ($opts.ContainsKey('--voice-name')) { return '--custom-audio-file replaces the voice; leave --voice-name out' }
+        $own = $opts['--custom-audio-file']
+        if (-not "$own".Trim() -or -not (Test-Path -LiteralPath $own -PathType Leaf)) { return "--custom-audio-file not found: $own" }
+        return ''
+    }
     $voice = $opts['--voice-name']
     $edgeVoice = $voice -cmatch '^[a-z]{2,3}-[A-Z][A-Za-z]+(-[A-Za-z]+)?-[A-Za-z]+Neural-(Male|Female)$'
-    if (-not $opts['--custom-audio-file'] -and $voice -ne 'no-voice' -and -not $edgeVoice) {
+    if ($voice -ne 'no-voice' -and -not $edgeVoice) {
         return '--voice-name must be an Edge TTS voice (e.g. en-US-AndrewNeural-Male) or no-voice, or pass --custom-audio-file'
     }
     return ''
@@ -99,7 +106,7 @@ switch ($command) {
         $code = Invoke-ExternalTool $python (@($launcher, $cli) + $cliArgs + @('--task-id', $taskId))
         $taskDir = Join-Path $env:MPT_HOME "storage\tasks\$taskId"
         $out = Join-Path $repo "media-out\mpt\$project"
-        $results = @(Get-ChildItem -LiteralPath $taskDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'final*.mp4' -or $_.Name -like 'audio-export-*.mp3' -or $_.Name -in @('audio.mp3','subtitle.srt') })
+        $results = @(Get-ChildItem -LiteralPath $taskDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -and ($_.Name -like 'final*.mp4' -or $_.Name -like 'audio-export-*.mp3' -or $_.Name -in @('audio.mp3','subtitle.srt')) })
         # --stop-at audio with --voice-volume writes the adjusted narration to its own file; that one is the result.
         if ($results.Name -like 'audio-export-*') { $results = @($results | Where-Object { $_.Name -ne 'audio.mp3' }) }
         if ($results.Count) {

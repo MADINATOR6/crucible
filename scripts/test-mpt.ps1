@@ -35,6 +35,8 @@ stop = args[args.index("--stop-at") + 1] if "--stop-at" in args else "video"
 names = ["script.json", "audio.mp3"]
 if stop != "audio" and not os.environ.get("TEST_NO_CAPTIONS"):
     names.append("subtitle.srt")
+if os.environ.get("TEST_EMPTY_CAPTIONS"):
+    open(os.path.join(folder, "subtitle.srt"), "w").close()
 if stop == "video":
     names += ["combined-1.mp4", "final-1.mp4"]
 if stop == "audio" and "--voice-volume" in args:
@@ -45,7 +47,7 @@ for name in names:
 sys.exit(int(os.environ.get("TEST_EXIT", "0")))
 '@, $utf8)
 & $python -I -m venv --without-pip (Join-Path $mpt '.venv')
-$saved = @{}; foreach ($n in 'LOCALAPPDATA','CRUCIBLE_MPT_DIR','TEST_TEMP','TEST_NO_CAPTIONS','TEST_EXIT','HF_HUB_OFFLINE','MPT_HOME') { $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
+$saved = @{}; foreach ($n in 'LOCALAPPDATA','CRUCIBLE_MPT_DIR','TEST_TEMP','TEST_NO_CAPTIONS','TEST_EMPTY_CAPTIONS','TEST_EXIT','HF_HUB_OFFLINE','MPT_HOME') { $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
 $env:LOCALAPPDATA = Join-Path $temp 'local'; $env:CRUCIBLE_MPT_DIR = $mpt; $env:TEST_TEMP = $temp; $env:HF_HUB_OFFLINE = $null
 $script:passed = 0; $script:failed = 0
 function Run([string[]]$CliArgs) {
@@ -65,6 +67,7 @@ function Case([string]$Name, [scriptblock]$Body) {
 }
 function Opt($Rec, [string]$Name) { $i = [array]::IndexOf(@($Rec.args), $Name); if ($i -ge 0) { $Rec.args[$i + 1] } }
 $script1 = @('--video-script', 'One "quoted" line.'); $voice = @('--voice-name', 'en-US-AndrewNeural-Male'); $clips = @('--video-materials', 'a.mp4,b.mp4')
+$myVoice = Join-Path $temp 'me.wav'; [IO.File]::WriteAllText($myVoice, 'sound', $utf8)
 try {
     Case 'a plain video run gets the safe defaults, all Windows roots with checks on, and its MP4, MP3 and SRT saved' {
         $r = Run ($script1 + $voice + $clips)
@@ -72,7 +75,7 @@ try {
         Assert ((Opt $r.rec '--video-source') -eq 'local' -and (Opt $r.rec '--bgm-type') -eq 'none' -and (Opt $r.rec '--video-concat-mode') -eq 'sequential' -and (Opt $r.rec '--font-name') -eq 'BeVietnamPro-Bold.ttf') "args: $($r.rec.args -join '|')"
         Assert ((Opt $r.rec '--video-script') -eq 'One "quoted" line.') 'script text changed on the way'
         Assert ($r.rec.roots -gt 1 -and $r.rec.verify -and $r.rec.host) "roots $($r.rec.roots), verify $($r.rec.verify), host $($r.rec.host)"
-        Assert ($r.rec.provider -eq 'edge' -and $null -eq $r.rec.offline) "provider $($r.rec.provider)"
+        Assert ($r.rec.provider -eq 'edge' -and $r.rec.offline -eq '1') "provider $($r.rec.provider), offline $($r.rec.offline)"
         Assert (($r.saved -join ',') -eq 'audio.mp3,final-1.mp4,subtitle.srt') "saved: $($r.saved -join ',')"
     }
     Case 'what the caller chooses wins over the defaults and is passed once' {
@@ -105,7 +108,7 @@ try {
         Assert ($r.code -eq 2 -and $null -eq $r.rec) "two scripts: exit $($r.code)"
     }
     Case 'your own narration file switches this run to the English speech model, without downloads' {
-        foreach ($own in @('--custom-audio-file', 'me.wav'), @(, '--custom-audio-file=me.wav')) {
+        foreach ($own in @('--custom-audio-file', $myVoice), @(, "--custom-audio-file=$myVoice")) {
             $r = Run ($script1 + $clips + $own)
             Assert ($r.code -eq 0 -and $r.rec.provider -eq 'whisper' -and $r.rec.model -eq 'small.en' -and $r.rec.offline -eq '1') "exit $($r.code), $($r.rec.provider), $($r.rec.model), $($r.rec.offline): $($r.text)"
         }
@@ -117,7 +120,10 @@ try {
             Assert ($r.code -eq 1 -and $r.text -match 'No captions were made' -and 'final-1.mp4' -in $r.saved) "exit $($r.code): $($r.text)"
             $r = Run ($script1 + $voice + $clips + @('--no-subtitle-enabled'))
             Assert ($r.code -eq 0) "exit $($r.code): $($r.text)"
-        } finally { $env:TEST_NO_CAPTIONS = $null }
+            $env:TEST_EMPTY_CAPTIONS = '1'
+            $r = Run ($script1 + $voice + $clips)
+            Assert ($r.code -eq 1 -and 'subtitle.srt' -notin $r.saved) "an empty captions file: exit $($r.code)"
+        } finally { $env:TEST_NO_CAPTIONS = $null; $env:TEST_EMPTY_CAPTIONS = $null }
     }
     Case 'a failed run keeps its exit code' {
         $env:TEST_EXIT = '3'
@@ -138,6 +144,10 @@ try {
         'no clips for a video'     = $script1 + $voice
         '--stop-at terms'          = $script1 + $voice + @('--stop-at', 'terms')
         'a paid voice'             = $script1 + $clips + @('--voice-name', 'elevenlabs:abc')
+        'a paid voice behind a blank audio file' = $script1 + $clips + @('--custom-audio-file', ' ', '--voice-name', 'elevenlabs:abc')
+        'your own audio and a voice' = $base + @('--custom-audio-file', $myVoice)
+        'a blank audio file'       = $script1 + $clips + @('--custom-audio-file= ')
+        'a missing audio file'     = $script1 + $clips + @('--custom-audio-file', (Join-Path $temp 'gone.wav'))
         'no voice chosen'          = $script1 + $clips
         'captions on and off'      = $base + @('--no-subtitle-enabled', '--subtitle-enabled')
         'a volume that would be ignored' = $script1 + $voice + @('--stop-at', 'subtitle', '--voice-volume', '0.5')

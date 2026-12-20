@@ -33,10 +33,12 @@ The tool was already installed (1.3.10) behind `scripts/mpt.ps1`. What the video
 - [x] `--stop-at subtitle` without clips saves the MP3 and the SRT. (`voice-only`, exit 0 in 16 s.)
 - [x] The allowlist still refuses stock footage, paid sources, paid voices, bundled and AI music, LLM scripts, batch files and shortened option names.
 - [x] The installed copy is 1.3.13 and can go back (`git checkout 86e45a2`, `uv sync --frozen --no-dev`; the old commit is present, going back was not exercised).
-- [x] `scripts/test-mpt.ps1` covers the wrapper and launcher without a network (25 cases; the real voice, speech model and render are the three runs above).
-- [ ] Codex or Gemini reviewed the diff. Round 1, Codex: two medium findings (contradicting caption flags could hide missing captions; an audio-only run with a volume saved the unadjusted MP3). Both fixed with a test; round 2 checks the fixes.
+- [x] `scripts/test-mpt.ps1` covers the wrapper and launcher without a network (29 cases; the real voice, speech model and render are the three runs above).
+- [ ] Codex or Gemini reviewed the diff. Round 1, Codex: two medium findings (contradicting caption flags could hide missing captions; an audio-only run with a volume saved the unadjusted MP3). Both fixed with a test. Round 2, Gemini: verified with caveats; a voice name was accepted next to your own audio file (1.3.13 itself refuses a blank file name, so no paid voice was reachable; now refused here too), an empty captions file counted as captions, model downloads were only forbidden with your own audio. All three closed with a test.
 
 ## For the reviewer
+
+Round 3 is one short check of `git diff 743577b HEAD` only: are Gemini's three points closed, and did closing them break an accepted command line? The questions below were answered in rounds 1 and 2.
 
 Read `git diff main...HEAD`. Can any accepted command line reach an LLM, a paid service, stock footage or a download? Does `mpt-launch.py` weaken certificate checks in any way? Can `--video-script-file` be used to slip an option past the allowlist? Is there a case where captions are missing and the run still reports success?
 
