@@ -10,7 +10,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 
 ## Write allowlist
 
-`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` belong to FREEFALL-1 for now; their lines follow after that merge.
+`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` joined after FREEFALL-1 was merged.
 
 ## Decisions
 
@@ -18,6 +18,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 - Word times are moved to the real sound, because the recogniser's own times were up to 0.65 s off.
 - The FilmCraft project is checked against the cut each time it is written; a wrong one is renamed and reported.
 - Beats are tied to word numbers, which survive a trim.
+- Gemini read the four transcripts and corrected my first summary: the storyboard is made while the user listens to the cut, not after it; the sound numbers are ours, not the videos'. It ran from the wrong folder first and gave no answer (lesson).
 - HyperFrames was not installed: EffectCraft does the job without a download.
 
 ## Done When
@@ -27,7 +28,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 - [x] A cut made by hand in FilmCraft comes back with `pull`.
 - [x] One see-through beat from EffectCraft lies over the cut at the right word.
 - [x] 75 seconds of a real talk and a phone-like file (upright, uneven picture rate, late sound) go through `words`, `cut` and `check`.
-- [ ] `scripts/test-external-tools.ps1` runs the self-test and checks that both rule files name the tool.
+- [x] `scripts/test-external-tools.ps1` runs the self-test and checks that both rule files name the tool.
 - [ ] Codex reviewed the change.
 
 ## For the reviewer
