@@ -49,7 +49,8 @@ export function checkReport(text, reg = registry(), { slice = false, root = ROOT
 }
 
 // ---- doc check: every link, path and command in the doc is real --------------------------------------------------------
-const RUNTIME = /^(media-out|Status|team\/logs|team\/events|node_modules)\//;
+// Folders that appear only when something writes to them (team/approvals on the owner's first approval).
+const RUNTIME = /^(media-out|Status|team\/(?:logs|events|approvals|handoffs)|node_modules)\//;
 const TOP = /^(scripts|Reference|tools|ccx|colab|team|handoffs|tasks|Cockpit|archive|\.claude|\.agents|\.codex|\.obsidian)\//;
 const ROOT_FILES = /^(AGENTS|CLAUDE|HANDOFF|TASK|LESSONS|FRICTION|MEMORY|EXTERNAL-TOOLS|GEMINI|README|Start Here)\.md$/;
 export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {

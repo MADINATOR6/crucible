@@ -44,7 +44,7 @@
     "medium": { "when": "code outside the sensitive paths", "gate": "owner reviews in a batch (one PR, the gate summary per slice)" },
     "high": { "when": "any sensitive path, or task risk high", "gate": "owner, immediately, one-click: the PR link with the diff summary, evidence and approve/reject" }
   },
-  "sensitivePaths": [".github/workflows/", ".github/", ".claude/", ".codex/", ".agents/", ".gemini/", ".agy/", ".mcp.json", "ccx/", "scripts/ccx", "scripts/codex-dispatch.ps1", "scripts/crucible.ps1", "AGENTS.md", "CLAUDE.md", "HANDOFF.md", "Reference/Team_Policy.yaml", "Reference/quotas.yaml", "Reference/Agent_Registry.yaml", "package-lock.json", "package.json", ".env", "secrets", "auth", "deploy", "credentials"],
+  "sensitivePaths": [".github/workflows/", ".github/", ".claude/", ".codex/", ".agents/", ".gemini/", ".agy/", ".mcp.json", "ccx/", "scripts/ccx", "scripts/codex-dispatch.ps1", "scripts/crucible.ps1", "AGENTS.md", "CLAUDE.md", "HANDOFF.md", "Reference/Team_Policy.yaml", "Reference/quotas.yaml", "Reference/Agent_Registry.yaml", "package-lock.json", "package.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock", "requirements.txt", "Cargo.lock", "go.sum", ".env", "secrets", "auth", "deploy", "credentials"],
   "escalation": {
     "reviewerBlocks": "the reviewer wins by default: the change goes back to its builder",
     "orchestratorDisagrees": "the owner decides; both positions with evidence go in the Inbox",

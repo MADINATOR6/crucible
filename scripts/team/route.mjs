@@ -18,6 +18,13 @@ export function staleness(worker, at = now()) {
 
 // Breaker per provider: open after `failures` failed results in a row or one usage-limit result; half-open after
 // the cooldown (or the reset time the limit gave), when one probe may run.
+// A worker whose newest golden run of any case failed has drifted: routing skips it until a passing run (golden.mjs).
+export function driftState(worker, events) {
+  const latest = {};
+  for (const e of events) if (e.type === 'drift' && e.worker === worker && e.ok != null) latest[e.case] = e;
+  const bad = Object.values(latest).filter((e) => !e.ok);
+  return bad.length ? { drifted: true, why: `golden ${bad.map((e) => e.case).join(', ')} failed ${bad[bad.length - 1].at}` } : { drifted: false };
+}
 export function breaker(provider, events, at = now(), { failures = 3, cooldownMinutes = 30 } = {}) {
   const mine = events.filter((e) => e.type === 'result' && e.provider === provider);
   let run = 0, last = null;
@@ -104,6 +111,8 @@ export function route(job, root = ROOT, at = now()) {
     if (step.differentMakerFromBuilder && job.builderMaker && w.maker === job.builderMaker) { why.push(`${id}: same maker as the builder`); continue; }
     const br = breaker(w.provider, events, at);
     if (br.state === 'open') { why.push(`${id}: ${w.provider} breaker open until ${br.until}`); continue; }
+    const dr = driftState(id, events);
+    if (dr.drifted) { why.push(`${id}: drifted (${dr.why}); rerun node scripts/team-route.mjs golden`); continue; }
     const pf = preflight({ taskClass: w.taskClass, priority: job.priority }, root, at);
     if (!pf.go) { why.push(`${id}: ${pf.reasons.filter((r) => /stop|gate|budget/.test(r)).join('; ')}`); continue; }
     const st = staleness(w, at);

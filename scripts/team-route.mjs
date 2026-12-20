@@ -3,7 +3,7 @@
 // Usage: node scripts/team-route.mjs <command> [options]   (`help` lists the commands)
 // ccx stays the authority for ccx tasks (`ccx route`, `ccx verify`, `task done`); nothing here approves done,
 // merges to main or grants a permission.
-import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -14,10 +14,13 @@ const HELP = {
   'check-report': '<file> [--slice]: a worker report against the report contract',
   'check-reports': 'every slice report the specs in Reference/tasks/ name, against the report contract (the CI step)',
   'check-doc': '<file>: every link, repo path and team-route command in a doc is real',
+  handoff: 'write --job J --to W [--worktree d] [--base ref] [--question q] [--last-passing c] | confirm --job J --worker W: the checkpoint a rerouted job resumes from (the run hook refuses an unconfirmed one, exit 7)',
+  golden: '[--worker w] [--dry-run]: the golden prompts against each signed-in agent CLI; a failure marks the worker drifted',
+  'agy-settings': '--workspace <dir> [--owns a,b] [--read-only] [--out f]: the sandbox settings for a dispatched agy run (the cloud twin of codex-dispatch.ps1)',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
-  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook',
+  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook (exit 3 kill switch, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 an unconfirmed handoff)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
   job: 'add --job J --worker W --owns a,b [--step s] [--priority P1] [--depends x] [--merge-expected] | set --job J --status s [--reason r] | list',
   heartbeat: '--job J [--phase p] [--note n]',
@@ -79,6 +82,23 @@ async function main(argv) {
         }
       }
       out(lines.join('\n') || 'no slice reports'); return bad ? 1 : 0;
+    }
+    case 'handoff': {
+      const ops = await import('./team/ops.mjs');
+      if (o._[0] === 'write') { out(ops.handoffWrite({ job: need(o.job, '--job'), to: need(o.to, '--to'), worktree: o.worktree || null, base: o.base || null, questions: o.question ? [o.question] : [], lastPassing: o['last-passing'] || null })); return 0; }
+      if (o._[0] === 'confirm') { out(ops.handoffConfirm({ job: need(o.job, '--job'), worker: need(o.worker, '--worker'), worktree: o.worktree || null })); return 0; }
+      throw new Usage('handoff write --job J --to W [--worktree d] [--base ref] [--question q] [--last-passing c] | handoff confirm --job J --worker W [--worktree d]');
+    }
+    case 'golden': {
+      const { runGolden } = await import('./team/golden.mjs');
+      const res = runGolden({ workers: o.worker ? list(o.worker) : null, dryRun: !!o['dry-run'] }); out(res);
+      return res.some((x) => x.ok === false) ? 1 : 0;
+    }
+    case 'agy-settings': {
+      const { agySettings } = await import('./team/guard.mjs');
+      const s = agySettings(need(o.workspace, '--workspace'), { owns: list(o.owns), readOnly: !!o['read-only'] });
+      if (!o.out) { out(s); return 0; }
+      writeFileSync(o.out, JSON.stringify(s, null, 2) + '\n'); out(`wrote ${o.out}: ${s.permissions.deny.length} deny rules${o['read-only'] ? ', read-only' : ''}`); return 0;
     }
     case 'check-doc': {
       const { checkDoc } = await import('./team/gate.mjs');
@@ -280,6 +300,13 @@ async function runHook(o) {
   const reg = registry(), pol = policy(); const w = reg.workers[agent] || reg.computeBackends[agent];
   if (!w) throw new Usage(`agent ${agent} is not in the registry`);
   const k = killState(); if (k.killed) { out(`not started: kill switch (${k.mode}): ${k.reason}`); return 3; }
+  const { FULL_ACCESS } = await import('./team/guard.mjs');
+  if (FULL_ACCESS.test(cmd.join(' ')) && !u.ownerApprovals().some((a) => a.job === job && a.action === 'full-access')) {
+    const reason = `full access (no sandbox) needs the owner's approval for this job: team/approvals/${job}-full-access.json`;
+    writeEvent({ type: 'job', job, status: 'queued', needs: 'full-access', reason }); out({ started: false, action: 'owner-approval', reasons: [reason] }); return 6;
+  }
+  const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents());
+  if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
   const cor = o.correlation || correlationId(); const q = u.quotas(); const meters = q.taskClasses[taskClass].meters;

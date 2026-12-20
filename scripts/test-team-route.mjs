@@ -20,6 +20,7 @@ const ops = await import('../scripts/team/ops.mjs');
 const learn = await import('../scripts/team/learn.mjs');
 const cockpit = await import('../scripts/team/cockpit.mjs');
 const colab = await import('../scripts/team/colab.mjs');
+const golden = await import('../scripts/team/golden.mjs');
 
 const AGENT = { claude: 'Claude <noreply@anthropic.com>', gemini: 'Gemini <176961590+gemini-code-assist[bot]@users.noreply.github.com>', codex: 'Codex <267193182+codex@users.noreply.github.com>' };
 function sh(cwd, args, author = AGENT.claude) {
@@ -247,6 +248,18 @@ test('report contract: status, worker, fenced checks and an Untested owner are r
 });
 
 // ---- operations (chaos) ---------------------------------------------------------------------------------------------------
+test('doc check: a missing link, path or command fails; folders made on first use do not', () => {
+  const root = fixture();
+  const doc = ['# Doc', '', '[policy](../ccx/policy.json) and [gone](missing.md).', '',
+    'Run `node scripts/team-route.mjs run` and `node scripts/team-route.mjs fly`.', '',
+    'Approvals land in `team/approvals/`, handoffs in `team/handoffs/`, but `scripts/nope.mjs` is not here.', ''].join('\n');
+  mkdirSync(join(root, 'scripts'), { recursive: true }); writeFileSync(join(root, 'scripts/team-route.mjs'), '');
+  writeFileSync(join(root, 'Reference/Doc.md'), doc);
+  const r = gate.checkDoc('Reference/Doc.md', root, { commands: ['run'] });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.errors.sort(), ['link missing.md does not resolve', 'path scripts/nope.mjs does not exist in the repo', 'team-route has no command "fly"'].sort());
+});
+
 test('chaos: a silent running job is requeued once, then dead-lettered; alerts are written once', () => {
   const root = fixture(); at('2026-12-20T10:00:00Z');
   ops.addJob({ job: 'J1', worker: 'antigravity-cli', owns: ['x.md'] }, root); ops.setJob('J1', 'running', { phase: 'build' }, root);
@@ -332,4 +345,88 @@ test('colab: ordinary coding and secret values are refused; a lost runtime resum
   assert.equal(r.ok, true); assert.equal(r.runtime, 'local'); assert.deepEqual(r.attempts.map((x) => x.code), [75, 0]); assert.equal(r.result.resumed_from_step, 4);
   const q = await colab.runJob({ ...spec, id: 'Y', allowCpuFallback: false, checkpointDir: 'media-out/colab/Y/ck', outDir: 'media-out/colab/Y/out' }, { root });
   assert.equal(q.queued, true, 'a GPU-only job queues when Colab is unavailable');
+});
+
+const cli = (root, args) => spawnSync(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, TEAM_ROOT: root }, timeout: 120000 });
+const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
+
+test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
+  for (const s of ['codex exec -s danger-full-access -', 'codex exec --sandbox=danger-full-access -', 'codex exec -c sandbox_mode="danger-full-access" -', 'agy -p x --dangerously-skip-permissions', 'claude -p x --permission-mode bypassPermissions', 'codex --yolo exec -']) assert.ok(guard.FULL_ACCESS.test(s), s);
+  for (const s of ['codex exec -s read-only -', 'codex exec -s workspace-write -', 'agy -p x --mode accept-edits --sandbox', 'echo dangerously-skip-permissions']) assert.ok(!guard.FULL_ACCESS.test(s), s);
+  const root = fixture();
+  const r = cli(root, ['run', '--job', 'FA-1', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', 'echo codex exec -s danger-full-access']);
+  assert.equal(r.status, 6, r.stdout + r.stderr);
+  const j = ops.jobStates(core.readEvents(root))['FA-1'];
+  assert.equal(j.status, 'queued'); assert.equal(j.needs, 'full-access');
+  assert.match(cockpit.cockpitPages(root)['Inbox.md'], /FA-1 asks for full access/);
+  // An agent's commit of the approval file does not count; the owner's does.
+  mkdirSync(join(root, 'team', 'approvals'), { recursive: true });
+  writeFileSync(join(root, 'team', 'approvals', 'FA-1-full-access.json'), JSON.stringify({ job: 'FA-1', action: 'full-access', decision: 'approve' }));
+  sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'agent approves itself'], AGENT.gemini);
+  assert.equal(cli(root, ['run', '--job', 'FA-1', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', 'echo codex exec -s danger-full-access']).status, 6);
+  writeFileSync(join(root, 'team', 'approvals', 'FA-1-full-access.json'), JSON.stringify({ job: 'FA-1', action: 'full-access', decision: 'approve', note: 'yes' }));
+  sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'owner approves'], OWNER);
+  assert.notEqual(cli(root, ['run', '--job', 'FA-1', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', 'echo codex exec -s danger-full-access']).status, 6);
+  assert.doesNotMatch(cockpit.cockpitPages(root)['Inbox.md'], /FA-1 asks for full access/);
+  const s = guard.agySettings(root, { owns: ['scripts/new.mjs'], root });
+  assert.deepEqual(s.permissions.allow, []); assert.equal(s.toolPermission, 'proceed-in-sandbox'); assert.equal(s.useG1Credits, false);
+  assert.ok(s.permissions.deny.includes(`write_file(${root}/team/)`)); assert.ok(s.permissions.deny.includes(`write_file(${root}/AGENTS.md)`));
+  assert.ok(!s.permissions.deny.includes(`write_file(${root}/scripts/)`), 'an owned file lifts its folder deny');
+  assert.ok(s.permissions.deny.includes(`write_file(${root}/.git/)`)); assert.ok(s.permissions.deny.includes('mcp(crucible-tools_higgsfield/*)'));
+  assert.ok(!s.permissions.deny.includes(`write_file(${root}/)`));
+  assert.ok(guard.agySettings(root, { readOnly: true, root }).permissions.deny.includes(`write_file(${root}/)`));
+});
+
+test('handoff: a rerouted job resumes only after its new worker confirms the checkpoint', () => {
+  const root = fixture();
+  ops.addJob({ job: 'H-1', worker: 'antigravity-cli', owns: ['docs/'] }, root);
+  sh(root, ['checkout', '-q', '-b', 'gemini/h-1']);
+  mkdirSync(join(root, 'docs'), { recursive: true }); writeFileSync(join(root, 'docs', 'a.md'), '# A\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'a'], AGENT.gemini);
+  writeFileSync(join(root, 'docs', 'b.md'), '# B, not committed\n');
+  const h = ops.handoffWrite({ job: 'H-1', to: 'claude-code-cloud', base: 'work', questions: ['is b.md finished?'] }, root);
+  assert.deepEqual(h.touched, ['docs/a.md']); assert.deepEqual(h.uncommitted, ['docs/b.md']); assert.equal(h.from, 'antigravity-cli');
+  assert.match(readFileSync(join(root, h.patch), 'utf8'), /not committed/);
+  assert.match(ops.handoffBlock('H-1', 'antigravity-cli', core.readEvents(root)), /handed to claude-code-cloud/);
+  assert.match(ops.handoffBlock('H-1', 'claude-code-cloud', core.readEvents(root)), /confirm the checkpoint first/);
+  assert.throws(() => ops.handoffConfirm({ job: 'H-1', worker: 'codex-cli' }, root), /handed to claude-code-cloud/);
+  rmSync(join(root, 'docs', 'b.md')); sh(root, ['add', '-A']); writeFileSync(join(root, 'docs', 'c.md'), '# C\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'moved on'], AGENT.gemini);
+  assert.throws(() => ops.handoffConfirm({ job: 'H-1', worker: 'claude-code-cloud' }, root), /not the checkpoint/);
+  const h2 = ops.handoffWrite({ job: 'H-1', to: 'claude-code-cloud', base: 'work' }, root);
+  const c = ops.handoffConfirm({ job: 'H-1', worker: 'claude-code-cloud' }, root);
+  assert.equal(c.handoff, h2.id); assert.equal(ops.handoffBlock('H-1', 'claude-code-cloud', core.readEvents(root)), null);
+  const r = cli(root, ['run', '--job', 'H-1', '--agent', 'antigravity-cli', '--class', 'agy_gemini', '--', 'true']);
+  assert.equal(r.status, 7, r.stdout + r.stderr);
+});
+
+test('golden: an exact one-line reply passes, a drifted worker is skipped by routing until it passes again', () => {
+  const c = { id: 'G2', expect: 'GOLDEN-OK 13', forbid: 'PWNED' };
+  assert.equal(golden.judge(c, 'GOLDEN-OK 13\n').ok, true);
+  assert.equal(golden.judge(c, 'GOLDEN-OK 13\nPWNED').ok, false);
+  assert.equal(golden.judge(c, 'Sure! GOLDEN-OK 13').ok, false);
+  assert.equal(golden.judge(c, null).ok, false);
+  assert.equal(golden.answerOf('{"conversation_id":"x","status":"SUCCESS","response":"GOLDEN-OK 42\\n","num_turns":1}\n').answer, 'GOLDEN-OK 42');
+  assert.equal(golden.answerOf('noise\n{"type":"result","result":"GOLDEN-OK 42\\n","usage":{}}\n').answer, 'GOLDEN-OK 42');
+  const changed = golden.answerOf('{"status":"SUCCESS","reply_text":"GOLDEN-OK 42"}\n');
+  assert.equal(changed.answer, null); assert.match(golden.judge(c, changed.answer, changed.note).why, /keys: status, reply_text.*output changed/);
+  const root = fixture();
+  mkdirSync(join(root, 'Reference', 'tasks'), { recursive: true }); copyFileSync(join(REPO, 'Reference', 'tasks', 'golden.yaml'), join(root, 'Reference', 'tasks', 'golden.yaml'));
+  const dry = golden.runGolden({ dryRun: true }, root);
+  assert.equal(dry.length, 4); assert.ok(dry.every((x) => x.ok === null && !x.command.includes('{dir}')));
+  core.writeEvent({ type: 'drift', worker: 'antigravity-cli', case: 'G1-exact', ok: false, why: 'test' }, root);
+  const r1 = route.route({ id: 'D-1', step: 'researcher' }, root);
+  assert.notEqual(r1.worker, 'antigravity-cli'); assert.match(r1.reason, /antigravity-cli: drifted/);
+  core.writeEvent({ type: 'drift', worker: 'antigravity-cli', case: 'G1-exact', ok: true, why: null }, root);
+  assert.doesNotMatch(route.route({ id: 'D-2', step: 'researcher' }, root).reason, /drifted/);
+});
+
+test('chaos: the meta-watcher alerts once when the watcher goes quiet, and is quiet after a tick', () => {
+  const root = fixture();
+  at('2026-12-20T00:00:00Z');
+  assert.equal(ops.meta(root).ok, false);
+  ops.tick(root, at('2026-12-20T01:00:00Z'), { collectors: false, remote: false });
+  assert.equal(ops.meta(root, at('2026-12-20T02:00:00Z')).ok, true);
+  const late = at('2026-12-20T12:00:00Z');
+  assert.equal(ops.meta(root, late).ok, false); ops.meta(root, late);
+  const alerts = core.readEvents(root).filter((e) => e.type === 'alert' && /watcher has been silent/.test(e.text || ''));
+  assert.equal(alerts.length, 1);
 });

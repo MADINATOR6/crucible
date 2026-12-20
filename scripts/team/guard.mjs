@@ -1,7 +1,30 @@
 // Guards for content and changes that cross a trust boundary: untrusted text, secrets and private data, dependencies.
 // Detection here is a tripwire, not the defence: the defences are the wrapper, no secrets in reach, least privilege
 // and the owner's gates. A clean scan never authorises anything.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { ROOT, sha256, secretRegexes, git, tryGit } from './core.mjs';
+
+// ---- full access and agy's sandbox --------------------------------------------------------------------------------------
+// Full access means no sandbox: any command. On the PC codex-dispatch.ps1 holds it behind a per-dispatch codex-full-access
+// approval; the cloud run hook holds it behind an owner approval file for that one job (team/approvals/<job>-full-access.json).
+export const FULL_ACCESS = /(?:^|\s)--(?:allow-)?dangerously-[a-z-]+|(?:^|\s)--yolo(?=\s|$)|(?:^|\s)(?:-s|--sandbox)(?:\s+|=)danger-full-access|sandbox_mode\s*=\s*["']?danger-full-access|--permission-mode(?:\s+|=)bypassPermissions/;
+// The cloud twin of codex-dispatch.ps1's agy settings: every deny absolute, folders with a trailing slash, the plugin MCP
+// servers (Higgsfield spends credits, Rea runs targets) off, Git's internals never writable, a read-only run denied the
+// whole checkout, and no command allow rule (a command(*) allow let an agent rerun a command outside the sandbox).
+const TEAM_PROTECTED = ['team/', 'tasks/', 'Reference/tasks/', 'Reference/Agent_Registry.yaml', 'Reference/quotas.yaml', 'Reference/Team_Policy.yaml', 'Reference/Usage_Ledger.jsonl', 'Reference/Experience_Log.jsonl', 'LESSONS.md'];
+export function agySettings(workspace, { owns = [], readOnly = false, root = ROOT } = {}) {
+  const abs = resolve(workspace).replace(/\/+$/, '');
+  let pc = []; try { pc = JSON.parse(readFileSync(join(root, 'ccx', 'policy.json'), 'utf8')).agentProtectedPaths || []; } catch { /* the PC policy may be absent */ }
+  // ponytail: owning one file under a protected folder lifts the folder's deny; the gate's owned-paths check still
+  // refuses any write outside the slice's owns. Upgrade: per-file denies of the folder's other entries.
+  const owned = (p) => owns.some((o) => o === p || (p.endsWith('/') && o.startsWith(p)));
+  const deny = [...new Set([...pc, ...TEAM_PROTECTED])].filter((p) => !owned(p)).map((p) => `write_file(${abs}/${p.replace(/\/$/, '')}${p.endsWith('/') ? '/' : ''})`);
+  deny.push('mcp(crucible-tools_higgsfield/*)', 'mcp(crucible-tools_rea/*)');
+  const dotGit = join(abs, '.git'); deny.push(`write_file(${dotGit}${existsSync(dotGit) && statSync(dotGit).isDirectory() ? '/' : ''})`);
+  if (readOnly) deny.push(`write_file(${abs}/)`);
+  return { useG1Credits: false, enableTerminalSandbox: true, toolPermission: 'proceed-in-sandbox', allowNonWorkspaceAccess: false, permissions: { allow: [], deny } };
+}
 
 // ---- untrusted content ----------------------------------------------------------------------------------------------
 const MARKER = /<<<\s*(END\s+)?UNTRUSTED/gi;

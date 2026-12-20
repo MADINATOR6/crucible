@@ -1,5 +1,6 @@
 // Operations: jobs as events, heartbeats, the watcher tick, the meta-watcher, the kill switch, branch hygiene, PR text.
 import { existsSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { scanText } from './guard.mjs';
 import { join } from 'node:path';
 import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, correlationId } from './core.mjs';
 import { registry, policy, conflicts, staleness } from './route.mjs';
@@ -153,6 +154,50 @@ export function meta(root = ROOT, at = now()) {
   const silent = age == null || age > pol.watcher.metaAlertAfterMinutes;
   if (silent) raiseAlerts([{ key: `meta:${last ? last.id : 'never'}`, level: 'warn', text: last ? `the watcher has been silent for ${Math.round(age)} minutes (limit ${pol.watcher.metaAlertAfterMinutes})` : 'the watcher has never run', rule: 'meta-watcher' }], root);
   return { ok: !silent, lastWatcher: last?.at || null, minutes: age == null ? null : Math.round(age) };
+}
+
+// ---- handoff: a rerouted job resumes from a checkpoint, never from scratch -------------------------------------------------
+// The failing worker's state is written down (branch, head, files touched, uncommitted work as a patch, open questions, the
+// last passing command); the receiving worker confirms it before the run hook lets it start. git runs in the job's own
+// worktree; the events go to the integration checkout like every other event.
+export function handoffWrite({ job, to, worktree = null, base = null, questions = [], lastPassing = null }, root = ROOT) {
+  const j = jobStates(readEvents(root))[job]; if (!j) throw new Error(`no job ${job}`);
+  const reg = registry(root); if (!reg.workers[to]) throw new Error(`${to} is not a worker in the registry`);
+  const cwd = worktree || root; const g = (args) => { const r = tryGit(args, cwd); if (!r.ok) throw new Error(`git ${args[0]}: ${r.err || 'failed'}`); return r.out.trim(); };
+  const branch = g(['rev-parse', '--abbrev-ref', 'HEAD']); const head = g(['rev-parse', 'HEAD']);
+  const mb = base ? g(['merge-base', base, 'HEAD']) : null;
+  // team/ holds the team's own state (events, approvals, handoffs, logs), never a job's work.
+  const work = (p) => p && !p.startsWith('team/');
+  const touched = mb ? g(['diff', '--name-only', mb, 'HEAD']).split('\n').filter(work) : [];
+  const uncommitted = tryGit(['status', '--porcelain', '--untracked-files=all'], cwd).out.split('\n').filter(Boolean).map((l) => l.slice(3)).filter(work);
+  let patch = null;
+  if (uncommitted.length) {
+    // Tracked edits from git diff; new files one by one against /dev/null (exit 1 means "differs", so read stdout anyway).
+    const untracked = tryGit(['ls-files', '--others', '--exclude-standard'], cwd).out.split('\n').filter(work);
+    const diff = tryGit(['diff', 'HEAD', '--', '.', ':(exclude)team/'], cwd).out + untracked.map((f) => tryGit(['diff', '--no-index', '--', '/dev/null', f], cwd).out).join('');
+    // ponytail: one patch file, capped at 5 MB; a larger or binary-heavy worktree is committed to its branch instead.
+    if (diff.length > 5e6) throw new Error('the uncommitted work is over 5 MB: commit it to the job branch, then write the handoff');
+    if (scanText(diff, root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');
+    patch = `team/handoffs/${job}-${head.slice(0, 8)}.patch`; mkdirSync(join(root, 'team', 'handoffs'), { recursive: true }); writeFileSync(join(root, patch), diff);
+  }
+  const lastOk = readEvents(root).filter((e) => e.type === 'result' && e.job === job && e.outcome === 'success').pop();
+  return writeEvent({ type: 'handoff', job, from: j.worker || null, to, phase: j.phase || null, branch, head, touched, uncommitted, patch, questions, lastPassing: lastPassing || (lastOk ? `the run of ${lastOk.at} (exit 0)` : null) }, root);
+}
+export function handoffConfirm({ job, worker, worktree = null }, root = ROOT) {
+  const events = readEvents(root); const h = events.filter((e) => e.type === 'handoff' && e.job === job).pop();
+  if (!h) throw new Error(`no handoff for ${job}`);
+  if (h.to !== worker) throw new Error(`${job} was handed to ${h.to}, not ${worker}`);
+  const tip = tryGit(['rev-parse', h.branch], worktree || root);
+  if (!tip.ok || tip.out.trim() !== h.head) throw new Error(`${h.branch} is at ${tip.ok ? tip.out.trim().slice(0, 8) : 'nothing'}, not the checkpoint ${h.head.slice(0, 8)}: read what changed before confirming`);
+  writeEvent({ type: 'handoff-confirmed', job, handoff: h.id, worker, head: h.head }, root);
+  return { job, handoff: h.id, branch: h.branch, head: h.head, touched: h.touched, uncommitted: h.uncommitted, patch: h.patch, questions: h.questions, lastPassing: h.lastPassing };
+}
+// What stops a run: a newer handoff to another worker, or one to this worker it has not confirmed.
+export function handoffBlock(job, worker, events) {
+  const h = events.filter((e) => e.type === 'handoff' && e.job === job).pop();
+  if (!h) return null;
+  if (h.to !== worker) return `${job} was handed to ${h.to} (handoff ${h.id})`;
+  return events.some((e) => e.type === 'handoff-confirmed' && e.handoff === h.id && e.worker === worker) ? null : `confirm the checkpoint first: node scripts/team-route.mjs handoff confirm --job ${job} --worker ${worker}`;
 }
 
 // ---- branches ------------------------------------------------------------------------------------------------------------------
