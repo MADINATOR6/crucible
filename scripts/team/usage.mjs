@@ -375,11 +375,13 @@ export function allStatus(root = ROOT, at = now()) {
 // An owner approval is a file in team/approvals/ whose last commit has a non-agent author, read as committed at HEAD:
 // an uncommitted edit or an untracked file never counts, and only "decision": "approve" approves.
 export function ownerApprovals(root = ROOT, { all = false } = {}) {
-  const ls = tryGit(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'team/approvals/'], root);
+  // Names come NUL-separated (never quoted) and go back as literal pathspecs: "[a].json" would otherwise match a.json
+  // and read the owner's commit of that file as this one's author.
+  const ls = tryGit(['--literal-pathspecs', 'ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'team/approvals/'], root);
   if (!ls.ok) return [];
   const out = [];
-  for (const rel of ls.out.split('\n').filter((n) => n.endsWith('.json'))) {
-    const author = tryGit(['log', '-1', '--format=%ae', '--', rel], root);
+  for (const rel of ls.out.split('\0').filter((n) => n.endsWith('.json'))) {
+    const author = tryGit(['--literal-pathspecs', 'log', '-1', '--format=%ae', '--', rel], root);
     if (!author.ok || !author.out.trim() || AGENT_EMAIL.test(author.out.trim())) continue;
     const blob = tryGit(['show', `HEAD:${rel}`], root);
     try { if (blob.ok) out.push({ ...JSON.parse(blob.out), file: rel, author: '[owner]' }); } catch { /* unreadable approval never counts */ }
@@ -614,7 +616,8 @@ export function claimSlots({ sessionId, jobId, slices, correlationId = null, par
   const q = quotas(root); const st = slotState(ledger(root), q);
   if (parentSlot != null) throw new Error('a Dot subagent never starts another subagent (recursion cap)');
   const s = st.sessions[sessionId];
-  if (!s && st.activeSessions >= st.maxConcurrentDots) throw new Error(`${st.activeSessions} Dot session(s) already active; the limit is ${st.maxConcurrentDots}`);
+  // A Dot with no slot running counts as a new active session, even one that ran before.
+  if (!s?.active.size && st.activeSessions >= st.maxConcurrentDots) throw new Error(`${st.activeSessions} Dot session(s) already active; the limit is ${st.maxConcurrentDots}`);
   const used = s ? s.claims : 0;
   if (used + slices.length > st.perSession) throw new Error(`a Dot runs at most ${st.perSession} subagents in total; ${used} used, ${slices.length} asked`);
   return slices.map((slice, i) => record({ kind: 'slot', action: 'claim', session_id: sessionId, task_id: jobId, subagent_slot: used + i + 1, slice, quota_meter: 'dots_subagent_slots', task_class: 'dot_internal', correlation_id: correlationId, source: 'estimate', estimated: true }, root));

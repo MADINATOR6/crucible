@@ -6,7 +6,7 @@
 import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId, tryGit } from './team/core.mjs';
 
 const HELP = {
@@ -20,7 +20,7 @@ const HELP = {
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
-  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
+  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] [--cwd dir] -- <command...>: the dispatcher hook; the agent runs in --cwd (default here), its own process group (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
   job: 'add --job J --worker W --owns a,b [--step s] [--priority P1] [--depends x] [--merge-expected] | set --job J --status s [--reason r] | list',
   heartbeat: '--job J [--phase p] [--note n]',
@@ -308,10 +308,13 @@ async function runHook(o) {
     const reason = `full access (no sandbox: ${fa}) needs the owner's approval for this job: team/approvals/${job}-full-access.json`;
     writeEvent({ type: 'job', job, status: 'queued', needs: 'full-access', reason }); out({ started: false, action: 'owner-approval', reasons: [reason] }); return 6;
   }
-  // The checkpoint is checked where the agent runs (its own clone or worktree) first, then in this checkout.
-  const tipOf = (b) => { for (const cwd of [process.cwd(), ROOT]) { const r = tryGit(['rev-parse', '--verify', '-q', `${b}^{commit}`], cwd); if (r.ok && r.out.trim()) return r.out.trim(); } return null; };
+  // The agent runs in --cwd (its own clone or worktree; default the current directory), and a handoff's branch and
+  // checkpoint are checked there: the branch checked out and its HEAD, not only where the branch's ref points.
+  const cwd = resolve(o.cwd || process.cwd());
+  const here = () => { const b = tryGit(['rev-parse', '--abbrev-ref', 'HEAD'], cwd), h = tryGit(['rev-parse', 'HEAD'], cwd); return b.ok && h.ok ? { branch: b.out.trim(), head: h.out.trim() } : null; };
+  const contains = (ancestor, head) => tryGit(['merge-base', '--is-ancestor', ancestor, head], cwd).ok;
   const readPatch = (p) => { try { return readFileSync(join(ROOT, p), 'utf8'); } catch { return null; } };
-  const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents(), { tipOf, readPatch });
+  const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
   if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
@@ -326,8 +329,8 @@ async function runHook(o) {
   let result = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     writeEvent({ type: 'job', job, status: 'running', worker: agent, phase: o.phase || 'build', correlation_id: cor, attempt });
-    result = await spawnWatched(cmd, { job, cor, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
-    writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
+    result = await spawnWatched(cmd, { job, cor, cwd, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
+    writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, spawned: result.spawned, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
     if (result.outcome !== 'transient' || attempt === attempts) break;
     await new Promise((r) => setTimeout(r, Math.min(60000 * 2 ** (attempt - 1), 300000))); // backoff 1, 2, 4 minutes
     if (killState().killed) { result = { ...result, outcome: 'killed' }; break; } // no retry once the switch is set
@@ -339,31 +342,43 @@ async function runHook(o) {
   out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
   return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
 }
-function spawnWatched(cmd, { job, cor, timeoutMin, idleMin }) {
+function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin }) {
   return new Promise((resolve) => {
     const logDir = join(ROOT, 'team', 'logs'); mkdirSync(logDir, { recursive: true });
     const log = join(logDir, `${job}-${cor}.log`); const stream = createWriteStream(log, { flags: 'a' });
-    const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false; let killed = false;
-    const child = spawn(cmd[0], cmd.slice(1), { cwd: process.cwd(), env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false; let killed = false; let spawned = false;
+    // The agent gets a process group of its own, so a stop, a stall, a time limit or a signal to this hook ends all it
+    // started, its shell's background jobs too: SIGTERM to the group, SIGKILL 10 s later and again when the run closes.
+    // On Windows taskkill /T ends the tree. ponytail: a process that leaves the group (setsid, a daemon) keeps running;
+    // upgrade: a cgroup or a container per run.
+    const posix = process.platform !== 'win32';
+    const child = spawn(cmd[0], cmd.slice(1), { cwd, env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'], detached: posix, windowsHide: true });
+    child.on('spawn', () => { spawned = true; });
+    const killTree = (sig) => { if (!child.pid) return; try { if (posix) process.kill(-child.pid, sig); else spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* the group is gone */ } };
+    let ending = false, escalate = null;
+    const end = () => { if (ending) return; ending = true; killTree('SIGTERM'); escalate = setTimeout(() => killTree('SIGKILL'), 10000); };
+    const onSignal = () => { killed = true; end(); };
+    const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']; for (const s of signals) process.on(s, onSignal);
     const onData = (d) => { const s = d.toString(); stream.write(s); if (stdout.length < 4e6) stdout += s; lastOut = Date.now(); if (Date.now() - lastBeat > 300000) { lastBeat = Date.now(); writeEvent({ type: 'heartbeat', job, phase: 'run', correlation_id: cor }); } };
     child.stdout.on('data', onData); child.stderr.on('data', onData);
     const timer = setInterval(() => {
-      if (idleMin > 0 && Date.now() - lastOut > idleMin * 60000) { stalled = true; child.kill('SIGTERM'); }
-      if (Date.now() - started > timeoutMin * 60000) { timedOut = true; child.kill('SIGTERM'); }
-      // kill stop ends a run already going; kill drain lets it finish. SIGTERM goes to the agent's own process, which
-      // ends its children (ponytail: a child that ignores SIGTERM keeps running; upgrade: a process group and SIGKILL).
-      if (killState().mode === 'stop') { killed = true; child.kill('SIGTERM'); }
+      if (idleMin > 0 && Date.now() - lastOut > idleMin * 60000) { stalled = true; end(); }
+      if (Date.now() - started > timeoutMin * 60000) { timedOut = true; end(); }
+      // kill stop ends a run already going; kill drain lets it finish.
+      if (killState().mode === 'stop') { killed = true; end(); }
     }, 5000);
     child.on('error', (e) => { stdout += `\nspawn failed: ${e.message}`; });
     child.on('close', (code) => {
-      clearInterval(timer); stream.end();
+      clearInterval(timer); clearTimeout(escalate); for (const s of signals) process.off(s, onSignal);
+      if (ending) killTree('SIGKILL'); // nothing of a stopped run outlives it
+      stream.end();
       const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);
       let outcome = code === 0 ? 'success' : 'failed';
       if (killed) outcome = 'killed'; else if (stalled) outcome = 'stalled'; else if (timedOut) outcome = 'timeout';
       else if (code !== 0 && /usage limit|rate limit|quota (?:exceeded|exhausted)|limit reached|\b429\b/i.test(tail)) outcome = 'limit';
       else if (code !== 0 && /\b(50[0234]|529)\b|overloaded|at capacity|temporarily unavailable|ECONNRESET|ETIMEDOUT/i.test(tail)) outcome = 'transient';
       const reset = tail.match(/(?:resets?|try again)\s+(?:at|in)\s+([0-9T:\-.Z ]{10,30})/i);
-      resolve({ code: code ?? 1, outcome, seconds, stdout, log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
+      resolve({ code: code ?? 1, outcome, seconds, stdout, spawned, log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
     });
   });
 }

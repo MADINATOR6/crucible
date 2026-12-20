@@ -22,27 +22,43 @@ const NO_SANDBOX_WORDS = [
   /danger-full-access/i, // codex -s, -sdanger-full-access, --sandbox=, -c sandbox_mode=
   /bypasspermissions/i, // claude --permission-mode
   /^--?no-sandbox$/i,
-  /sandbox[\w-]*=["']?(?:false|0|no|off|none)\b/i, // --sandbox=false, -sandbox=false, GEMINI_SANDBOX=false
+  // --sandbox=f, -sandbox=0, GEMINI_SANDBOX=false: every false that Go's strconv.ParseBool reads (agy parses its flags
+  // so, and takes --sandbox=f), and the usual others. A later false wins over an earlier --sandbox, so any one counts.
+  /sandbox[\w-]*=["']?(?:false|f|0|no|n|off|none|disabled?)(?![\w-])/i,
   /^--?approval-mode=yolo$/i // gemini
 ];
 const AGY_INFO = /^(?:models|login|logout|version|help|--version|--help|-h)$/i;
+// claude --allowedTools Bash (or Bash(*)) runs any shell command with no sandbox; Bash(git status) stays narrow.
+const ALL_OF_BASH = (t) => /^bash(?:\(\*(?::\*)?\)?)?$/i.test(t);
+// A settings JSON on the command line (claude --settings '{...}'): parsed when it parses, else read by pattern.
+function settingsOff(e) {
+  const t = e.trim();
+  if (t.startsWith('{')) {
+    try {
+      const j = JSON.parse(t); const sb = j?.sandbox;
+      return sb === false || (!!sb && typeof sb === 'object' && sb.enabled === false) || j?.enableTerminalSandbox === false;
+    } catch { /* not JSON: the patterns below */ }
+  }
+  return /"sandbox"\s*:\s*false/i.test(e) || (/"sandbox"/i.test(e) && /"enabled"\s*:\s*false/i.test(e)) || /"enableTerminalSandbox"\s*:\s*false/i.test(e);
+}
 export function fullAccess(argv) {
   const elements = (Array.isArray(argv) ? argv : [argv]).map(String);
-  if (elements.some((e) => /"sandbox"\s*:\s*(?:false|\{[^}]*"enabled"\s*:\s*false)/i.test(e))) return 'a settings JSON that turns the sandbox off';
+  if (elements.some(settingsOff)) return 'a settings JSON that turns the sandbox off';
   const words = elements.flatMap((e) => e.split(/\s+/)).map((w) => w.replace(/^[[({"'`]+|["'`)\]},;&|]+$/g, '')).filter(Boolean);
   const cli = (w) => (AGENT_CLI.exec(w) || [])[1]?.toLowerCase();
   let allowedTools = false;
   for (const [i, w] of words.entries()) {
     if (NO_SANDBOX_WORDS.some((re) => re.test(w))) return w;
     if (/^--?approval-mode$/i.test(words[i - 1] || '') && /^yolo$/i.test(w)) return `${words[i - 1]} ${w}`;
-    // claude --allowedTools Bash (or Bash(*)) runs any shell command with no sandbox; Bash(git status) stays narrow.
+    const eq = /^--?allowed-?tools=(.*)$/i.exec(w); // --allowedTools=Bash,Read
+    if (eq && eq[1].split(',').some(ALL_OF_BASH)) return w;
     if (/^--?allowed-?tools$/i.test(w)) { allowedTools = true; continue; }
     if (allowedTools && w.startsWith('-')) allowedTools = false;
-    if (allowedTools && w.split(',').some((t) => /^bash(?:\(\*(?::\*)?\)?)?$/i.test(t))) return `--allowedTools ${w}`;
+    if (allowedTools && w.split(',').some(ALL_OF_BASH)) return `--allowedTools ${w}`;
   }
   if (words.some((w) => cli(w) === 'gemini') && words.includes('-y')) return '-y (Gemini yolo)';
-  // agy runs without terminal restrictions unless it is given --sandbox.
-  if (words.some((w, i) => cli(w) === 'agy' && !AGY_INFO.test(words[i + 1] || '')) && !words.some((w) => /^--?sandbox(?:=true)?$/i.test(w))) return 'agy without --sandbox';
+  // agy runs without terminal restrictions unless it is given --sandbox (or --sandbox=true, t or 1).
+  if (words.some((w, i) => cli(w) === 'agy' && !AGY_INFO.test(words[i + 1] || '')) && !words.some((w) => /^--?sandbox(?:=(?:true|t|1))?$/i.test(w))) return 'agy without --sandbox';
   return null;
 }
 // The cloud twin of codex-dispatch.ps1's agy settings: every deny absolute, folders with a trailing slash, the plugin MCP
@@ -61,18 +77,20 @@ export function agySettings(workspace, { owns = [], readOnly = false, root = ROO
   let pc = []; try { pc = JSON.parse(readFileSync(join(root, 'ccx', 'policy.json'), 'utf8')).agentProtectedPaths || []; } catch { /* the PC policy may be absent */ }
   // A protected path the job names in its owns is writable. A protected folder holding an owned path is opened only along
   // that path: every other file and subfolder in it keeps its own deny, as the PC launcher does (Test-CcxPathOwned). An
-  // owned parent folder (Reference/) lifts nothing under it: the job names a protected path to get it.
+  // owned parent folder (Reference/) lifts nothing under it, alone or next to an owned path inside the protected folder:
+  // the job names a protected path to get it.
   // ponytail: a new file made directly in an opened folder is not denied; the gate's owned-paths check refuses it.
   const opened = (rel) => owns.some((o) => o !== rel && o.startsWith(rel));
-  const ownedHere = (rel) => owns.some((o) => o === rel || (o.endsWith('/') && rel.startsWith(o)));
-  const open = (dir) => readdirSync(join(abs, dir), { withFileTypes: true }).flatMap((e) => {
+  // Inside the protected folder top, an entry is lifted when the job names it, or names a folder inside top holding it.
+  const ownedHere = (rel, top) => owns.some((o) => o === rel || (o.endsWith('/') && rel.startsWith(o) && !top.startsWith(o)));
+  const open = (dir, top) => readdirSync(join(abs, dir), { withFileTypes: true }).flatMap((e) => {
     const rel = `${dir}${e.name}${e.isDirectory() ? '/' : ''}`;
-    if (ownedHere(rel)) return [];
-    return e.isDirectory() && opened(rel) ? open(rel) : [rel];
+    if (ownedHere(rel, top)) return [];
+    return e.isDirectory() && opened(rel) ? open(rel, top) : [rel];
   });
   const paths = [...new Set([...pc, ...TEAM_PROTECTED])].flatMap((p) => {
     if (owns.includes(p)) return [];
-    if (p.endsWith('/') && opened(p)) return existsSync(join(abs, p)) && statSync(join(abs, p)).isDirectory() ? open(p) : [p]; // not there yet: the whole folder stays denied
+    if (p.endsWith('/') && opened(p)) return existsSync(join(abs, p)) && statSync(join(abs, p)).isDirectory() ? open(p, p) : [p]; // not there yet: the whole folder stays denied
     return [p];
   });
   const deny = paths.map((p) => `write_file(${abs}/${p.replace(/\/$/, '')}${p.endsWith('/') ? '/' : ''})`);
@@ -137,10 +155,13 @@ export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   const names = git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
   for (const n of names) if (/^nursing-a2\//i.test(n) || /\.xlsx$/i.test(n) || /(^|\/)\.env(\.|$)/.test(n)) problems.push(`${n}: a private or secret file may never be committed`);
   const diff = tryGit(['diff', '--no-renames', '-U0', '--no-color', base, tip], root).out;
-  let file = null;
+  // A file's header runs from "diff --git" to its first "@@"; after that every "+" line is an added line, one that
+  // starts "++" included (it shows as "+++ ..." in the diff).
+  let file = null, inHunk = false;
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) { file = line.slice(6); continue; }
-    if (!line.startsWith('+') || line.startsWith('+++')) continue;
+    if (line.startsWith('diff --git ')) { file = null; inHunk = false; continue; }
+    if (!inHunk) { if (line.startsWith('+++ ')) file = line.slice(4).replace(/^"?b\//, ''); else if (line.startsWith('@@')) inHunk = true; continue; }
+    if (!line.startsWith('+')) continue;
     for (const h of scanText(line.slice(1), root, { allowEmails })) problems.push(`${file}: added line holds ${h.kind === 'secret' ? 'a secret-like value' : h.kind === 'email' ? `a private email address (${h.value})` : `a ${h.kind}`}`);
   }
   return [...new Set(problems)];

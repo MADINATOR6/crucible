@@ -190,11 +190,14 @@ export function gateSlice(slice, { root = ROOT, into = 'HEAD', run = true } = {}
   const code = changed.filter((p) => !isDoc(p) && !isTest(p)); const tests = changed.filter(isTest);
   add('new behaviour has a test', code.length === 0 || tests.length > 0, code.length ? `${code.length} code file(s), ${tests.length} test file(s)` : 'no code changed');
   let verify = [], onBase = [];
+  // A slice with nothing to verify never passes: "verify passes" would hold of an empty list.
+  const cmds = Array.isArray(slice.verify) ? slice.verify.filter((c) => String(c).trim()) : [];
+  add('verify commands', cmds.length > 0, cmds.length ? `${cmds.length} command(s)` : 'the slice names no verify command');
   if (run) {
-    verify = runVerify(slice.verify, tip, root);
+    verify = runVerify(cmds, tip, root);
     for (const v of verify) add(`verify: ${v.cmd}`, v.ok, `exit ${v.code} in ${v.seconds} s${v.flaky ? ' (FLAKY: failed, then passed on rerun)' : ''}`);
     if (tests.length) {
-      onBase = failsOnBase(slice.verify, base, tip, tests, root);
+      onBase = failsOnBase(cmds, base, tip, tests, root);
       for (const v of onBase) add(`fails on base: ${v.cmd}`, v.ok, `exit ${v.code} at ${base.slice(0, 8)} with the slice's tests`);
     }
   }
