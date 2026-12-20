@@ -20,16 +20,13 @@ jobs:
           node-version: '22'
       - name: Configs, ledger and experience store
         run: node scripts/team-route.mjs check
+      # The tests set their own git identity and turn commit signing off, so a runner's git setup does not matter.
       - name: Team router tests
         run: node --test --test-timeout=120000 scripts/test-team-route.mjs
       - name: Slice reports meet the report contract
         run: node scripts/team-route.mjs check-reports
-      - name: Changed files hold no secrets or private data
+      # Only the lines the pull request adds, as the gate scans them: a whole-file scan also flags what main already holds.
+      - name: Added lines hold no secrets or private data
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          status=0
-          while IFS= read -r -d '' f; do
-            node scripts/team-route.mjs guard scan "$f" > /dev/null || { echo "guard: $f"; status=1; }
-          done < <(git diff -z --name-only --diff-filter=AM "$BASE" HEAD)
-          exit $status
+        run: node scripts/team-route.mjs guard diff --base "$BASE" --tip HEAD

@@ -1,25 +1,81 @@
 // Guards for content and changes that cross a trust boundary: untrusted text, secrets and private data, dependencies.
 // Detection here is a tripwire, not the defence: the defences are the wrapper, no secrets in reach, least privilege
 // and the owner's gates. A clean scan never authorises anything.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ROOT, sha256, secretRegexes, git, tryGit } from './core.mjs';
 
 // ---- full access and agy's sandbox --------------------------------------------------------------------------------------
 // Full access means no sandbox: any command. On the PC codex-dispatch.ps1 holds it behind a per-dispatch codex-full-access
 // approval; the cloud run hook holds it behind an owner approval file for that one job (team/approvals/<job>-full-access.json).
-export const FULL_ACCESS = /(?:^|\s)--(?:allow-)?dangerously-[a-z-]+|(?:^|\s)--yolo(?=\s|$)|(?:^|\s)(?:-s|--sandbox)(?:\s+|=)danger-full-access|sandbox_mode\s*=\s*["']?danger-full-access|--permission-mode(?:\s+|=)bypassPermissions/;
+// fullAccess() reads each argv element whole (a settings JSON) and word by word (so a bash -c script counts too), with
+// quotes and brackets stripped, and returns what it found, or null.
+// ponytail: a tripwire on the command line, not the defence. It cannot see config files or profiles (sandbox_mode in a
+// Codex config.toml), environment set outside the argv, a settings file, or text built at run time ($(...), base64), and
+// it checks a script with several agent runs as a whole. A flag-shaped word in a prompt or a search term counts too
+// (git grep -- --yolo): pass a prompt on stdin or in a file, or ask the owner. Upgrade: a launcher per CLI that builds
+// the argv itself.
+const AGENT_CLI = /^(?:.*[\\/])?(codex|agy|claude|gemini)(?:\.cmd|\.exe)?$/i;
+const NO_SANDBOX_WORDS = [
+  /^--?(?:allow-)?dangerously[-_]/i, // codex --dangerously-bypass-approvals-and-sandbox, agy and claude --dangerously-skip-permissions; one dash or two
+  /^--?yolo(?:=|$)/i, // codex and gemini
+  /danger-full-access/i, // codex -s, -sdanger-full-access, --sandbox=, -c sandbox_mode=
+  /bypasspermissions/i, // claude --permission-mode
+  /^--?no-sandbox$/i,
+  /sandbox[\w-]*=["']?(?:false|0|no|off|none)\b/i, // --sandbox=false, -sandbox=false, GEMINI_SANDBOX=false
+  /^--?approval-mode=yolo$/i // gemini
+];
+const AGY_INFO = /^(?:models|login|logout|version|help|--version|--help|-h)$/i;
+export function fullAccess(argv) {
+  const elements = (Array.isArray(argv) ? argv : [argv]).map(String);
+  if (elements.some((e) => /"sandbox"\s*:\s*(?:false|\{[^}]*"enabled"\s*:\s*false)/i.test(e))) return 'a settings JSON that turns the sandbox off';
+  const words = elements.flatMap((e) => e.split(/\s+/)).map((w) => w.replace(/^[[({"'`]+|["'`)\]},;&|]+$/g, '')).filter(Boolean);
+  const cli = (w) => (AGENT_CLI.exec(w) || [])[1]?.toLowerCase();
+  let allowedTools = false;
+  for (const [i, w] of words.entries()) {
+    if (NO_SANDBOX_WORDS.some((re) => re.test(w))) return w;
+    if (/^--?approval-mode$/i.test(words[i - 1] || '') && /^yolo$/i.test(w)) return `${words[i - 1]} ${w}`;
+    // claude --allowedTools Bash (or Bash(*)) runs any shell command with no sandbox; Bash(git status) stays narrow.
+    if (/^--?allowed-?tools$/i.test(w)) { allowedTools = true; continue; }
+    if (allowedTools && w.startsWith('-')) allowedTools = false;
+    if (allowedTools && w.split(',').some((t) => /^bash(?:\(\*(?::\*)?\)?)?$/i.test(t))) return `--allowedTools ${w}`;
+  }
+  if (words.some((w) => cli(w) === 'gemini') && words.includes('-y')) return '-y (Gemini yolo)';
+  // agy runs without terminal restrictions unless it is given --sandbox.
+  if (words.some((w, i) => cli(w) === 'agy' && !AGY_INFO.test(words[i + 1] || '')) && !words.some((w) => /^--?sandbox(?:=true)?$/i.test(w))) return 'agy without --sandbox';
+  return null;
+}
 // The cloud twin of codex-dispatch.ps1's agy settings: every deny absolute, folders with a trailing slash, the plugin MCP
 // servers (Higgsfield spends credits, Rea runs targets) off, Git's internals never writable, a read-only run denied the
 // whole checkout, and no command allow rule (a command(*) allow let an agent rerun a command outside the sandbox).
 const TEAM_PROTECTED = ['team/', 'tasks/', 'Reference/tasks/', 'Reference/Agent_Registry.yaml', 'Reference/quotas.yaml', 'Reference/Team_Policy.yaml', 'Reference/Usage_Ledger.jsonl', 'Reference/Experience_Log.jsonl', 'LESSONS.md'];
+// An owned path is a plain relative path: no "..", ".", backslash or absolute path (ccx/../x would read as inside ccx/).
+export function ownedPath(o) {
+  const s = String(o).trim().replace(/^\.\//, '');
+  if (!s || s.startsWith('/') || /^[a-z]:/i.test(s) || s.includes('\\') || s.split('/').some((seg) => seg === '.' || seg === '..')) throw new Error(`owned path ${JSON.stringify(String(o))} must be a plain relative path (no .., ., backslash or absolute path)`);
+  return s;
+}
 export function agySettings(workspace, { owns = [], readOnly = false, root = ROOT } = {}) {
   const abs = resolve(workspace).replace(/\/+$/, '');
+  owns = owns.map(ownedPath);
   let pc = []; try { pc = JSON.parse(readFileSync(join(root, 'ccx', 'policy.json'), 'utf8')).agentProtectedPaths || []; } catch { /* the PC policy may be absent */ }
-  // ponytail: owning one file under a protected folder lifts the folder's deny; the gate's owned-paths check still
-  // refuses any write outside the slice's owns. Upgrade: per-file denies of the folder's other entries.
-  const owned = (p) => owns.some((o) => o === p || (p.endsWith('/') && o.startsWith(p)));
-  const deny = [...new Set([...pc, ...TEAM_PROTECTED])].filter((p) => !owned(p)).map((p) => `write_file(${abs}/${p.replace(/\/$/, '')}${p.endsWith('/') ? '/' : ''})`);
+  // A protected path the job names in its owns is writable. A protected folder holding an owned path is opened only along
+  // that path: every other file and subfolder in it keeps its own deny, as the PC launcher does (Test-CcxPathOwned). An
+  // owned parent folder (Reference/) lifts nothing under it: the job names a protected path to get it.
+  // ponytail: a new file made directly in an opened folder is not denied; the gate's owned-paths check refuses it.
+  const opened = (rel) => owns.some((o) => o !== rel && o.startsWith(rel));
+  const ownedHere = (rel) => owns.some((o) => o === rel || (o.endsWith('/') && rel.startsWith(o)));
+  const open = (dir) => readdirSync(join(abs, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = `${dir}${e.name}${e.isDirectory() ? '/' : ''}`;
+    if (ownedHere(rel)) return [];
+    return e.isDirectory() && opened(rel) ? open(rel) : [rel];
+  });
+  const paths = [...new Set([...pc, ...TEAM_PROTECTED])].flatMap((p) => {
+    if (owns.includes(p)) return [];
+    if (p.endsWith('/') && opened(p)) return existsSync(join(abs, p)) && statSync(join(abs, p)).isDirectory() ? open(p) : [p]; // not there yet: the whole folder stays denied
+    return [p];
+  });
+  const deny = paths.map((p) => `write_file(${abs}/${p.replace(/\/$/, '')}${p.endsWith('/') ? '/' : ''})`);
   deny.push('mcp(crucible-tools_higgsfield/*)', 'mcp(crucible-tools_rea/*)');
   const dotGit = join(abs, '.git'); deny.push(`write_file(${dotGit}${existsSync(dotGit) && statSync(dotGit).isDirectory() ? '/' : ''})`);
   if (readOnly) deny.push(`write_file(${abs}/)`);

@@ -7,7 +7,7 @@ import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream, wr
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
-import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId } from './team/core.mjs';
+import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId, tryGit } from './team/core.mjs';
 
 const HELP = {
   check: 'validate the registry, quotas, policy, job specs, the ledger and the experience store',
@@ -20,7 +20,7 @@ const HELP = {
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
-  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook (exit 3 kill switch, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 an unconfirmed handoff)',
+  run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] -- <command...>: the dispatcher hook (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
   job: 'add --job J --worker W --owns a,b [--step s] [--priority P1] [--depends x] [--merge-expected] | set --job J --status s [--reason r] | list',
   heartbeat: '--job J [--phase p] [--note n]',
@@ -34,7 +34,7 @@ const HELP = {
   'integrate-check': '<spec.yaml>: rerun every merged slice\'s verify at HEAD; a failure reopens the slice',
   'pr-body': '<spec.yaml>: the PR description from the gate, review and merge records',
   branches: 'agent branches by prefix, age and staleness',
-  guard: 'scan <file> | wrap --source s <file> | injection <file> | deps --before a.json --after b.json [--lock l.json]',
+  guard: 'scan <file> | diff --base ref [--tip ref] | wrap --source s <file> | injection <file> | deps --before a.json --after b.json [--lock l.json]',
   learn: 'reflect --json {...} | propose --json {...} | retrieve <query> [--task t] [--all] | verify --id x --reviewer W --evidence f --result pass|fail | outcome --id x --task t --result success|fail | rollback --id x --reason r | distill | metrics | list',
   colab: 'run <job.yaml> [--runtime auto|colab|local] [--simulate-disconnect-at n]: a compute job with checkpoints and the fallback chain',
   cockpit: 'render the Obsidian cockpit (Cockpit/) from the event store and the ledger',
@@ -172,12 +172,14 @@ async function main(argv) {
     case 'branches': { const ops = await import('./team/ops.mjs'); out(ops.branches().map((b) => `${b.stale ? 'STALE ' : ''}${b.branch}  ${b.worker || '-'}  ${b.sha}  ${b.ageDays} d${b.note ? '  (' + b.note + ')' : ''}`).join('\n')); return 0; }
     case 'guard': {
       const g = await import('./team/guard.mjs');
+      // Only the lines a change adds, as the gate scans them: a whole-file scan also flags what was already there.
+      if (o._[0] === 'diff') { const p = g.scanDiff(need(o.base, '--base'), o.tip || 'HEAD'); out(p.length ? p : 'no secrets or private data in the added lines'); return p.length ? 1 : 0; }
       if (o._[0] === 'deps') { const rd = (f) => (f && f !== true ? JSON.parse(readFileSync(f, 'utf8')) : null); const r = g.checkDependencies(rd(o.before), rd(need(o.after, '--after')), rd(o.lock), loadConfig('Reference/Team_Policy.yaml').supplyChain); out(r); return r.problems.length ? 1 : 0; }
       const text = readFileSync(need(o._[1], 'a file'), 'utf8');
       if (o._[0] === 'wrap') { out(g.wrapUntrusted(text, o.source || o._[1])); return 0; }
       if (o._[0] === 'injection') { const hits = g.detectInjection(text); out(hits.length ? `possible injection: ${hits.join(', ')}` : 'no injection pattern found (a tripwire, not proof)'); return hits.length ? 1 : 0; }
       if (o._[0] === 'scan') { const hits = g.scanText(text); out(hits.length ? hits : 'no secrets or private data found'); return hits.length ? 1 : 0; }
-      throw new Usage('guard scan|wrap|injection|deps');
+      throw new Usage('guard scan|diff|wrap|injection|deps');
     }
     case 'learn': return learn(o);
     case 'colab': {
@@ -301,12 +303,15 @@ async function runHook(o) {
   const reg = registry(), pol = policy(); const w = reg.workers[agent] || reg.computeBackends[agent];
   if (!w) throw new Usage(`agent ${agent} is not in the registry`);
   const k = killState(); if (k.killed) { out(`not started: kill switch (${k.mode}): ${k.reason}`); return 3; }
-  const { FULL_ACCESS } = await import('./team/guard.mjs');
-  if (FULL_ACCESS.test(cmd.join(' ')) && !u.ownerApprovals().some((a) => a.job === job && a.action === 'full-access')) {
-    const reason = `full access (no sandbox) needs the owner's approval for this job: team/approvals/${job}-full-access.json`;
+  const { fullAccess } = await import('./team/guard.mjs'); const fa = fullAccess(cmd);
+  if (fa && !u.ownerApprovals().some((a) => a.job === job && a.action === 'full-access')) {
+    const reason = `full access (no sandbox: ${fa}) needs the owner's approval for this job: team/approvals/${job}-full-access.json`;
     writeEvent({ type: 'job', job, status: 'queued', needs: 'full-access', reason }); out({ started: false, action: 'owner-approval', reasons: [reason] }); return 6;
   }
-  const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents());
+  // The checkpoint is checked where the agent runs (its own clone or worktree) first, then in this checkout.
+  const tipOf = (b) => { for (const cwd of [process.cwd(), ROOT]) { const r = tryGit(['rev-parse', '--verify', '-q', `${b}^{commit}`], cwd); if (r.ok && r.out.trim()) return r.out.trim(); } return null; };
+  const readPatch = (p) => { try { return readFileSync(join(ROOT, p), 'utf8'); } catch { return null; } };
+  const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents(), { tipOf, readPatch });
   if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
@@ -325,32 +330,36 @@ async function runHook(o) {
     writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
     if (result.outcome !== 'transient' || attempt === attempts) break;
     await new Promise((r) => setTimeout(r, Math.min(60000 * 2 ** (attempt - 1), 300000))); // backoff 1, 2, 4 minutes
+    if (killState().killed) { result = { ...result, outcome: 'killed' }; break; } // no retry once the switch is set
   }
   poll(); const after = headroom();
   const tokens = parseTokens(result.stdout);
   u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
   writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
   out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
-  return result.outcome === 'success' ? 0 : result.outcome === 'stalled' ? 5 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
+  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
 }
 function spawnWatched(cmd, { job, cor, timeoutMin, idleMin }) {
   return new Promise((resolve) => {
     const logDir = join(ROOT, 'team', 'logs'); mkdirSync(logDir, { recursive: true });
     const log = join(logDir, `${job}-${cor}.log`); const stream = createWriteStream(log, { flags: 'a' });
-    const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false;
+    const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false; let killed = false;
     const child = spawn(cmd[0], cmd.slice(1), { cwd: process.cwd(), env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'] });
     const onData = (d) => { const s = d.toString(); stream.write(s); if (stdout.length < 4e6) stdout += s; lastOut = Date.now(); if (Date.now() - lastBeat > 300000) { lastBeat = Date.now(); writeEvent({ type: 'heartbeat', job, phase: 'run', correlation_id: cor }); } };
     child.stdout.on('data', onData); child.stderr.on('data', onData);
     const timer = setInterval(() => {
       if (idleMin > 0 && Date.now() - lastOut > idleMin * 60000) { stalled = true; child.kill('SIGTERM'); }
       if (Date.now() - started > timeoutMin * 60000) { timedOut = true; child.kill('SIGTERM'); }
+      // kill stop ends a run already going; kill drain lets it finish. SIGTERM goes to the agent's own process, which
+      // ends its children (ponytail: a child that ignores SIGTERM keeps running; upgrade: a process group and SIGKILL).
+      if (killState().mode === 'stop') { killed = true; child.kill('SIGTERM'); }
     }, 5000);
     child.on('error', (e) => { stdout += `\nspawn failed: ${e.message}`; });
     child.on('close', (code) => {
       clearInterval(timer); stream.end();
       const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);
       let outcome = code === 0 ? 'success' : 'failed';
-      if (stalled) outcome = 'stalled'; else if (timedOut) outcome = 'timeout';
+      if (killed) outcome = 'killed'; else if (stalled) outcome = 'stalled'; else if (timedOut) outcome = 'timeout';
       else if (code !== 0 && /usage limit|rate limit|quota (?:exceeded|exhausted)|limit reached|\b429\b/i.test(tail)) outcome = 'limit';
       else if (code !== 0 && /\b(50[0234]|529)\b|overloaded|at capacity|temporarily unavailable|ECONNRESET|ETIMEDOUT/i.test(tail)) outcome = 'transient';
       const reset = tail.match(/(?:resets?|try again)\s+(?:at|in)\s+([0-9T:\-.Z ]{10,30})/i);

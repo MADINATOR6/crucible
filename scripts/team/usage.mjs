@@ -372,18 +372,19 @@ export function allStatus(root = ROOT, at = now()) {
   return Object.keys(q.meters).map((id) => meterStatus(id, rows, q, at));
 }
 
-// An owner approval to continue past the gate tier is a file in team/approvals/ committed by a non-agent author.
+// An owner approval is a file in team/approvals/ whose last commit has a non-agent author, read as committed at HEAD:
+// an uncommitted edit or an untracked file never counts, and only "decision": "approve" approves.
 export function ownerApprovals(root = ROOT, { all = false } = {}) {
-  const dir = join(root, 'team', 'approvals');
-  if (!existsSync(dir)) return [];
+  const ls = tryGit(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'team/approvals/'], root);
+  if (!ls.ok) return [];
   const out = [];
-  for (const name of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
-    const rel = `team/approvals/${name}`;
+  for (const rel of ls.out.split('\n').filter((n) => n.endsWith('.json'))) {
     const author = tryGit(['log', '-1', '--format=%ae', '--', rel], root);
     if (!author.ok || !author.out.trim() || AGENT_EMAIL.test(author.out.trim())) continue;
-    try { out.push({ ...JSON.parse(readFileSync(join(dir, name), 'utf8')), file: rel, author: '[owner]' }); } catch { /* unreadable approval never counts */ }
+    const blob = tryGit(['show', `HEAD:${rel}`], root);
+    try { if (blob.ok) out.push({ ...JSON.parse(blob.out), file: rel, author: '[owner]' }); } catch { /* unreadable approval never counts */ }
   }
-  return out.filter((a) => (all ? true : a.decision !== 'reject'));
+  return out.filter((a) => all || a.decision === 'approve');
 }
 // The owner's rejections, each with its reason: the watcher turns them into experience-store candidates.
 export const ownerRejects = (root = ROOT) => ownerApprovals(root, { all: true }).filter((a) => a.decision === 'reject');

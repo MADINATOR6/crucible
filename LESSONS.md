@@ -10,6 +10,9 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [security] Check sandbox flags word by word, in every form the CLI's --help accepts (-sVALUE, --flag=false, one dash or two): a regex over the joined command missed six forms Codex found (source: scripts/team/guard.mjs)
+- 2026-12-20 [claude] [git] When an author check runs on a commit, read the content from that commit too (git show HEAD:path), never from the working tree: an uncommitted edit to an owner-approved file approved another job (source: scripts/team/usage.mjs)
+- 2026-12-20 [claude] [tests] Tests that make commits set commit.gpgsign=false and a user.name and email through GIT_CONFIG_COUNT: in Codex's sandbox the signing service was out of reach and 27 of 32 tests failed (source: scripts/test-team-route.mjs)
 - 2026-12-20 [claude] [tools] Read one real reply of a CLI before parsing it: agy 1.6.1 puts its answer under `response`, not `result`, and the golden check marked Gemini drifted twice. Name the keys found when neither is there (source: scripts/team/golden.mjs)
 - 2026-12-20 [claude] [antigravity] In the cloud container agy's sandbox has no /opt/node22, so no node, and cannot reach a git worktree's .git: give a Gemini review its own clone and run the checks yourself (source: handoffs/PILOT-B-review.md)
 - 2026-12-20 [claude] [tests] To switch a regex guard off in a mutation check, swap in /(?!)/: adding an alternative made it match more and the test passed for the wrong reason. Restore from the exact backup path and grep for the fix afterwards (source: scripts/test-team-route.mjs)
