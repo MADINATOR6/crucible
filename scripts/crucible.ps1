@@ -143,6 +143,25 @@ function Get-Run([string]$TaskId) {
   @{ path = $path; live = [bool]$live; pid = $run.pid; startedAt = $run.startedAt; input = $run.input; log = $run.log; owner = $run.owner; checks = @($run.checks) }
 }
 
+function Lock-Run([string]$TaskId) {
+  # Launch replaces an old run's record and Stop removes its own: one at a time, or Stop could remove the record of a
+  # launch made meanwhile. Held for milliseconds; the file goes when it is released or its holder dies.
+  $path = Join-Path $runsDir "$TaskId.lock"
+  for ($i = 0; $i -lt 50; $i++) {
+    try { return [IO.File]::Create($path, 1, 'DeleteOnClose') } catch { Start-Sleep -Milliseconds 100 }
+  }
+  Fail "$TaskId is being launched or stopped by another click. Try again in a moment." 3
+}
+
+function Remove-Run([string]$TaskId, $StartedAt) {
+  # The stopped run's own record only (OBS-WINDOW-1, Codex reviews).
+  $lock = Lock-Run $TaskId
+  try {
+    $left = Get-Run $TaskId
+    if ($left -and $left.startedAt -eq $StartedAt) { Remove-Item -LiteralPath $left.path -Force -ErrorAction SilentlyContinue }
+  } finally { $lock.Dispose() }
+}
+
 function Invoke-New {
   if ([string]::IsNullOrWhiteSpace($Title)) { Fail 'new needs -Title.' }
   if ($Owner -notin @('auto') + $owners) { Fail 'Owner must be auto, gemini, claude or codex.' }
@@ -291,14 +310,23 @@ function Invoke-Launch {
   [void][IO.Directory]::CreateDirectory($runsDir)
   # Claim the launch atomically: a second click, or a second Obsidian window, finds the claim.
   $runPath = Join-Path $runsDir "$taskId.json"
-  $existing = Get-Run $taskId
-  if ($existing -and $existing.live) { Fail "$taskId is already running (since $($existing.startedAt)). Nothing launched." 3 }
-  if ($existing) {
-    try { Remove-Item -LiteralPath $runPath -Force } catch { Fail "$taskId is being launched by another click. Nothing launched." 3 }
-  }
-  try { $claim = [IO.File]::Open($runPath, 'CreateNew', 'Write', 'None') } catch [IO.IOException] { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+  $lock = Lock-Run $taskId
+  try {
+    $existing = Get-Run $taskId
+    if ($existing -and $existing.live) { Fail "$taskId is already running (since $($existing.startedAt)). Nothing launched." 3 }
+    if ($existing) {
+      try { Remove-Item -LiteralPath $runPath -Force } catch { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+    }
+    try { $claim = [IO.File]::Open($runPath, 'CreateNew', 'Write', 'None') } catch [IO.IOException] { Fail "$taskId is being launched by another click. Nothing launched." 3 }
+  } finally { $lock.Dispose() }
   $launched = $false
   try {
+    # A missing or old run record does not prove the last run is over: it may be writing its board, or may never have
+    # recorded its pid. Task Scheduler drops a start made while the task still runs without a word, so say it here,
+    # before ccx is told about a new task or owner.
+    if ($env:CRUCIBLE_INLINE -ne '1' -and (@(Get-RunProcess $taskId).Count -or (Get-StopTaskState "Run $taskId") -eq 'Running')) {
+      Fail "$taskId is still finishing its last run. Try again in a moment, or press Stop first." 3
+    }
     $inputSha = Get-Sha $brief.full
     $owner = $fm.owner
     if ($owner -eq 'auto') {
@@ -351,7 +379,9 @@ function Invoke-Launch {
     $record = @{ startedAt = Get-CcxNow; input = $inputSha; owner = $owner; log = $log; checks = $checks }
     [IO.File]::WriteAllText($runPath, (ConvertTo-Json $record -Compress), $utf8)
     try {
-      $action = New-ScheduledTaskAction -Execute $powershell -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" run -Id $taskId" -WorkingDirectory $root
+      # conhost --headless: no window at all. -WindowStyle Hidden still left one (Windows Terminal is the default
+      # terminal), and closing it ended the run (OBS-WINDOW-1).
+      $action = New-ScheduledTaskAction -Execute (Join-Path ([Environment]::SystemDirectory) 'conhost.exe') -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" run -Id $taskId" -WorkingDirectory $root
       $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
       $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
       Register-ScheduledTask -TaskName "Run $taskId" -TaskPath '\Crucible\' -Action $action -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
@@ -461,6 +491,25 @@ function Get-StopTaskState([string]$TaskName) {
   }
 }
 
+function Get-RunProcess([string]$TaskId) {
+  # A brief's background run, found by its command line: the only trace of one that recorded no pid.
+  # Any checkout's copy counts: the scheduled task of that name is one per id, whoever launched it. Stop ends what this
+  # finds, so only the start line Launch writes counts: its own switches, then crucible.ps1 itself with this id.
+  $line = '^(?:"[^"]*"|\S+)(?:\s+-NoProfile|\s+-ExecutionPolicy\s+Bypass|\s+-WindowStyle\s+Hidden)*\s+-File\s+(?:"(?:[^"]*[\\/])?crucible\.ps1"|(?:[^\s"]*[\\/])?crucible\.ps1)\s+run\s+-Id\s+' + [regex]::Escape($TaskId) + '\s*$'
+  Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 10 | Where-Object { $_.CommandLine -match $line }
+}
+
+function Stop-RunProcess([string]$TaskId) {
+  # $true when there was a run to end.
+  for ($try = 0; ; $try++) {
+    $left = @(Get-RunProcess $TaskId)
+    if (-not $left.Count) { return $try -gt 0 }
+    if ($try -eq 5) { Fail "Could not stop ${TaskId}: its process is still running." 1 }
+    foreach ($p in $left) { & (Join-Path ([Environment]::SystemDirectory) 'taskkill.exe') /T /F /PID $p.ProcessId | Out-Null }
+    Start-Sleep -Milliseconds 300
+  }
+}
+
 function Invoke-Stop {
   $brief = Read-Brief $Note
   $run = Get-Run $brief.fm.id
@@ -468,23 +517,35 @@ function Invoke-Stop {
   # missing or unreadable record is not proof of an end: wait for the pid, and ask Task Scheduler when
   # there is none. A scheduler that cannot be asked fails Stop rather than guessing (GEMINI-ACCESS-1, Codex reviews).
   $taskName = "Run $($brief.fm.id)"
-  if (-not ($run -and $run.pid)) {
-    if (-not $run -and (Get-StopTaskState $taskName) -ne 'Running') { Write-Output "$($brief.fm.id) is not running."; return }
-    for ($i = 0; $i -lt 30 -and -not ($run -and $run.pid); $i++) { Start-Sleep -Seconds 1; $run = Get-Run $brief.fm.id }
+  if (-not ($run -and $run.pid) -and ($run -or (Get-StopTaskState $taskName) -eq 'Running')) {
+    $wait = if ($env:CRUCIBLE_STOP_WAIT) { [int]$env:CRUCIBLE_STOP_WAIT } else { 30 } # shorter in tests only
+    for ($i = 0; $i -lt $wait -and -not ($run -and $run.pid); $i++) { Start-Sleep -Seconds 1; $run = Get-Run $brief.fm.id }
   }
   if (-not ($run -and $run.pid)) {
-    if ((Get-StopTaskState $taskName) -ne 'Running') { Write-Output "$($brief.fm.id) is not running."; return }
-    try { Stop-ScheduledTask -TaskName $taskName -TaskPath '\Crucible\' -ErrorAction Stop } catch { Fail "Could not stop $($brief.fm.id): $($_.Exception.Message)" 1 }
-    if ((Get-StopTaskState $taskName) -eq 'Running') { Fail "Could not stop $($brief.fm.id): its scheduled task is still running." 1 }
-    Write-Output "$($brief.fm.id) never recorded its process; its scheduled task was stopped. Check Status before launching again."
+    # The task's own program is only the console host: its state says nothing about the run, and ending it leaves the
+    # run alive. So the run goes first; if that fails, the task is untouched and Stop can be pressed again.
+    $ended = Stop-RunProcess $brief.fm.id
+    if ((Get-StopTaskState $taskName) -eq 'Running') {
+      try { Stop-ScheduledTask -TaskName $taskName -TaskPath '\Crucible\' -ErrorAction Stop } catch { Fail "Could not stop $($brief.fm.id): $($_.Exception.Message)" 1 }
+      if ((Get-StopTaskState $taskName) -eq 'Running') { Fail "Could not stop $($brief.fm.id): its scheduled task is still running." 1 }
+      $null = Stop-RunProcess $brief.fm.id # one that was only just starting
+    } elseif (-not $ended) { Write-Output "$($brief.fm.id) is not running."; return }
+    # Without a pid the record counts as live for the rest of its first minute: the board would show a run, and a launch
+    # would be refused.
+    if ($run) { Remove-Run $brief.fm.id $run.startedAt }
+    Write-Output "$($brief.fm.id) never recorded its process; its background run was stopped. Check Status before launching again."
     Invoke-Board; return
   }
   if (-not $run.live) { Write-Output "$($brief.fm.id) is not running."; return }
   & (Join-Path ([Environment]::SystemDirectory) 'taskkill.exe') /T /F /PID $run.pid | Out-Null
+  $code = $LASTEXITCODE
+  # taskkill also reports a failure when a helper ended by itself meanwhile, and an ended process still shows for a
+  # moment. So the process decides, not the exit code.
+  for ($i = 0; $i -lt 25 -and (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }
   # A failed kill keeps the record, so Status still shows the run and Stop can be retried.
-  if ($LASTEXITCODE -ne 0 -and (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue)) { Fail "Could not stop $($brief.fm.id) (taskkill exit $LASTEXITCODE); it is still running." 1 }
+  if (Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue) { Fail "Could not stop $($brief.fm.id) (taskkill exit $code); it is still running." 1 }
   $null = Invoke-Ccx @('task', 'update', '-Id', $brief.fm.id, '-Note', 'Run stopped from Obsidian; partial output kept in the capture.')
-  Remove-Item -LiteralPath $run.path -Force -ErrorAction SilentlyContinue
+  Remove-Run $brief.fm.id $run.startedAt # the ccx note above takes seconds: a new launch may be here already
   Write-Output "Stopped $($brief.fm.id). Partial output stays in its capture; launch again to resume."
   Invoke-Board
 }

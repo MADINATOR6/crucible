@@ -17,7 +17,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $powershell = Join-Path $PSHOME 'powershell.exe'
 $git = (Get-Command git.exe -ErrorAction Stop).Source
 $node = (Get-Command node.exe -ErrorAction Stop).Source
-$passed = 0; $total = 0
+$passed = 0; $total = 0; $skipped = 0
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
 function Assert([bool]$Condition, [string]$Reason) { if (-not $Condition) { throw $Reason } }
@@ -48,7 +48,15 @@ function Ccx([string[]]$Arguments) { Run $ccx $Arguments }
 function State { [IO.File]::ReadAllText((Join-Path $state 'state.json'), $utf8) | ConvertFrom-Json }
 function Case([string]$Name, [scriptblock]$Body) {
   $script:total++
-  try { & $Body; $script:passed++; Write-Output "PASS $Name" } catch { Write-Output "FAIL $Name :: $($_.Exception.Message)" }
+  try { & $Body; $script:passed++; Write-Output "PASS $Name" } catch {
+    if ($_.Exception.Message.StartsWith('SKIP:')) { $script:skipped++; Write-Output "SKIP ${Name}: $($_.Exception.Message.Substring(5).Trim())"; return }
+    Write-Output "FAIL $Name :: $($_.Exception.Message)"
+  }
+}
+function Need-Scheduler {
+  # Codex's sandbox denies Task Scheduler, process queries and taskkill: a case that needs them can show nothing there.
+  try { $null = New-ScheduledTaskSettingsSet; $null = Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -OperationTimeoutSec 10 }
+  catch { throw "SKIP: this environment denies Task Scheduler or process queries ($($_.Exception.Message.Trim()))" }
 }
 function New-Brief([string]$TaskId, [string]$Owner, [string]$Type, [string]$Owns, [string]$Checks = '', [string]$Class = 'normal') {
   Write-File (Join-Path $repo "tasks/$TaskId.md") @"
@@ -153,6 +161,7 @@ if (kind === 'agy') {
     Assert ($again.Out.Trim() -eq 'tasks/WRITE-A-GUIDE-2.md') "second brief did not get a new id: $($again.Out)"
   }
   Case 'stop on a brief that never ran asks the scheduler and says not running (Codex narrow check)' {
+    Need-Scheduler
     New-Brief 'STOP-0' 'gemini' 'source-research' 'handoffs/stop-0.md'
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $r = Crucible @('stop', '-Note', 'tasks/STOP-0.md')
@@ -160,6 +169,7 @@ if (kind === 'agy') {
     Assert ($clock.Elapsed.TotalSeconds -lt 20) "stop waited for a run that never existed ($([int]$clock.Elapsed.TotalSeconds) s)"
   }
   Case 'stop waits for a starting run to record its pid, then ends it (GEMINI-ACCESS-1, Codex review)' {
+    Need-Scheduler
     New-Brief 'STOP-1' 'gemini' 'source-research' 'handoffs/stop-1.md'
     $runFile = Join-Path $repo 'Status/.runs/STOP-1.json'
     Write-File $runFile ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
@@ -172,6 +182,95 @@ if (kind === 'agy') {
       Assert ($r.Out -match 'Stopped STOP-1') "stop did not end the starting run: $($r.Out)"
       Assert ($sleeper.WaitForExit(10000)) 'the run process is still alive after stop'
     } finally { if (-not $sleeper.HasExited) { $sleeper.Kill() } }
+  }
+  Case 'a background run starts through the windowless console host (OBS-WINDOW-1)' {
+    # The suite runs inline, so this pins the start line itself; tasks/OBS-WINDOW-1.md records the real runs.
+    $start = @([IO.File]::ReadAllLines($crucible, $utf8) | Where-Object { $_ -match '^\s+\$action = New-ScheduledTaskAction ' })
+    Assert ($start.Count -eq 1) "expected one start line, found $($start.Count)"
+    Assert ($start[0] -match "'conhost\.exe'\) -Argument `"--headless ```"\`$powershell```" .* run -Id \`$taskId`"") "start line opens a window: $($start[0].Trim())"
+  }
+  Case 'Stop and Launch take only crucible.ps1 itself, running this very id, for a run (OBS-WINDOW-1, Codex review)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile($crucible, [ref]$null, [ref]$null)
+    . ([scriptblock]::Create($ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-RunProcess' }, $true).Extent.Text))
+    function Get-CimInstance { $lines | ForEach-Object { [pscustomobject]@{ CommandLine = $_ } } }
+    $start = '"C:\W\powershell.exe" -NoProfile -ExecutionPolicy Bypass'
+    $runs = @("$start -File `"C:\my repo\scripts\crucible.ps1`" run -Id STOP-1", "$start -WindowStyle Hidden -File C:\other\scripts\crucible.ps1 run -Id STOP-1 ", "$start -File crucible.ps1 run -Id STOP-1")
+    $others = @("$start -File `"C:\x\not-crucible.ps1`" run -Id STOP-1", "$start -File C:\x\not-crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\wrap.ps1`" `"C:\x\crucible.ps1`" run -Id STOP-1",
+      "$start -File C:\x\wrap.ps1 C:\x\crucible.ps1 run -Id STOP-1", "$start -File C:\x\wrap.ps1 -File C:\x\crucible.ps1 run -Id STOP-1", "$start -File `"C:\x\crucible.ps1`" run -Id STOP-10",
+      "$start -File `"C:\x\crucible.ps1`" run -Id MY-STOP-1", "$start -File `"C:\x\crucible.ps1`" stop -Note tasks/STOP-1.md", $null,
+      "powershell.exe -NoProfile -Command Write-Output -File C:\x\crucible.ps1 run -Id STOP-1", "$start -EncodedCommand QQ== -File `"C:\x\crucible.ps1`" run -Id STOP-1")
+    $lines = $runs + $others
+    $found = @(Get-RunProcess 'STOP-1' | ForEach-Object { $_.CommandLine })
+    Assert (($found -join '|') -ceq ($runs -join '|')) "wrong processes taken for the run: $($found -join ' | ')"
+  }
+  Case 'Stop never removes the record of a launch made meanwhile: both take the record under one lock (OBS-WINDOW-1, Codex review)' {
+    $ast = [Management.Automation.Language.Parser]::ParseFile($crucible, [ref]$null, [ref]$null)
+    $code = "function Fail { throw `"refused: `$args`" }; " + (($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in 'Get-Run', 'Lock-Run', 'Remove-Run' }, $true) | ForEach-Object { $_.Extent.Text }) -join "`n")
+    $runs = Join-Path $repo 'Status/.runs'; $file = Join-Path $runs 'LOCK-1.json'
+    $old = '{"startedAt":"2026-01-01T10:00:00Z"}'; $new = '{"startedAt":"2026-01-01T10:02:00Z"}'
+    $stop = { param($code, $runsDir) $utf8 = New-Object Text.UTF8Encoding $false; . ([scriptblock]::Create($code)); Remove-Run 'LOCK-1' '2026-01-01T10:00:00Z' }
+    Write-File $file $old; & $stop $code $runs
+    Assert (-not [IO.File]::Exists($file)) 'the stopped run''s own record was kept'
+    # The overlap Codex made: a launch is replacing the record while Stop is about to remove it.
+    Write-File $file $old
+    $launch = [IO.File]::Create((Join-Path $runs 'LOCK-1.lock'), 1, 'DeleteOnClose')
+    $shell = [PowerShell]::Create()
+    try {
+      $wait = $shell.AddScript($stop).AddArgument($code).AddArgument($runs).BeginInvoke()
+      Start-Sleep -Milliseconds 700
+      Assert (-not $wait.IsCompleted -and [IO.File]::Exists($file)) 'Stop did not wait for the launch'
+      Write-File $file $new; $launch.Dispose()
+      $null = $shell.EndInvoke($wait)
+      Assert ([IO.File]::Exists($file) -and [IO.File]::ReadAllText($file) -eq $new) 'Stop removed the record of the newer launch'
+    } finally { $launch.Dispose(); $shell.Dispose(); Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+    Assert (-not [IO.File]::Exists((Join-Path $runs 'LOCK-1.lock'))) 'the lock file was left behind'
+    # The other side: a launch takes the same lock before it touches a record.
+    New-Brief 'LOCK-1' 'gemini' 'source-research' 'handoffs/lock-1.md'
+    $hold = [IO.File]::Create((Join-Path $runs 'LOCK-1.lock'), 1, 'DeleteOnClose')
+    try { $r = Crucible @('launch', '-Note', 'tasks/LOCK-1.md') } finally { $hold.Dispose() }
+    Assert ($r.Code -eq 3 -and $r.Out -match 'launched or stopped by another click' -and -not [IO.File]::Exists($file)) "launch ignored the lock: $($r.Code) $($r.Out)"
+  }
+  Case 'a run without a recorded pid: launch refuses a second one, stop ends it and its child, whatever its task says (OBS-WINDOW-1)' {
+    Need-Scheduler
+    # Scheduled tasks are one per user, so the id is this suite's own. The stand-in has the real run's console host and
+    # command line; it starts a child, as the launcher starts an AI, and waits.
+    $id = 'STOP-' + $scratch.Substring($scratch.Length - 8)
+    New-Brief $id 'gemini' 'source-research' 'handoffs/stop-2.md'
+    $pids = Join-Path $scratch 'stand-in.pids'; $standIn = Join-Path $scratch 'stand-in/crucible.ps1'; $record = Join-Path $repo "Status/.runs/$id.json"; $ccxState = Join-Path $state 'state.json'
+    Write-File $standIn "`$c = Start-Process ping.exe -ArgumentList '-n','90','127.0.0.1' -WindowStyle Hidden -PassThru; [IO.File]::WriteAllText('$pids', `"`$PID `$(`$c.Id)`"); Start-Sleep 90"
+    $task = @{ TaskName = "Run $id"; TaskPath = '\Crucible\' }
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$standIn`" run -Id $id"
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    $left = { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match "run -Id $id" }) }
+    $child = 0
+    try {
+      # Ended is what a Stop that failed halfway, or someone ending the task by hand, leaves: Ready, with the run alive.
+      foreach ($when in 'Running', 'Ended') {
+        try { Register-ScheduledTask @task -Action $action -Settings $settings -Force -ErrorAction Stop | Out-Null }
+        catch { throw "SKIP: this environment cannot register a scheduled task ($($_.Exception.Message))" }
+        Remove-Item -LiteralPath $pids -Force -ErrorAction SilentlyContinue
+        Start-ScheduledTask @task
+        for ($i = 0; $i -lt 60 -and -not [IO.File]::Exists($pids); $i++) { Start-Sleep -Milliseconds 250 }
+        $child = [int][IO.File]::ReadAllText($pids).Split(' ')[1]
+        if ($when -eq 'Ended') { Stop-ScheduledTask @task }
+        Assert (@(& $left).Count -eq 1) "$when`: expected one stand-in run: the case proves nothing"
+        # No record: as after a finished run. Not inline, so the real start is what gets refused.
+        Remove-Item -LiteralPath $record -Force -ErrorAction SilentlyContinue
+        $r = Crucible @('launch', '-Note', "tasks/$id.md") @{ CRUCIBLE_INLINE = '' }
+        Assert ($r.Code -eq 3 -and $r.Out -match 'still finishing its last run') "$when`: launch was not refused: $($r.Code) $($r.Out)"
+        Assert (@(& $left).Count -eq 1 -and -not [IO.File]::Exists($record)) "$when`: the refused launch started a run or left its claim"
+        Assert (-not ([IO.File]::Exists($ccxState) -and (State).tasks.$id)) "$when`: the refused launch had already changed ccx"
+        Write-File $record ('{"startedAt":"' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') + '","owner":"gemini"}')
+        $r = Crucible @('stop', '-Note', "tasks/$id.md") @{ CRUCIBLE_STOP_WAIT = '1' }
+        Assert ($r.Code -eq 0 -and $r.Out -match 'never recorded its process') "$when`: unexpected stop result: $($r.Code) $($r.Out)"
+        Assert (-not @(& $left).Count -and -not (Get-Process -Id $child -ErrorAction SilentlyContinue)) "$when`: stop reported success but the run or its child is still alive"
+        Assert (-not [IO.File]::Exists($record)) "$when`: stop left the record: the board still shows a run and a relaunch is refused"
+      }
+    } finally {
+      & $left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+      Get-Process -Id $child -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'PING' } | Stop-Process -Force -ErrorAction SilentlyContinue
+      Unregister-ScheduledTask @task -Confirm:$false -ErrorAction SilentlyContinue
+    }
   }
   Case 'triage suggests type, class and risk; -Apply writes them, keeping comments; bad replies change nothing (TRIAGE-1)' {
     $r = Crucible @('new', '-Title', 'Triage me')
@@ -601,5 +700,5 @@ if (kind === 'agy') {
   } else { Write-Output "NOT REMOVED: scratch path $actual is outside $scratchParent" }
 }
 $clock.Stop()
-Write-Output "$passed/$total passed in $([math]::Round($clock.Elapsed.TotalSeconds))s"
-if ($passed -ne $total) { exit 1 }
+Write-Output "$passed/$total passed in $([math]::Round($clock.Elapsed.TotalSeconds))s$(if ($skipped) { ", $skipped skipped" })"
+if ($passed + $skipped -ne $total) { exit 1 }
