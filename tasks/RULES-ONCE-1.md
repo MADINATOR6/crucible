@@ -28,3 +28,4 @@ Read `git diff main...HEAD`. Try to find a rule Claude, Codex or Gemini no longe
 ## Review
 
 - Codex, first look (2026-12-20, gpt-6.2-sol): no rule lost, but changes wanted. The checks accepted an import inside a code block and a copied rule with a new line break. Both repaired in the two test files; `CLAUDE.md` and `AGENTS.md` unchanged since that look.
+- Codex, second look on b8073f1: both repairs hold, no false alarm on the present files; one low finding, a heading with up to three spaces in front was accepted. Repaired in `scripts/test-external-tools.ps1` (one expression).

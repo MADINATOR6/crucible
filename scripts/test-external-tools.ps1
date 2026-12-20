@@ -247,7 +247,7 @@ try {
         # One copy: CLAUDE.md imports AGENTS.md, so a rule that stands in both reaches Claude twice.
         # The import must follow the symmetry line: Claude skips an import inside a code fence.
         Assert ($claude -match '\A> Symmetry rule:[^\r\n]*(\r?\n){2}@AGENTS\.md\r?\n') 'CLAUDE.md no longer imports AGENTS.md right after the symmetry rule.'
-        Assert ($claude -notmatch '(?m)^#+ External Tools') 'CLAUDE.md has its own External Tools section again.'
+        Assert ($claude -notmatch '(?m)^ {0,3}#+[ \t]+External Tools') 'CLAUDE.md has its own External Tools section again.'
         # Lines and whole paragraphs, with every line break read as a space, so a rewrapped copy is found too.
         $agentText = $agents -replace '\s+',' '
         $twice = @(@($claude -split '\r?\n') + @($claude -split '(?:\r?\n){2,}') | ForEach-Object { ($_ -replace '\s+',' ').Trim() } | Where-Object { $_.Length -ge 80 -and -not $_.StartsWith('> Symmetry rule:') -and $agentText.Contains($_) } | Select-Object -Unique)
