@@ -65,6 +65,10 @@ The suite fails when the fix for 1, 2 or 3 is taken out again (each tried on a c
 
 ## For the reviewer
 
+Second review: look only at `git diff 07e0148..HEAD`. The rest was reviewed on 07e0148 and is unchanged. Two questions: is each of the five findings closed, and did a fix open something new (a real run the stricter finder no longer sees, a record removed that belongs to a newer launch, a refusal that now comes too early)? Run `scripts\test-crucible.ps1` once: in a sandbox that denies the scheduler three cases must say SKIP and everything else PASS. Keep the report short.
+
+First review:
+
 Try to break it: ids that are prefixes of each other (`STOP-1`, `STOP-10`) in `Get-RunProcess`; Stop pressed within a second of Launch; a run still registered with the old start line; a leftover helper that keeps the console host alive for long (Launch refuses until Stop is pressed); anything that reads the task's result code (conhost returns 0 whatever the run returned; nothing in `scripts/`, `tools/` or the plugin reads it).
 
 Known and unchanged: success means the run's top process is gone (`taskkill /T` ends its children first). If that process had already died some other way while its AI lived on, Stop says "not running", as before. Ending the task by hand in Task Scheduler no longer ends the AI; Stop does.
