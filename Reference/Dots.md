@@ -112,34 +112,47 @@ Before turning this on, run one check now and show me what you'd send, so I can 
 **Dots builds, Codex checks.** Both come with ChatGPT Plus, but they do not share a limit. OpenAI's rules, read on 20 December 2026 ([shared allowance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits), [Dots](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)):
 
 - Dots has its own daily limit. OpenAI has raised it for now and says it may go down again. At the limit you can still chat with Dots, but it starts no new tasks until the reset.
-- What Dots does itself does not use up your ChatGPT and Codex allowance. A task it starts in Codex or ChatGPT does, for example one that works with files on your PC.
+- What Dots does itself does not use up your ChatGPT and Codex allowance. That includes its own coding helpers, the "Codex" inside Dots. Only a task it starts in the Codex or ChatGPT app, or in a Codex cloud environment, counts.
 
-Seen here on 19 December 2026: Codex was at its limit, and six Dots helpers still finished eleven parts of a job.
+Measured on 20 December 2026, with no Codex work running and the meter read every minute:
+
+| What Dots did | Codex five-hour allowance before | after |
+| --- | --- | --- |
+| A 12-second Blender film (11:37 to 11:43) | 90% left | 90% left |
+| Six helpers at once, Astra 6.2 at Ultra (12:08 to 12:12): a web page, a browser game, two Blender pictures, two videos | 76% left | 76% left |
+
+The weekly allowance did not move either. OpenAI lists 6 to 50 Astra 6.2 messages per five hours on Plus ([pricing](https://learn.chatgpt.com/docs/pricing)), so six jobs on the Codex allowance would have cost at least 12%. Two Codex checks on the same day cost 8% and 7%.
+
+Dots could not use Astra 6.3 that day: "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account." The Codex program on its computer was version 0.172.0-alpha.2, and this PC gave the same refusal until its own was updated to 0.177.4. So Dots builds with Astra 6.2 at Ultra effort, and Codex checks with Astra 6.3.
 
 | Work | Who |
 | --- | --- |
-| Big jobs, or several parts that can be built side by side | Dots |
-| One short check of a finished change, and the plan for something complex | Codex |
+| Big jobs, or several parts that can be built side by side: apps, websites, Blender scenes, video edits | Dots (Astra 6.2, Ultra) |
+| One short check of a finished change, and the plan for something complex | Codex (Astra 6.3) |
+| A check of Claude's work while Codex is at its limit | Dots, or Gemini |
 | The brief for Dots, joining the parts, tests on the PC, checking what Dots built | Claude |
 | Research, second checks and everyday load | Gemini |
 
-Codex does not check Dots' work. Both run OpenAI models, so Claude or Gemini is the better second pair of eyes, and the small Codex allowance is better spent on Claude's work.
+Claude or Gemini checks what Dots built, because Codex runs models of the same maker. Codex's check stays wherever ccx asks for it: risky parts, and what Claude changes while joining the parts.
 
 How a job goes:
 
 1. Tell Claude "make this a Dots job". Claude writes the brief and splits the job into parts that touch different files.
-2. Paste the brief into your Dots chat.
+2. Paste the brief into your Dots chat yourself. That is your yes to its `dot/` branches and one draft pull request, and to nothing else. If Claude types it for you, Dots asks you to confirm.
 3. When Dots says it is done, tell Claude. Claude reads the branch, tests it, and fixes or sends back what is wrong.
 4. You decide about the merge, as always.
 
 Every brief starts with these lines:
 
 ```text
-Use your own background agents, at most six, and your own cloud computer. Do not start Codex or ChatGPT tasks for this job: they use up my Codex allowance.
-Work from GitHub, on new branches that start with dot/. One part for each helper. No two helpers change the same file.
-Test only what you changed. Do not run the full test suite on my PC.
-Do not merge, deploy, publish, spend money or message anyone. Do not open the nursing-a2 folder, a training workbook, passwords or keys.
-When you are done, open one draft pull request. Say what you built, what you tested and what you did not test.
+Use your own background agents, at most six, with GPT-6.2 Astra at Ultra effort. Do not create tasks in my Codex or ChatGPT app or in a Codex cloud environment: those use up my Codex allowance.
+Work on your own cloud computer, not on my PC.
+Work only in the repository this brief names, on new branches that start with dot/. If it names none, give me the files in this chat.
+One part for each helper, and only the files listed for that part. No two helpers change the same file.
+Never change AGENTS.md, CLAUDE.md, GEMINI.md, HANDOFF.md, ccx/, tasks/, .claude/, .codex/, .agents/ or a script that starts an AI.
+Test only what you changed.
+Do not merge, push to main, deploy, publish, spend money or credits, or message anyone. Do not open other branches, the nursing-a2 folder, a training workbook, passwords or keys.
+When you are done, open one draft pull request if there is a repository. Say what you built, what you tested and what you did not test.
 ```
 
 To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
@@ -148,7 +161,7 @@ To see where the usage goes, look at AI usage in Crucible OS before and after. I
 
 Good jobs for Dots: questions on the go, nursing quizzes from material you paste in yourself, reminders and planning, research you'll bring back to Crucible as a brief, and checking on something later ("tell me Friday if X shipped").
 
-Keep in Crucible instead: this repo's rules, `ccx/` and launch scripts, anything that spends Higgsfield or Flow credits, media for a project, approvals, and private files. If Dots ever starts Codex on your PC for repo work, that run goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
+Keep in Crucible instead: this repo's rules, `ccx/` and launch scripts, anything that spends Higgsfield or Flow credits, approvals, and private files. Dots starts no Codex session for a building job. Any other Codex run in this repo goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
 
 ## Responsibilities sheet (if you keep one)
 
