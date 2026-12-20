@@ -6,7 +6,9 @@
 # plan mode alone is not a write guard (a review of this script found that), so treat agy output as advisory.
 # Cloud-only exception to ccx: no ccx gates here; the user approves the PR.
 # Logins are per container: `codex login --device-auth` and `agy` (Google OAuth) once per session.
-# Codex models follow the PC (ccx/policy.json): Astra 6.3 plans and reviews, Sol 6.2 researches. CODEX_MODEL=<name> overrides.
+# Codex uses the PC's two models (ccx/policy.json), picked here by role, not by ccx class: Astra 6.3 (high) plans and
+# reviews, Sol 6.2 (medium) researches. CODEX_MODEL=<name> changes the model, not the effort.
+# Every run stops after 30 minutes (exit 124): no agent runs without a time limit (AGENTS.md, Unattended Sessions).
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -46,8 +48,8 @@ if [ "$agent" = codex ]; then
   # The repo's .codex/config.toml raises this limit on the PC, but Codex ignores it until the folder is trusted
   # (never in a fresh container), and AGENTS.md is over the 32 KiB default. Pass the same value here.
   # stdin closed: codex exec also reads a piped stdin, so an open pipe would keep it waiting.
-  exec codex exec --skip-git-repo-check -s read-only -m "$model" -c model_reasoning_effort="$effort" \
+  exec timeout -k 30 1800 codex exec --skip-git-repo-check -s read-only -m "$model" -c model_reasoning_effort="$effort" \
     -c project_doc_max_bytes=65536 "$full" </dev/null
 else
-  exec agy -p "$full" --mode plan --sandbox
+  exec timeout -k 30 1800 agy -p "$full" --mode plan --sandbox
 fi
