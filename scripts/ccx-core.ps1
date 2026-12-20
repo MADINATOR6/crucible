@@ -37,16 +37,42 @@ function Resolve-CcxCommandName([string]$Name) {
 }
 function Get-CcxHomeDir { if ($script:CcxIsWindows) { $env:USERPROFILE } else { $HOME } }
 function Get-CcxTempDir { if ($script:CcxIsWindows) { $env:TEMP } else { [IO.Path]::GetTempPath() } }
-function Get-CcxRootKey([string]$Root) {
-    $key = [IO.Path]::GetFullPath($Root).TrimEnd('\','/')
-    if ($script:CcxIsWindows) { $key.ToLowerInvariant() } else { $key }
+function Resolve-CcxRealPath([string]$Path) {
+    # Linux: follows every link in the path, so a checkout named through a link (or /proc/<pid>/cwd) is the same
+    # checkout and keeps its baseline. '..' after a link goes to the link target's parent, as the kernel does.
+    $pending = [Collections.Generic.List[string]]::new()
+    $pending.AddRange([string[]]@([IO.Path]::GetFullPath($Path).Split('/') | Where-Object { $_ }))
+    $current = '/'; $hops = 0
+    while ($pending.Count) {
+        $part = $pending[0]; $pending.RemoveAt(0)
+        if ($part -eq '.') { continue }
+        if ($part -eq '..') { $current = [IO.Path]::GetDirectoryName($current); if (-not $current) { $current = '/' }; continue }
+        $next = if ($current -eq '/') { '/' + $part } else { $current + '/' + $part }
+        $target = [IO.FileInfo]::new($next).LinkTarget
+        if ($null -eq $target) { $current = $next; continue }
+        if (++$hops -gt 40) { throw (New-CcxError "Too many links in $Path." 2) }
+        if ($target.StartsWith('/')) { $current = '/' }
+        $pending.InsertRange(0, [string[]]@($target.Split('/') | Where-Object { $_ }))
+    }
+    return $current
 }
-# -ieq and -in are what the Windows code compared with before CLOUD-CCX-1; Linux paths differ by case.
-function Test-CcxSamePath([string]$A, [string]$B) { if ($script:CcxIsWindows) { $A -ieq $B } else { $A -ceq $B } }
-function Test-CcxPathIn([string]$Path, $List) { if ($script:CcxIsWindows) { $Path -in @($List) } else { $Path -cin @($List) } }
+function Get-CcxRootKey([string]$Root) {
+    if ($script:CcxIsWindows) { return [IO.Path]::GetFullPath($Root).TrimEnd('\','/').ToLowerInvariant() }
+    return (Resolve-CcxRealPath $Root).TrimEnd('/')
+}
+# -ieq and -in are what the Windows code compared with before CLOUD-CCX-1. Linux compares ordinally: names differ
+# by case there, and a composed and a decomposed accent (U+00E9, e + U+0301) are two files that culture rules equate.
+function Test-CcxSamePath([string]$A, [string]$B) { if ($script:CcxIsWindows) { $A -ieq $B } else { [string]::Equals($A, $B, [StringComparison]::Ordinal) } }
+function Test-CcxPathIn([string]$Path, $List) {
+    if ($script:CcxIsWindows) { return $Path -in @($List) }
+    foreach ($item in @($List)) { if ([string]::Equals($Path, [string]$item, [StringComparison]::Ordinal)) { return $true } }
+    return $false
+}
 function Select-CcxUniquePath {
-    # Linux keeps A.md and a.md apart: they are two files there.
-    if ($script:CcxIsWindows) { $input | Sort-Object -Unique } else { $input | Sort-Object -Unique -CaseSensitive }
+    if ($script:CcxIsWindows) { return ($input | Sort-Object -Unique) }
+    $set = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($item in $input) { if ($null -ne $item) { $null = $set.Add([string]$item) } }
+    $set
 }
 function Assert-CcxWindowsCommand([string]$Name) {
     if (-not $script:CcxIsWindows) { throw (New-CcxError ("$Name runs on Windows only for now (CLOUD-CCX-1); run it on the PC.") 2) }
@@ -579,8 +605,12 @@ function Get-CcxChangedPaths {
         $status = $entries[$i].Substring(0,2)
         $names = @($entries[$i].Substring(3))
         if ($status -match '[RC]') { $i++; $names += $entries[$i] }
-        # Git writes / everywhere; on Linux a backslash belongs to the name, so the path keeps it.
-        foreach ($name in $names) { $paths += $(if ($script:CcxIsWindows) { $name.Replace('\','/') } else { $name }) }
+        foreach ($name in $names) {
+            # Git writes / everywhere. On Linux a backslash belongs to the name, and every later Join-Path would turn
+            # it into a folder and name another file (tasks/.\B.md read as the brief tasks/B.md), so it is refused here.
+            if (-not $script:CcxIsWindows -and $name.Contains('\')) { throw (New-CcxError ("A changed path with a backslash names a different file on Linux: rename $name, or use / between folders.") 2) }
+            $paths += $(if ($script:CcxIsWindows) { $name.Replace('\','/') } else { $name })
+        }
     }
     $paths | Select-CcxUniquePath
 }
@@ -654,8 +684,12 @@ function Test-CcxBrief {
     if ($Path -notmatch '^tasks/[^/]+\.md$') { return $false }
     $file = Join-Path $Root $Path
     if (-not [IO.File]::Exists($file)) { return $false }
-    # A link is never a brief: reading it would follow it out of the checkout.
-    foreach ($item in @((Join-Path $Root 'tasks'), $file)) { if (([IO.File]::GetAttributes($item) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return $false } }
+    # Linux: a link is never a brief (reading it would follow it out of the checkout), nor is a name with a backslash.
+    # Windows keeps reading linked briefs as before CLOUD-CCX-1.
+    if (-not $script:CcxIsWindows) {
+        if ($Path.Contains('\')) { return $false }
+        foreach ($item in @((Join-Path $Root 'tasks'), $file)) { if (([IO.File]::GetAttributes($item) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return $false } }
+    }
     $head = [IO.File]::ReadAllText($file, $script:CcxUtf8).TrimStart([char]0xFEFF)
     return [regex]::IsMatch($head.Substring(0, [Math]::Min(400, $head.Length)), '^---\r?\n(?:.*\r?\n)*?crucible:\s*brief\s*(?:#.*)?\r?\n')
 }

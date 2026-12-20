@@ -33,11 +33,22 @@ Report: Codex's read-only review of `e93d51f` plus the working tree. Each fix ha
 6. MEDIUM, symlinks: (b) `Test-CcxBrief` read a linked brief. Fixed: a link is never a brief. (a) A symlinked checkout root is declined: the root is where the user chose to work, and refusing it would break worktrees under linked home folders without stopping anything a user could not already do.
 7. MEDIUM, weak assertions: health now checks that the exit code matches the FAIL lines, the case-distinct file check is case-sensitive, every applicable command stage must FAIL with no `SKIP tests-` line, and the concurrent-writers case checks event ids and that `state.json.bak` parses.
 
-TWINS: the deleted-path applicability fix and the ledger credit check change Windows behaviour as well: a Windows verify now runs the test stages of a deleted owned script, and `task done` refuses a ledger row whose credits are NaN, infinite or negative. Both are stricter only.
+## Review round 2 (Codex, REQUEST_CHANGES, 6 findings; the second and last cycle)
+
+Codex reviewed `71ef273`. The cycle cap is reached, so these were decided on evidence: each fix has a case, and each case fails with only its fix reverted (22/22 with all fixes; the link, ordinal, committed-deletion and backslash-refusal fixes were each reverted alone).
+
+1. HIGH, 6a again: `task start -Worktree /proc/<pid>/cwd` named the same checkout through a link and took a fresh baseline, so an out-of-scope change passed. Codex was right and the decline is withdrawn. Fixed: on Linux `Get-CcxRootKey` follows every link in the path (`Resolve-CcxRealPath`), so a link to a checkout is that checkout.
+2. HIGH, a file named `tasks/.\B.md` was read as the brief `tasks/B.md` through `Join-Path`. Fixed at the one place every caller goes through: on Linux `Get-CcxChangedPaths` refuses (exit 2) any changed name with a backslash, naming it, so `task add`, verify and the review range all stop; `Test-CcxBrief` also returns false for such a name.
+3. HIGH, a composed `é` (U+00E9) in a dirty baseline hid a new name spelt `e` + U+0301, because PowerShell's comparison follows culture rules. Fixed: Linux path comparison and de-duplication are ordinal.
+4. HIGH, a deletion committed before verify left both git status and `ls-files`, so the test stages went N/A again. Fixed: owned paths changed since the task's review base (else its `addHead`) count for applicability.
+5. MEDIUM, the linked-brief refusal changed Windows. Fixed: it now applies on Linux only; Windows reads linked briefs as before (unchanged, out of scope).
+6. MEDIUM, weak assertions: the backslash cases require exit 2 and the file's name in the message; the concurrent-writers case also checks four distinct event ids.
+
+TWINS: the deleted-path applicability fix and the ledger credit check change Windows behaviour as well: a Windows verify now runs the test stages of a deleted owned script (staged or committed), and `task done` refuses a ledger row whose credits are NaN, infinite or negative. Both are stricter only.
 
 ## Done When
 
-- [x] `pwsh -NoProfile -File scripts/test-ccx-linux.ps1` passes every case (lifecycle, stale fingerprint, case-distinct files and baselines, symmetry case, staged deletion, backslash refusal, strict JSON and NaN credits, case-distinct redaction keys, linked brief, Windows-only stages fail serial and parallel, Windows-only commands refuse, L4 gate, concurrent writers, symlink refusal, agy found/missing routing, a root `docs\x.md` not counted as `docs/x.md`): 19/19.
+- [x] `pwsh -NoProfile -File scripts/test-ccx-linux.ps1` passes every case (lifecycle, stale fingerprint, case-distinct files and baselines, symmetry case, staged deletion, backslash refusal, strict JSON and NaN credits, case-distinct redaction keys, linked brief, Windows-only stages fail serial and parallel, Windows-only commands refuse, L4 gate, concurrent writers, symlink refusal, agy found/missing routing, a root `docs\x.md` and `tasks/.\B.md` refused by name, accent forms kept apart, a restart through a link keeps its baseline, a committed deletion): 22/22.
 - [x] `ccx health` on Linux passes its applicable checks (no JSON error).
 - [ ] Windows regression on the PC: `scripts\test-ccx.ps1` (includes the new JavaScriptSerializer guard), `scripts\test-ccx-ops.ps1`, `scripts\test-doctor.ps1`, `scripts\test-codex-dispatch.ps1`, `scripts\test-crucible.ps1`, then `ccx verify -TaskId CLOUD-CCX-1`. Owner: the user's PC; not runnable in the cloud container.
 - [ ] Codex review of the diff recorded with `ccx task review -By codex` on the PC.

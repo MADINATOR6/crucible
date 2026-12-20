@@ -408,7 +408,13 @@ function Invoke-CcxVerify {
     $applicability = if ($task -and -not $paths.Count) { @($task.owns) } else { $paths }
     # A deleted owned file is in no ls-files list but still decides which stages run: deleting a script beside a
     # surviving owned doc must not drop that script's tests (CLOUD-CCX-1 review; Windows had the same gap).
-    if ($task) { $applicability = @(@($applicability) + @(Get-CcxChangedPaths -Root $root | Where-Object { Test-CcxPathOwned -Path $_ -Owns $task.owns }) | Select-CcxUniquePath) }
+    if ($task) {
+        $touched = @(Get-CcxChangedPaths -Root $root)
+        # A deletion already committed is in neither list either: owned paths changed since the task began count too.
+        $base = if ($task.reviewBase) { [string]$task.reviewBase } else { [string]$task.addHead }
+        if ($base) { $touched += @((Invoke-CcxGit -Root $root -Arguments (@('diff','--no-renames','--name-only','-z',$base,'HEAD','--') + @($task.owns | ForEach-Object { ':(literal)' + $_ }))).Split([char]0) | Where-Object { $_ }) }
+        $applicability = @(@($applicability) + @($touched | Where-Object { Test-CcxPathOwned -Path $_ -Owns $task.owns }) | Select-CcxUniquePath)
+    }
     # Capture before running commands: a stage that edits owned inputs cannot certify its new output.
     $fingerprint = if ($task) { Get-CcxFingerprint -Task $task -Root $root } else { $null }
     $checks = @()

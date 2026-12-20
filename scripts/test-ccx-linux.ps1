@@ -139,6 +139,10 @@ try {
         $v = Run-Cli @('verify', '-TaskId', 'L3')
         Assert ($v.Code -ne 0) "verify passed after deleting an owned script: $($v.Stdout)"
         Assert ($v.Stdout -cmatch 'FAIL tests-ccx needs Windows') "the deleted script's test stage did not apply: $($v.Stdout)"
+        # Committing the deletion takes it out of git status as well: the diff since the task began still counts it.
+        Run-Git @('commit', '-qm', 'delete the owned script')
+        $v = Run-Cli @('verify', '-TaskId', 'L3')
+        Assert ($v.Code -ne 0 -and $v.Stdout -cmatch 'FAIL tests-ccx needs Windows') "a committed deletion dropped the script's test stage: $($v.Stdout)"
     }
 
     Case 'a backslash in a Linux path is refused, never rewritten to another file' {
@@ -147,10 +151,10 @@ try {
         # Join-Path turns \ into / on Linux, so the name is built by hand: docs/ holds a file called "sub\bad.json".
         [IO.File]::WriteAllText($script:repo + '/docs/sub\bad.json', '{"v":1,}', $utf8)
         Assert ([IO.File]::Exists($script:repo + '/docs/sub\bad.json')) 'fixture file with a backslash was not created'
-        Add-DocsTask
-        $v = Run-Cli @('verify', '-TaskId', 'L1')
-        Check-Code $v 2 'verify of a file named with a backslash'
-        Assert (($v.Stdout + $v.Stderr) -match 'backslash') "no backslash message: $($v.Stdout)$($v.Stderr)"
+        # Every command that lists the checkout's changes refuses it, task add (the baseline) first.
+        $v = Run-Cli @('task', 'add', '-Id', 'L1', '-Title', 'Synthetic docs task', '-Type', 'docs', '-Class', 'routine', '-Risk', 'low', '-Owner', 'claude', '-Owns', 'docs/')
+        Check-Code $v 2 'task add beside a file named with a backslash'
+        Assert (($v.Stdout + $v.Stderr) -match 'backslash' -and ($v.Stdout + $v.Stderr).Contains('docs/sub\bad.json')) "no backslash message naming the file: $($v.Stdout)$($v.Stderr)"
     }
 
     Case 'a root file named docs\x.md is not counted as the owned docs/x.md' {
@@ -158,7 +162,39 @@ try {
         # Created after task add, so it is the task's change and not part of the baseline.
         [IO.File]::WriteAllText($script:repo + '/docs\x.md', 'outside the owned folder', $utf8)
         $v = Run-Cli @('verify', '-TaskId', 'L1')
-        Assert ($v.Code -ne 0 -and $v.Stdout -notmatch '(?m)^PASS scope') "a root file docs\x.md passed scope as owned: $($v.Stdout)$($v.Stderr)"
+        $all = $v.Stdout + $v.Stderr
+        Assert ($v.Code -eq 2 -and $all -match 'backslash' -and $all.Contains('docs\x.md')) "a root file docs\x.md was not refused by name: $all"
+    }
+
+    Case 'a file named tasks/.\B.md is not read as the brief tasks/B.md' {
+        Write-File (Join-Path $script:repo 'tasks/B.md') "---`ncrucible: brief`n---`nsynthetic brief`n"
+        Run-Git @('add', '-A'); Run-Git @('commit', '-qm', 'synthetic brief')
+        Add-DocsTask
+        [IO.File]::WriteAllText($script:repo + '/tasks/.\B.md', 'not a brief', $utf8)
+        $v = Run-Cli @('verify', '-TaskId', 'L1')
+        $all = $v.Stdout + $v.Stderr
+        Assert ($v.Code -eq 2 -and $all -match 'backslash' -and $all.Contains('tasks/.\B.md')) "tasks/.\B.md was not refused by name: $all"
+    }
+
+    Case 'a dirty baseline file with a composed accent does not hide its decomposed twin' {
+        $composed = 'outside/caf' + [string][char]0x00E9 + '.md'
+        $decomposed = 'outside/cafe' + [string][char]0x0301 + '.md'
+        Write-File (Join-Path $script:repo $composed) 'baseline'
+        Add-DocsTask
+        Write-File (Join-Path $script:repo $decomposed) 'new'
+        Assert ([IO.Directory]::GetFiles((Join-Path $script:repo 'outside')).Count -eq 2) 'the two accent forms are not two files here'
+        $v = Run-Cli @('verify', '-TaskId', 'L1')
+        Assert ($v.Code -eq 1 -and $v.Stdout -cmatch '(?m)^FAIL scope') "the decomposed name passed scope: $($v.Stdout)$($v.Stderr)"
+    }
+
+    Case 'a checkout named through a link keeps its baseline' {
+        Add-DocsTask
+        Write-File (Join-Path $script:repo 'outside/late.md') 'outside the owned folder'
+        $alias = Join-Path $scratch ('alias-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        $null = New-Item -ItemType SymbolicLink -Path $alias -Target $script:repo
+        Check-Code (Run-Cli @('task', 'start', '-Id', 'L1', '-Worktree', $alias)) 0 'restart through the link'
+        $v = Run-Cli @('verify', '-TaskId', 'L1')
+        Assert ($v.Code -eq 1 -and $v.Stdout -cmatch '(?m)^FAIL scope') "a restart through a link took a fresh baseline: $($v.Stdout)$($v.Stderr)"
     }
 
     Case 'strict JSON: a trailing comma fails the json stage and a NaN credit is refused' {
@@ -266,6 +302,8 @@ try {
         Assert (@($state.eventQueue).Count -eq 4) "expected 4 queued events, found $(@($state.eventQueue).Count)"
         $keys = @($state.eventQueue | ForEach-Object { $_.key } | Sort-Object -Unique -CaseSensitive)
         Assert (($keys -join ',') -ceq 'parallel-1,parallel-2,parallel-3,parallel-4') "event keys: $($keys -join ',')"
+        $ids = @($state.eventQueue | ForEach-Object { [string]$_.id } | Where-Object { $_ -cmatch '^E-[0-9a-f]{8}$' } | Sort-Object -Unique -CaseSensitive)
+        Assert ($ids.Count -eq 4) "event ids are missing or repeated: $(@($state.eventQueue | ForEach-Object { $_.id }) -join ',')"
         $bak = Join-Path $env:CCX_STATE_DIR 'state.json.bak'
         Assert (Test-Path -LiteralPath $bak) 'no state.json.bak after four writes'
         $null = [System.Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($bak))
