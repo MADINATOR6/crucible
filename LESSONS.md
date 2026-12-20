@@ -10,6 +10,13 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
+- 2026-12-20 [claude] [code] When several files must change together, swap in the one a player or editor may hold open last, store in the others which one they belong to, and let the check refuse a mismatch (source: tasks/FOOTAGE-1.md)
+- 2026-12-20 [claude] [video] FilmCraft's `inspect sequence` hides some settings, the volume of a track for one. To see whether a project was changed, compare the project file itself too (source: tasks/FOOTAGE-1.md)
+- 2026-12-20 [claude] [video] Word times from a speech recogniser can be 0.65 s early, inside the silence: move every word to the real sound (ffmpeg silencedetect) before you cut. footage.ps1 does it (source: tasks/FOOTAGE-1.md)
+- 2026-12-20 [claude] [video] Do not tell faster-whisper to expect "um, uh": with that prompt it dropped half a sentence without saying so. Compare words with sound: sound without a word must be listened to (source: tasks/FOOTAGE-1.md)
+- 2026-12-20 [claude] [tools] Look at the programs already on the PC before you add one: FilmCraft and EffectCraft in ArtCraft do what a video's new editing engine does, and no rule file had named them (source: EXTERNAL-TOOLS.md, Footage)
+- 2026-12-20 [claude] [antigravity] Start agy with the repository root as its folder: the start hook sends it to LESSONS.md, and from a subfolder that read is refused and the run ends without an answer (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] Make the narration first: `mpt.ps1 run ... --stop-at subtitle` gives the MP3 and the time of each sentence in 16 s, without clips. Cut each clip to its sentence, then assemble; equal 4-second pieces drifted up to 2 s from the words (source: tasks/MPT-4.md)
 - 2026-12-20 [claude] [windows] The PC has 7.4 GB of memory and several sessions share it: three speech models at once all timed out, one alone took 19 s. Look at free memory first and run one render or speech model at a time (source: tasks/MPT-4.md)
 - 2026-12-20 [claude] [agents] A `ccx status` left running in the background held the state lock and stopped other sessions with LOCK TIMEOUT. After a ccx command times out, stop it at once before anything else (source: tasks/MPT-5.md)
