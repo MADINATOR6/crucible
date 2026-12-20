@@ -123,7 +123,7 @@ ccx also runs in the container, under PowerShell 7 (task CLOUD-CCX-1): `pwsh -No
 | 5 | Add the Gmail, Google Docs and Google Drive connectors to the scheduled task Crucible cloud desk | claude.ai/code/routines | Not done |
 | 6 | Reply once to Dots' confirmation mail so emailed Desk jobs run | Gmail | Done (job 5) |
 | 7 | Send Claude Duet and the Gemini Agent their one setup message | Their own apps | The message is in [Cloud device](Cloud%20device.md) |
-| 8 | Install the Obsidian plugins and set Obsidian Git to pull only | Laptop and phone | Owner |
+| 8 | Install the Obsidian plugins and set Obsidian Git to pull only; on the phone, bookmark the Inbox on GitHub instead (section 5) | Laptop; phone browser | Owner |
 | 9 | Turn the CI proposal on: copy `Reference/ci/team-gate.yml` into `.github/workflows/` (a workflow file, so the owner makes this change) | GitHub | Not done |
 | 10 | Approve or reject ccx approval A-0001 (a push from the cloud) | This cloud session: say yes or no in the chat and Claude records your words with `ccx approve -Id A-0001 -Chat -Quote <your words>` (L4 accepts a chat approval) or `ccx deny -Id A-0001`. It lives in this container's `.git/ccx` and is lost with the container | Pending |
 | 11 | Run the Windows suites on the PC after pulling | **PC** | Pending |
