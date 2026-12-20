@@ -12,6 +12,7 @@ import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId
 const HELP = {
   check: 'validate the registry, quotas, policy, job specs, the ledger and the experience store',
   'check-report': '<file> [--slice]: a worker report against the report contract',
+  'check-reports': 'every slice report the specs in Reference/tasks/ name, against the report contract (the CI step)',
   'check-doc': '<file>: every link, repo path and team-route command in a doc is real',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
@@ -65,6 +66,19 @@ async function main(argv) {
       const { checkReport } = await import('./team/gate.mjs');
       const r = checkReport(readFileSync(need(o._[0], 'a report file'), 'utf8'), undefined, { slice: !!o.slice });
       out(r.ok ? `report ok: ${o._[0]} (Status ${r.fields.status}, Worker ${r.fields.worker})` : `report FAILED: ${o._[0]}\n- ${r.errors.join('\n- ')}`); return r.ok ? 0 : 1;
+    }
+    case 'check-reports': {
+      // Every slice report a task spec in Reference/tasks/ names: the contract a CI run rechecks (ccx's own reports
+      // keep HANDOFF.md's format and are not slice reports).
+      const { checkReport } = await import('./team/gate.mjs'); const dir = join(ROOT, 'Reference', 'tasks'); const lines = []; let bad = 0;
+      for (const f of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n)).sort()) {
+        for (const s of loadConfig(`Reference/tasks/${f}`).slices || []) {
+          if (!s.report || !existsSync(join(ROOT, s.report))) { lines.push(`skip ${s.id}: no report yet`); continue; }
+          const r = checkReport(readFileSync(join(ROOT, s.report), 'utf8'), undefined, { slice: true });
+          if (!r.ok) bad++; lines.push(`${r.ok ? 'ok  ' : 'FAIL'} ${s.report}${r.ok ? '' : ': ' + r.errors.join('; ')}`);
+        }
+      }
+      out(lines.join('\n') || 'no slice reports'); return bad ? 1 : 0;
     }
     case 'check-doc': {
       const { checkDoc } = await import('./team/gate.mjs');

@@ -35,12 +35,14 @@ export function detectInjection(text) {
 // ---- secrets and private data ----------------------------------------------------------------------------------------
 const AGENT_EMAIL = /^(noreply@anthropic\.com|[0-9]+\+[a-z0-9-]+(\[bot\])?@users\.noreply\.github\.com)$/i;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// Reserved for documentation and tests (RFC 2606, RFC 6761): no real person can hold an address there.
+const RESERVED_DOMAIN = /@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:test|example|invalid|localhost)|(?:test|example|invalid|localhost))$/i;
 const PHONE = /(?<![\w.])(?:\+?61[ -]?|0)4\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)/;
 const PRIVATE_PATH = /(^|[\s"'`(/])(nursing-a2\/|[\w-]+\.xlsx\b)/i;
 export function scanText(text, root = ROOT, { allowEmails = [] } = {}) {
   const s = String(text); const hits = [];
   for (const re of secretRegexes(root)) if (re.test(s)) hits.push({ kind: 'secret', pattern: re.source.slice(0, 40) });
-  for (const m of s.matchAll(EMAIL)) if (!AGENT_EMAIL.test(m[0]) && !allowEmails.includes(m[0].toLowerCase())) hits.push({ kind: 'email', value: m[0].replace(/^[^@]+/, '***') });
+  for (const m of s.matchAll(EMAIL)) if (!AGENT_EMAIL.test(m[0]) && !RESERVED_DOMAIN.test(m[0]) && !allowEmails.includes(m[0].toLowerCase())) hits.push({ kind: 'email', value: m[0].replace(/^[^@]+/, '***') });
   if (PHONE.test(s)) hits.push({ kind: 'phone' });
   if (PRIVATE_PATH.test(s)) hits.push({ kind: 'private-path' });
   return hits;

@@ -22,13 +22,14 @@ jobs:
         run: node scripts/team-route.mjs check
       - name: Team router tests
         run: node --test --test-timeout=120000 scripts/test-team-route.mjs
-      - name: Changed reports meet the contract; changed files hold no secrets or private data
+      - name: Slice reports meet the report contract
+        run: node scripts/team-route.mjs check-reports
+      - name: Changed files hold no secrets or private data
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           status=0
-          for f in $(git diff --name-only --diff-filter=AM "$BASE" HEAD); do
-            case "$f" in handoffs/*-report.md) node scripts/team-route.mjs check-report "$f" || status=1 ;; esac
+          while IFS= read -r -d '' f; do
             node scripts/team-route.mjs guard scan "$f" > /dev/null || { echo "guard: $f"; status=1; }
-          done
+          done < <(git diff -z --name-only --diff-filter=AM "$BASE" HEAD)
           exit $status
