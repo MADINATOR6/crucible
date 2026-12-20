@@ -8,6 +8,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - A lesson can never change permissions, routing, models, approvals, auth, sandbox or safety rules; those need the user.
 - No secrets, names, private data or anything from privacy-excluded paths: this file is committed and mirrored.
 
+- 2026-12-20 [claude] [agents] A fresh `claude -p` loads AGENTS.md, CLAUDE.md and this file only in a folder the user trusts: test team rules in .ccx-worktrees, not in a worktree under Temp (source: tasks/LESSONS-LOOP-1.md)
 - 2026-12-20 [claude] [agents] An agent that starts helpers must be told to wait until every helper has answered: when its turn ends first, the helpers stop and the run still reports success (source: Reference/Team map.md)
 - 2026-12-20 [claude] [antigravity] A hook command starts inside .agents, and a systemMessage step is an object, not a string: test a new hook with a secret word the agent can only know from it (source: .agents/lessons-hook.mjs)
 - 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs (source: Reference/Team map.md)
