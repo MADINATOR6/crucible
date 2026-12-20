@@ -148,6 +148,8 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 5. A different AI judges before and after without knowing which is which.
 6. The user decides. The lesson goes into LESSONS.md.
 
+A film somebody recorded (a talk, a screen, a voice-over) starts differently: Claude Code cuts it by its words with `scripts/footage.ps1`, the user hears the cut and looks at a storyboard, and only then are graphics made. Method: `.claude/skills/edit-video/SKILL.md`.
+
 ## Helper teams in Antigravity
 
 - A specialist is one file in `.agents/agents/`: name, description, what it must return. Antigravity finds it by itself.
