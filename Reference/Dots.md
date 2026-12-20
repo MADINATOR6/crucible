@@ -1,6 +1,6 @@
 # Dots
 
-How to use ChatGPT Dots (the always-on ChatGPT agent) alongside Crucible. Dots watches, reminds and answers on your phone; Crucible builds. Dots never edits this repo and never approves anything; ccx stays the only authority for done.
+How to use ChatGPT Dots (the always-on ChatGPT agent) alongside Crucible. Dots watches, reminds and answers on your phone. Since 20 December 2026 it also builds the big jobs, because its limit is separate from Codex's (section 4). It never merges, publishes or approves anything; ccx stays the only authority for done.
 
 Set it up in this order: paste the standing rules once, then add one job at a time. Each job prompt ends with a test check: confirm it before you let the job run.
 
@@ -20,7 +20,7 @@ Always ask me first before you:
 Never:
 - ask for, store or type my passwords, card numbers or ID numbers;
 - look at or repeat private health, workbook or course files unless I paste them in myself for that chat;
-- publish, push code, or approve work in my repos. My Crucible setup decides when work is done, not you.
+- publish, merge, push to main, or approve work in my repos. For a building job you may push your own dot/ branch and open a draft pull request. My Crucible setup decides when work is done, not you.
 
 How to talk to me: short and plain. Say when something is wrong or I'm wrong, with the evidence. No hype words, no flattery. When you're not sure, say what you don't know.
 
@@ -107,11 +107,48 @@ Before turning this on, run one check now and show me what you'd send, so I can 
 3. Useful lessons go into the matching skill (`veo`, `higgsfield`, `animate-2d`, `blender`) and memory; Codex reads them by path for briefs.
 4. Videos that teach nothing new get a one-line memory note so they are not studied twice.
 
-## 4. General use
+## 4. Building jobs
+
+**Dots builds, Codex checks.** Both come with ChatGPT Plus, but they do not share a limit. OpenAI's rules, read on 20 December 2026 ([shared allowance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits), [Dots](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)):
+
+- Dots has its own daily limit. OpenAI has raised it for now and says it may go down again. At the limit you can still chat with Dots, but it starts no new tasks until the reset.
+- What Dots does itself does not use up your ChatGPT and Codex allowance. A task it starts in Codex or ChatGPT does, for example one that works with files on your PC.
+
+Seen here on 19 December 2026: Codex was at its limit, and six Dots helpers still finished eleven parts of a job.
+
+| Work | Who |
+| --- | --- |
+| Big jobs, or several parts that can be built side by side | Dots |
+| One short check of a finished change, and the plan for something complex | Codex |
+| The brief for Dots, joining the parts, tests on the PC, checking what Dots built | Claude |
+| Research, second checks and everyday load | Gemini |
+
+Codex does not check Dots' work. Both run OpenAI models, so Claude or Gemini is the better second pair of eyes, and the small Codex allowance is better spent on Claude's work.
+
+How a job goes:
+
+1. Tell Claude "make this a Dots job". Claude writes the brief and splits the job into parts that touch different files.
+2. Paste the brief into your Dots chat.
+3. When Dots says it is done, tell Claude. Claude reads the branch, tests it, and fixes or sends back what is wrong.
+4. You decide about the merge, as always.
+
+Every brief starts with these lines:
+
+```text
+Use your own background agents, at most six, and your own cloud computer. Do not start Codex or ChatGPT tasks for this job: they use up my Codex allowance.
+Work from GitHub, on new branches that start with dot/. One part for each helper. No two helpers change the same file.
+Test only what you changed. Do not run the full test suite on my PC.
+Do not merge, deploy, publish, spend money or message anyone. Do not open the nursing-a2 folder, a training workbook, passwords or keys.
+When you are done, open one draft pull request. Say what you built, what you tested and what you did not test.
+```
+
+To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
+
+## 5. General use
 
 Good jobs for Dots: questions on the go, nursing quizzes from material you paste in yourself, reminders and planning, research you'll bring back to Crucible as a brief, and checking on something later ("tell me Friday if X shipped").
 
-Keep in Crucible instead: anything that edits code or files in the repo, spends Higgsfield or Flow credits, generates media for a project, or needs a review. If Dots ever starts Codex on your PC for repo work, that run goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
+Keep in Crucible instead: this repo's rules, `ccx/` and launch scripts, anything that spends Higgsfield or Flow credits, media for a project, approvals, and private files. If Dots ever starts Codex on your PC for repo work, that run goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
 
 ## Responsibilities sheet (if you keep one)
 

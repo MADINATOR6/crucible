@@ -14,6 +14,7 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 - From the container image (checked 2026-12-19): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg and ImageMagick.
 - `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs that stop after 30 minutes (exit 124). Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets, or that the reset time is unknown.
 - Codex plans and reviews with Astra 6.3 at high effort and researches with Sol 6.2 at medium. These are the PC's two Codex models, but the PC picks by ccx class and the cloud by role. `CODEX_MODEL=<name>` changes the model, not the effort. Astra 6.3 needs Codex CLI 0.177.4 or later (`codex --version`). The cloud and the PC share one Codex allowance.
+- Dots (AGENTS.md, Roles) fits this session: it builds on `dot/` branches on GitHub, so Claude can write its brief and check the result here while the PC is off.
 - The Crucible connector (`tools/crucible-mcp`), if the session has it and the PC is on: it reads status and briefs, and `suggest_brief` leaves a note in the PC's `Inbox/` for the user to review.
 
 ## What it does not have
