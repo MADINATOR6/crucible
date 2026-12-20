@@ -5,7 +5,7 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 
 # /edit-video (recorded footage to finished film)
 
-Added 2026-12-20 at the user's request, from four videos about AI editing and our own tests. Every agent uses it by path or with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/footage.ps1 show`. It is a `media-edit` job: who does it, the folder rules and the social format are in HANDOFF.md, Media task. Nothing here costs credits, and no recording leaves the PC except where step 4 says so.
+Added 2026-12-20 at the user's request, from four videos about AI editing and our own tests. Every agent uses it by path or with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/footage.ps1 show`. It is a `media-edit` job, so HANDOFF.md, Media task says who edits (Codex; Claude produces and reviews, and edits only when the user says so for that job) and how Codex gets a working ffmpeg, and holds the social format. Only the folder differs: `media-out/edit/<project>/`. Nothing here costs credits, and no recording leaves the PC except where step 4 says so.
 
 **The one idea: decide cheap things first.** Moving a cut costs seconds while only the voice exists. After the graphics are made, the same move shifts every one of them. So: voice, then plan, then pictures, then sound, then the big render.
 
@@ -26,8 +26,8 @@ Folder `media-out/edit/<project>/` with `raw/`, `references/`, `sounds/`, `beats
 
 1. Read `words.txt`: every word with its number and time, plus hints (filler, said twice, long pause, `LISTEN` = sound without words).
 2. Write `cuts.json`, the words that go, by number: `[[11, 15, "said twice"], [27, 27, "um"]]`. Keep the **last clean** take of a line. Leave out false starts, fillers and repeats. Never cut a word that carries meaning to win time. Pauses and dead air at both ends shorten by themselves.
-3. `footage.ps1 cut -Out <folder>` writes `cut.mp4`, captions, and a FilmCraft project. `footage.ps1 check -Out <folder>` listens to the cut again. `WRONG` = a word seems lost or extra: play that second, then repair it or say why it is right (the recogniser hears some words differently the second time, and once wrote a word nobody said after the last one). `LISTEN` = only heard differently.
-4. The user hears `cut.mp4`, or trims in FilmCraft and saves; `footage.ps1 pull -Source <saved.fcproj> -Out <folder>` takes those cuts over. Silence is taste: the user's ear decides, not the numbers.
+3. `footage.ps1 cut -Out <folder>` writes `cut.mp4`, captions, and a FilmCraft project. `footage.ps1 check -Out <folder>` listens to the cut again. `WRONG` = a word seems lost or extra: play that second, then repair it or say why it is right (the recogniser hears some words differently the second time, and once wrote a word nobody said after the last one). `LISTEN` = only heard differently: play that second too. Only a plain `OK` needs no ear; a talk of a minute usually gives a few `LISTEN` lines.
+4. The user hears `cut.mp4`, or trims in FilmCraft and saves; `footage.ps1 pull -Source <saved.fcproj> -Out <folder>` takes those cuts over. It takes cuts only and refuses a project with gaps, zooms, speed or volume changes, effects or other clips: export that one from FilmCraft. A project the user changed is never overwritten; a new `cut` sets it aside as `by-hand-….fcproj`. Silence is taste: the user's ear decides, not the numbers.
 
 Correct the spelling in `cut.srt` by hand (names, numbers, a capital after a removed word).
 
@@ -62,16 +62,17 @@ When the user likes a film, copy its beat scripts, colours, lettering, pauses an
 
 ## Measured here (2026-12-20)
 
-- A 33.5 s test recording with known mistakes became 13.7 s: 45 of 45 words kept, cut and project in 11 s, picture and sound on the same frame. A spoiled copy was caught.
+- A 33.5 s test recording with known mistakes became 13.7 s: 45 of 45 words kept, cut and project in 11 s, picture and sound on the same frame. A copy with a missing part and one with shortened sound were both caught.
 - The recogniser put a word 0.65 s too early, inside the silence. The tool moves every word to the real sound; a cut from the bare transcript keeps the pause or clips the word.
 - Telling the recogniser to expect "um, uh" made it lose "twenty minutes to set". Do not prompt it.
 - A file built like a phone recording (upright, uneven picture rate, sound 0.4 s late, a second silent track): all seven joints showed the right moment, within half a picture.
+- Ten minutes with 300 cuts: just under two minutes, picture and sound equally long to the millisecond.
 - 75 s of a real talk: word list in 38 s, cut in 15 s, and after three cuts all 238 words that should stay were heard again.
 - One beat of 2 s at 720p: still 1 s, clip 2 to 6 s, laid over the cut in 4 s.
 
 ## Looked at and left out
 
-HyperFrames (good engine, but EffectCraft is already here and does the job; its agent skills send usage reports and tell the agent not to mention prices), Ronin Editor (closed beta, 250 MB), the NextPhase zip (a prompt that installs everything), Matt Penny's rough-cut, free-b-roll, motion-graphics and storyboard repositories (no licence), MMAudio (its weights forbid commercial use and need 6 GB of graphics memory; we have 4), eye correction and cutting people out of the background (not needed yet), clips from YouTube as "free B-roll" (free to download is not free to use).
+HyperFrames (a good engine, but EffectCraft is already here and does titles and beats; see [Reference/Skills reviewed.md](../../../Reference/Skills%20reviewed.md)), Ronin Editor (closed beta, 250 MB), the NextPhase zip (a prompt that installs everything), Matt Penny's rough-cut, free-b-roll, motion-graphics and storyboard repositories (no licence), MMAudio (its weights forbid commercial use and need 6 GB of graphics memory; we have 4), eye correction and cutting people out of the background (not needed yet), clips from YouTube as "free B-roll" (free to download is not free to use).
 
 ## Lessons
 

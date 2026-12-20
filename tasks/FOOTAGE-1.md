@@ -10,7 +10,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 
 ## Write allowlist
 
-`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` joined after FREEFALL-1 was merged.
+`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, `Reference/Skills reviewed.md` (one row), `EXTERNAL-TOOLS.md`, `LESSONS.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` joined after FREEFALL-1 was merged.
 
 ## Decisions
 
@@ -29,14 +29,16 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 - [x] One see-through beat from EffectCraft lies over the cut at the right word.
 - [x] 75 seconds of a real talk and a phone-like file (upright, uneven picture rate, late sound) go through `words`, `cut` and `check`.
 - [x] `scripts/test-external-tools.ps1` runs the self-test and checks that both rule files name the tool.
-- [ ] Codex reviewed the change.
+- [x] A cut that would lose a word stops; a failed render leaves the last film and its lists; `pull` refuses what it cannot carry over; `check` measures picture and sound apart.
+- [x] Ten minutes with 300 cuts render.
+- [ ] Codex reviewed the change. First review (2026-12-20, commit 1f5a0e9): refuted, three high, three medium, one low finding, all confirmed and fixed; Claude found the 300-cut fault at the same time.
 
 ## For the reviewer
 
-Read `git diff main...HEAD`. Can `footage.py` write outside the folder it is given, or change the recording? Can a file name or a word from a transcript reach a shell, an ffmpeg filter or FilmCraft as an instruction? Where can it lose a word without saying so (`snap`, `keep_list`, `to_frames`, `moved`, `compare`)? Does any line in the skill contradict AGENTS.md or HANDOFF.md, Media task?
+Second review: the repairs of your first one (`git diff 1f5a0e9 HEAD -- scripts/footage.py`) and the texts changed with them; nothing else needs a new look. The real-media results are in Done When; your sandbox cannot repeat them. Read `git diff main...HEAD`. Can `footage.py` write outside the folder it is given, or change the recording? Can a file name or a word from a transcript reach a shell, an ffmpeg filter or FilmCraft as an instruction? Where can it lose a word without saying so (`snap`, `keep_list`, `to_frames`, `moved`, `compare`)? Does any line in the skill contradict AGENTS.md or HANDOFF.md, Media task?
 
 ## Verify
 
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 verify -TaskId FOOTAGE-1`
 
-Untested: recordings over ten minutes, a file from a real phone (HDR included), two separate recordings lined up by a clap, a whole film through all seven steps. Next owner: Claude, with the user's first recording.
+Untested: speech longer than 75 seconds, a file from a real phone (HDR included), two separate recordings lined up by a clap, a whole film through all seven steps. Next owner: Claude, with the user's first recording.

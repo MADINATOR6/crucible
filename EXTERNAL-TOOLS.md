@@ -98,9 +98,9 @@ Script, voiceover, captions, footage and music into a finished 9:16, 16:9 or 1:1
 
 - **Uses what is already here:** ffmpeg; faster-whisper (`small.en`) from the MoneyPrinterTurbo install; the graphics card's files from the PaulieVoice install, without which the processor does the work, only slower; FilmCraft and EffectCraft (free, MIT or Apache) in `%USERPROFILE%\ArtCraft\apps\`, where the user installed them. Without FilmCraft there is no project file to trim in; the cut still works.
 - **Other places:** `CRUCIBLE_FOOTAGE_PYTHON` (a Python with faster-whisper), `CRUCIBLE_FILMCRAFT_DIR`, `-Model`, `-Noise <dB>` when the recording's own silence is judged wrongly.
-- **Exit codes:** `check` gives 1 when a word seems lost or extra, or the length is wrong; 2 is a usage error.
+- **Exit codes:** `check` gives 0 for `OK`, 1 for `WRONG` (a word seems lost or extra, picture or sound has another length, a long pause) and 3 for `LISTEN` (words only heard differently; a person or agent plays those seconds). 2 is a usage error, 1 every refusal.
 - **FilmCraft and EffectCraft for other work:** both run without a window (`filmcraft-cli.exe`, `effectcraft-cli.exe`, each with `--help`), so every agent can use them; Claude also has them as MCP servers. The same folder holds PhotoCraft, VectorCraft, DesignCraft, LightCraft and PdfCraft.
-- **Limits:** English speech; the first sound track only; films up to 75 seconds tested so far. Codex's sandbox cannot start the WinGet ffmpeg, so there Claude or Gemini runs it.
+- **Limits:** English speech; the first sound track only; speech tested up to 75 seconds, cutting up to ten minutes with 300 cuts. Codex's sandbox cannot start the WinGet ffmpeg, so a dispatch follows HANDOFF.md, Media task, step 5.
 - **Check:** `footage.ps1 test`, also part of `scripts/test-external-tools.ps1`.
 
 ## Gemini API (video, audio, PDF and image understanding)
