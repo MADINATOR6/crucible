@@ -237,6 +237,12 @@ function Start-CcxProcess {
 function Get-CcxElapsedMs([DateTime]$From, [DateTime]$To) { ($To.ToUniversalTime() - $From.ToUniversalTime()).TotalMilliseconds }
 
 function Stop-CcxProcessTree($Process) {
+    if (-not $script:CcxIsWindows) {
+        # .NET on Linux kills the whole tree itself (Process.Kill(true)); there is no taskkill.
+        $Process.Kill($true)
+        if (-not $Process.WaitForExit(10000)) { throw (New-CcxError 'Timed out process could not be terminated.') }
+        return
+    }
     $killer = New-Object Diagnostics.ProcessStartInfo
     $killer.FileName = Join-Path ([Environment]::SystemDirectory) 'taskkill.exe'
     $killer.Arguments = '/PID ' + $Process.Id + ' /T /F'
@@ -270,9 +276,17 @@ function Invoke-CcxProcess {
     return (Complete-CcxProcess $handle $timedOut)
 }
 
+function Get-CcxWindowsOnlyStage($Stage) {
+    # Policy stage commands are Windows command lines (cmd.exe, powershell, scripts\...). On Linux an applicable
+    # one fails, never skips, so a check that did not run can never pass (CLOUD-CCX-1).
+    # ponytail: no Linux command per stage yet; add one to the policy when a suite runs on PowerShell 7.
+    return @{ name=$Stage.name; result='FAIL'; details=@('needs Windows: run ccx verify on the PC for this stage') }
+}
+
 function Invoke-CcxCommandStage {
     param($Stage, [string]$Root, [string]$TaskId)
     if ($null -eq $Stage.command) { return @{ name=$Stage.name; result='SKIP'; details=@($Stage.note) } }
+    if (-not $script:CcxIsWindows) { return (Get-CcxWindowsOnlyStage $Stage) }
     $result = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $Stage.command + '"') -Root $Root -TimeoutMinutes $Stage.timeoutMinutes
     return (Complete-CcxCommandStage -Stage $Stage -TaskId $TaskId -Result $result)
 }
@@ -306,6 +320,10 @@ function Invoke-CcxParallelStages {
     # still brackets the whole run, so scheduling never changes what is certified.
     # ponytail: fixed cap of 3 (both TRIAL-AGY reports found little gain above 3); a policy setting only if needed.
     param([object[]]$Queue, [string]$Root, [string]$TaskId)
+    if (-not $script:CcxIsWindows) {
+        $results = @{}; foreach ($item in $Queue) { $results[$item.index] = Get-CcxWindowsOnlyStage $item.stage }
+        return $results
+    }
     $cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
     $results = @{}; $running = New-Object Collections.ArrayList; $next = 0; $abort = $false
     try {
@@ -385,9 +403,12 @@ function Invoke-CcxVerify {
         $raw = Invoke-CcxGit -Root $root -Arguments (@('diff','--name-only','-z','HEAD','--') + $specs)
         $paths = @($raw.Split([char]0) | Where-Object { $_ }) + @(Split-CcxList $Path)
     }
-    $paths = @($paths | Sort-Object -Unique)
+    $paths = @($paths | Select-CcxUniquePath)
     foreach ($pathItem in $paths) { $null = Get-CcxSafeFile -Root $root -Path $pathItem }
     $applicability = if ($task -and -not $paths.Count) { @($task.owns) } else { $paths }
+    # A deleted owned file is in no ls-files list but still decides which stages run: deleting a script beside a
+    # surviving owned doc must not drop that script's tests (CLOUD-CCX-1 review; Windows had the same gap).
+    if ($task) { $applicability = @(@($applicability) + @(Get-CcxChangedPaths -Root $root | Where-Object { Test-CcxPathOwned -Path $_ -Owns $task.owns }) | Select-CcxUniquePath) }
     # Capture before running commands: a stage that edits owned inputs cannot certify its new output.
     $fingerprint = if ($task) { Get-CcxFingerprint -Task $task -Root $root } else { $null }
     $checks = @()
@@ -416,7 +437,7 @@ function Invoke-CcxVerify {
                         if ($task) {
                             # No baseline for this checkout (task update -Status active, or never started): every
                             # unrelated dirty file would read as a violation. Name the repair, never recapture here.
-                            $baselineKey = [IO.Path]::GetFullPath($root).TrimEnd('\','/').ToLowerInvariant()
+                            $baselineKey = Get-CcxRootKey $root
                             # A legacy registration with no baselines map that was never started has no baseline either.
                             $missing = if ($task.baselines -is [Collections.IDictionary]) { -not $task.baselines.ContainsKey($baselineKey) } else { $task.status -eq 'planned' }
                             if ($missing) {
@@ -427,7 +448,7 @@ function Invoke-CcxVerify {
                     'instruction-symmetry' {
                         # Symmetry rule (AGENTS.md/CLAUDE.md line 1): uncommitted changes, staged or not, touch both or neither.
                         $changed = @(Get-CcxChangedPaths -Root $root)
-                        $agents = 'AGENTS.md' -in $changed; $claude = 'CLAUDE.md' -in $changed
+                        $agents = Test-CcxPathIn 'AGENTS.md' $changed; $claude = Test-CcxPathIn 'CLAUDE.md' $changed
                         if ($agents -xor $claude) {
                             $hits = @($(if ($agents) { 'AGENTS.md changed without CLAUDE.md' } else { 'CLAUDE.md changed without AGENTS.md' }) + ' (symmetry rule: change both in the same commit)')
                         }
@@ -485,7 +506,7 @@ function Invoke-CcxGitResult {
     # Core's Git wrapper deliberately throws for nonzero exits; merge queries need the exit code.
     param([string]$Root, [string[]]$Arguments)
     $policy = Get-CcxPolicy
-    Invoke-CcxProcess -FileName 'git.exe' -Arguments (($Arguments | ForEach-Object { ConvertTo-CcxArgument $_ }) -join ' ') -Root $Root -TimeoutMinutes $policy.classes[$policy.defaults.class].budget.timeoutMinutes
+    Invoke-CcxProcess -FileName (Get-CcxTool 'git') -Arguments (($Arguments | ForEach-Object { ConvertTo-CcxArgument $_ }) -join ' ') -Root $Root -TimeoutMinutes $policy.classes[$policy.defaults.class].budget.timeoutMinutes
 }
 
 function Get-CcxWorktrees {
@@ -504,7 +525,7 @@ function Get-CcxWorktrees {
     if ($item) { $items += $item }
     foreach ($item in $items) {
         $pathKey = [IO.Path]::GetFullPath($item.path).TrimEnd('\','/')
-        $matched = @($State.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $pathKey })
+        $matched = @($State.tasks.Values | Where-Object { $_.worktree -and (Test-CcxSamePath ([IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/')) $pathKey) })
         # WORKTREE-MATCH-1: inspect every task at this path. Any unfinished task keeps the worktree live
         # (never offered for pruning in doctor or worktree prune), even when a finished task appears first.
         $unfinished = @($matched | Where-Object { $_.status -notin @('done','abandoned') })
@@ -539,6 +560,7 @@ function Get-CcxWorktrees {
 }
 
 function Invoke-CcxCmdWorktree($P) {
+    if ($P.Sub -ne 'list') { Assert-CcxWindowsCommand ('worktree ' + $P.Sub) }
     $policy = Get-CcxPolicy; $main = Get-CcxMainRoot
     if ($P.Sub -eq 'add') {
         $task = Get-CcxTask -Id $P.TaskId
@@ -608,10 +630,10 @@ function Invoke-CcxCmdWorktree($P) {
             $expectedRoot = Get-CcxSafeFile -Root $main -Path ($policy.worktrees.root.Replace('\','/').TrimEnd('/') + '/')
             $actual = [IO.Path]::GetFullPath($item.path)
             $actualKey = $actual.TrimEnd('\','/')
-            if (@($state.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $actualKey -and $_.status -notin @('done','abandoned') }).Count) {
+            if (@($state.tasks.Values | Where-Object { $_.worktree -and (Test-CcxSamePath ([IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/')) $actualKey) -and $_.status -notin @('done','abandoned') }).Count) {
                 @{ path=$item.path; result='KEEP'; reason='task is not terminal' }; continue
             }
-            if (-not $actual.StartsWith($expectedRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or $task.branch -ne $item.branch) { throw (New-CcxError 'Worktree removal target is outside its recorded CCX location.') }
+            if (-not $actual.StartsWith($expectedRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $script:CcxPathCompare) -or $task.branch -ne $item.branch) { throw (New-CcxError 'Worktree removal target is outside its recorded CCX location.') }
             $relative = $actual.Substring([IO.Path]::GetFullPath($main).TrimEnd('\','/').Length + 1).Replace('\','/')
             $null = Get-CcxSafeFile -Root $main -Path $relative
             $gate = Invoke-CcxGate -Action remove-worktree -Target $actual -TaskId $task.id
@@ -619,7 +641,7 @@ function Invoke-CcxCmdWorktree($P) {
             # Git rechecks cleanliness; never use force, including if the worktree changed after inspection.
             $null = Invoke-CcxGit -Root $main -Arguments @('worktree','remove',$actual)
             $null = Invoke-CcxGit -Root $main -Arguments @('branch','-d',$item.branch)
-            foreach ($doneTask in @($state.tasks.Values | Where-Object { $_.worktree -and [IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/') -ieq $actualKey })) {
+            foreach ($doneTask in @($state.tasks.Values | Where-Object { $_.worktree -and (Test-CcxSamePath ([IO.Path]::GetFullPath($_.worktree).TrimEnd('\','/')) $actualKey) })) {
                 $doneTask.worktree = $null; $doneTask.updated = Get-CcxNow
                 $doneTask.checkpoints = @($doneTask.checkpoints) + @(@{ at=Get-CcxNow; note='Pruned clean merged CCX worktree ' + $item.branch })
             }
@@ -632,6 +654,7 @@ function Invoke-CcxCmdWorktree($P) {
 }
 
 function Invoke-CcxCmdMergeCheck($P) {
+    Assert-CcxWindowsCommand 'merge-check'
     if (-not $P.Branch -or $P.Branch.StartsWith('-') -or ($P.Into -and $P.Into.StartsWith('-'))) { throw (New-CcxError 'merge-check requires valid Branch and Into refs.' 2) }
     $main = Get-CcxMainRoot
     $into = if ($P.Into) { $P.Into } else { (Invoke-CcxGit -Root $main -Arguments @('symbolic-ref','--short','HEAD')).Trim() }
@@ -666,7 +689,7 @@ function Invoke-CcxCmdMergeCheck($P) {
 function Invoke-CcxHealthSelfTests {
     param([string]$Root)
     $savedState = $env:CCX_STATE_DIR; $savedPolicy = $env:CCX_POLICY
-    $scratch = Join-Path $env:TEMP ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
+    $scratch = Join-Path (Get-CcxTempDir) ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
     $created = $false
     try {
         [void][IO.Directory]::CreateDirectory($scratch); $created = $true
@@ -703,11 +726,22 @@ function Invoke-CcxHealthSelfTests {
         $env:CCX_STATE_DIR = $savedState; $env:CCX_POLICY = $savedPolicy
         if ($created) {
             $resolved = [IO.Path]::GetFullPath($scratch)
-            $tempRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
-            if (-not $resolved.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'ccx-t2o-*') { throw (New-CcxError 'Unsafe health fixture cleanup path.') }
+            $tempRoot = [IO.Path]::GetFullPath((Get-CcxTempDir)).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+            if (-not $resolved.StartsWith($tempRoot, $script:CcxPathCompare) -or [IO.Path]::GetFileName($resolved) -notlike 'ccx-t2o-*') { throw (New-CcxError 'Unsafe health fixture cleanup path.') }
             Remove-Item -LiteralPath $resolved -Recurse -Force
         }
     }
+}
+
+function Invoke-CcxCodexProcess {
+    # Windows runs codex.cmd through cmd.exe ('< NUL' closes its input). Linux starts codex itself: Start-CcxProcess
+    # already closes stdin there, so the redirect is dropped.
+    param($Codex, [string]$Arguments, [string]$Root, [double]$TimeoutMinutes)
+    if ($script:CcxIsWindows) {
+        $command = '"' + $Codex.Source + '" ' + $Arguments
+        return (Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $command + '"') -Root $Root -TimeoutMinutes $TimeoutMinutes)
+    }
+    return (Invoke-CcxProcess -FileName $Codex.Source -Arguments ($Arguments -replace '\s*<\s*NUL$', '') -Root $Root -TimeoutMinutes $TimeoutMinutes)
 }
 
 function Invoke-CcxHealth {
@@ -717,7 +751,7 @@ function Invoke-CcxHealth {
     catch { return @{ pass=$false; stages=@(@{ name='policy'; result='FAIL'; details=@('Invalid policy') }) } }
     $checks += @{ name='powershell'; result=$(if ($PSVersionTable.PSVersion -ge [version]'5.1') { 'PASS' } else { 'FAIL' }); details=@([string]$PSVersionTable.PSVersion) }
     try {
-        $null = Get-Command git.exe -ErrorAction Stop
+        $null = Get-Command (Get-CcxTool 'git') -ErrorAction Stop
         $null = Invoke-CcxGit -Root $Root -Arguments @('rev-parse','--show-toplevel')
         $checks += @{ name='git/repo'; result='PASS'; details=@($Root) }
     } catch { $checks += @{ name='git/repo'; result='FAIL'; details=@('Git or repository unavailable') } }
@@ -738,15 +772,15 @@ function Invoke-CcxHealth {
         $lint = Invoke-CcxMemoryLint -Root $Root
         $checks += @{ name='memory'; result=$(if ($lint.pass) { 'PASS' } else { 'FAIL' }); details=@($lint.stages | Where-Object { $_.result -ne 'PASS' } | ForEach-Object { "$($_.result) $($_.name) " + ($_.details -join '; ') }) }
     } catch { $checks += @{ name='memory'; result='FAIL'; details=@((Protect-CcxText $_.Exception.Message)) } }
-    $codex = Get-Command codex.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $codex) { $checks += @{ name='codex'; result='FAIL'; details=@('codex.cmd missing') } }
-    elseif ($Quick) { $checks += @{ name='codex'; result='PASS'; details=@('codex.cmd present; CLI checks skipped in quick health') } }
+    $codexName = Resolve-CcxCommandName 'codex.cmd'
+    $codex = Get-Command $codexName -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $codex) { $checks += @{ name='codex'; result='FAIL'; details=@("$codexName missing") } }
+    elseif ($Quick) { $checks += @{ name='codex'; result='PASS'; details=@("$codexName present; CLI checks skipped in quick health") } }
     else {
         $timeout = $policy.classes[$policy.defaults.class].budget.timeoutMinutes
         foreach ($check in @(@{ name='codex-version'; arguments='--version' }, @{ name='codex-login'; arguments='login status < NUL' })) {
             try {
-                $command = '"' + $codex.Source + '" ' + $check.arguments
-                $child = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $command + '"') -Root $Root -TimeoutMinutes $timeout
+                $child = Invoke-CcxCodexProcess -Codex $codex -Arguments $check.arguments -Root $Root -TimeoutMinutes $timeout
                 $ok = -not $child.timeout -and $child.code -eq 0
                 $detail = if ($check.name -eq 'codex-login') { if ($ok) { 'logged in' } else { 'not logged in' } }
                     elseif ($ok) { Protect-CcxText $child.stdout.Trim() } else { 'version command failed' }
@@ -762,13 +796,12 @@ function Invoke-CcxHealth {
             $lastLine = @([IO.File]::ReadAllLines($agentsPath, $script:CcxUtf8) | Where-Object { $_.Trim() }) | Select-Object -Last 1
             $probe = @([regex]::Matches([string]$lastLine, '[A-Za-z0-9 ,.;:()!?_-]{12,}') | ForEach-Object { $_.Value.Trim() } | Sort-Object Length -Descending) | Select-Object -First 1
             if (-not $probe) { $probe = ([string]$lastLine).Trim() }
-            $command = '"' + $codex.Source + '" debug prompt-input probe < NUL'
-            $child = Invoke-CcxProcess -FileName (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') -Arguments ('/d /s /c "' + $command + '"') -Root $Root -TimeoutMinutes $timeout
+            $child = Invoke-CcxCodexProcess -Codex $codex -Arguments 'debug prompt-input probe < NUL' -Root $Root -TimeoutMinutes $timeout
             $seen = -not $child.timeout -and $child.code -eq 0 -and $probe -and $child.stdout.Contains($probe)
             $checks += @{ name='codex-instructions'; result=$(if ($seen) { 'PASS' } else { 'WARN' }); details=@($(if ($seen) { "Codex sees AGENTS.md through its last line ('$probe')" } else { "Codex's prompt lacks AGENTS.md's last line ('$probe'): raise project_doc_max_bytes or check folder trust" })) }
         } catch { $checks += @{ name='codex-instructions'; result='WARN'; details=@('prompt check failed to run') } }
     }
-    $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+    $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path (Get-CcxHomeDir) '.codex' }
     try {
         $catalog = $script:CcxJson.DeserializeObject([IO.File]::ReadAllText((Join-Path $catalogHome $policy.models.codex.catalogFile), $script:CcxUtf8))
         $slugs = @($catalog.models | ForEach-Object { $_.slug })
@@ -802,13 +835,13 @@ function Invoke-CcxHealth {
             elseif ($provider.kind -eq 'local') {
                 $answers = $true
                 if ($provider.probeUrl) { try { $null = Invoke-WebRequest -Uri $provider.probeUrl -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop } catch { $answers = $false } }
-                if (-not (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue)) { $detail = "$($provider.command) not installed; route skips it" }
+                if (-not (Get-Command (Resolve-CcxCommandName $provider.command) -CommandType Application -ErrorAction SilentlyContinue)) { $detail = "$($provider.command) not installed; route skips it" }
                 elseif (-not $answers) { $result = 'WARN'; $detail = "$($provider.command) installed but not running ($($provider.probeUrl)); route skips it" }
                 else { $result = 'PASS'; $detail = "$($provider.command) present; model $($provider.model)" }
             } elseif ($provider.auth -eq 'account' -and $provider.command) {
                 # The CLI holds the user's own sign-in (agy): no key to check. Only --version runs; agy has no
                 # non-interactive sign-in status command, so sign-in stays unknown until a run uses it.
-                $cli = Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                $cli = Get-Command (Resolve-CcxCommandName $provider.command) -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
                 if (-not $cli) { $detail = "$($provider.command) not installed; route skips it" }
                 else {
                     # Capture all output before reading the exit code: Select-Object -First would stop the pipeline early
@@ -820,7 +853,7 @@ function Invoke-CcxHealth {
                 }
             } elseif (-not (Get-CcxProviderKey $provider.envKey)) { $detail = "$($provider.envKey) not set; route skips it" }
             elseif ($provider.cli) {
-                if (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue) { $result = 'PASS'; $detail = "$($provider.command) present; $($provider.envKey) set" }
+                if (Get-Command (Resolve-CcxCommandName $provider.command) -CommandType Application -ErrorAction SilentlyContinue) { $result = 'PASS'; $detail = "$($provider.command) present; $($provider.envKey) set" }
                 else { $detail = "$($provider.command) not installed; route skips it" }
             }
             elseif ($codexConfig -notmatch ('(?m)^\s*\[model_providers\.' + [regex]::Escape($name) + '\]')) { $result = 'WARN'; $detail = "$($provider.envKey) set but [model_providers.$name] missing in Codex config.toml" }
@@ -866,9 +899,9 @@ function Invoke-CcxHealth {
     } catch { $checks += @{ name='mcp'; result='FAIL'; details=@('MCP inventory could not be read') } }
     if ($Quick) { $checks += @{ name='worktree'; result='SKIP'; details=@('quick health never creates worktrees') } }
     else {
-        $scratch = Join-Path $env:TEMP ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
+        $scratch = Join-Path (Get-CcxTempDir) ('ccx-t2o-' + [guid]::NewGuid().ToString('N'))
         $worktree = [IO.Path]::GetFullPath((Join-Path $scratch ('ccx-hc-' + [guid]::NewGuid().ToString('N'))))
-        if (-not $worktree.StartsWith([IO.Path]::GetFullPath($scratch).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw (New-CcxError 'Unsafe health worktree path.') }
+        if (-not $worktree.StartsWith([IO.Path]::GetFullPath($scratch).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, $script:CcxPathCompare)) { throw (New-CcxError 'Unsafe health worktree path.') }
         $created = $false; $failure = $null
         try {
             [void][IO.Directory]::CreateDirectory($scratch)
@@ -1028,6 +1061,7 @@ function Invoke-CcxDoctor {
 }
 
 function Invoke-CcxCmdDoctor($P) {
+    Assert-CcxWindowsCommand 'doctor'
     $report = Invoke-CcxDoctor
     if ($P.Json) { Write-CcxOutput $report $P }
     else {
