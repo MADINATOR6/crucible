@@ -1,0 +1,51 @@
+# Skills Reviewed
+
+Popular agent skills we have already looked at, so nobody does the work twice. Look here before you suggest one, and add a row when you review another. Nothing on this page is approved for installing: each install needs the user's yes, by name.
+
+Reviewed on 2026-12-20 by Claude, from three videos the user sent: [12 skills for AI agents](https://www.youtube.com/watch?v=-7M4JuxdWwc) (ByteByteGo), [12 Claude skills](https://www.youtube.com/watch?v=abiyz0XiLVs) (The AI Way) and [33 ways to use Claude](https://www.youtube.com/watch?v=KDyPHt4lW60) (Nick Saraev). Read from GitHub as text; nothing was installed or run, so every line about what a tool does is its maker's claim. Stars are no proof of quality.
+
+## Worth a trial, each after the user's yes
+
+| Skill | What it would add | Know before installing |
+| --- | --- | --- |
+| [Impeccable](https://github.com/pbakaus/impeccable) | A design check without any AI: 63 fixed rules for weak contrast, cramped spacing, tiny text and the usual "made by AI" look. Any of our AIs could run `npx impeccable detect <file or localhost address>` on Crucible OS or a website from Dots. We have nothing like it. | Apache-2.0. Try the command line check only. Leave out its installer and its hook, which runs after every edit. Needs a program from npm. |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | Turns a web page into an MP4, the same every time. Fits explainers with words, numbers and diagrams, which AI video models draw badly. Our table of video generators has no option for those. | Apache-2.0, local rendering free. Needs Node 22.19 or later, ffmpeg and its own Chrome; this PC has 7.4 GB of memory, so try a clip of a few seconds first. A web search says it reports usage unless `HYPERFRAMES_NO_TELEMETRY=1` is set. Not proven on Windows. Use the local command, not the paid cloud. |
+
+## Method taken over in our own words
+
+| Skill | What we took | Where |
+| --- | --- | --- |
+| [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT), `grilling` | Questions in rounds, each with a recommended answer, so that "yes" is enough | HANDOFF.md, Questions to the user |
+| [Cloudflare security audit](https://github.com/cloudflare/security-audit-skill) (MIT) | A fresh agent tries to disprove each finding | HANDOFF.md, Second check of findings |
+
+The full Cloudflare audit is an option for one important project: its maker gives 1 to 2.5 hours and US$17 to 51 for a medium one, and wants it run in a container.
+
+## Already covered
+
+| Skill | Covered by |
+| --- | --- |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | In use since 2026-11-27 (AGENTS.md, Scope) |
+| [Caveman](https://github.com/JuliusBrussee/caveman) | Rules in AGENTS.md, Scope. Its command line tool and proxy stay out; the tool sends usage numbers by default |
+| [Superpowers](https://github.com/obra/superpowers) | Plan, tests first, check by another agent: HANDOFF.md has all three. It also loads itself at every start, a second set of rules beside ours |
+| [Karpathy-inspired rules](https://github.com/multica-ai/andrej-karpathy-skills) | Ask when unsure, keep it simple, change only what was asked, a goal you can check: AGENTS.md, Scope and Definition of Done |
+| [Addy Osmani's agent skills](https://github.com/addyosmani/agent-skills) | Same steps as our routing. Its lists of excuses ("I'll add tests later") match the hunt list in the Judge checklist |
+| [Anthropic's skills](https://github.com/anthropics/skills) | Word, Excel, PowerPoint and PDF skills are already in the Claude app |
+| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Hallmark](https://github.com/Nutlope/hallmark), [Unslop](https://github.com/heydamir/unslop) | Design plugins we already have (Superdesign, Dashboard Design, Figma). If Impeccable passes its trial, one design tool is enough |
+
+## Not for us
+
+| Skill | Why | Look again when |
+| --- | --- | --- |
+| [claude-mem](https://github.com/thedotmack/claude-mem) | Records every session through hooks and a background program. We have memory files, LESSONS.md and the vault, and some folders here must never be recorded | Our own notes stop being enough |
+| [find-skills](https://github.com/vercel-labs/skills) | Searches a public list of skills, mostly from strangers, and after a yes installs one for every project with the confirmation questions switched off. It judges by installs and stars, not by reading the skill, and a skill can run programs on this PC. Looking on GitHub and reading the files does the same job more safely | We need to search for skills every week |
+| [ECC](https://github.com/affaan-m/ECC) | 72 agents, 329 skills, hooks and a memory at once: it would replace our workflow, not add to it | We start a new setup from nothing |
+| [Graphify](https://github.com/Graphify-Labs/graphify), [Understand Anything](https://github.com/KnowifyLab/Understand-Anything), [Archify](https://github.com/tt-a1i/archify) | Maps of large code. This repository is small enough to search | An AI has to learn a large code base it does not know |
+
+## What the "33 ways" video is worth
+
+A list of ideas, not of methods. Most examples are one person's own post on X, and the prompts sit behind a sign-up. Two claims we checked:
+
+- Agents that trade for people: [Anthropic's own test](https://www.anthropic.com/features/project-deal), 69 of its own employees, 186 deals in one week. True, but a pilot inside one company, not proof that it works on a real marketplace.
+- An AI found a new enzyme like CRISPR: [Anthropic's own report](https://www.anthropic.com/research/claude-discovers-novel-enzyme-system) says roughly 950 agents searched for 21 hours and one of them spotted it. These are early results from the company itself; the personal vaccines the video speaks of are a hope, not a result.
+
+Ideas from it that fit the user's projects: list every subscription and cancel the unused ones; turn a whole podcast or video series into one playbook; map an existing market and look for the gaps; walk through a room in 3D before buying furniture. Leave out the automated dating app and the jailbreaks: they can cost an account or a device.
