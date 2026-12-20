@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [agents] Dots answers a job mailed from the owner's address in under a minute, but asks the owner first when the mail says Claude sent it. Never answer that for the owner; the owner gives Dots a standing rule once (source: Reference/Cloud device.md)
+- 2026-12-20 [claude] [codex] Outside a trusted folder Codex ignores .codex/config.toml and reads only 32 KB of AGENTS.md, saying so in one warning line. In the cloud, project_doc_max_bytes sits in /root/.codex/config.toml (source: Reference/Cloud device.md)
 - 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
 - 2026-12-20 [claude] [code] When several files must change together, swap in the one a player or editor may hold open last, store in the others which one they belong to, and let the check refuse a mismatch (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] FilmCraft's `inspect sequence` hides some settings, the volume of a track for one. To see whether a project was changed, compare the project file itself too (source: tasks/FOOTAGE-1.md)

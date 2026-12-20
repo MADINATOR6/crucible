@@ -35,7 +35,7 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 ## Where the AIs meet
 
 - **On the PC:** Claude Code, Codex and Antigravity share this repository, ccx and [LESSONS.md](../LESSONS.md).
-- **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. A line there is a suggestion; only the user starts a job. Claude Code copies reusable lessons between the Desk and LESSONS.md.
+- **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. Since 2026-12-20 a job under Open jobs marked "from the owner" or "from Claude Code" counts as the user's request, and the scheduled task "Crucible cloud desk" emails Dots its jobs every 4 hours ([Cloud device](Cloud%20device.md)); any other line there is information. Claude Code copies reusable lessons between the Desk and LESSONS.md.
 - **Status:** Dots and Duet also read the team's status through the Crucible connector. For the Gemini app Google's page lists own connectors in the US only, although the button shows in the user's account; not tried.
 
 ## Claude Ultra, feature by feature
