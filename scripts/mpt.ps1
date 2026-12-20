@@ -65,8 +65,8 @@ function Test-FreeRun([string[]]$CliArgs, [hashtable]$opts) {
     if ($opts.ContainsKey('--custom-audio-file')) {
         # MPT uses the named voice, paid ones included, whenever it sees no audio file; so never accept both.
         if ($opts.ContainsKey('--voice-name')) { return '--custom-audio-file replaces the voice; leave --voice-name out' }
-        $own = $opts['--custom-audio-file']
-        if (-not "$own".Trim() -or -not (Test-Path -LiteralPath $own -PathType Leaf)) { return "--custom-audio-file not found: $own" }
+        $own = "$($opts['--custom-audio-file'])".Trim() # MPT trims it too
+        if (-not $own -or -not (Test-Path -LiteralPath $own -PathType Leaf)) { return "--custom-audio-file not found: $own" }
         return ''
     }
     $voice = $opts['--voice-name']

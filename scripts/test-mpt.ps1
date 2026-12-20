@@ -108,7 +108,7 @@ try {
         Assert ($r.code -eq 2 -and $null -eq $r.rec) "two scripts: exit $($r.code)"
     }
     Case 'your own narration file switches this run to the English speech model, without downloads' {
-        foreach ($own in @('--custom-audio-file', $myVoice), @(, "--custom-audio-file=$myVoice")) {
+        foreach ($own in @('--custom-audio-file', $myVoice), @(, "--custom-audio-file=$myVoice"), @(, "--custom-audio-file= $myVoice")) {
             $r = Run ($script1 + $clips + $own)
             Assert ($r.code -eq 0 -and $r.rec.provider -eq 'whisper' -and $r.rec.model -eq 'small.en' -and $r.rec.offline -eq '1') "exit $($r.code), $($r.rec.provider), $($r.rec.model), $($r.rec.offline): $($r.text)"
         }
