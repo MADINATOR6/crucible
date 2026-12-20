@@ -82,9 +82,9 @@ try {
     }
     Case 'the copy loses pictures only when it must, and a film without sound gets a silent track (FREEFALL-1)' {
         $r = Run @('-Source', $clip, '-Out', $outFile)
-        Assert ($r.code -eq 0 -and $r.ff.Count -eq 1 -and $r.ff[0] -match '\|fps=30,' -and $r.ff[0] -notmatch 'anullsrc') "short: $($r.ff -join ' ; ')"
+        Assert ($r.code -eq 0 -and $r.ff.Count -eq 1 -and $r.ff[0] -match '\|fps=30:eof_action=pass,scale=.*max\(2,' -and $r.ff[0] -notmatch 'anullsrc') "short: $($r.ff -join ' ; ')"
         $r = Run @('-Source', $clip, '-Out', $outFile) -SmallBytes '9000000 3000000' -Silent
-        Assert ($r.code -eq 0 -and $r.ff.Count -eq 2 -and $r.ff[1] -match 'anullsrc.*\|-shortest\|.*\|fps=5,' -and $r.agy[0] -match 'has no sound') "long, silent: $($r.ff -join ' ; ')"
+        Assert ($r.code -eq 0 -and $r.ff.Count -eq 2 -and $r.ff[1] -match 'anullsrc.*\|-shortest\|.*\|fps=5:' -and $r.agy[0] -match 'has no sound') "long, silent: $($r.ff -join ' ; ')"
     }
     Case 'a private file is refused before anything runs' {
         $r = Run @('-Source', $nursing, '-Out', $outFile)

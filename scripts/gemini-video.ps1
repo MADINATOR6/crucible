@@ -107,14 +107,15 @@ try {
     if (-not $video) { [Console]::Error.WriteLine('no video file to analyse'); exit 2 }
     # agy counts a video again each time it opens it or a part of it, and drops media past roughly 8 to 10 MB in all
     # ("over-budget media" in its log, 2026-12-20); Google then answers 400 "malformed" or agy sees nothing. So agy gets
-    # a small copy, 360 lines on the short side: 30 pictures a second when that fits (up to about 5 minutes), else 5, else
+    # a small copy, 360 lines on the short side: 30 pictures a second when that fits (up to about 4 minutes), else 5, else
     # 1 (up to about 15 minutes).
+    # eof_action=pass keeps the last picture of a very short clip (Codex review).
     # A film without sound gets a silent track, because Google refuses a video that has none (400).
     $small = Join-Path $temp 'small.mp4'
     $silent = (Invoke-ExternalTool $ffmpeg @('-v', 'quiet', '-nostdin', '-i', $video.FullName, '-map', '0:a:0', '-t', '1', '-f', 'null', '-')) -ne 0
     $sound = if ($silent) { @('-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-map', '0:v:0', '-map', '1:a:0', '-shortest') } else { @('-map', '0:v:0', '-map', '0:a:0') }
     foreach ($step in @(@('30', '26'), @('5', '32'), @('1', '36'))) {
-        $code = Invoke-ExternalTool $ffmpeg (@('-v', 'error', '-nostdin', '-y', '-i', $video.FullName) + $sound + @('-vf', "fps=$($step[0]),scale='if(gt(iw,ih),-2,trunc(min(360,iw)/2)*2)':'if(gt(iw,ih),trunc(min(360,ih)/2)*2,-2)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', $step[1], '-pix_fmt', 'yuv420p', '-g', '9999', '-c:a', 'aac', '-ac', '1', '-ar', '16000', '-b:a', '16k', '-movflags', '+faststart', $small))
+        $code = Invoke-ExternalTool $ffmpeg (@('-v', 'error', '-nostdin', '-y', '-i', $video.FullName) + $sound + @('-vf', "fps=$($step[0]):eof_action=pass,scale='if(gt(iw,ih),-2,max(2,trunc(min(360,iw)/2)*2))':'if(gt(iw,ih),max(2,trunc(min(360,ih)/2)*2),-2)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', $step[1], '-pix_fmt', 'yuv420p', '-g', '9999', '-c:a', 'aac', '-ac', '1', '-ar', '16000', '-b:a', '16k', '-movflags', '+faststart', $small))
         if ($code -ne 0) { [Console]::Error.WriteLine("ffmpeg failed (exit $code)"); exit $code }
         $size = (Get-Item -LiteralPath $small).Length
         if ($size -le 4000000) { break }

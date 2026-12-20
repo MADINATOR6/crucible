@@ -26,7 +26,7 @@ The user and every agent know what Freefall can do on this Windows PC today, why
 - [x] A film without sound goes through as well (a 4-second test picture, 58 seconds, described correctly).
 - [x] `scripts/test-gemini-video.ps1` passes (9 cases); the three new or changed ones fail on the old script.
 - [x] `node .agents/lessons-hook.mjs --check` passes.
-- [ ] Reviewed by an agent that is not Claude, findings settled.
+- [x] Reviewed by an agent that is not Claude, findings settled: Codex (read-only, on `0d8bb4f`) refuted it for two rare clips, 10 milliseconds long and one pixel high, and for one sentence about `freefall mcp`. All three reproduced and fixed; its sandbox could not run the suite, so Claude reran it.
 
 ## Verify
 
@@ -37,6 +37,8 @@ The user and every agent know what Freefall can do on this Windows PC today, why
 ## For the reviewer
 
 Read `git diff edd9053`. Three questions. Can the script now send a private file, leave a copy behind, or write outside `media-out/`? Is there a video that worked before and fails now? Is a sentence about Freefall false, or stronger than its evidence?
+
+Second look (the first one, on `0d8bb4f`, found three things): read only `git diff 0d8bb4f`. Are the three settled, and does the new filter break a clip that worked before? Do not repeat the first look.
 
 INTENT: the test that agy sees `video.mp4` now expects `small.mp4`, because agy gets the small copy and the original is deleted first.
 
