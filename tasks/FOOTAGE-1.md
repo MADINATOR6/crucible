@@ -31,11 +31,12 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 - [x] `scripts/test-external-tools.ps1` runs the self-test and checks that both rule files name the tool.
 - [x] A cut that would lose a word stops; a failed render leaves the last film and its lists; `pull` refuses what it cannot carry over; `check` measures picture and sound apart.
 - [x] Ten minutes with 300 cuts render.
-- [ ] Codex reviewed the change. First review (2026-12-20, commit 1f5a0e9): refuted, three high, three medium, one low finding, all confirmed and fixed; Claude found the 300-cut fault at the same time.
+- [x] Of nine edits made in FilmCraft (ripple delete, speed, gap, clip volume, mute, track volume, position, dissolve, moved piece) `pull` takes over the first and refuses the other eight. A film held open by a player keeps the last cut and its lists. Without a graphics card the processor makes the film.
+- [ ] Codex reviewed the change. First review (2026-12-20, commit 1f5a0e9): refuted, three high, three medium, one low finding, all confirmed and fixed; Claude found the 300-cut fault at the same time. Second review (commit 48b5a9d): two high and four medium findings, all confirmed and fixed; the real-file tests then found two more (track volume, a busy graphics card), fixed too.
 
 ## For the reviewer
 
-Second review: the repairs of your first one (`git diff 1f5a0e9 HEAD -- scripts/footage.py`) and the texts changed with them; nothing else needs a new look. The real-media results are in Done When; your sandbox cannot repeat them. Read `git diff main...HEAD`. Can `footage.py` write outside the folder it is given, or change the recording? Can a file name or a word from a transcript reach a shell, an ffmpeg filter or FilmCraft as an instruction? Where can it lose a word without saying so (`snap`, `keep_list`, `to_frames`, `moved`, `compare`)? Does any line in the skill contradict AGENTS.md or HANDOFF.md, Media task?
+Confirmation only, after two full cycles. Read `git diff 48b5a9d HEAD -- scripts/footage.py` and check your six findings on 48b5a9d, each by its self-test or a fixture of your own: (1) reordered or repeated pieces, (2) a kept word clipped at a cut, (3) edits other than cuts and another recording, (4) a missing picture or a late start in `check`, (5) the hand-made project's backup and the order of `cut.made.json`, (6) film and lists published together. Pass when all six are fixed and the repairs add no new way to lose a word, a file of the user's or a warning. Anything else goes under Out-of-scope findings. Your sandbox cannot start ffmpeg, FilmCraft or `ccx verify`; Claude's real-file results are in Done When, so count those checks as Claude's, not as blocked.
 
 ## Verify
 

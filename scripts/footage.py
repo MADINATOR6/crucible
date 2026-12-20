@@ -8,13 +8,14 @@
 
 Everything runs on this PC. The recording is only read. No step uploads, downloads or spends anything.
 """
-import difflib, hashlib, json, os, re, subprocess, sys, wave
+import difflib, hashlib, json, math, os, re, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 TICKS = 254016000000          # FilmCraft's time unit, per second
 FILLERS = {'um', 'umm', 'uh', 'uhh', 'uhm', 'er', 'erm', 'hmm', 'mm'}
 QUIET = 0.15                  # seconds under the silence level that count as a pause
 KEEP, BREATH = 0.12, 0.3      # seconds kept around a cut; after the last word of a sentence
+ENCODERS = [['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '20', '-b:v', '0'], ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18']]
 LONGEST = 0.45                # a longer pause between two words is shortened
 RATES = ['24000/1001', '24/1', '25/1', '30000/1001', '30/1', '50/1', '60000/1001', '60/1']
 
@@ -26,7 +27,7 @@ def norm(word):
 def run(*args, **kw):
     done = subprocess.run([str(a) for a in args], capture_output=True, text=True, encoding='utf-8', errors='replace', **kw)
     if done.returncode:
-        raise SystemExit(f'{Path(str(args[0])).name} failed: {(done.stderr or done.stdout)[-800:]}')
+        raise SystemExit(f'{Path(str(args[0])).name} failed: {(done.stderr or done.stdout)[-1500:]}')
     return done
 
 
@@ -157,17 +158,19 @@ def keep_list(words, drop, length, keep=KEEP, longest=LONGEST):
     return [(a, b) for a, b in pieces if b > a]
 
 
-def lost(words, drop, kept):
-    """Words nobody took out that still fell between two pictures (the last one of a recording can)."""
-    gone = {i for a, b in drop for i in range(a, b + 1)} | {w['n'] for w in kept}
-    return [f'{i} "{w["text"]}"' for i, w in enumerate(words) if i not in gone]
+def lost(words, drop, frames, fps, length):
+    """Words nobody took out that are not whole in the cut."""
+    gone = {i for a, b in drop for i in range(a, b + 1)}
+    return [f'{i} "{w["text"]}"' for i, w in enumerate(words) if i not in gone
+            and not any(a / fps <= w['start'] + 0.001 and min(w['end'], length) <= b / fps + 0.001 for a, b in frames)]
 
 
 def to_frames(pieces, fps, length):
-    """Whole frames, so picture and sound are cut at the same place and cannot drift apart."""
+    """Whole frames, so picture and sound are cut at the same place and cannot drift apart. Rounded outwards: a word
+    that stays is never clipped; at worst a few hundredths of a second of its removed neighbour stay too."""
     out = []
     for a, b in pieces:
-        a, b = round(a * fps), min(round(b * fps), int(length * fps))
+        a, b = math.floor(a * fps + 1e-6), math.ceil(min(b, length) * fps - 1e-6)
         if out and a <= out[-1][1]:
             out[-1][1] = max(b, out[-1][1])
         elif b > a:
@@ -208,10 +211,16 @@ def srt(words, most=32):
     return '\n'.join(f"{n}\n{clock(l[0]['start'])} --> {clock(l[-1]['end'])}\n{' '.join(x['text'] for x in l)}\n" for n, l in enumerate(lines, 1))
 
 
+def stamp(media):
+    return [media.stat().st_size, int(media.stat().st_mtime)] if media.exists() else None
+
+
 def load(folder):
     d = json.loads((folder / 'words.json').read_text(encoding='utf-8'))
     if not re.fullmatch(r'[0-9]+/[0-9]+', d['rate']):
         raise SystemExit('words.json: the picture rate is not a rate')
+    if d['stamp'] != stamp(Path(d['media'])):
+        raise SystemExit('the recording was moved or changed since `words`: run `words` again')
     cuts = folder / 'cuts.json'
     return d, dropped(json.loads(cuts.read_text(encoding='utf-8')), len(d['words'])) if cuts.exists() else []
 
@@ -221,12 +230,6 @@ def dropped(rows, count):
         if not (isinstance(c, list) and len(c) in (2, 3) and type(c[0]) is int and type(c[1]) is int and 0 <= c[0] <= c[1] < count):
             raise SystemExit(f'cuts.json: {json.dumps(c)} is not [first word, last word, "reason"] with word numbers 0 to {count - 1}')
     return [(c[0], c[1]) for c in rows]
-
-
-def encoder():
-    """The graphics card's encoder when it works here, else the processor's."""
-    ok = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=s=256x256:d=0.1', '-c:v', 'h264_nvenc', '-f', 'null', '-'], capture_output=True).returncode == 0
-    return ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '20', '-b:v', '0'] if ok else ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18']
 
 
 def chosen(frames):
@@ -250,16 +253,44 @@ def write_cut(folder, d, drop, frames):
         graph.append(f'[0:a:0]atrim={a:.6f}:{b:.6f},asetpts=PTS-STARTPTS,afade=d=0.01,afade=t=out:st={b - a - 0.01:.6f}:d=0.01[a{n}]')
     graph.append(''.join(f'[a{n}]' for n in range(len(frames))) + f'concat=n={len(frames)}:v=0:a=1[a]')
     script, film = folder / 'cut.filter.txt', folder / ('cut.mp4' if v else 'cut.wav')
-    part = film.with_name('part-' + film.name)
+    new = {film.name: None, 'cut.json': json.dumps({'length': round(total, 3), 'frames': frames, 'words': words}, indent=1),
+           'cut.txt': ''.join(f"{w['n']:5} {w['start']:8.2f} {w['text']}\n" for w in words), 'cut.srt': srt(words)}
     script.write_text(';\n'.join(graph), encoding='utf-8')
-    run('ffmpeg', '-v', 'error', '-y', '-i', media, '-/filter_complex', script, *(['-map', '[v]', *encoder(), '-pix_fmt', 'yuv420p'] if v else []),
-        '-map', '[a]', *(['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'] if v else []), part)
-    part.replace(film)                      # only a finished film and its lists take the place of the last ones
-    (folder / 'cut.json').write_text(json.dumps({'length': round(total, 3), 'frames': frames, 'words': words}, indent=1), encoding='utf-8')
-    (folder / 'cut.txt').write_text(''.join(f"{w['n']:5} {w['start']:8.2f} {w['text']}\n" for w in words), encoding='utf-8')
-    (folder / 'cut.srt').write_text(srt(words), encoding='utf-8')
+    for picture in ENCODERS if v else [[]]:
+        try:
+            run('ffmpeg', '-v', 'error', '-y', '-i', media, '-/filter_complex', script, *(['-map', '[v]', *picture, '-pix_fmt', 'yuv420p'] if v else []),
+                '-map', '[a]', *(['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'] if v else []), folder / f'part-{film.name}')
+            break
+        except SystemExit as e:             # no such graphics card, or another program fills its memory
+            if 'nvenc' not in str(e):
+                raise
+            print('the graphics card did not take the film, so the processor makes it')
+    for name, text in new.items():
+        if text is not None:
+            (folder / f'part-{name}').write_text(text, encoding='utf-8')
+    publish(folder, list(new))
     print(f'{film.name}: {total:.1f} s of {d["length"]:.1f} s, {len(frames)} pieces, {len(words)} words')
     return words
+
+
+def publish(folder, names):
+    """The new film and its lists take the place of the old ones together, or not at all (a player may hold the film open)."""
+    tried = []
+    try:
+        for name in names:
+            if (folder / name).exists():
+                (folder / name).replace(folder / f'old-{name}')
+            tried.append(name)
+            (folder / f'part-{name}').replace(folder / name)
+    except OSError as e:
+        for name in tried:
+            if (folder / f'old-{name}').exists():
+                (folder / f'old-{name}').replace(folder / name)
+            elif (folder / name).exists():
+                (folder / name).unlink()
+        raise SystemExit(f'the last cut stays, the new one could not take its place ({e}): close the film in your player and try again')
+    for name in names:
+        (folder / f'old-{name}').unlink(missing_ok=True)
 
 
 def filmcraft(*args):
@@ -279,56 +310,72 @@ def project(folder, d, frames):
     for a, b in frames:
         steps.append(('timeline.place', {'item': 1, 'track': 'V1', 'time': t(at), 'sourceIn': t(a), 'duration': t(b - a)}))
         at += b - a
-    batch, film, made = folder / 'cut.steps.jsonl', folder / 'cut.fcproj', folder / 'cut.made.txt'
-    digest = lambda: hashlib.sha256(film.read_bytes()).hexdigest()
-    if film.exists() and not (made.exists() and made.read_text() == digest()):
-        mine = folder / f'by-hand-{int(film.stat().st_mtime)}.fcproj'
-        film.replace(mine)
-        print(f'somebody had changed cut.fcproj: it is kept as {mine.name}')
+    batch, film, made, part = folder / 'cut.steps.jsonl', folder / 'cut.fcproj', folder / 'cut.made.json', folder / 'part-cut.fcproj'
+    digest = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+    if film.exists():
+        if made.exists() and json.loads(made.read_text())['sha256'] == digest(film):
+            film.unlink()                   # our own last one
+        else:
+            mine = next(p for n in range(1, 10000) for p in [folder / f'by-hand-{n}.fcproj'] if not p.exists())
+            film.rename(mine)
+            print(f'somebody had changed cut.fcproj: it is kept as {mine.name}')
     batch.write_text('\n'.join(json.dumps({'id': i, 'params': p}) for i, p in steps), encoding='utf-8')
-    filmcraft('--save-as', film, '--compact', 'run', batch)
-    made.write_text(digest())
-    if hand_cut(film, d) != [list(f) for f in frames]:
-        film.replace(film.with_suffix('.wrong.fcproj'))
-        raise SystemExit('cut.mp4 is ready, but the FilmCraft project does not hold the same cuts: do not use it')
+    filmcraft('--save-as', part, '--compact', 'run', batch)
+    untouched = settings(inspect(part))
+    if hand_cut(part, d, untouched) != [list(f) for f in frames]:
+        raise SystemExit('cut.mp4 is ready, but the FilmCraft project does not hold the same cuts, so there is none')
+    part.replace(film)
+    made.write_text(json.dumps({'sha256': digest(film), 'untouched': untouched}))
     print(f'{film.name}: open it in FilmCraft to trim by ear')
 
 
-def hand_cut(film, d):
+def inspect(film):
+    """The timeline as FilmCraft shows it, and from its file what it does not show (the volume of a track, for one)."""
+    s = json.loads(filmcraft('--project', film, '--compact', 'inspect', 'sequence'))
+    items = json.loads(film.read_text(encoding='utf-8'))['project']['items']
+    lines = [i['kind']['Sequence'] for i in (items.values() if isinstance(items, dict) else items) if 'Sequence' in i.get('kind', {})]
+    bare = lambda t: {k: v for k, v in t.items() if k not in ('id', 'name', 'items', 'locked', 'sync_lock')} | {'used': bool(t.get('items'))}
+    s['timeline'] = [{k: [bare(t) for t in v] if k.endswith('_tracks') else v for k, v in line.items()
+                      if k not in ('markers', 'mark_in', 'mark_out', 'work_area', 'start_timecode')} for line in lines]
+    return s
+
+
+def hand_cut(film, d, untouched):
     """The pieces of the recording in a FilmCraft project, in whole frames. Refuses what `pull` could not carry over."""
-    look = lambda what: json.loads(filmcraft('--project', film, '--compact', 'inspect', what))
-    names = {c.get('item'): c.get('name') for c in look('project')['root']['children']}
-    if names.get(1) != Path(d['media']).name:
-        raise SystemExit('this project was not made from this recording')
-    pieces, why = plain(look('sequence'), d['fps'])
+    used = [json.loads(p) for p in re.findall(r'"path":("(?:[^"\\]|\\.)*")', film.read_text(encoding='utf-8'))]
+    if not used or any(Path(p) != Path(d['media']) for p in used):
+        raise SystemExit('this project does not use this recording, or not only this one')
+    pieces, why = plain(inspect(film), d['fps'], untouched)
     if why:
         raise SystemExit(f'{why}: such an edit cannot be taken over, export the film from FilmCraft instead')
     return pieces
 
 
-def plain(s, fps):
-    """(pieces, None), or (None, reason) when the timeline holds more than cuts of one recording."""
-    usual = {'scale': 100, 'rotation': 0, 'opacity': 100, 'speed': 100, 'level': 0, 'left': 0, 'right': 0, 'balance': 0}
-    sides = [[t for t in s[k] if t['items']] for k in ('video', 'audio')]
-    if [len(x) for x in sides] != [1, 1]:
-        return None, 'more or less than one picture track and one sound track'
-    if any(t.get('transitions') for x in sides for t in x):
-        return None, 'a transition'
+PLACE = {'clip', 'duration', 'durationFrames', 'start', 'end', 'startFrame', 'endFrame', 'sourceIn', 'sourceOut', 'link', 'label', 'name', 'item'}
+
+
+def settings(s):
+    """Everything about a timeline that is not a cut: size, tracks, mixer, and each clip's speed, volume and effects."""
+    tracks = [t['items'] for k in ('video', 'audio') for t in s[k]]
+    look = lambda c: {k: v for k, v in c.items() if k not in PLACE}
+    return {'timeline': s['timeline'], 'clips': [look(t[0]) if t else None for t in tracks], 'same': all(look(c) == look(t[0]) for t in tracks for c in t)}
+
+
+def plain(s, fps, untouched):
+    """(pieces, None), or (None, reason) when the timeline holds more than cuts of one recording in their own order."""
+    if settings(s) != untouched or not untouched['same']:
+        return None, 'something other than a cut (a zoom, speed, volume, effect, transition, muted or second track)'
     found = []
-    for (track,) in sides:
+    for k in ('video', 'audio'):
         at, pieces = 0, []
-        for c in sorted(track['items'], key=lambda c: c['start']):
+        for c in sorted((c for t in s[k] for c in t['items']), key=lambda c: c['start']):
             where = f"at {c['start'] / TICKS:.1f} s"
-            if c['item'] != 1:
-                return None, f'another clip {where}'
             if abs(c['start'] - at) * fps > TICKS / 2:
                 return None, f'an empty stretch or overlap {where}'
-            effects = [(e['effect'], n, v) for e in c.get('effects', []) for n, v in e['params'].items()]
-            if (not c['enabled'] or c['speed'] != 1 or c['reverse'] or c['gainDb'] or any(v['keyframes'] for _, _, v in effects)
-                    or any(n in usual and v['value'] != f'Float({usual[n]:.1f})' for _, n, v in effects)
-                    or {e for e, _, _ in effects} - {'motion', 'opacity', 'time_remap', 'volume', 'channel_volume', 'panner'}):
-                return None, f'a zoom, speed, volume or effect {where}'
-            pieces.append([round(c['sourceIn'] / TICKS * fps), round(c['sourceOut'] / TICKS * fps)])
+            a, b = round(c['sourceIn'] / TICKS * fps), round(c['sourceOut'] / TICKS * fps)
+            if pieces and a < pieces[-1][1]:
+                return None, f'a piece that was moved or used twice {where}'
+            pieces.append([a, b])
             at = c['end']
         found.append(pieces)
     return (found[0], None) if found[0] == found[1] else (None, 'sound cut at another place than the picture')
@@ -352,7 +399,7 @@ def do_words(media, folder, model):
     if video and any(abs(int(s.get('rotation', 0))) % 180 == 90 for s in video.get('side_data_list', [])):
         size.reverse()                      # a phone held upright
     words = snap(hear(wav, model), quiet)
-    d = {'media': str(media), 'length': length, 'video': bool(video), 'size': size, 'rate': rate, 'fps': fps, 'noise': noise, 'words': words}
+    d = {'media': str(media), 'stamp': stamp(media), 'length': length, 'video': bool(video), 'size': size, 'rate': rate, 'fps': fps, 'noise': noise, 'words': words}
     (folder / 'words.json').write_text(json.dumps(d, indent=1), encoding='utf-8')
     notes, lines = flags(words, quiet), [f'{media.name}: {length:.1f} s, {len(words)} words, {len(audio)} sound track(s), silence below {noise} dB', '']
     for i, w in enumerate(words):
@@ -369,9 +416,9 @@ def do_cut(folder):
     frames = to_frames(keep_list(d['words'], drop, d['length']), d['fps'], d['length'])
     if not frames:
         raise SystemExit('nothing would be left')
-    missing = lost(d['words'], drop, moved(d['words'], drop, frames, d['fps']))
+    missing = lost(d['words'], drop, frames, d['fps'], d['length'])
     if missing:
-        raise SystemExit(f'nothing was cut, because these words would get lost: {", ".join(missing)}. Listen there; if nobody said them, add them to cuts.json')
+        raise SystemExit(f'nothing was cut, because these words would not be whole: {", ".join(missing)}. Listen there; if nobody said them, add them to cuts.json')
     write_cut(folder, d, drop, frames)
     project(folder, d, frames)
 
@@ -380,7 +427,10 @@ def do_pull(folder, film):
     d, _ = load(folder)
     if not os.environ.get('FOOTAGE_FILMCRAFT'):
         raise SystemExit('FilmCraft is not on this PC')
-    frames = hand_cut(film, d)
+    made = folder / 'cut.made.json'
+    if not made.exists():
+        raise SystemExit('run `cut` first: it makes the project that you trim')
+    frames = hand_cut(film, d, json.loads(made.read_text())['untouched'])
     write_cut(folder, d, [], frames)
 
 
@@ -397,7 +447,9 @@ def compare(want, got):
 
 def do_check(folder, model):
     d, _ = load(folder)
-    film = next(p for p in (folder / 'cut.mp4', folder / 'cut.wav') if p.exists())
+    film = folder / ('cut.mp4' if d['video'] else 'cut.wav')
+    if not film.exists():
+        raise SystemExit('there is no cut yet: run `cut` first')
     cut = json.loads((folder / 'cut.json').read_text(encoding='utf-8'))
     length, video, audio = probe(film)
     if not audio:
@@ -405,7 +457,7 @@ def do_check(folder, model):
     wav = plain_sound(film, folder)
     quiet = silences(wav, d['noise'], length)
     wrong, doubts = compare(cut['words'], [w['text'] for w in hear(wav, model)])
-    wrong += lengths(cut['length'], video, audio[0])
+    wrong += lengths(cut['length'], video, audio[0]) + (['the picture is missing'] if d['video'] and not video else [])
     wrong += [f'pause of {b - a:.1f} s at {a:.1f} s' for a, b in quiet if b - a > LONGEST + 0.3]
     print(''.join(f'WRONG {x}\n' for x in wrong) + ''.join(f'LISTEN at {x}\n' for x in doubts), end='')
     state = 'WRONG' if wrong else f'LISTEN to {len(doubts)} place(s) before you call it right' if doubts else 'OK'
@@ -414,8 +466,13 @@ def do_check(folder, model):
 
 
 def lengths(want, video, audio):
-    """Picture and sound are measured apart: a film is as long as its longer half and hides the shorter one."""
-    return [f'{name} {float(s["duration"]):.2f} s instead of {want:.2f} s' for name, s in (('picture', video), ('sound', audio)) if s and abs(float(s['duration']) - want) > 0.1]
+    """Picture and sound are measured apart: a film is as long as its longer half and hides the shorter or later one."""
+    out = []
+    for name, s in (('picture', video), ('sound', audio)):
+        start = float(s.get('start_time', 0)) if s else 0
+        if s and (abs(start) > 0.05 or abs(start + float(s['duration']) - want) > 0.1):
+            out.append(f'{name} from {start:.2f} to {start + float(s["duration"]):.2f} s instead of 0 to {want:.2f} s')
+    return out
 
 
 def selftest():
@@ -429,9 +486,9 @@ def selftest():
     assert all(not (a < 4.2 and b > 4.0) for a, b in pieces)                           # no piece holds the "um"
     assert all(any(a <= w['start'] and w['end'] <= b for a, b in pieces) for i, w in enumerate(words) if i != 3)
     assert keep_list(words, [(0, 4)], 8.0) == []
-    end = W(('now', 0.2, 0.6), ('1', 1.002, 1.013))                                    # falls behind the last whole picture
-    f = to_frames(keep_list(end, [], 1.025), 30, 1.025)
-    assert lost(end, [], moved(end, [], f, 30)) == ['1 "1"'] and lost(end, [(1, 1)], moved(end, [(1, 1)], f, 30)) == []
+    end = W(('now', 0.2, 0.316), ('um', 0.316, 0.5), ('1', 1.002, 1.013))              # no pause before "um"; "1" behind the last whole picture
+    f = to_frames(keep_list(end, [(1, 1)], 1.025), 30, 1.025)
+    assert f[0][1] / 30 >= 0.316 and lost(end, [(1, 1)], f, 30, 1.025) == [] and lost(end, [(1, 1)], [[6, 9], [30, 31]], 30, 1.025) == ['0 "now"']
     for bad in ([[0.9, 0.9]], [[True, True]], [[3, 2]], [[0, 5]], [[0]], {'0': 1}, [7]):
         try:
             dropped(bad, 5)
@@ -439,16 +496,29 @@ def selftest():
             continue
         raise AssertionError(f'cuts.json accepted {bad}')
     assert dropped([[0, 0, 'um'], [2, 4]], 5) == [(0, 0), (2, 4)]
-    assert lengths(2.0, {'duration': '2.0'}, {'duration': '0.9'}) == ['sound 0.90 s instead of 2.00 s'] and not lengths(2.0, None, {'duration': '2.03'})
-    def line(*clips, other=None, **more):
-        side = lambda cs: [{'items': [{'item': i, 'start': s * TICKS, 'end': (s + b - a) * TICKS, 'sourceIn': a * TICKS, 'sourceOut': b * TICKS, 'enabled': True,
-                                       'speed': 1.0, 'reverse': False, 'gainDb': 0.0, 'effects': [], **more} for i, s, a, b in cs]}, {'items': []}]
-        return plain({'video': side(clips), 'audio': side(other or clips)}, 30)
-    zoom = [{'effect': 'motion', 'params': {'scale': {'keyframes': 0, 'value': 'Float(120.0)'}}}]
-    assert line((1, 0, 2, 3), (1, 1, 5, 7)) == ([[60, 90], [150, 210]], None)
-    assert 'empty' in line((1, 0, 2, 3), (1, 3, 5, 6))[1] and 'another clip' in line((1, 0, 2, 3), (2, 1, 5, 6))[1]
-    assert 'zoom' in line((1, 0, 2, 3), effects=zoom)[1] and 'zoom' in line((1, 0, 2, 3), gainDb=3.0)[1]
-    assert 'another place' in line((1, 0, 2, 3), other=[(1, 0, 2.5, 3.5)])[1]
+    assert lengths(2.0, {'duration': '2.0'}, {'duration': '0.9'}) == ['sound from 0.00 to 0.90 s instead of 0 to 2.00 s'] and not lengths(2.0, None, {'duration': '2.03'})
+    assert len(lengths(2.0, {'duration': '2.0'}, {'duration': '2.0', 'start_time': '0.15'})) == 1
+    def line(*clips, other=None, muted=False, **more):
+        side = lambda cs: [{'items': [{'item': 1, 'start': s * TICKS, 'end': (s + b - a) * TICKS, 'sourceIn': a * TICKS, 'sourceOut': b * TICKS,
+                                             'speed': 1.0, 'effects': [], **more} for s, a, b in cs]}, {'items': []}]
+        return {'timeline': {'muted': muted}, 'video': side(clips), 'audio': side(other or clips)}
+    why = lambda s: plain(s, 30, settings(line((0, 0, 1))))
+    assert why(line((0, 2, 3), (1, 5, 7))) == ([[60, 90], [150, 210]], None)
+    assert 'empty' in why(line((0, 2, 3), (3, 5, 6)))[1] and 'moved' in why(line((0, 2, 3), (1, 0, 1)))[1] and 'moved' in why(line((0, 2, 3), (1, 2, 3)))[1]
+    assert all('other than a cut' in why(s)[1] for s in (line((0, 2, 3), speed=1.5), line((0, 2, 3), effects=[{'position': 9}]), line((0, 2, 3), muted=True)))
+    assert 'another place' in why(line((0, 2, 3), other=[(0, 2.5, 3.5)]))[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp, state = Path(tmp), lambda: sorted((p.name, p.read_text()) for p in tmp.iterdir())
+        for name, text in (('a', 'old a'), ('b', 'old b'), ('part-a', 'new a')):       # part-b is missing: the second step fails
+            (tmp / name).write_text(text)
+        try:
+            publish(tmp, ['a', 'b'])
+            raise AssertionError('publish hid a failure')
+        except SystemExit:
+            assert state() == [('a', 'old a'), ('b', 'old b')]
+        (tmp / 'part-a').write_text('new a'), (tmp / 'part-b').write_text('new b')
+        publish(tmp, ['a', 'b'])
+        assert state() == [('a', 'new a'), ('b', 'new b')]
     frames = to_frames(pieces, 30, 8.0)
     assert all(isinstance(x, int) for f in frames for x in f) and all(x[1] < y[0] for x, y in zip(frames, frames[1:]))
     assert chosen([[0, 5], [9, 12], [20, 30]]) == 'if(lt(n,9),between(n,0,4),if(lt(n,20),between(n,9,11),between(n,20,29)))'

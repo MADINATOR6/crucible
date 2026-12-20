@@ -27,7 +27,7 @@ Folder `media-out/edit/<project>/` with `raw/`, `references/`, `sounds/`, `beats
 1. Read `words.txt`: every word with its number and time, plus hints (filler, said twice, long pause, `LISTEN` = sound without words).
 2. Write `cuts.json`, the words that go, by number: `[[11, 15, "said twice"], [27, 27, "um"]]`. Keep the **last clean** take of a line. Leave out false starts, fillers and repeats. Never cut a word that carries meaning to win time. Pauses and dead air at both ends shorten by themselves.
 3. `footage.ps1 cut -Out <folder>` writes `cut.mp4`, captions, and a FilmCraft project. `footage.ps1 check -Out <folder>` listens to the cut again. `WRONG` = a word seems lost or extra: play that second, then repair it or say why it is right (the recogniser hears some words differently the second time, and once wrote a word nobody said after the last one). `LISTEN` = only heard differently: play that second too. Only a plain `OK` needs no ear; a talk of a minute usually gives a few `LISTEN` lines.
-4. The user hears `cut.mp4`, or trims in FilmCraft and saves; `footage.ps1 pull -Source <saved.fcproj> -Out <folder>` takes those cuts over. It takes cuts only and refuses a project with gaps, zooms, speed or volume changes, effects or other clips: export that one from FilmCraft. A project the user changed is never overwritten; a new `cut` sets it aside as `by-hand-….fcproj`. Silence is taste: the user's ear decides, not the numbers.
+4. The user hears `cut.mp4`, or trims in FilmCraft and saves; `footage.ps1 pull -Source <saved.fcproj> -Out <folder>` takes those cuts over. It takes cuts only and refuses anything else (a gap, a moved piece, a zoom, speed, volume, an effect, another clip): export that film from FilmCraft. A project the user changed is never overwritten; a new `cut` sets it aside as `by-hand-1.fcproj`. Close `cut.mp4` in the player before a new `cut`. Silence is taste: the user's ear decides, not the numbers.
 
 Correct the spelling in `cut.srt` by hand (names, numbers, a capital after a removed word).
 
@@ -43,7 +43,7 @@ Stills take a second each: `effectcraft-cli --project beats/02.ecproj render-fra
   `effectcraft-cli script beats/02.jsx --save-as beats/02.ecproj`, then `effectcraft-cli --project beats/02.ecproj render --out beats/02.mov --format prores --prores 4444 --channels rgba --audio off`.
   The script uses the After Effects object model (`app.project.items.addComp(...)`). Text style sits at `layer.property('Text').property('Source Text')`; without `'Text'` it fails, and the file is saved all the same, so read the output. Letters need an installed font.
 - Lay them over the cut: `ffmpeg -i cut.mp4 -itsoffset 2.1 -i beats/02.mov -filter_complex "[0:v][1:v]overlay=eof_action=pass[v]" -map "[v]" -map 0:a -c:v h264_nvenc -cq 20 -b:v 0 -pix_fmt yuv420p -c:a copy draft.mp4`.
-- **A checker who did not build it** looks at one full-size frame from the middle and one from the end of every beat: lettering cut off or covered, a line under the wrong word, outside the safe area, wrong spelling. Then the whole draft goes to `film-judge` (Antigravity), which sends it to Google: only with the user's yes when it shows a person or a private screen.
+- **A checker who did not build it** looks at one full-size frame from the middle and one from the end of every beat: lettering cut off or covered, a line under the wrong word, outside the safe area, wrong spelling. Then, as an extra outside this local workflow, `film-judge` (Antigravity) can watch the whole draft. That sends it to Google: only with the user's yes when it shows a person or a private screen.
 - Notes: a time or a beat number, best with a marked still of the paused frame. Collect all notes, then change them in one go. For each note ask where it belongs: this film only, this template, or always.
 
 ## 5. Sound (after the picture has its yes)
@@ -62,7 +62,7 @@ When the user likes a film, copy its beat scripts, colours, lettering, pauses an
 
 ## Measured here (2026-12-20)
 
-- A 33.5 s test recording with known mistakes became 13.7 s: 45 of 45 words kept, cut and project in 11 s, picture and sound on the same frame. A copy with a missing part and one with shortened sound were both caught.
+- A 33.5 s test recording with known mistakes became 13.8 s: 45 of 45 words kept, cut and project in 11 s, picture and sound on the same frame. A copy with a missing part and one with shortened sound were both caught.
 - The recogniser put a word 0.65 s too early, inside the silence. The tool moves every word to the real sound; a cut from the bare transcript keeps the pause or clips the word.
 - Telling the recogniser to expect "um, uh" made it lose "twenty minutes to set". Do not prompt it.
 - A file built like a phone recording (upright, uneven picture rate, sound 0.4 s late, a second silent track): all seven joints showed the right moment, within half a picture.
