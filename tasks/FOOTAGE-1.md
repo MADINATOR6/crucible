@@ -10,7 +10,7 @@ The workflow can make footage (Flow, Higgsfield, Blender, 2D) but had no method 
 
 ## Write allowlist
 
-`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, `Reference/Skills reviewed.md` (one row), `EXTERNAL-TOOLS.md`, `LESSONS.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` joined after FREEFALL-1 was merged.
+`.claude/skills/edit-video/`, `scripts/footage.ps1`, `scripts/footage.py`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `Reference/Team map.md`, this file. `EXTERNAL-TOOLS.md` and `LESSONS.md` belong to MPT-5 for now: the installation notes, four lessons and one row of `Reference/Skills reviewed.md` follow as FOOTAGE-2 after its merge.
 
 ## Decisions
 

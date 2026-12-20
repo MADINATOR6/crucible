@@ -92,17 +92,6 @@ Script, voiceover, captions, footage and music into a finished 9:16, 16:9 or 1:1
 - **Codex limits:** its sandbox may block Edge TTS network and ffmpeg; then Claude renders and Codex reviews the saved script, SRT and output.
 - **Checks:** `scripts/mpt.ps1 version`; the inventory (`check-external-tools.ps1 -Json`) runs only that.
 
-## Footage (edit recorded speech; FOOTAGE-1)
-
-`scripts/footage.ps1 show | words | cut | pull | check | open | test` (user request 2026-12-20). The method is `.claude/skills/edit-video/SKILL.md`, which `show` prints. Free and local; it installs, downloads and uploads nothing, and it only reads the recording.
-
-- **Uses what is already here:** ffmpeg; faster-whisper (`small.en`) from the MoneyPrinterTurbo install; the graphics card's files from the PaulieVoice install, without which the processor does the work, only slower; FilmCraft and EffectCraft (free, MIT or Apache) in `%USERPROFILE%\ArtCraft\apps\`, where the user installed them. Without FilmCraft there is no project file to trim in; the cut still works.
-- **Other places:** `CRUCIBLE_FOOTAGE_PYTHON` (a Python with faster-whisper), `CRUCIBLE_FILMCRAFT_DIR`, `-Model`, `-Noise <dB>` when the recording's own silence is judged wrongly.
-- **Exit codes:** `check` gives 0 for `OK`, 1 for `WRONG` (a word seems lost or extra, picture or sound has another length, a long pause) and 3 for `LISTEN` (words only heard differently; a person or agent plays those seconds). 2 is a usage error, 1 every refusal.
-- **FilmCraft and EffectCraft for other work:** both run without a window (`filmcraft-cli.exe`, `effectcraft-cli.exe`, each with `--help`), so every agent can use them; Claude also has them as MCP servers. The same folder holds PhotoCraft, VectorCraft, DesignCraft, LightCraft and PdfCraft.
-- **Limits:** English speech; the first sound track only; speech tested up to 75 seconds, cutting up to ten minutes with 300 cuts. Codex's sandbox cannot start the WinGet ffmpeg, so a dispatch follows HANDOFF.md, Media task, step 5.
-- **Check:** `footage.ps1 test`, also part of `scripts/test-external-tools.ps1`.
-
 ## Gemini API (video, audio, PDF and image understanding)
 
 Google's `gemini-api` CLI on the user's `GEMINI_API_KEY`, an AI Studio key with its own tier, separate from the Google AI Pro plan that covers Antigravity. Without billing it is the free tier, where Google may use what is sent to improve its products. All three agents run `scripts/gemini-api.ps1`; override the binary with `CRUCIBLE_GEMINI_API_EXE`.

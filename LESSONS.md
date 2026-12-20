@@ -10,10 +10,6 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
-- 2026-12-20 [claude] [video] Word times from a speech recogniser can be 0.65 s early, inside the silence: move every word to the real sound (ffmpeg silencedetect) before you cut. footage.ps1 does it (source: tasks/FOOTAGE-1.md)
-- 2026-12-20 [claude] [video] Do not tell faster-whisper to expect "um, uh": with that prompt it dropped half a sentence without saying so. Compare words with sound: sound without a word must be listened to (source: tasks/FOOTAGE-1.md)
-- 2026-12-20 [claude] [tools] Look at the programs already on the PC before you add one: FilmCraft and EffectCraft in ArtCraft do what a video's new editing engine does, and no rule file had named them (source: EXTERNAL-TOOLS.md, Footage)
-- 2026-12-20 [claude] [antigravity] Start agy with the repository root as its folder: the start hook sends it to LESSONS.md, and from a subfolder that read is refused and the run ends without an answer (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] Antigravity counts a video again at every opening and drops it past roughly 8 to 10 MB in all: "could not view" or a 400. gemini-video.ps1 now sends a copy under 4 MB; for small text or exact moments give it one minute at a time (source: tasks/FREEFALL-1.md)
 - 2026-12-20 [claude] [windows] Avast signs HTTPS on the PC with its own root: yt-dlp needs `--compat-options no-certifi`, its subtitles need CURL_CA_BUNDLE with the Windows roots. Never switch certificate checks off (source: tasks/FREEFALL-1.md)
 - 2026-12-20 [claude] [agents] "Done" from a tool that clicks or types means sent, not arrived: look at the screen or read the text back before you report it. Freefall said done after four failed tries (source: EXTERNAL-TOOLS.md, Freefall)
