@@ -12,9 +12,11 @@ Fix round 1 answers Gemini's review of `c4a348c` (`handoffs/PILOT-B-review.md`, 
 
 The slice was rebased, unpushed, onto `aec542a`; Gemini's review named the old tip `c4a348c`.
 
+Fix round 2 answers Gemini's review of `28e13f6` (REQUEST_CHANGES): it confirmed all five fixes and found that owner action 8 still sent the phone to Obsidian; row 8 now points the phone at the Inbox on GitHub (`be3003e`). That was the second and last review cycle (AGENTS.md, Caps), so the final check of this tip is Codex's read-only review of the whole batch, a different maker from the author.
+
 ## Evidence
 
-- `Reference/Setup.md` (commits `ec2e091` and `cb81476` on `claude/pilot-setup`)
+- `Reference/Setup.md` (commits `ec2e091`, `cb81476` and `be3003e` on `claude/pilot-setup`)
 - Checked here on Sun 20 Dec 2026: `codex login --help` lists `--device-auth`; `agy login --help` lists `--no-browser` and `--status`; `pwsh -NoProfile -File scripts/ccx.ps1 status -Brief` exits 0 in the container; `ccx/policy.json` gives L4 the approval routes interactive and chat; the repository's visibility is public; `node` resolves to `/opt/node22/bin/node`.
 - `metaAlertAfterMinutes` is 540 in `Reference/Team_Policy.yaml`; the `kill`, `handoff`, `golden`, `agy-settings`, `tick` and `meta` commands are in `node scripts/team-route.mjs help`.
 
