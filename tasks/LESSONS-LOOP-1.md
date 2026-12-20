@@ -17,7 +17,7 @@ User requests, 2026-12-19 and 20: "MAKE SURE THAT EVERYTIME I USE THE CRUCIBLE O
 ## Decisions
 
 - One plain file, `LESSONS.md`, at most 60 lines. Claude and Codex read it by the rule in `AGENTS.md` (Codex's project settings read the whole file), Antigravity because a start hook tells it to.
-- The hook exists because Antigravity reads only the first 24,000 bytes of `AGENTS.md`. It prints one fixed sentence that points at `LESSONS.md`, never its text: what a hook prints counts as a system instruction, and any agent may propose a lesson (Codex's first review). For the same reason `CLAUDE.md` does not import the file. It stands in `.agents/`, which agents may not write, because hooks run outside the sandbox.
+- The hook exists because Antigravity reads only the first 24,000 bytes of `AGENTS.md`. It prints one fixed sentence that points at `LESSONS.md`, never its text: what a hook prints counts as a system instruction, and any agent may propose a lesson (Codex's first review). For the same reason `CLAUDE.md` does not import the file. It stands in `.agents/`, which an agent may write only when its task owns the file, because hooks run outside the sandbox.
 - Lessons are announced as notes to check, never as instructions, in the file, in the rules and in the hook's own text.
 - The AIs in the cloud cannot read this repository. They share a private Google Doc; this public repository names it but holds no link to it.
 - The team map names no private project.
@@ -30,7 +30,7 @@ User requests, 2026-12-19 and 20: "MAKE SURE THAT EVERYTIME I USE THE CRUCIBLE O
 - [x] The start hook stays silent when `LESSONS.md` is missing and never prints a lesson; `--check` fails on a line of another form, a wrong order, a line over 320 characters and a 61st lesson.
 - [x] 92 films were judged by `film-judge` helpers, eight at a time; no verdict was lost once the brief said to wait. Films without a sound track failed until their copies got a silent one.
 - [x] `scripts/test-external-tools.ps1` covers the hook and the form of the file.
-- [ ] Codex reviewed the change twice: the first review asked for the pointer instead of the text, a strict form check and two narrower claims.
+- [ ] Codex reviewed the change twice: the first review asked for the pointer instead of the text, a strict form check and two narrower claims; the second for the order of the last steps, two gaps in the form check and two sentences.
 
 ## For the reviewer
 

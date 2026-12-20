@@ -98,7 +98,7 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 | Antigravity | Code, tests, many things at once | Yes: `agy -p`, `scripts/agent-run.ps1`, ccx | In use |
 | Antigravity helpers | Own specialists in `.agents/agents/`, all at the same time | Yes | In use: `film-judge` |
 | Antigravity `/swarm`, `/boost`, `/teamwork` | Ready-made teams: split work, one hard problem, long projects | `/swarm` in the command line | Not measured yet |
-| Antigravity hooks | Loads LESSONS.md into every conversation | Yes | In use |
+| Antigravity hooks | Tells every new conversation to read LESSONS.md first | Yes | In use |
 | Antigravity Remote Agents, Automations | Work in Google's cloud, PC off, also on a schedule | Yes | Needs the user: connect GitHub |
 | Antigravity Remote Control | Drive the PC's Antigravity from the phone | No | Spare; Claude has the same |
 | Antigravity browser helper | Opens and tests web pages | Yes | Ready |

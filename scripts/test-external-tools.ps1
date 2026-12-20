@@ -219,7 +219,7 @@ try {
         Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
         $bad = Join-Path $temp 'bad-lessons.md'
         $good = '- 2026-01-02 [claude] [test] good (source: here)'
-        foreach ($line in '- TBD [claude] [test] no date (source: here)', 'loose words', '- 2026-01-03 [claude] [test] newer below older (source: here)', ('- 2026-01-01 [claude] [test] ' + ('x' * 320) + ' (source: here)'), ((1..60 | ForEach-Object { $good }) -join "`n")) {
+        foreach ($line in '- TBD [claude] [test] no date (source: here)', '- 2025-12-32 [claude] [test] no such day (source: here)', "## The lessons`n`nloose words", 'loose words', '- 2026-01-03 [claude] [test] newer below older (source: here)', ('- 2026-01-01 [claude] [test] ' + ('x' * 320) + ' (source: here)'), ((1..60 | ForEach-Object { $good }) -join "`n")) {
             [IO.File]::WriteAllText($bad, "# Lessons`n`n## The lessons`n`n$good`n$line`n")
             $null = & node (Join-Path $root '.agents\lessons-hook.mjs') --check $bad
             Assert ($LASTEXITCODE -eq 1) "The form check let this pass: $($line.Substring(0, [Math]::Min(60, $line.Length)))"
