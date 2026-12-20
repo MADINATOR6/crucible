@@ -28,13 +28,13 @@ The tool was already installed (1.3.10) behind `scripts/mpt.ps1`. What the video
 
 ## Done When
 
-- [ ] A real run with the free voice passes through `mpt.ps1` with Avast's scanning on, certificate checks on.
-- [ ] A real run with a supplied narration file has captions, offline.
-- [ ] `--stop-at subtitle` without clips saves the MP3 and the SRT.
-- [ ] The allowlist still refuses stock footage, paid sources, paid voices, bundled and AI music, LLM scripts, batch files and shortened option names.
-- [ ] The installed copy is 1.3.13 and can go back (`git checkout 86e45a2`, `uv sync --frozen --no-dev`).
-- [ ] `scripts/test-mpt.ps1` covers all of the above without a network.
-- [ ] Codex or Gemini reviewed the diff.
+- [x] A real run with the free voice passes through `mpt.ps1` with Avast's scanning on, certificate checks on. (2026-12-20, 1.3.13: `bakunawa-sample2`, 22 s, 1080x1920, six of our own clips, exit 0; before the fix: exit 1, certificate error.)
+- [x] A real run with a supplied narration file has captions, offline. (`trial2`, exit 0, two cues with the right words and times.)
+- [x] `--stop-at subtitle` without clips saves the MP3 and the SRT. (`voice-only`, exit 0 in 16 s.)
+- [x] The allowlist still refuses stock footage, paid sources, paid voices, bundled and AI music, LLM scripts, batch files and shortened option names.
+- [x] The installed copy is 1.3.13 and can go back (`git checkout 86e45a2`, `uv sync --frozen --no-dev`; the old commit is present, going back was not exercised).
+- [x] `scripts/test-mpt.ps1` covers the wrapper and launcher without a network (25 cases; the real voice, speech model and render are the three runs above).
+- [ ] Codex or Gemini reviewed the diff. Round 1, Codex: two medium findings (contradicting caption flags could hide missing captions; an audio-only run with a volume saved the unadjusted MP3). Both fixed with a test; round 2 checks the fixes.
 
 ## For the reviewer
 

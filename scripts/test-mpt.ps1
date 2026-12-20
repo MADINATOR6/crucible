@@ -37,8 +37,11 @@ if stop != "audio" and not os.environ.get("TEST_NO_CAPTIONS"):
     names.append("subtitle.srt")
 if stop == "video":
     names += ["combined-1.mp4", "final-1.mp4"]
+if stop == "audio" and "--voice-volume" in args:
+    names.append("audio-export-x1_y.mp3")
 for name in names:
-    open(os.path.join(folder, name), "w").close()
+    with open(os.path.join(folder, name), "w") as f:
+        f.write(name)
 sys.exit(int(os.environ.get("TEST_EXIT", "0")))
 '@, $utf8)
 & $python -I -m venv --without-pip (Join-Path $mpt '.venv')
@@ -83,6 +86,12 @@ try {
         Assert ($r.code -eq 0 -and ($r.saved -join ',') -eq 'audio.mp3,subtitle.srt') "exit $($r.code), saved $($r.saved -join ','): $($r.text)"
         $r = Run ($script1 + $voice + @('--stop-at', 'audio'))
         Assert ($r.code -eq 0 -and ($r.saved -join ',') -eq 'audio.mp3') "exit $($r.code), saved $($r.saved -join ',')"
+    }
+    Case '--stop-at audio with a volume saves the adjusted narration, not the original' {
+        $r = Run ($script1 + $voice + @('--stop-at', 'audio', '--voice-volume', '0.5'))
+        Assert ($r.code -eq 0 -and ($r.saved -join ',') -eq 'audio.mp3') "exit $($r.code), saved $($r.saved -join ',')"
+        $file = [regex]::Match($r.text, 'Saved: (.+)').Groups[1].Value.Trim()
+        Assert ([IO.File]::ReadAllText($file) -eq 'audio-export-x1_y.mp3') "wrong file copied: $([IO.File]::ReadAllText($file))"
     }
     Case '--video-script-file keeps quotes, accents, dashes and line breaks' {
         $file = Join-Path $temp 'my script.txt'
@@ -130,6 +139,8 @@ try {
         '--stop-at terms'          = $script1 + $voice + @('--stop-at', 'terms')
         'a paid voice'             = $script1 + $clips + @('--voice-name', 'elevenlabs:abc')
         'no voice chosen'          = $script1 + $clips
+        'captions on and off'      = $base + @('--no-subtitle-enabled', '--subtitle-enabled')
+        'a volume that would be ignored' = $script1 + $voice + @('--stop-at', 'subtitle', '--voice-volume', '0.5')
         'an option given twice'    = $base + @('--video-materials', 'c.mp4')
     }
     foreach ($name in $refused.Keys) {

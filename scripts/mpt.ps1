@@ -39,7 +39,11 @@ $defaults = [ordered]@{ '--video-source' = 'local'; '--bgm-type' = 'none'; '--vi
 function Test-FreeRun([string[]]$CliArgs, [hashtable]$opts) {
     for ($i = 0; $i -lt $CliArgs.Count; $i++) {
         $name, $value = $CliArgs[$i] -split '=', 2
-        if ($flagOptions -contains $name -and $null -eq $value) { $opts[$name] = $true; continue }
+        if ($flagOptions -contains $name -and $null -eq $value) {
+            $opposite = if ($name -like '--no-*') { '--' + $name.Substring(5) } else { '--no-' + $name.Substring(2) }
+            if ($opts.ContainsKey($opposite)) { return "$opposite and $name contradict each other" }
+            $opts[$name] = $true; continue
+        }
         if ($valueOptions -notcontains $name) { return "option not allowed: $($CliArgs[$i])" }
         if ($null -eq $value) { $i++; if ($i -ge $CliArgs.Count) { return "missing value for $name" }; $value = $CliArgs[$i] }
         if ($opts.ContainsKey($name)) { return "repeated option: $name" }
@@ -49,6 +53,7 @@ function Test-FreeRun([string[]]$CliArgs, [hashtable]$opts) {
     if ($opts.ContainsKey('--video-source') -and $opts['--video-source'] -ne 'local') { return 'only --video-source local is allowed (your own clips)' }
     if ($opts.ContainsKey('--stop-at') -and $opts['--stop-at'] -notin @('audio','subtitle','video')) { return '--stop-at must be audio, subtitle or video' }
     if ($opts['--stop-at'] -notin @('audio','subtitle') -and -not $opts['--video-materials']) { return '--video-materials is required (or --stop-at audio|subtitle for the voice and captions alone)' }
+    if ($opts['--stop-at'] -eq 'subtitle' -and $opts.ContainsKey('--voice-volume')) { return '--voice-volume has no effect with --stop-at subtitle; set the volume in your edit' }
     if ($opts.ContainsKey('--bgm-type') -and $opts['--bgm-type'] -notin @('none','custom')) { return '--bgm-type must be none or custom (bundled music is not cleared for publishing; AI music is paid)' }
     if ($opts['--bgm-type'] -eq 'custom') {
         # Only your own tracks, as a bare filename placed in MPT_HOME\storage\bgm (never resource/songs).
@@ -94,11 +99,13 @@ switch ($command) {
         $code = Invoke-ExternalTool $python (@($launcher, $cli) + $cliArgs + @('--task-id', $taskId))
         $taskDir = Join-Path $env:MPT_HOME "storage\tasks\$taskId"
         $out = Join-Path $repo "media-out\mpt\$project"
-        $results = @(Get-ChildItem -LiteralPath $taskDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'final*.mp4' -or $_.Name -in @('audio.mp3','subtitle.srt') })
+        $results = @(Get-ChildItem -LiteralPath $taskDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'final*.mp4' -or $_.Name -like 'audio-export-*.mp3' -or $_.Name -in @('audio.mp3','subtitle.srt') })
+        # --stop-at audio with --voice-volume writes the adjusted narration to its own file; that one is the result.
+        if ($results.Name -like 'audio-export-*') { $results = @($results | Where-Object { $_.Name -ne 'audio.mp3' }) }
         if ($results.Count) {
             New-Item -ItemType Directory -Force -Path $out | Out-Null
             foreach ($r in $results) {
-                $dest = Join-Path $out "$($taskId.Substring(0,8))-$($r.Name)"
+                $dest = Join-Path $out "$($taskId.Substring(0,8))-$($r.Name -replace '^audio-export-.*$', 'audio.mp3')"
                 Copy-Item -LiteralPath $r.FullName -Destination $dest
                 Write-Output "Saved: $dest"
             }
