@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
+import stat
 import subprocess
 import sys
 import tempfile
@@ -14,13 +16,16 @@ SCRIPT_PATH = pathlib.Path(__file__).resolve().parent / "synthetic_train.py"
 SUBPROCESS_TIMEOUT_S = 60
 
 
-def run_trainer(args: list[str]) -> subprocess.CompletedProcess[str]:
+def run_trainer(
+    args: list[str], env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT_PATH), *args],
         capture_output=True,
         text=True,
         timeout=SUBPROCESS_TIMEOUT_S,
         check=False,
+        env=env,
     )
 
 
@@ -57,9 +62,15 @@ class TestSyntheticTrain(unittest.TestCase):
             self.assertIsInstance(result["final_loss"], float)
             self.assertIsInstance(result["runtime_seconds"], float)
             self.assertGreaterEqual(result["runtime_seconds"], 0.0)
+            self.assertEqual(result["device"], "cpu")
+            self.assertIn("accelerator", result)
             self.assertTrue(
-                result["device"] == "cpu" or result["device"].startswith("cuda: "),
-                f"Unexpected device string: {result['device']!r}",
+                result["accelerator"] is None
+                or (
+                    isinstance(result["accelerator"], str)
+                    and bool(result["accelerator"].strip())
+                ),
+                f"Unexpected accelerator value: {result['accelerator']!r}",
             )
 
             ckpt = json.loads(ckpt_path.read_text(encoding="utf-8"))
@@ -112,6 +123,8 @@ class TestSyntheticTrain(unittest.TestCase):
             self.assertEqual(resumed_result["w"], ref_result["w"])
             self.assertEqual(resumed_result["b"], ref_result["b"])
             self.assertEqual(resumed_result["final_loss"], ref_result["final_loss"])
+            self.assertEqual(resumed_result["device"], "cpu")
+            self.assertIn("accelerator", resumed_result)
 
             self.assert_no_tmp_files(ref_ckpt, ref_out, res_ckpt, res_out)
 
@@ -292,6 +305,165 @@ class TestSyntheticTrain(unittest.TestCase):
                         msg=f"Expected exit 2 for {args}, got {proc.returncode}: {proc.stderr}",
                     )
             self.assert_no_tmp_files(root)
+
+    def test_6_malformed_checkpoint_edge_cases_exit_3_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            base_ckpt = root / "base_ckpt"
+            base_out = root / "base_out"
+
+            init_proc = run_trainer(
+                [
+                    "--checkpoint-dir",
+                    str(base_ckpt),
+                    "--out",
+                    str(base_out),
+                    "--steps",
+                    "50",
+                ]
+            )
+            self.assertEqual(init_proc.returncode, 0, msg=init_proc.stderr)
+            valid_data = json.loads(
+                (base_ckpt / "ckpt.json").read_text(encoding="utf-8")
+            )
+
+            non_ascii_sha = dict(valid_data, sha256="é" * 64)
+            huge_w = dict(valid_data, w=10**400)
+            huge_b = dict(valid_data, b=10**400)
+            missing_field = {k: v for k, v in valid_data.items() if k != "b"}
+            extra_field = dict(valid_data, extra="unexpected")
+
+            # Raw JSON with duplicate key where the second value matches the valid sha256
+            valid_json = json.dumps(valid_data)
+            dup_key_json = '{"w": 999.0, ' + valid_json[1:]
+
+            cases: list[tuple[str, bytes]] = [
+                ("non_ascii_sha256", json.dumps(non_ascii_sha, ensure_ascii=False).encode("utf-8")),
+                ("huge_int_w", json.dumps(huge_w).encode("utf-8")),
+                ("huge_int_b", json.dumps(huge_b).encode("utf-8")),
+                ("missing_field", json.dumps(missing_field).encode("utf-8")),
+                ("extra_field", json.dumps(extra_field).encode("utf-8")),
+                ("duplicate_key", dup_key_json.encode("utf-8")),
+            ]
+
+            for name, raw_bytes in cases:
+                with self.subTest(case=name):
+                    ckpt_dir = root / f"ckpt_{name}"
+                    out_dir = root / f"out_{name}"
+                    ckpt_dir.mkdir()
+                    ckpt_file = ckpt_dir / "ckpt.json"
+                    ckpt_file.write_bytes(raw_bytes)
+
+                    proc = run_trainer(
+                        [
+                            "--checkpoint-dir",
+                            str(ckpt_dir),
+                            "--out",
+                            str(out_dir),
+                            "--steps",
+                            "50",
+                        ]
+                    )
+                    self.assertEqual(
+                        proc.returncode,
+                        3,
+                        msg=f"case={name} rc={proc.returncode} stderr={proc.stderr!r}",
+                    )
+                    self.assertEqual(
+                        len(proc.stderr.strip().splitlines()),
+                        1,
+                        msg=f"case={name} stderr={proc.stderr!r}",
+                    )
+                    self.assertEqual(ckpt_file.read_bytes(), raw_bytes)
+                    self.assertFalse((out_dir / "result.json").exists())
+                    self.assert_no_tmp_files(ckpt_dir, out_dir)
+
+    def test_7_diverging_lr_exits_4_and_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+
+            for name, extra_args in (
+                ("non_finite_weights", ["--lr", "1e308", "--steps", "10", "--checkpoint-every", "1"]),
+                ("non_finite_loss", ["--lr", "1e200", "--steps", "1", "--checkpoint-every", "1"]),
+            ):
+                with self.subTest(case=name):
+                    ckpt_dir = root / f"ckpt_{name}"
+                    out_dir = root / f"out_{name}"
+                    proc = run_trainer(
+                        [
+                            "--checkpoint-dir",
+                            str(ckpt_dir),
+                            "--out",
+                            str(out_dir),
+                            *extra_args,
+                        ]
+                    )
+                    self.assertEqual(proc.returncode, 4, msg=proc.stderr)
+                    self.assertEqual(
+                        proc.stderr.strip(),
+                        "diverged: non-finite weights at step 1",
+                    )
+                    self.assertFalse((ckpt_dir / "ckpt.json").exists())
+                    self.assertFalse((out_dir / "result.json").exists())
+                    self.assert_no_tmp_files(ckpt_dir, out_dir)
+
+    def test_8_device_is_cpu_and_accelerator_reports_nvidia_smi(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            fake_nvidia_smi = fake_bin / "nvidia-smi"
+            fake_nvidia_smi.write_text(
+                "#!/bin/sh\necho 'Tesla T4'\n", encoding="utf-8"
+            )
+            fake_nvidia_smi.chmod(
+                fake_nvidia_smi.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+            )
+
+            env_with_gpu = dict(os.environ)
+            env_with_gpu["PATH"] = f"{fake_bin}{os.pathsep}{env_with_gpu.get('PATH', '')}"
+
+            ckpt_gpu = root / "ckpt_gpu"
+            out_gpu = root / "out_gpu"
+            proc_gpu = run_trainer(
+                [
+                    "--checkpoint-dir",
+                    str(ckpt_gpu),
+                    "--out",
+                    str(out_gpu),
+                    "--steps",
+                    "10",
+                ],
+                env=env_with_gpu,
+            )
+            self.assertEqual(proc_gpu.returncode, 0, msg=proc_gpu.stderr)
+            res_gpu = json.loads((out_gpu / "result.json").read_text(encoding="utf-8"))
+            self.assertEqual(res_gpu["device"], "cpu")
+            self.assertEqual(res_gpu["accelerator"], "Tesla T4")
+
+            # Without nvidia-smi on PATH, accelerator must be None (JSON null)
+            empty_bin = root / "empty_bin"
+            empty_bin.mkdir()
+            env_no_gpu = dict(os.environ)
+            env_no_gpu["PATH"] = str(empty_bin)
+
+            ckpt_cpu = root / "ckpt_cpu"
+            out_cpu = root / "out_cpu"
+            proc_cpu = run_trainer(
+                [
+                    "--checkpoint-dir",
+                    str(ckpt_cpu),
+                    "--out",
+                    str(out_cpu),
+                    "--steps",
+                    "10",
+                ],
+                env=env_no_gpu,
+            )
+            self.assertEqual(proc_cpu.returncode, 0, msg=proc_cpu.stderr)
+            res_cpu = json.loads((out_cpu / "result.json").read_text(encoding="utf-8"))
+            self.assertEqual(res_cpu["device"], "cpu")
+            self.assertIsNone(res_cpu["accelerator"])
 
 
 if __name__ == "__main__":

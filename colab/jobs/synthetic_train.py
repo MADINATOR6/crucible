@@ -28,11 +28,21 @@ def _is_int(value: Any) -> bool:
 
 
 def _is_finite_number(value: Any) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate key {key!r}")
+        obj[key] = value
+    return obj
 
 
 def compute_ckpt_sha256(payload: dict[str, Any]) -> str:
@@ -58,7 +68,7 @@ def atomic_write_json(target_path: str, data: dict[str, Any]) -> None:
             delete=False,
         ) as tmp_file:
             tmp_path = tmp_file.name
-            json.dump(data, tmp_file, indent=2, sort_keys=True)
+            json.dump(data, tmp_file, indent=2, sort_keys=True, allow_nan=False)
             tmp_file.write("\n")
             tmp_file.flush()
             os.fsync(tmp_file.fileno())
@@ -101,17 +111,24 @@ def load_checkpoint(
 ) -> tuple[int, float, float]:
     try:
         with open(ckpt_path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            data = json.load(handle, object_pairs_hook=_reject_duplicate_keys)
+    except (OSError, ValueError, RecursionError) as exc:
         raise ValueError(f"corrupt checkpoint {ckpt_path}: {exc}") from exc
 
     if not isinstance(data, dict):
         raise ValueError(f"corrupt checkpoint {ckpt_path}: top-level JSON is not an object")
 
-    missing = [key for key in (*CKPT_FIELDS, "sha256") if key not in data]
+    expected_keys = set(CKPT_FIELDS) | {"sha256"}
+    actual_keys = set(data.keys())
+    missing = [key for key in (*CKPT_FIELDS, "sha256") if key not in actual_keys]
     if missing:
         raise ValueError(
             f"corrupt checkpoint {ckpt_path}: missing fields {', '.join(missing)}"
+        )
+    unknown = sorted(actual_keys - expected_keys)
+    if unknown:
+        raise ValueError(
+            f"corrupt checkpoint {ckpt_path}: unknown fields {', '.join(unknown)}"
         )
 
     if not (
@@ -126,7 +143,9 @@ def load_checkpoint(
         raise ValueError(f"corrupt checkpoint {ckpt_path}: invalid field types")
 
     expected_hash = compute_ckpt_sha256(data)
-    if not hmac.compare_digest(data["sha256"], expected_hash):
+    if not hmac.compare_digest(
+        data["sha256"].encode("utf-8"), expected_hash.encode("ascii")
+    ):
         raise ValueError(f"corrupt checkpoint {ckpt_path}: sha256 mismatch")
 
     if data["seed"] != expected_seed:
@@ -171,7 +190,7 @@ def compute_mse(xs: list[float], ys: list[float], w: float, b: float) -> float:
     return total / len(xs)
 
 
-def detect_device() -> str:
+def detect_accelerator() -> str | None:
     try:
         proc = subprocess.run(
             ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
@@ -181,14 +200,14 @@ def detect_device() -> str:
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return "cpu"
+        return None
 
     if proc.returncode == 0:
         for line in proc.stdout.splitlines():
             name = line.strip()
             if name:
-                return f"cuda: {name}"
-    return "cpu"
+                return name
+    return None
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -249,8 +268,9 @@ def main(argv: list[str] | None = None) -> int:
                 expected_lr=args.lr,
                 expected_steps=args.steps,
             )
-        except ValueError as exc:
-            print(str(exc), file=sys.stderr)
+        except (ValueError, TypeError, OverflowError) as exc:
+            msg = str(exc).splitlines()[0] if str(exc) else "corrupt checkpoint"
+            print(msg, file=sys.stderr)
             return 3
         resumed_from_step = start_step
 
@@ -270,19 +290,30 @@ def main(argv: list[str] | None = None) -> int:
         w -= args.lr * grad_w
         b -= args.lr * grad_b
 
+        if not (math.isfinite(w) and math.isfinite(b)):
+            print(f"diverged: non-finite weights at step {step}", file=sys.stderr)
+            return 4
+
         if step % args.checkpoint_every == 0:
+            if not math.isfinite(compute_mse(xs, ys, w, b)):
+                print(f"diverged: non-finite weights at step {step}", file=sys.stderr)
+                return 4
             write_checkpoint(ckpt_path, step, w, b, args.seed, args.lr, args.steps)
             checkpoints_written += 1
 
         if args.fail_at_step is not None and step == args.fail_at_step:
             return 75
 
+    final_loss = compute_mse(xs, ys, w, b)
+    if not (math.isfinite(w) and math.isfinite(b) and math.isfinite(final_loss)):
+        print(f"diverged: non-finite weights at step {args.steps}", file=sys.stderr)
+        return 4
+
     if args.steps % args.checkpoint_every != 0 and start_step < args.steps:
         write_checkpoint(ckpt_path, args.steps, w, b, args.seed, args.lr, args.steps)
         checkpoints_written += 1
 
-    final_loss = compute_mse(xs, ys, w, b)
-    device = detect_device()
+    accelerator = detect_accelerator()
     runtime_seconds = time.monotonic() - start_time
 
     result = {
@@ -292,7 +323,8 @@ def main(argv: list[str] | None = None) -> int:
         "final_loss": final_loss,
         "resumed_from_step": resumed_from_step,
         "checkpoints_written": checkpoints_written,
-        "device": device,
+        "device": "cpu",
+        "accelerator": accelerator,
         "runtime_seconds": runtime_seconds,
     }
     result_path = os.path.join(args.out, "result.json")
