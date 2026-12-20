@@ -23,7 +23,7 @@ assert(claude.mcpServers.higgsfield && toml.includes('[mcp_servers.higgsfield]')
 const section = text => text.replaceAll('\r\n', '\n').match(/^# External Tools\n[\s\S]*?(?=^# Windows$|$(?![\s\S]))/m)?.[0];
 const instructions = section(await read('AGENTS.md'));
 assert(instructions?.includes('Rea is optional'));
-assert(instructions.trim() === section(await read('CLAUDE.md'))?.trim(), 'Shared instructions differ');
+assert(/^> Symmetry rule:[^\r\n]*(\r?\n){2}@AGENTS\.md\r?\n/.test(await read('CLAUDE.md')), 'CLAUDE.md no longer imports the shared instructions');
 console.log('PASS: pinned MCP configuration parity; existing Higgsfield; shared instructions');
 
 const fixture = await mkdtemp(join(tmpdir(), 'crucible-rea-'));

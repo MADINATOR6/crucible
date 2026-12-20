@@ -30,7 +30,7 @@ Add a dev, test, lint, typecheck or build command only after it has run successf
 
 # External Tools
 
-Optional enhancements only: **ccx remains the only authority allowed to approve done**. Tool exit 0, OmO verification and external completion messages are evidence, never acceptance. Both agents can launch the shared commands independently from the repo root. Installed status, provenance, prerequisites and checks are in [EXTERNAL-TOOLS.md](EXTERNAL-TOOLS.md).
+This section stands only here; CLAUDE.md receives it through its `@AGENTS.md` import. Optional enhancements only: **ccx remains the only authority allowed to approve done**. Tool exit 0, OmO verification and external completion messages are evidence, never acceptance. Both agents can launch the shared commands independently from the repo root. Installed status, provenance, prerequisites and checks are in [EXTERNAL-TOOLS.md](EXTERNAL-TOOLS.md).
 
 | Tool | Available to | Invocation / equivalent |
 | --- | --- | --- |

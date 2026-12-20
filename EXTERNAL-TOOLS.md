@@ -1,6 +1,6 @@
 # External tools for Claude and Codex
 
-User-authorized integration, 2026-10-09. Tools are optional: **ccx alone approves done**. External exit codes and OmO completion checks are evidence, never acceptance. AGENTS.md and CLAUDE.md carry identical External Tools sections and must change together in each commit.
+User-authorized integration, 2026-10-09. Tools are optional: **ccx alone approves done**. External exit codes and OmO completion checks are evidence, never acceptance. The shared rules stand once, in the External Tools section of AGENTS.md; CLAUDE.md imports that file.
 
 ## Operational inventory
 
@@ -266,7 +266,7 @@ npx.cmd --yes --package=node@24.22.1 --package=rea-agents@6.8.0 -- rea mcp
 
 The compatible Node runtime and Rea live in npm's cache, outside Git. Global Node remains unchanged. The first launch needs npm registry access; prewarm/check it with the same command ending in `--version` instead of `mcp`. Restart Claude/Codex in this trusted repo and approve the project MCP normally. Existing sessions do not acquire new tools automatically. Codex has a 120-second startup timeout and a 180-second tool timeout. A cold install can take longer: finish the version check before restarting. Clearing npm's cache requires a fresh download. This is a Windows configuration, matching the existing repo environment.
 
-Do not run Rea's global `setup` here: these project configs intentionally avoid user-level registration or skill installation. Shared investigation instructions live in AGENTS.md and CLAUDE.md. Start with `binary_session {}` to discover actual session capabilities. Static JavaScript analysis works without a native engine. Hopper/Ghidra/IDA and other optional external engines have not been installed or verified. No analysis engine is silently downloaded by these configuration changes.
+Do not run Rea's global `setup` here: these project configs intentionally avoid user-level registration or skill installation. Shared investigation instructions live in AGENTS.md. Start with `binary_session {}` to discover actual session capabilities. Static JavaScript analysis works without a native engine. Hopper/Ghidra/IDA and other optional external engines have not been installed or verified. No analysis engine is silently downloaded by these configuration changes.
 
 Analyze only authorized targets. Start static; runtime execution, attachment, capture, extraction and writes need explicit task scope and normal permissions. Do not use private workbook/course data, credentials or unrelated personal files. Analysis is local, but returned findings enter the agent's model context. No new auto-allow rules are installed. Rea never replaces ccx review or acceptance.
 
