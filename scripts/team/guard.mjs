@@ -28,33 +28,35 @@ const NO_SANDBOX_WORDS = [
   /^--?approval-mode=yolo$/i // gemini
 ];
 const AGY_INFO = /^(?:models|login|logout|version|help|--version|--help|-h)$/i;
-// claude --allowedTools Bash (or Bash(*)) runs any shell command with no sandbox; Bash(git status) stays narrow.
-const ALL_OF_BASH = (t) => /^bash(?:\(\*(?::\*)?\)?)?$/i.test(t);
-// A settings JSON on the command line (claude --settings '{...}'): parsed when it parses, else read by pattern.
+// claude --allowedTools Bash (or Bash(*), Bash(:*)) runs any shell command with no sandbox; Bash(git status) stays narrow.
+// A word reaches here with its closing bracket stripped, so the bracket is optional.
+const ALL_OF_BASH = (t) => /^bash(?:\([\s*:]*\)?)?$/i.test(t);
+const strip = (w) => w.replace(/^[[({"'`]+|["'`)\]},;&|]+$/g, '');
+// A settings JSON on the command line (claude --settings '{...}'): parsed when it parses, else read by pattern. It counts
+// when it turns the sandbox off or allows all of Bash (permissions.allow ["Bash"], as --allowedTools Bash).
 function settingsOff(e) {
   const t = e.trim();
   if (t.startsWith('{')) {
     try {
-      const j = JSON.parse(t); const sb = j?.sandbox;
-      return sb === false || (!!sb && typeof sb === 'object' && sb.enabled === false) || j?.enableTerminalSandbox === false;
+      const j = JSON.parse(t); const sb = j?.sandbox; const allow = j?.permissions?.allow;
+      return sb === false || (!!sb && typeof sb === 'object' && sb.enabled === false) || j?.enableTerminalSandbox === false || (Array.isArray(allow) && allow.some((a) => ALL_OF_BASH(String(a).trim())));
     } catch { /* not JSON: the patterns below */ }
   }
-  return /"sandbox"\s*:\s*false/i.test(e) || (/"sandbox"/i.test(e) && /"enabled"\s*:\s*false/i.test(e)) || /"enableTerminalSandbox"\s*:\s*false/i.test(e);
+  return /"sandbox"\s*:\s*false/i.test(e) || (/"sandbox"/i.test(e) && /"enabled"\s*:\s*false/i.test(e)) || /"enableTerminalSandbox"\s*:\s*false/i.test(e) || /"allow"\s*:\s*\[[^\]]*"bash(?:\([\s*:]*\))?"/i.test(e);
 }
 export function fullAccess(argv) {
   const elements = (Array.isArray(argv) ? argv : [argv]).map(String);
-  if (elements.some(settingsOff)) return 'a settings JSON that turns the sandbox off';
-  const words = elements.flatMap((e) => e.split(/\s+/)).map((w) => w.replace(/^[[({"'`]+|["'`)\]},;&|]+$/g, '')).filter(Boolean);
+  if (elements.some(settingsOff)) return 'a settings JSON that turns the sandbox off or allows all of Bash';
+  // --allowedTools=Read Bash and --allowedTools="Bash" read as the bare flag followed by its tool words.
+  const words = elements.flatMap((e) => e.split(/\s+/)).flatMap((w) => { const m = /^(["'`]*--?allowed-?tools)=(.*)$/i.exec(w); return m ? [m[1], m[2]] : [w]; }).map(strip).filter(Boolean);
   const cli = (w) => (AGENT_CLI.exec(w) || [])[1]?.toLowerCase();
   let allowedTools = false;
   for (const [i, w] of words.entries()) {
     if (NO_SANDBOX_WORDS.some((re) => re.test(w))) return w;
     if (/^--?approval-mode$/i.test(words[i - 1] || '') && /^yolo$/i.test(w)) return `${words[i - 1]} ${w}`;
-    const eq = /^--?allowed-?tools=(.*)$/i.exec(w); // --allowedTools=Bash,Read
-    if (eq && eq[1].split(',').some(ALL_OF_BASH)) return w;
     if (/^--?allowed-?tools$/i.test(w)) { allowedTools = true; continue; }
     if (allowedTools && w.startsWith('-')) allowedTools = false;
-    if (allowedTools && w.split(',').some(ALL_OF_BASH)) return `--allowedTools ${w}`;
+    if (allowedTools && w.split(',').map(strip).some(ALL_OF_BASH)) return `--allowedTools ${w}`;
   }
   if (words.some((w) => cli(w) === 'gemini') && words.includes('-y')) return '-y (Gemini yolo)';
   // agy runs without terminal restrictions unless it is given --sandbox (or --sandbox=true, t or 1).
@@ -71,10 +73,23 @@ export function ownedPath(o) {
   if (!s || s.startsWith('/') || /^[a-z]:/i.test(s) || s.includes('\\') || s.split('/').some((seg) => seg === '.' || seg === '..')) throw new Error(`owned path ${JSON.stringify(String(o))} must be a plain relative path (no .., ., backslash or absolute path)`);
   return s;
 }
+// The PC launcher's protected paths (ccx/policy.json, agentProtectedPaths) and the team's own.
+export function protectedPaths(root = ROOT) {
+  let pc = []; try { pc = JSON.parse(readFileSync(join(root, 'ccx', 'policy.json'), 'utf8')).agentProtectedPaths || []; } catch { /* the PC policy may be absent */ }
+  return [...new Set([...pc, ...TEAM_PROTECTED])];
+}
+// The gate's twin of agySettings: a path under a protected one is owned only when the job names it, names the protected
+// path itself, or names a folder inside the protected one that holds it. An owned parent (Reference/) lifts nothing
+// under Reference/tasks/, so a new file there is refused at the gate as it is not opened at run time.
+export function ownedUnder(path, owns, prot) {
+  const tops = prot.filter((p) => (p.endsWith('/') ? path.startsWith(p) : path === p));
+  if (!tops.length) return owns.some((o) => path === o || (o.endsWith('/') && path.startsWith(o)));
+  const top = tops.reduce((a, b) => (b.length > a.length ? b : a));
+  return owns.some((o) => o === path || (o.endsWith('/') && path.startsWith(o) && o.startsWith(top)));
+}
 export function agySettings(workspace, { owns = [], readOnly = false, root = ROOT } = {}) {
   const abs = resolve(workspace).replace(/\/+$/, '');
   owns = owns.map(ownedPath);
-  let pc = []; try { pc = JSON.parse(readFileSync(join(root, 'ccx', 'policy.json'), 'utf8')).agentProtectedPaths || []; } catch { /* the PC policy may be absent */ }
   // A protected path the job names in its owns is writable. A protected folder holding an owned path is opened only along
   // that path: every other file and subfolder in it keeps its own deny, as the PC launcher does (Test-CcxPathOwned). An
   // owned parent folder (Reference/) lifts nothing under it, alone or next to an owned path inside the protected folder:
@@ -88,7 +103,7 @@ export function agySettings(workspace, { owns = [], readOnly = false, root = ROO
     if (ownedHere(rel, top)) return [];
     return e.isDirectory() && opened(rel) ? open(rel, top) : [rel];
   });
-  const paths = [...new Set([...pc, ...TEAM_PROTECTED])].flatMap((p) => {
+  const paths = protectedPaths(root).flatMap((p) => {
     if (owns.includes(p)) return [];
     if (p.endsWith('/') && opened(p)) return existsSync(join(abs, p)) && statSync(join(abs, p)).isDirectory() ? open(p, p) : [p]; // not there yet: the whole folder stays denied
     return [p];
@@ -154,7 +169,9 @@ export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   const problems = [];
   const names = git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
   for (const n of names) if (/^nursing-a2\//i.test(n) || /\.xlsx$/i.test(n) || /(^|\/)\.env(\.|$)/.test(n)) problems.push(`${n}: a private or secret file may never be committed`);
-  const diff = tryGit(['diff', '--no-renames', '-U0', '--no-color', base, tip], root).out;
+  // --text: a "-diff" or "binary" attribute in .gitattributes would show a file as "Binary files differ" and hide its
+  // lines; --no-ext-diff and --no-textconv: an attribute's driver cannot rewrite them either.
+  const diff = tryGit(['diff', '--no-renames', '-U0', '--no-color', '--text', '--no-ext-diff', '--no-textconv', base, tip], root).out;
   // A file's header runs from "diff --git" to its first "@@"; after that every "+" line is an added line, one that
   // starts "++" included (it shows as "+++ ..." in the diff).
   let file = null, inHunk = false;

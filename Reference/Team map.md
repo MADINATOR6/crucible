@@ -162,6 +162,7 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-20 ChatGPT Dots by email (job 5): it answered Claude's mail from the owner's address in 1 min 18 s and asked the owner to confirm, because the mail said Claude Code sent it. 1 min 22 s after the owner's yes it had written its line on the Desk and checked it.
 - 2026-12-20 Codex (6.2 Sol, medium) as checker of `footage.py`: three short read-only checks of 3 to 5 minutes found 7, 6 and 2 faults, all real, after Claude's own tests had passed. It cannot start ffmpeg or FilmCraft, so two more faults (a hidden track volume, a busy graphics card) only showed on real files.
 - 2026-12-20 Google AI Studio's free speech page: five takes of a 12-second scene for two voices, no credits. Antigravity's listening test, in two orders without names, gave the best take 18 of 20 both times and the others 4 to 16. Side by side with the old computer voices: 2 against 7 to 8 of 10. Google may use the text.
 - 2026-12-20 Antigravity as film judge, the same cartoon before and after a repair: side by side 2-3 against 7-8 (six rounds, three in each order), each film alone 3.4 against 4.5 on average (eight verdicts each). It also saw a drawing fault of two pictures that my own checks had missed.

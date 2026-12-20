@@ -1,6 +1,6 @@
 // Shared core for scripts/team-route.mjs: config, the grow-only event store, redaction, ids, kill switch.
 // No dependencies: Node's standard library only (Node 22 or later).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, appendFileSync, rmdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -144,11 +144,28 @@ export function killState(root = ROOT, policy = null) {
   return { killed: false };
 }
 
+// opts.env adds variables for this one git call (GIT_INDEX_FILE for a throwaway index).
 export function git(args, cwd = ROOT, opts = {}) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024, env: opts.env ? { ...process.env, ...opts.env } : process.env });
 }
-export function tryGit(args, cwd = ROOT) {
-  try { return { ok: true, out: git(args, cwd, { quiet: true }) }; } catch (e) { return { ok: false, out: String(e.stdout || ''), code: e.status }; }
+export function tryGit(args, cwd = ROOT, opts = {}) {
+  try { return { ok: true, out: git(args, cwd, { ...opts, quiet: true }) }; } catch (e) { return { ok: false, out: String(e.stdout || ''), code: e.status }; }
+}
+// One caller at a time for a read-then-write on a shared file (the Dots slot rows): an atomic mkdir of
+// team/locks/<name>, held only while fn runs. A caller waits up to waitMs, then fails rather than write unlocked.
+// ponytail: a lock left by a crashed caller is never taken over (removing it safely needs the holder's pid and a host
+// id); the error names it so a person can remove it. Upgrade: a pid file and a liveness check before a takeover.
+export function withLock(name, fn, root = ROOT, { waitMs = 15000 } = {}) {
+  const dir = join(root, 'team', 'locks', name); mkdirSync(dirname(dir), { recursive: true });
+  const until = Date.now() + waitMs; const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    try { mkdirSync(dir); break; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      if (Date.now() > until) { let age = '?'; try { age = Math.round((Date.now() - statSync(dir).mtimeMs) / 1000); } catch { /* gone meanwhile */ } throw new Error(`team/locks/${name} is held (for ${age} s): if no other team-route command is running, remove that folder and try again`); }
+      Atomics.wait(pause, 0, 0, 20 + Math.floor(Math.random() * 30));
+    }
+  }
+  try { return fn(); } finally { try { rmdirSync(dir); } catch { /* already removed by a person */ } }
 }
 export const days = (n) => n * 86400000;
 export const hours = (n) => n * 3600000;

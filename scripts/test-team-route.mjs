@@ -187,6 +187,17 @@ test('swarm slots: claims count against the six per Dot, a release frees a slot,
   assert.equal(st().active, 0); assert.equal(usage.claimSlots({ sessionId: 'D2', jobId: 'K', slices: ['x'] }, root).length, 1, 'the next Dot starts once the first is done');
   assert.throws(() => usage.claimSlots({ sessionId: 'D1', jobId: 'J', slices: ['e'] }, root), /1 Dot session\(s\) already active/, 'a Dot with nothing running counts as a new one');
   assert.equal(st().activeSessions, 1);
+  // A held lock makes a claim wait, then fail, never write unlocked.
+  mkdirSync(join(root, 'team', 'locks', 'slots'), { recursive: true });
+  assert.throws(() => core.withLock('slots', () => 'ran', root, { waitMs: 100 }), /team\/locks\/slots is held/);
+  rmSync(join(root, 'team', 'locks', 'slots'), { recursive: true }); assert.equal(core.withLock('slots', () => 'ran', root), 'ran');
+});
+test('swarm slots: ten Dots claiming at once leave one session active', async () => {
+  const root = fixture();
+  writeFileSync(join(root, 'claim.mjs'), `const u = await import(${JSON.stringify(join(REPO, 'scripts', 'team', 'usage.mjs'))}); try { u.claimSlots({ sessionId: process.argv[2], jobId: 'J', slices: ['a'] }, process.env.TEAM_ROOT); console.log('claimed'); } catch { console.log('refused'); }`);
+  const claims = await Promise.all(Array.from({ length: 10 }, (_, i) => new Promise((r) => { const c = spawn(process.execPath, [join(root, 'claim.mjs'), `D${i}`], { env: { ...process.env, TEAM_ROOT: root } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', () => r(o.trim())); })));
+  assert.equal(claims.filter((c) => c === 'claimed').length, 1, claims.join(' '));
+  assert.equal(usage.slotState(usage.ledger(root), usage.quotas(root)).activeSessions, 1);
 });
 test('staleness: an unverified or old route counts as untested', () => {
   assert.equal(route.staleness({ routes: { launch: { status: 'verified' } }, lastVerifiedAt: '2026-10-01' }, new Date('2026-12-20T00:00:00Z')).stale, true);
@@ -217,6 +228,10 @@ test('guard: a forged end marker cannot close the wrapper; injection and secret 
   writeFileSync(join(root, 'new.md'), '# clean\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'clean again']);
   writeFileSync(join(root, 'new.md'), '# clean\n++ ' + fakeMail('c.person', 'mailbox.com.au') + '\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'plus plus']);
   assert.ok(guard.scanDiff('HEAD~1', 'HEAD', root).some((x) => /email/.test(x)), 'a "++" line is scanned');
+  // A "-diff" attribute shows a file as binary in a plain git diff; the scan reads it as text all the same.
+  writeFileSync(join(root, '.gitattributes'), 'a.txt -diff\n'); writeFileSync(join(root, 'a.txt'), 'clean\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'attr']);
+  writeFileSync(join(root, 'a.txt'), 'clean\nmail ' + fakeMail('d.person', 'mailbox.com.au') + '\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'hidden']);
+  assert.ok(guard.scanDiff('HEAD~1', 'HEAD', root).some((x) => /a\.txt: .*email/.test(x)), 'an attribute cannot hide an added line');
 });
 test('supply chain: a typosquat of a popular package is caught', () => {
   assert.equal(guard.typosquatOf('expres', ['express', 'react']), 'express');
@@ -262,7 +277,21 @@ test('gate: a same-maker review and a slice writing outside its owns both fail',
   gate.recordReview({ job: 'S1', reviewer: 'antigravity-cli', verdict: 'APPROVE', commit: tip, file: 'review.md' }, root);
   assert.equal(gate.gateSlice(slice, { root, run: false }).checks.find((c) => c.name === 'review').ok, false);
   assert.equal(gate.gateSlice({ ...slice, owns: ['src/add.py'] }, { root, run: false }).checks.find((c) => c.name === 'owned paths only').ok, false);
-  for (const verify of [[], [' '], undefined]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
+  for (const verify of [[], [' '], undefined, ['# TODO'], ['true'], [':'], ['exit 0'], ['echo ok'], ['true && true'], ['python3 -B -m unittest tests/test_add.py', 'true']]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
+  assert.equal(gate.gateSlice({ ...slice, verify: ['true && python3 -B -m unittest tests/test_add.py # the suite'] }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, true);
+});
+test('gate: an owned parent folder lifts nothing in a protected one; a new file there is refused', () => {
+  const root = fixture(); const prot = guard.protectedPaths(root);
+  const owns = ['Reference/', 'Reference/tasks/pilot.yaml', 'handoffs/'];
+  for (const [p, ok] of [['Reference/Doc.md', true], ['Reference/tasks/pilot.yaml', true], ['Reference/tasks/new.md', false], ['Reference/quotas.yaml', false], ['handoffs/x.md', true], ['scripts/x.mjs', false]]) assert.equal(guard.ownedUnder(p, owns, prot), ok, p);
+  assert.equal(guard.ownedUnder('Reference/tasks/new.md', ['Reference/tasks/'], prot), true, 'naming the protected folder opens it, as agySettings does');
+  assert.equal(guard.ownedUnder('scripts/team/x.mjs', ['scripts/team/'], prot), true, 'a folder inside the protected one');
+  sh(root, ['checkout', '-q', '-b', 'gemini/s3']); mkdirSync(join(root, 'Reference', 'tasks'), { recursive: true }); mkdirSync(join(root, 'handoffs'));
+  writeFileSync(join(root, 'Reference', 'tasks', 'new.md'), '# a new spec\n'); writeFileSync(join(root, 'Reference', 'Doc.md'), '# Doc\n');
+  writeFileSync(join(root, 'handoffs', 'S3-report.md'), '## Result\n\nx\n\n## Evidence\n\n- x\n\n## Checks\n\n```text\nok\n```\n\nStatus: done\nWorker: antigravity-cli\nBranch: gemini/s3\nCommit: integrator\nUntested: none\n');
+  sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'S3'], AGENT.gemini); sh(root, ['checkout', '-q', 'work']);
+  const own = gate.gateSlice({ id: 'S3', worker: 'antigravity-cli', branch: 'gemini/s3', owns, verify: ['test -f Reference/Doc.md'], report: 'handoffs/S3-report.md' }, { root, run: false }).checks.find((c) => c.name === 'owned paths only');
+  assert.equal(own.ok, false); assert.match(own.detail, /Reference\/tasks\/new\.md \(protected/);
 });
 test('self-access: Gemini may not review the router or the quota files', () => {
   const root = fixture();
@@ -278,6 +307,9 @@ test('report contract: status, worker, fenced checks and an Untested owner are r
   assert.equal(r.ok, true, r.errors.join('; ')); assert.equal(r.fields.status, 'done'); assert.match(r.fields.untested, /Next owner/);
   const noOwner = gate.checkReport(good.replace('Next owner: the Colab runner.', 'later.'), reg, { root });
   assert.ok(noOwner.errors.some((e) => /next owner/.test(e)), noOwner.errors.join('; '));
+  // "ownership" names nobody; HANDOFF.md's " - <who>", "(<who>)" and a worker id do.
+  assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', 'file ownership checks'), reg, { root }).ok, false);
+  for (const u of ['full suite, browser smoke - Claude', 'the live sandbox (user/Claude)', 'the GPU path - the owner', 'the GPU path (codex-cli)']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, true, u);
   const headingOnlyQuoted = gate.checkReport(`## Result\n\nx\n\n## Evidence\n\n${quoted}\nStatus: done\nWorker: claude-code-cloud\nUntested: none\n`, reg, { root });
   assert.ok(headingOnlyQuoted.errors.includes('missing heading ## Checks'), headingOnlyQuoted.errors.join('; '));
 });
@@ -287,7 +319,7 @@ test('doc check: a missing link, path or command fails; folders made on first us
   const root = fixture();
   const doc = ['# Doc', '', '[policy](../ccx/policy.json) and [gone](missing.md).', '',
     'Run `node scripts/team-route.mjs run` and `node scripts/team-route.mjs fly`.', '',
-    'Approvals land in `team/approvals/`, handoffs in `team/handoffs/`, but `scripts/nope.mjs` is not here.', '',
+    'Approvals land in `team/approvals/`, handoffs in `team/handoffs/`, a claim locks `team/locks/slots`, but `scripts/nope.mjs` is not here.', '',
     '```bash', '# the router (scripts/team-route.mjs).', '```', ''].join('\n');
   mkdirSync(join(root, 'scripts'), { recursive: true }); writeFileSync(join(root, 'scripts/team-route.mjs'), '');
   writeFileSync(join(root, 'Reference/Doc.md'), doc);
@@ -383,7 +415,9 @@ test('colab: ordinary coding and secret values are refused; a lost runtime resum
   assert.equal(q.queued, true, 'a GPU-only job queues when Colab is unavailable');
 });
 
-const cli = (root, args) => spawnSync(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, TEAM_ROOT: root }, timeout: 120000 });
+const cli = (root, args, env = {}) => spawnSync(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, TEAM_ROOT: root, ...env }, timeout: 120000 });
+// A stand-in for agy whose usage poll takes a second and runs a shell line first (the run hook polls agy before a start).
+const slowAgy = (root, line) => { const bin = join(root, 'slow-agy'); writeFileSync(bin, `#!/bin/sh\nsleep 1\n${line}\necho '{}'\n`, { mode: 0o755 }); return bin; };
 const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
@@ -400,6 +434,9 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   assert.ok(guard.fullAccess(['claude', '-p', 'x', '--settings', '{"sandbox": {"enabled": false}}']), 'a settings JSON with spaces');
   assert.ok(guard.fullAccess(['claude', '--settings', '{"sandbox":{"network":{},"enabled":false}}', '-p', 'x']), 'a nested object before enabled');
   assert.ok(guard.fullAccess(['claude', '--settings', '{"permissions":{},"sandbox":false}', '-p', 'x']));
+  // A tool list after "=" reads as the words after the bare flag: spaces, quotes and a bash -c script do not hide Bash.
+  for (const c of [['claude', '--allowedTools=Read Bash', '-p', 'x'], ['bash', '-c', 'claude --allowedTools="Bash" --help'], ['claude', '--allowedTools', 'Read', 'Bash(:*)'], ['claude', '--settings', '{"permissions":{"allow":["Read","Bash"]}}', '-p', 'x']]) assert.ok(guard.fullAccess(c), c.join(' '));
+  assert.equal(guard.fullAccess(['claude', '--settings', '{"permissions":{"allow":["Bash(git log:*)"]}}', '-p', 'x']), null);
   for (const c of [['agy', '-p', 'x', '--sandbox=t'], ['agy', '-p', 'x', '--sandbox=1'], ['claude', '--allowedTools=Read,Bash(git status)', '-p', 'x'], ['claude', '--settings', '{"sandbox":{"enabled":true,"network":{}}}', '-p', 'x'], ['codex', 'exec', '--sandbox=read-only', '-']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
   for (const s of ['codex exec -s read-only -', 'codex exec -s workspace-write -', 'agy -p x --mode accept-edits --sandbox', 'echo dangerously-skip-permissions', 'agy models', 'claude -p x --allowedTools "Bash(git status)"', 'npx -y prettier --check x.md']) assert.equal(guard.fullAccess(s), null, s);
   const spec = core.loadConfig('Reference/tasks/golden.yaml', REPO); // the golden runs, with their real prompts, stay sandboxed
@@ -435,6 +472,19 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   writeFileSync(join(root, 'team', 'approvals', 'a.json'), JSON.stringify({ job: 'FA-7', action: 'full-access', decision: 'approve' }));
   sh(root, ['add', '--', 'team/approvals/a.json']); sh(root, ['commit', '-q', '-m', 'owner'], OWNER);
   assert.ok(usage.ownerApprovals(root).some((a) => a.job === 'FA-7')); assert.equal(fa('FA-6'), 6);
+  // A shallow clone's cut looks as if it added every file: an agent's approval under the owner's later commit does not
+  // become the owner's there; an approval the owner commits after the cut counts.
+  writeFileSync(join(root, 'team', 'approvals', 'FA-8-full-access.json'), JSON.stringify({ job: 'FA-8', action: 'full-access', decision: 'approve' }));
+  sh(root, ['add', '--', 'team/approvals/FA-8-full-access.json']); sh(root, ['commit', '-q', '-m', 'agent approves itself'], AGENT.claude);
+  sh(root, ['commit', '-q', '--allow-empty', '-m', 'owner, unrelated'], OWNER);
+  const shallow = mkdtempSync(join(tmpdir(), 'team-shallow-')); rmSync(shallow, { recursive: true });
+  assert.equal(spawnSync('git', ['clone', '-q', '--depth=1', `file://${root}`, shallow]).status, 0);
+  assert.ok(!usage.ownerApprovals(root).some((a) => a.job === 'FA-8'));
+  assert.ok(!usage.ownerApprovals(shallow).some((a) => a.job === 'FA-8'), 'the cut is not an author');
+  assert.equal(cli(shallow, ['run', '--job', 'FA-8', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'echo', '--yolo']).status, 6);
+  writeFileSync(join(shallow, 'team', 'approvals', 'FA-9-full-access.json'), JSON.stringify({ job: 'FA-9', action: 'full-access', decision: 'approve' }));
+  sh(shallow, ['add', '--', 'team/approvals/FA-9-full-access.json']); sh(shallow, ['commit', '-q', '-m', 'owner approves after the cut'], OWNER);
+  assert.ok(usage.ownerApprovals(shallow).some((a) => a.job === 'FA-9'), 'a commit after the cut has its parent: its author counts');
   mkdirSync(join(root, 'scripts')); writeFileSync(join(root, 'scripts', 'ccx.ps1'), '# synthetic\n');
   const s = guard.agySettings(root, { owns: ['scripts/new.mjs'], root });
   assert.deepEqual(s.permissions.allow, []); assert.equal(s.toolPermission, 'proceed-in-sandbox'); assert.equal(s.useG1Credits, false);
@@ -530,17 +580,34 @@ test('handoff: a job that ran elsewhere needs one; each handoff keeps its own pa
   assert.match(ops.handoffBlock('H-2', 'codex-cli', core.readEvents(root), { here, readPatch }), /is missing/);
 });
 
+test('handoff: a checkout moved off the handed-over branch while the usage poll runs is caught before the start', () => {
+  const root = fixture(); at('2026-12-20T11:00:00Z');
+  ops.addJob({ job: 'H-4', worker: 'antigravity-cli', owns: ['docs/'] }, root);
+  sh(root, ['checkout', '-q', '-b', 'gemini/h-4']); mkdirSync(join(root, 'docs')); writeFileSync(join(root, 'docs', 'a.md'), '# A\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'a'], AGENT.gemini);
+  core.writeEvent({ type: 'job', job: 'H-4', status: 'running', worker: 'codex-cli' }, root);
+  at('2026-12-20T12:00:00Z'); ops.handoffWrite({ job: 'H-4', to: 'antigravity-cli', base: 'work' }, root); ops.handoffConfirm({ job: 'H-4', worker: 'antigravity-cli' }, root);
+  at('2026-12-20T12:05:00Z'); const flag = join(root, 'worker-ran');
+  const r = cli(root, ['run', '--job', 'H-4', '--agent', 'antigravity-cli', '--class', 'agy_gemini', '--', 'bash', '-c', `echo x > '${flag}'`], { AGY_BIN: slowAgy(root, `git -C '${root}' checkout -q work`) });
+  assert.equal(r.status, 7, r.stdout + r.stderr); assert.match(r.stdout, /not the handed-over branch/); assert.equal(existsSync(flag), false);
+});
 test('handoff: the patch keeps a new file whose name git would quote, and applies back', () => {
   const root = fixture();
   ops.addJob({ job: 'H-3', worker: 'antigravity-cli', owns: ['docs/'] }, root);
   mkdirSync(join(root, 'docs'), { recursive: true }); writeFileSync(join(root, 'docs', 'a.md'), '# A\n'); sh(root, ['add', 'docs/a.md']); sh(root, ['commit', '-q', '-m', 'a'], AGENT.gemini);
   writeFileSync(join(root, 'docs', 'café.md'), 'new work\n'); writeFileSync(join(root, 'docs', 'a.md'), '# A, edited\n');
+  writeFileSync(join(root, '-'), 'a dash\n'); writeFileSync(join(root, 'docs', 'empty.md'), ''); // "-" once read as stdin
   const h = ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud' }, root);
-  assert.deepEqual([...h.uncommitted].sort(), ['docs/a.md', 'docs/café.md']);
-  // Take the work away, then apply the patch: both files come back as they were.
-  rmSync(join(root, 'docs', 'café.md')); sh(root, ['checkout', '--', 'docs/a.md']);
-  sh(root, ['apply', join(root, h.patch)]);
-  assert.equal(readFileSync(join(root, 'docs', 'café.md'), 'utf8'), 'new work\n'); assert.equal(readFileSync(join(root, 'docs', 'a.md'), 'utf8'), '# A, edited\n');
+  assert.deepEqual([...h.uncommitted].sort(), ['-', 'docs/a.md', 'docs/café.md', 'docs/empty.md']);
+  // Take the work away, then apply the patch: every file comes back as it was.
+  const away = () => { for (const f of ['docs/café.md', '-', 'docs/empty.md']) rmSync(join(root, f)); sh(root, ['checkout', '--', 'docs/a.md']); };
+  const back = (patch) => {
+    away(); sh(root, ['apply', join(root, patch)]);
+    assert.equal(readFileSync(join(root, 'docs', 'café.md'), 'utf8'), 'new work\n'); assert.equal(readFileSync(join(root, 'docs', 'a.md'), 'utf8'), '# A, edited\n');
+    assert.equal(readFileSync(join(root, '-'), 'utf8'), 'a dash\n'); assert.equal(readFileSync(join(root, 'docs', 'empty.md'), 'utf8'), '');
+  };
+  back(h.patch);
+  // --worktree may name a folder inside the checkout: the patch still holds the whole checkout, from its top.
+  back(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(root, 'docs') }, root).patch);
 });
 
 test('kill switch: stop ends a run already going within seconds; drain lets it finish and refuses new ones', async () => {
@@ -562,13 +629,24 @@ test('kill switch: stop ends a run already going within seconds; drain lets it f
   const t4 = stopAfter('K-4', `(sleep 8; echo x > '${flag(4)}') &`);
   const t5 = stopAfter('K-5', `(trap '' TERM; sleep 8; echo x > '${flag(5)}') > /dev/null 2>&1 &`);
   const t6 = stopAfter('K-6', `(trap '' TERM; sleep 18; echo x > '${flag(6)}') &`);
+  // The agent's own process ending ends what it left running, after a stop it set itself and after a plain success.
+  const t8 = Date.now(); const bgStop = cli(root, ['run', '--job', 'K-8', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `(sleep 4; echo x > '${flag(8)}') >/dev/null 2>&1 & printf "mode: stop\\nowner test\\n" > team/KILL; sleep 1`]);
+  rmSync(join(root, 'team', 'KILL')); assert.equal(bgStop.status, 3, bgStop.stdout + bgStop.stderr);
+  const bgDone = cli(root, ['run', '--job', 'K-9', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `(sleep 4; echo x > '${flag(9)}') >/dev/null 2>&1 & echo done`]);
+  assert.equal(bgDone.status, 0, bgDone.stdout + bgDone.stderr);
+  // A stop set while the run is ending (before the next one-second check) still counts.
+  const ending = cli(root, ['run', '--job', 'K-11', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', 'printf "mode: stop\\nowner test\\n" > team/KILL']);
+  rmSync(join(root, 'team', 'KILL')); assert.equal(ending.status, 3, ending.stdout + ending.stderr);
+  // A stop set while the usage poll runs stops the run before it starts.
+  const polled = cli(root, ['run', '--job', 'K-10', '--agent', 'antigravity-cli', '--class', 'agy_gemini', '--', 'bash', '-c', `echo x > '${flag(10)}'`], { AGY_BIN: slowAgy(root, `printf 'mode: stop\\nowner test\\n' > '${join(root, 'team', 'KILL')}'`) });
+  rmSync(join(root, 'team', 'KILL')); assert.equal(polled.status, 3, polled.stdout + polled.stderr); assert.match(polled.stdout, /not started: kill switch/);
   const hook = spawn(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), 'run', '--job', 'K-7', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `sleep 6; echo x > '${flag(7)}'`], { cwd: root, env: { ...process.env, TEAM_ROOT: root }, stdio: 'ignore' });
   const t7 = Date.now(); const exited = new Promise((r) => hook.on('exit', (code, signal) => r({ code, signal })));
   await new Promise((r) => setTimeout(r, 2500)); hook.kill('SIGTERM');
   const ex = await exited; assert.equal(ex.code, 3, `a signal to the hook stops the run: ${JSON.stringify(ex)}`);
   const waitUntil = (t, s) => spawnSync('sleep', [String(Math.max(0, s - (Date.now() - t) / 1000))]);
-  waitUntil(t4, 10); waitUntil(t5, 10); waitUntil(t6, 20); waitUntil(t7, 8);
-  for (const n of [4, 5, 6, 7]) assert.equal(existsSync(flag(n)), false, `K-${n}: the background job ended with the run`);
+  waitUntil(t4, 10); waitUntil(t5, 10); waitUntil(t6, 20); waitUntil(t7, 8); waitUntil(t8, 8);
+  for (const n of [4, 5, 6, 7, 8, 9, 10]) assert.equal(existsSync(flag(n)), false, `K-${n}: the background job ended with the run`);
 });
 
 test('golden: an exact one-line reply passes, a drifted worker is skipped by routing until it passes again', () => {

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { ROOT, git, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
 import { registry, policy } from './route.mjs';
-import { scanDiff, scanText } from './guard.mjs';
+import { scanDiff, scanText, protectedPaths, ownedUnder } from './guard.mjs';
 import { ownerApprovals } from './usage.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -27,6 +27,14 @@ export function section(text, heading) {
 }
 
 // ---- report contract -------------------------------------------------------------------------------------------------
+// HANDOFF.md, Report format: "Untested: <items> - <next owner>". Also read: "(<who>)" and "Next owner: <who>", where who
+// is the owner, the user, the integrator, an agent or a worker in the registry. "file ownership checks" names nobody.
+const WHO = ['owner', 'user', 'integrator', 'reviewer', 'launcher', 'claude', 'codex', 'gemini', 'antigravity', 'dots', 'duet', 'colab'];
+export function namesNextOwner(untested, reg = { workers: {} }) {
+  if (/\bnext owners?\b\s*[:\-–—]?\s*\S/i.test(untested)) return true;
+  const who = [...WHO, ...Object.keys(reg.workers || {})].map(esc).join('|');
+  return new RegExp(`(?:\\s[-–—]\\s*|\\()(?:the\\s+)?(?:${who})\\b`, 'i').test(untested);
+}
 export function checkReport(text, reg = registry(), { slice = false, root = ROOT } = {}) {
   const c = reg.reportContract; const errors = [];
   for (const h of c.requiredHeadings) if (!new RegExp('^' + esc(h) + '\\s*$', 'm').test(unfenced(text))) errors.push(`missing heading ${h}`);
@@ -37,7 +45,7 @@ export function checkReport(text, reg = registry(), { slice = false, root = ROOT
   if (worker && !reg.workers[worker] && !reg.computeBackends?.[worker]) errors.push(`Worker "${worker}" is not in Reference/Agent_Registry.yaml`);
   if (c.needsCodeBlock && !/```[^\n]*\n[\s\S]*?\n```/.test(section(text, '## Checks'))) errors.push('## Checks holds no fenced block of command output');
   const untested = field(text, 'Untested:');
-  if (untested && !/^none\b/i.test(untested) && !/owner/i.test(untested)) errors.push('Untested: names no next owner (HANDOFF.md: each untested item and who takes it)');
+  if (untested && !/^none\b/i.test(untested) && !namesNextOwner(untested, reg)) errors.push('Untested: names no next owner: end the line with " - <who>", or write "(<who>)" or "Next owner: <who>" (HANDOFF.md, Report format)');
   if (slice) {
     if (!field(text, 'Branch:')) errors.push('missing line "Branch: <the slice branch>"');
     const commit = field(text, 'Commit:');
@@ -50,7 +58,7 @@ export function checkReport(text, reg = registry(), { slice = false, root = ROOT
 
 // ---- doc check: every link, path and command in the doc is real --------------------------------------------------------
 // Folders that appear only when something writes to them (team/approvals on the owner's first approval).
-const RUNTIME = /^(media-out|Status|team\/(?:logs|events|approvals|handoffs)|node_modules)\//;
+const RUNTIME = /^(media-out|Status|team\/(?:logs|events|approvals|handoffs|locks)|node_modules)\//;
 const TOP = /^(scripts|Reference|tools|ccx|colab|team|handoffs|tasks|Cockpit|archive|\.claude|\.agents|\.codex|\.obsidian)\//;
 const ROOT_FILES = /^(AGENTS|CLAUDE|HANDOFF|TASK|LESSONS|FRICTION|MEMORY|EXTERNAL-TOOLS|GEMINI|README|Start Here)\.md$/;
 export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
@@ -80,6 +88,10 @@ export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
 
 // ---- change facts ----------------------------------------------------------------------------------------------------------
 export const isOwned = (path, owns) => owns.some((o) => path === o || (o.endsWith('/') && path.startsWith(o)));
+// A verify command that checks nothing: empty, a comment, or only true, :, exit 0, echo or printf.
+// ponytail: the gate cannot tell whether a real command checks the slice; the reviewer reads the verify list.
+const NOOP = /^(?:(?:\/usr)?\/bin\/)?(?:true|:|exit(?:\s+0)?|echo(?:\s.*)?|printf(?:\s.*)?)$/;
+export const checksNothing = (cmd) => String(cmd).split(/&&|\|\||;|\||\n/).map((x) => x.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean).every((x) => NOOP.test(x));
 export function changedFiles(base, tip, root = ROOT) {
   return git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
 }
@@ -172,8 +184,10 @@ export function gateSlice(slice, { root = ROOT, into = 'HEAD', run = true } = {}
   const tip = tipR.out.trim(); const base = git(['merge-base', into, tip], root).trim();
   const builder = reg.workers[slice.worker]; const changed = changedFiles(base, tip, root);
   add('builder', !!builder, builder ? `${slice.worker} (${builder.maker})` : `${slice.worker} is not in the registry`);
-  const foreign = changed.filter((p) => !isOwned(p, slice.owns));
-  add('owned paths only', changed.length > 0 && foreign.length === 0, foreign.length ? `outside the owned paths: ${foreign.join(', ')}` : `${changed.length} file(s), all owned`);
+  // A protected path counts as owned only as agySettings opens it (guard.mjs, ownedUnder): an owned parent lifts nothing.
+  const prot = protectedPaths(root); const foreign = changed.filter((p) => !ownedUnder(p, slice.owns, prot));
+  const mark = (p) => (isOwned(p, slice.owns) ? `${p} (protected: owns must name it or a folder inside the protected one)` : p);
+  add('owned paths only', changed.length > 0 && foreign.length === 0, foreign.length ? `outside the owned paths: ${foreign.map(mark).join(', ')}` : `${changed.length} file(s), all owned`);
   const report = tryGit(['show', `${tip}:${slice.report}`], root);
   if (!report.ok) add('report', false, `${slice.report} is not on the slice commit`);
   else {
@@ -190,9 +204,10 @@ export function gateSlice(slice, { root = ROOT, into = 'HEAD', run = true } = {}
   const code = changed.filter((p) => !isDoc(p) && !isTest(p)); const tests = changed.filter(isTest);
   add('new behaviour has a test', code.length === 0 || tests.length > 0, code.length ? `${code.length} code file(s), ${tests.length} test file(s)` : 'no code changed');
   let verify = [], onBase = [];
-  // A slice with nothing to verify never passes: "verify passes" would hold of an empty list.
-  const cmds = Array.isArray(slice.verify) ? slice.verify.filter((c) => String(c).trim()) : [];
-  add('verify commands', cmds.length > 0, cmds.length ? `${cmds.length} command(s)` : 'the slice names no verify command');
+  // A slice with nothing to verify never passes: "verify passes" would hold of an empty list, and of "true".
+  const listed = Array.isArray(slice.verify) ? slice.verify.filter((c) => String(c).trim()) : [];
+  const noops = listed.filter(checksNothing); const cmds = listed.filter((c) => !checksNothing(c));
+  add('verify commands', cmds.length > 0 && noops.length === 0, noops.length ? `checks nothing: ${noops.map((c) => JSON.stringify(c)).join(', ')}` : cmds.length ? `${cmds.length} command(s)` : 'the slice names no verify command');
   if (run) {
     verify = runVerify(cmds, tip, root);
     for (const v of verify) add(`verify: ${v.cmd}`, v.ok, `exit ${v.code} in ${v.seconds} s${v.flaky ? ' (FLAKY: failed, then passed on rerun)' : ''}`);

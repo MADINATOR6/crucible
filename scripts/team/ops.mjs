@@ -1,5 +1,6 @@
 // Operations: jobs as events, heartbeats, the watcher tick, the meta-watcher, the kill switch, branch hygiene, PR text.
-import { existsSync, writeFileSync, unlinkSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { scanText } from './guard.mjs';
 import { join } from 'node:path';
 import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, correlationId, sha256, rid } from './core.mjs';
@@ -163,7 +164,10 @@ export function meta(root = ROOT, at = now()) {
 export function handoffWrite({ job, to, worktree = null, base = null, questions = [], lastPassing = null }, root = ROOT) {
   const j = jobStates(readEvents(root))[job]; if (!j) throw new Error(`no job ${job}`);
   const reg = registry(root); if (!reg.workers[to]) throw new Error(`${to} is not a worker in the registry`);
-  const cwd = worktree || root; const g = (args) => { const r = tryGit(args, cwd); if (!r.ok) throw new Error(`git ${args[0]}: ${r.err || 'failed'}`); return r.out.trim(); };
+  // git runs from the top of the job's checkout, whatever folder inside it --worktree names: status, ls-files and diff
+  // then all name paths from the same top, and the patch applies there.
+  const top = tryGit(['rev-parse', '--show-toplevel'], worktree || root); if (!top.ok) throw new Error(`${worktree || root} is not in a git checkout`);
+  const cwd = top.out.trim(); const g = (args, env) => { const r = tryGit(args, cwd, env ? { env } : {}); if (!r.ok) throw new Error(`git ${args.find((a) => !a.startsWith('-'))}: failed`); return r.out.trim(); };
   const branch = g(['rev-parse', '--abbrev-ref', 'HEAD']); const head = g(['rev-parse', 'HEAD']);
   const mb = base ? g(['merge-base', base, 'HEAD']) : null;
   // team/ holds the team's own state (events, approvals, handoffs, logs), never a job's work.
@@ -174,12 +178,21 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
   for (let i = 0; i < st.length; i++) { if (st[i].length < 4) continue; uncommitted.push(st[i].slice(3)); if (/[RC]/.test(st[i].slice(0, 2))) uncommitted.push(st[++i]); } // a rename names its old path next
   let patch = null, patchSha256 = null;
   if (uncommitted.some(work)) {
-    // Tracked edits from git diff; new files one by one against /dev/null (exit 1 means "differs", so read stdout anyway).
+    // New files go into a throwaway copy of the index as intent-to-add, so one git diff against HEAD holds every change
+    // under the name git itself writes: a file named "-" is a file (git diff --no-index read it as stdin), and a path is
+    // from the top of the checkout. The real index is never touched.
     const untracked = tryGit(['ls-files', '--others', '--exclude-standard', '-z'], cwd).out.split('\0').filter(work);
-    const parts = untracked.map((f) => [f, tryGit(['diff', '--no-index', '--binary', '--', '/dev/null', f], cwd).out]);
-    const lost = parts.filter(([, d]) => !d.trim()).map(([f]) => f);
+    const index = join(tmpdir(), `team-handoff-${rid(4)}.index`); const env = { GIT_INDEX_FILE: index };
+    let diff = '', listed = new Set();
+    try {
+      const real = tryGit(['rev-parse', '--path-format=absolute', '--git-path', 'index'], cwd).out.trim();
+      if (real && existsSync(real)) copyFileSync(real, index); else g(['read-tree', 'HEAD'], env);
+      if (untracked.length) g(['--literal-pathspecs', 'add', '--intent-to-add', '--', ...untracked], env);
+      diff = tryGit(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], cwd, { env }).out;
+      listed = new Set(tryGit(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], cwd, { env }).out.split('\0'));
+    } finally { rmSync(index, { force: true }); }
+    const lost = untracked.filter((f) => !listed.has(f));
     if (lost.length) throw new Error(`git wrote no patch for ${lost.join(', ')}: commit it to the job branch, then write the handoff`);
-    const diff = tryGit(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], cwd).out + parts.map(([, d]) => d).join('');
     // ponytail: one patch file, capped at 5 MB; a larger or binary-heavy worktree is committed to its branch instead.
     if (diff.length > 5e6) throw new Error('the uncommitted work is over 5 MB: commit it to the job branch, then write the handoff');
     if (scanText(diff, root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');

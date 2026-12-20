@@ -4,7 +4,7 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, sha256, repoInfo } from './core.mjs';
+import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, sha256, repoInfo, withLock } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
 const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot']);
@@ -372,17 +372,29 @@ export function allStatus(root = ROOT, at = now()) {
   return Object.keys(q.meters).map((id) => meterStatus(id, rows, q, at));
 }
 
+// The commits a shallow clone cut its history at. Each looks as if it added every file it holds, so its author says
+// nothing about who added a file. null: the clone is shallow and the list cannot be read (nothing then counts).
+function shallowBoundary(root) {
+  if (tryGit(['rev-parse', '--is-shallow-repository'], root).out.trim() !== 'true') return new Set();
+  const p = tryGit(['rev-parse', '--path-format=absolute', '--git-path', 'shallow'], root);
+  try { return new Set(readFileSync(p.out.trim(), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)); } catch { return null; }
+}
 // An owner approval is a file in team/approvals/ whose last commit has a non-agent author, read as committed at HEAD:
-// an uncommitted edit or an untracked file never counts, and only "decision": "approve" approves.
+// an uncommitted edit or an untracked file never counts, and only "decision": "approve" approves. In a shallow clone a
+// file whose last commit is the cut never counts: git fetch --unshallow shows who really added it.
+// ponytail: the check trusts the local .git (refs/replace, info/grafts and the shallow list can all fake history); agy
+// and Codex runs cannot write .git. Upgrade: the owner's signed commits.
 export function ownerApprovals(root = ROOT, { all = false } = {}) {
   // Names come NUL-separated (never quoted) and go back as literal pathspecs: "[a].json" would otherwise match a.json
   // and read the owner's commit of that file as this one's author.
   const ls = tryGit(['--literal-pathspecs', 'ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'team/approvals/'], root);
-  if (!ls.ok) return [];
+  const cut = shallowBoundary(root);
+  if (!ls.ok || !cut) return [];
   const out = [];
   for (const rel of ls.out.split('\0').filter((n) => n.endsWith('.json'))) {
-    const author = tryGit(['--literal-pathspecs', 'log', '-1', '--format=%ae', '--', rel], root);
-    if (!author.ok || !author.out.trim() || AGENT_EMAIL.test(author.out.trim())) continue;
+    const last = tryGit(['--literal-pathspecs', '--no-replace-objects', 'log', '-1', '--format=%H%x00%ae', '--', rel], root);
+    const [hash, email] = last.out.trim().split('\0');
+    if (!last.ok || !email || AGENT_EMAIL.test(email) || cut.has(hash)) continue;
     const blob = tryGit(['show', `HEAD:${rel}`], root);
     try { if (blob.ok) out.push({ ...JSON.parse(blob.out), file: rel, author: '[owner]' }); } catch { /* unreadable approval never counts */ }
   }
@@ -612,7 +624,9 @@ export function slotState(rows, q) {
   const activeSessions = Object.values(sessions).filter((s) => s.active.size).length;
   return { sessions, active, activeSessions, capacity: meter.perSession * meter.maxConcurrentDots, perSession: meter.perSession, maxConcurrentDots: meter.maxConcurrentDots };
 }
-export function claimSlots({ sessionId, jobId, slices, correlationId = null, parentSlot = null }, root = ROOT) {
+// The read of the slot rows and the claim's own rows happen under one lock, so two claims at once cannot both see room.
+export function claimSlots(args, root = ROOT) { return withLock('slots', () => claimUnlocked(args, root), root); }
+function claimUnlocked({ sessionId, jobId, slices, correlationId = null, parentSlot = null }, root) {
   const q = quotas(root); const st = slotState(ledger(root), q);
   if (parentSlot != null) throw new Error('a Dot subagent never starts another subagent (recursion cap)');
   const s = st.sessions[sessionId];

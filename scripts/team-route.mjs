@@ -328,19 +328,25 @@ async function runHook(o) {
   const attempts = Math.max(1, Math.min(Number(o.attempts || pol.limits.maxAttemptsPerJob), pol.limits.maxAttemptsPerJob));
   let result = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    // Checked again just before each start: the usage poll and a retry's wait take time, in which the kill switch can be
+    // set or the checkout moved off the handed-over branch.
+    const k2 = killState(); const hb2 = k2.killed ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
+    if (k2.killed || hb2) {
+      if (!result) { if (k2.killed) out(`not started: kill switch (${k2.mode}): ${k2.reason}`); else out({ started: false, action: 'handoff', reasons: [hb2] }); return k2.killed ? 3 : 7; }
+      result = { ...result, outcome: k2.killed ? 'killed' : 'handoff' }; break; // no retry
+    }
     writeEvent({ type: 'job', job, status: 'running', worker: agent, phase: o.phase || 'build', correlation_id: cor, attempt });
     result = await spawnWatched(cmd, { job, cor, cwd, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
     writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, spawned: result.spawned, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
     if (result.outcome !== 'transient' || attempt === attempts) break;
     await new Promise((r) => setTimeout(r, Math.min(60000 * 2 ** (attempt - 1), 300000))); // backoff 1, 2, 4 minutes
-    if (killState().killed) { result = { ...result, outcome: 'killed' }; break; } // no retry once the switch is set
   }
   poll(); const after = headroom();
   const tokens = parseTokens(result.stdout);
   u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
   writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
   out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
-  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
+  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'handoff' ? 7 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
 }
 function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin }) {
   return new Promise((resolve) => {
@@ -348,14 +354,27 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
     const log = join(logDir, `${job}-${cor}.log`); const stream = createWriteStream(log, { flags: 'a' });
     const started = Date.now(); let stdout = ''; let lastOut = Date.now(); let lastBeat = Date.now(); let stalled = false; let timedOut = false; let killed = false; let spawned = false;
     // The agent gets a process group of its own, so a stop, a stall, a time limit or a signal to this hook ends all it
-    // started, its shell's background jobs too: SIGTERM to the group, SIGKILL 10 s later and again when the run closes.
-    // On Windows taskkill /T ends the tree. ponytail: a process that leaves the group (setsid, a daemon) keeps running;
-    // upgrade: a cgroup or a container per run.
+    // started, its shell's background jobs too: SIGTERM to the group, SIGKILL 10 s later. When the agent's own process
+    // ends, for any reason, what is left of its group is ended too (SIGTERM, SIGKILL 3 s later, at once for a stopped
+    // run), and the run closes only once the group is gone. On Windows taskkill /T ends the tree while its root runs.
+    // ponytail: a process that leaves the group (setsid, a daemon), and on Windows one whose parent has already ended,
+    // keeps running; upgrade: a cgroup or a container per run.
     const posix = process.platform !== 'win32';
     const child = spawn(cmd[0], cmd.slice(1), { cwd, env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'], detached: posix, windowsHide: true });
     child.on('spawn', () => { spawned = true; });
     const killTree = (sig) => { if (!child.pid) return; try { if (posix) process.kill(-child.pid, sig); else spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* the group is gone */ } };
-    let ending = false, escalate = null;
+    const alive = () => { try { process.kill(-child.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const reap = async (grace) => {
+      if (!child.pid) return;
+      if (!posix) { killTree('SIGKILL'); return; }
+      if (!alive()) return;
+      killTree('SIGTERM');
+      for (const t = Date.now(); alive() && Date.now() - t < grace;) await pause(100);
+      if (alive()) killTree('SIGKILL');
+      for (const t = Date.now(); alive() && Date.now() - t < 5000;) await pause(100);
+    };
+    let ending = false, escalate = null, reaping = null;
     const end = () => { if (ending) return; ending = true; killTree('SIGTERM'); escalate = setTimeout(() => killTree('SIGKILL'), 10000); };
     const onSignal = () => { killed = true; end(); };
     const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']; for (const s of signals) process.on(s, onSignal);
@@ -366,11 +385,13 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
       if (Date.now() - started > timeoutMin * 60000) { timedOut = true; end(); }
       // kill stop ends a run already going; kill drain lets it finish.
       if (killState().mode === 'stop') { killed = true; end(); }
-    }, 5000);
+    }, 1000);
     child.on('error', (e) => { stdout += `\nspawn failed: ${e.message}`; });
-    child.on('close', (code) => {
+    child.on('exit', () => { reaping = reap(ending ? 0 : 3000); });
+    child.on('close', async (code) => {
       clearInterval(timer); clearTimeout(escalate); for (const s of signals) process.off(s, onSignal);
-      if (ending) killTree('SIGKILL'); // nothing of a stopped run outlives it
+      await (reaping || reap(0)); // nothing the agent started outlives the run
+      if (!killed && killState().mode === 'stop') killed = true; // a stop set while the run was ending counts
       stream.end();
       const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);
       let outcome = code === 0 ? 'success' : 'failed';

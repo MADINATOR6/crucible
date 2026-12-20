@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [video] Start a short film with the event or the question, in motion: of 92 films judged by Antigravity's helpers only one had an opening that made a stranger stay (source: AI Team Desk)
+- 2026-12-20 [claude] [video] A film picked from Drive sometimes does not open in the Gemini app; uploaded from the PC, the same film works (source: AI Team Desk)
 - 2026-12-20 [claude] [agents] Start an agent in its own process group (detached) and signal the group, then SIGKILL after a grace period and at close: signalling only the child left a shell's background job running after `kill stop` (source: scripts/team-route.mjs)
 - 2026-12-20 [claude] [git] Read file names from git with -z and pass them back with --literal-pathspecs: [a].json matched a.json as a pattern, and a quoted accented name gave an empty patch without an error (source: scripts/team/ops.mjs)
 - 2026-12-20 [claude] [tests] Tests that freeze TEAM_NOW and write events from several processes need a later time for each process: event ids count per process, so a CLI run's event sorted before an earlier in-process one (source: scripts/test-team-route.mjs)
