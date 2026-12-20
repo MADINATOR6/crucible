@@ -10,6 +10,11 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [tools] Read one real reply of a CLI before parsing it: agy 1.6.1 puts its answer under `response`, not `result`, and the golden check marked Gemini drifted twice. Name the keys found when neither is there (source: scripts/team/golden.mjs)
+- 2026-12-20 [claude] [antigravity] In the cloud container agy's sandbox has no /opt/node22, so no node, and cannot reach a git worktree's .git: give a Gemini review its own clone and run the checks yourself (source: handoffs/PILOT-B-review.md)
+- 2026-12-20 [claude] [tests] To switch a regex guard off in a mutation check, swap in /(?!)/: adding an alternative made it match more and the test passed for the wrong reason. Restore from the exact backup path and grep for the fix afterwards (source: scripts/test-team-route.mjs)
+- 2026-12-20 [claude] [docs] Before writing that something runs only on Windows, run it here: ccx had run under PowerShell 7 since CLOUD-CCX-1, and Setup.md said otherwise until Gemini's review caught it (source: handoffs/PILOT-B-review.md)
+- 2026-12-20 [claude] [agents] `team-route review` takes the last APPROVE, REQUEST_CHANGES or BLOCK word anywhere in the review file, so a note after the verdict must not use those words (source: scripts/team/gate.mjs)
 - 2026-12-20 [codex] [ccx] Test checkout identity by restarting an existing task through a symlink after an out-of-scope change, and compare Linux paths ordinally: culture rules equate a composed and a decomposed accent, which are two files there (source: tasks/CLOUD-CCX-1.md)
 - 2026-12-20 [codex] [ccx] Test verify applicability with a staged deletion beside a surviving owned file, and case-sensitive scope with a dirty baseline file already present: both gave a false PASS on Linux (source: tasks/CLOUD-CCX-1.md)
 - 2026-12-20 [claude] [tests] On Linux, PowerShell's Join-Path turns \ into /, so a test that needs a backslash inside a file name builds the path as a plain string. Revert one fix at a time to show each new test fails on the bug it targets (source: tasks/CLOUD-CCX-1.md)

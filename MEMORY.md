@@ -2,6 +2,13 @@
 
 Operating state for autonomous sessions on this repo. Read first every session. Cap 400 lines; archive old entries to MEMORY-ARCHIVE.md.
 
+## Active task (2026-12-20, cloud session on CRUCIBLE LITE, branch claude/kind-carson-52cd6z, PR 20)
+- Built: CLOUD-CCX-1 (ccx under PowerShell 7 on Linux; state per container in .git/ccx), TEAM-ROUTER-1 (`scripts/team-route.mjs`, `scripts/team/`: registry routing, quota governor and usage ledger, run hook exits 3 to 7, evidence gate, experience store, Colab backend with CPU fallback, cockpit, golden drift checks, handoff checkpoints, full-access guard; 32 Node tests), PILOT-A (Gemini, merged 270e7eb), LEARN-PILOT-1 (209ac5d), PILOT-B (Reference/Setup.md by Claude on local branch claude/pilot-setup; Gemini REQUEST_CHANGES twice, all fixed; the review cap is reached, so Codex's batch review is the final check).
+- Scheduled tasks: "Crucible cloud desk" trig_011Vg17VyrKtr9jPUAQumsRL (every 4 h: watcher tick pushed to this branch, then the Desk once the owner adds the Gmail, Google Docs and Google Drive connectors); "Crucible meta-watch" trig_0152aXKrQSNpCpAwEWD7QfV8 (twice a day, read-only); the old desk task trig_01EPKsieifF58MjtR4DQ9Uza is disabled, not deleted.
+- Waiting on the owner: ccx approval A-0001 (push; in this container's .git/ccx, L4 takes a chat approval with a quote), the desk task's connectors, the CI proposal Reference/ci/team-gate.yml, the Colab sign-in, the Windows suites on the PC, merging PR 20.
+- Meters at 16:30Z: Codex 21% weekly; agy Gemini models 39%; agy Claude and GPT models 100% until Wed 23 Dec 2026 16:14 UTC.
+- Scorecard: Reference/Quality_Scorecard.md (7.4 on the ten criteria, 5.9 on the later nine, self-assessed). Residual constraints: Reference/Cloud device.md.
+
 ## Active task (2026-11-28): DONE
 - Closed, merged and pushed: GEMINI-REVIEWER-3 (2dbc37e), GEMINI-REVIEWER-4 (9f51f8a, security-review fixes), CODEX-UPGRADE-1 (3f6edad). Last task commit: 3f6edad. Worktrees for GEMINI-TOOLS, CONTRIBUTORS, GEMINI-GUIDE, GEMINI-REVIEWER(-4) and CODEX-UPGRADE-1 removed with their merged branches. Open items: HANDOFF-REPORT.md.
 - Lessons: never edit a checkout while its verify runs (done once more today, run discarded); PowerShell `-match` ignores case, so a test asserting a launcher label must use `-cmatch`; `Assert` needs `[bool]` on strings.
