@@ -4,7 +4,7 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, sha256, repoInfo, withLock } from './core.mjs';
+import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
 const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot']);
@@ -373,11 +373,14 @@ export function allStatus(root = ROOT, at = now()) {
 }
 
 // The commits a shallow clone cut its history at. Each looks as if it added every file it holds, so its author says
-// nothing about who added a file. null: the clone is shallow and the list cannot be read (nothing then counts).
+// nothing about who added a file. null: the clone is shallow and the list cannot be read, or git cannot say whether it is
+// shallow (it failed, or is older than 2.15 and echoes the flag back); nothing then counts.
 function shallowBoundary(root) {
-  if (tryGit(['rev-parse', '--is-shallow-repository'], root).out.trim() !== 'true') return new Set();
+  const s = tryGit(['rev-parse', '--is-shallow-repository'], root); const v = s.ok ? s.out.trim() : '';
+  if (v === 'false') return new Set();
+  if (v !== 'true') return null;
   const p = tryGit(['rev-parse', '--path-format=absolute', '--git-path', 'shallow'], root);
-  try { return new Set(readFileSync(p.out.trim(), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)); } catch { return null; }
+  try { return new Set(readFileSync(gitLine(p.out), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)); } catch { return null; }
 }
 // An owner approval is a file in team/approvals/ whose last commit has a non-agent author, read as committed at HEAD:
 // an uncommitted edit or an untracked file never counts, and only "decision": "approve" approves. In a shallow clone a

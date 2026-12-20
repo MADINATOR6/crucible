@@ -304,10 +304,11 @@ async function runHook(o) {
   if (!w) throw new Usage(`agent ${agent} is not in the registry`);
   const k = killState(); if (k.killed) { out(`not started: kill switch (${k.mode}): ${k.reason}`); return 3; }
   const { fullAccess } = await import('./team/guard.mjs'); const fa = fullAccess(cmd);
-  if (fa && !u.ownerApprovals().some((a) => a.job === job && a.action === 'full-access')) {
-    const reason = `full access (no sandbox: ${fa}) needs the owner's approval for this job: team/approvals/${job}-full-access.json`;
-    writeEvent({ type: 'job', job, status: 'queued', needs: 'full-access', reason }); out({ started: false, action: 'owner-approval', reasons: [reason] }); return 6;
-  }
+  // Full access waits for the owner's approval of this job, read again before each start (below): the usage poll runs a
+  // program, and an approval withdrawn meanwhile stops the run.
+  const faBlock = () => (fa && !u.ownerApprovals().some((a) => a.job === job && a.action === 'full-access') ? `full access (no sandbox: ${fa}) needs the owner's approval for this job: team/approvals/${job}-full-access.json` : null);
+  const queueForOwner = (reason) => { writeEvent({ type: 'job', job, status: 'queued', needs: 'full-access', reason }); out({ started: false, action: 'owner-approval', reasons: [reason] }); return 6; };
+  const fb = faBlock(); if (fb) return queueForOwner(fb);
   // The agent runs in --cwd (its own clone or worktree; default the current directory), and a handoff's branch and
   // checkpoint are checked there: the branch checked out and its HEAD, not only where the branch's ref points.
   const cwd = resolve(o.cwd || process.cwd());
@@ -328,12 +329,12 @@ async function runHook(o) {
   const attempts = Math.max(1, Math.min(Number(o.attempts || pol.limits.maxAttemptsPerJob), pol.limits.maxAttemptsPerJob));
   let result = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    // Checked again just before each start: the usage poll and a retry's wait take time, in which the kill switch can be
-    // set or the checkout moved off the handed-over branch.
-    const k2 = killState(); const hb2 = k2.killed ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
-    if (k2.killed || hb2) {
-      if (!result) { if (k2.killed) out(`not started: kill switch (${k2.mode}): ${k2.reason}`); else out({ started: false, action: 'handoff', reasons: [hb2] }); return k2.killed ? 3 : 7; }
-      result = { ...result, outcome: k2.killed ? 'killed' : 'handoff' }; break; // no retry
+    // Checked again just before each start, in the same order as above: the usage poll and a retry's wait take time, in
+    // which the kill switch can be set, the owner's approval withdrawn or the checkout moved off the handed-over branch.
+    const k2 = killState(); const fb2 = k2.killed ? null : faBlock(); const hb2 = k2.killed || fb2 ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
+    if (k2.killed || fb2 || hb2) {
+      if (!result) { if (k2.killed) { out(`not started: kill switch (${k2.mode}): ${k2.reason}`); return 3; } if (fb2) return queueForOwner(fb2); out({ started: false, action: 'handoff', reasons: [hb2] }); return 7; }
+      result = { ...result, outcome: k2.killed ? 'killed' : fb2 ? 'owner-approval' : 'handoff' }; break; // no retry
     }
     writeEvent({ type: 'job', job, status: 'running', worker: agent, phase: o.phase || 'build', correlation_id: cor, attempt });
     result = await spawnWatched(cmd, { job, cor, cwd, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
@@ -346,7 +347,7 @@ async function runHook(o) {
   u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
   writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
   out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
-  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'handoff' ? 7 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
+  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'owner-approval' ? 6 : result.outcome === 'handoff' ? 7 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
 }
 function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin }) {
   return new Promise((resolve) => {
@@ -356,7 +357,9 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
     // The agent gets a process group of its own, so a stop, a stall, a time limit or a signal to this hook ends all it
     // started, its shell's background jobs too: SIGTERM to the group, SIGKILL 10 s later. When the agent's own process
     // ends, for any reason, what is left of its group is ended too (SIGTERM, SIGKILL 3 s later, at once for a stopped
-    // run), and the run closes only once the group is gone. On Windows taskkill /T ends the tree while its root runs.
+    // run), and the run closes only once the group is gone. This hook keeps its signal handlers until then, and a signal
+    // that comes while the group is being reaped kills the rest at once. On Windows taskkill /T ends the tree while its
+    // root runs.
     // ponytail: a process that leaves the group (setsid, a daemon), and on Windows one whose parent has already ended,
     // keeps running; upgrade: a cgroup or a container per run.
     const posix = process.platform !== 'win32';
@@ -370,13 +373,13 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
       if (!posix) { killTree('SIGKILL'); return; }
       if (!alive()) return;
       killTree('SIGTERM');
-      for (const t = Date.now(); alive() && Date.now() - t < grace;) await pause(100);
+      for (const t = Date.now(); alive() && !hurry && Date.now() - t < grace;) await pause(100);
       if (alive()) killTree('SIGKILL');
       for (const t = Date.now(); alive() && Date.now() - t < 5000;) await pause(100);
     };
-    let ending = false, escalate = null, reaping = null;
+    let ending = false, escalate = null, reaping = null, hurry = false;
     const end = () => { if (ending) return; ending = true; killTree('SIGTERM'); escalate = setTimeout(() => killTree('SIGKILL'), 10000); };
-    const onSignal = () => { killed = true; end(); };
+    const onSignal = () => { killed = true; hurry = true; end(); };
     const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']; for (const s of signals) process.on(s, onSignal);
     const onData = (d) => { const s = d.toString(); stream.write(s); if (stdout.length < 4e6) stdout += s; lastOut = Date.now(); if (Date.now() - lastBeat > 300000) { lastBeat = Date.now(); writeEvent({ type: 'heartbeat', job, phase: 'run', correlation_id: cor }); } };
     child.stdout.on('data', onData); child.stderr.on('data', onData);
@@ -389,8 +392,9 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
     child.on('error', (e) => { stdout += `\nspawn failed: ${e.message}`; });
     child.on('exit', () => { reaping = reap(ending ? 0 : 3000); });
     child.on('close', async (code) => {
-      clearInterval(timer); clearTimeout(escalate); for (const s of signals) process.off(s, onSignal);
-      await (reaping || reap(0)); // nothing the agent started outlives the run
+      clearInterval(timer);
+      await (reaping || reap(0)); // nothing the agent started outlives the run, and a signal meanwhile still reaches it
+      clearTimeout(escalate); for (const s of signals) process.off(s, onSignal);
       if (!killed && killState().mode === 'stop') killed = true; // a stop set while the run was ending counts
       stream.end();
       const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);

@@ -3,7 +3,7 @@ import { existsSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFil
 import { tmpdir } from 'node:os';
 import { scanText } from './guard.mjs';
 import { join } from 'node:path';
-import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, correlationId, sha256, rid } from './core.mjs';
+import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, gitLine, correlationId, sha256, rid } from './core.mjs';
 import { registry, policy, conflicts, staleness } from './route.mjs';
 import { usageAlerts, pollAgy, pollCodex, pollGithub, reconcile, ledger, quotas, ownerRejects } from './usage.mjs';
 import { reflect, integrity } from './learn.mjs';
@@ -167,29 +167,33 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
   // git runs from the top of the job's checkout, whatever folder inside it --worktree names: status, ls-files and diff
   // then all name paths from the same top, and the patch applies there.
   const top = tryGit(['rev-parse', '--show-toplevel'], worktree || root); if (!top.ok) throw new Error(`${worktree || root} is not in a git checkout`);
-  const cwd = top.out.trim(); const g = (args, env) => { const r = tryGit(args, cwd, env ? { env } : {}); if (!r.ok) throw new Error(`git ${args.find((a) => !a.startsWith('-'))}: failed`); return r.out.trim(); };
+  // Every read here throws when git fails: an empty answer would write a handoff that lists no work, or a patch that
+  // restores none, and still pass. raw keeps the output as it is (NUL-separated names may start with a space).
+  const cwd = gitLine(top.out);
+  const raw = (args, env) => { const r = tryGit(args, cwd, env ? { env } : {}); if (!r.ok) throw new Error(`git ${args.find((a) => !a.startsWith('-'))}: failed (over 64 MiB, or git failed): commit the work to the job branch, then write the handoff`); return r.out; };
+  const g = (args, env) => gitLine(raw(args, env));
   const branch = g(['rev-parse', '--abbrev-ref', 'HEAD']); const head = g(['rev-parse', 'HEAD']);
   const mb = base ? g(['merge-base', base, 'HEAD']) : null;
   // team/ holds the team's own state (events, approvals, handoffs, logs), never a job's work.
   const work = (p) => p && !p.startsWith('team/');
   // Names come NUL-separated, never quoted, so one git would quote (docs/café.md) goes back to git as it is.
-  const touched = mb ? g(['diff', '--name-only', '-z', mb, 'HEAD']).split('\0').filter(work) : [];
-  const st = tryGit(['status', '--porcelain=v1', '-z', '--untracked-files=all'], cwd).out.split('\0'); const uncommitted = [];
+  const touched = mb ? raw(['diff', '--name-only', '-z', mb, 'HEAD']).split('\0').filter(work) : [];
+  const st = raw(['status', '--porcelain=v1', '-z', '--untracked-files=all']).split('\0'); const uncommitted = [];
   for (let i = 0; i < st.length; i++) { if (st[i].length < 4) continue; uncommitted.push(st[i].slice(3)); if (/[RC]/.test(st[i].slice(0, 2))) uncommitted.push(st[++i]); } // a rename names its old path next
   let patch = null, patchSha256 = null;
   if (uncommitted.some(work)) {
     // New files go into a throwaway copy of the index as intent-to-add, so one git diff against HEAD holds every change
     // under the name git itself writes: a file named "-" is a file (git diff --no-index read it as stdin), and a path is
     // from the top of the checkout. The real index is never touched.
-    const untracked = tryGit(['ls-files', '--others', '--exclude-standard', '-z'], cwd).out.split('\0').filter(work);
+    const untracked = raw(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(work);
     const index = join(tmpdir(), `team-handoff-${rid(4)}.index`); const env = { GIT_INDEX_FILE: index };
     let diff = '', listed = new Set();
     try {
-      const real = tryGit(['rev-parse', '--path-format=absolute', '--git-path', 'index'], cwd).out.trim();
-      if (real && existsSync(real)) copyFileSync(real, index); else g(['read-tree', 'HEAD'], env);
+      const real = g(['rev-parse', '--path-format=absolute', '--git-path', 'index']);
+      if (existsSync(real)) copyFileSync(real, index); else g(['read-tree', 'HEAD'], env);
       if (untracked.length) g(['--literal-pathspecs', 'add', '--intent-to-add', '--', ...untracked], env);
-      diff = tryGit(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], cwd, { env }).out;
-      listed = new Set(tryGit(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], cwd, { env }).out.split('\0'));
+      diff = raw(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], env);
+      listed = new Set(raw(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], env).split('\0'));
     } finally { rmSync(index, { force: true }); }
     const lost = untracked.filter((f) => !listed.has(f));
     if (lost.length) throw new Error(`git wrote no patch for ${lost.join(', ')}: commit it to the job branch, then write the handoff`);

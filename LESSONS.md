@@ -10,6 +10,10 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-20 [claude] [review] When a reviewer keeps finding new spellings of one gap, fix the kind, not the spelling: read the input the way its consumer does (a shell-text reader for command lines and verify commands). Four rounds of flag lists each missed a form (source: BATCH-REVIEW-4)
+- 2026-12-20 [claude] [tests] Pin a timing fix with an order the fix guarantees, not a wall-clock bound: a 1.5 s limit failed under suite load, while a job that sleeps less than the 3 s grace and then writes a flag catches the unfixed code every time (source: BATCH-REVIEW-4)
+- 2026-12-20 [claude] [git] A fix to how git output is read moves its edges: after trimming it or forcing --text, test a path that ends in a space and output over the 64 MiB buffer. Both broke in the round that added them (source: BATCH-REVIEW-4)
+- 2026-12-20 [claude] [video] Judge a repaired film twice: blind beside the old one, and alone. One film went from 2-3 to 7-8 of 10 side by side but only from 3.4 to 4.5 alone, so report both numbers and let real viewers decide before repairing a whole series (source: AI Team Desk)
 - 2026-12-20 [claude] [video] Start a short film with the event or the question, in motion: of 92 films judged by Antigravity's helpers only one had an opening that made a stranger stay (source: AI Team Desk)
 - 2026-12-20 [claude] [video] A film picked from Drive sometimes does not open in the Gemini app; uploaded from the PC, the same film works (source: AI Team Desk)
 - 2026-12-20 [claude] [agents] Start an agent in its own process group (detached) and signal the group, then SIGKILL after a grace period and at close: signalling only the child left a shell's background job running after `kill stop` (source: scripts/team-route.mjs)

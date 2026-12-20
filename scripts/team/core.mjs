@@ -5,8 +5,10 @@ import { join, dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
+// A path git prints loses its line ending only: a folder may end in a space ("work "), and trim() named its sibling.
+export const gitLine = (s) => String(s).replace(/\r?\n$/, '');
 export function gitRoot(cwd = process.cwd()) {
-  try { return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  try { return gitLine(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); }
   catch { return cwd; }
 }
 export const ROOT = process.env.TEAM_ROOT || gitRoot();

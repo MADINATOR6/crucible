@@ -8,13 +8,14 @@ import { ROOT, sha256, secretRegexes, git, tryGit } from './core.mjs';
 // ---- full access and agy's sandbox --------------------------------------------------------------------------------------
 // Full access means no sandbox: any command. On the PC codex-dispatch.ps1 holds it behind a per-dispatch codex-full-access
 // approval; the cloud run hook holds it behind an owner approval file for that one job (team/approvals/<job>-full-access.json).
-// fullAccess() reads each argv element whole (a settings JSON) and word by word (so a bash -c script counts too), with
-// quotes and brackets stripped, and returns what it found, or null.
+// fullAccess() reads the argv as the CLI gets it, and every shell script inside it (bash -c '...', any argument with
+// shell syntax, three levels deep) as sh reads it: quotes, $'...', backslashes and comments resolved, one command at a
+// time. It returns what it found, or null.
 // ponytail: a tripwire on the command line, not the defence. It cannot see config files or profiles (sandbox_mode in a
-// Codex config.toml), environment set outside the argv, a settings file, or text built at run time ($(...), base64), and
-// it checks a script with several agent runs as a whole. A flag-shaped word in a prompt or a search term counts too
-// (git grep -- --yolo): pass a prompt on stdin or in a file, or ask the owner. Upgrade: a launcher per CLI that builds
-// the argv itself.
+// Codex config.toml), environment set outside the argv, a settings file, or text built at run time ($VAR, $(...) output,
+// base64, eval of a built string). A wrapper option that takes a word (sudo -u name, env -u NAME) hides the agent it
+// runs from the agy and gemini -y checks. A flag-shaped word in a prompt or a search term counts too (git grep --
+// --yolo): pass a prompt on stdin or in a file, or ask the owner. Upgrade: a launcher per CLI that builds the argv itself.
 const AGENT_CLI = /^(?:.*[\\/])?(codex|agy|claude|gemini)(?:\.cmd|\.exe)?$/i;
 const NO_SANDBOX_WORDS = [
   /^--?(?:allow-)?dangerously[-_]/i, // codex --dangerously-bypass-approvals-and-sandbox, agy and claude --dangerously-skip-permissions; one dash or two
@@ -44,23 +45,94 @@ function settingsOff(e) {
   }
   return /"sandbox"\s*:\s*false/i.test(e) || (/"sandbox"/i.test(e) && /"enabled"\s*:\s*false/i.test(e)) || /"enableTerminalSandbox"\s*:\s*false/i.test(e) || /"allow"\s*:\s*\[[^\]]*"bash(?:\([\s*:]*\))?"/i.test(e);
 }
-export function fullAccess(argv) {
-  const elements = (Array.isArray(argv) ? argv : [argv]).map(String);
-  if (elements.some(settingsOff)) return 'a settings JSON that turns the sandbox off or allows all of Bash';
-  // --allowedTools=Read Bash and --allowedTools="Bash" read as the bare flag followed by its tool words.
-  const words = elements.flatMap((e) => e.split(/\s+/)).flatMap((w) => { const m = /^(["'`]*--?allowed-?tools)=(.*)$/i.exec(w); return m ? [m[1], m[2]] : [w]; }).map(strip).filter(Boolean);
-  const cli = (w) => (AGENT_CLI.exec(w) || [])[1]?.toLowerCase();
+// The words sh gives a script, one list per command: quotes, $'...' and $"...", backslashes, # comments, and commands
+// split at ; & | && || ( ) ` and newlines. Redirections end a word; their targets stay words. No expansion is done.
+// null when sh would refuse the text as a script: a bracket inside a word (Bash(git status)) or one that closes nothing.
+export function shellCommands(s) {
+  const cmds = []; let words = [], w = null, open = 0;
+  const word = () => { if (w !== null) { words.push(w); w = null; } };
+  const cmd = () => { word(); if (words.length) cmds.push(words); words = []; };
+  const C = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
+  s = String(s);
+  for (let i = 0; i < s.length;) {
+    const c = s[i];
+    if (c === "'") { const j = s.indexOf("'", i + 1); const e = j < 0 ? s.length : j; w = (w ?? '') + s.slice(i + 1, e); i = e + 1; continue; }
+    if (c === '$' && s[i + 1] === "'") { // $'...': C escapes, as bash reads them
+      w = w ?? ''; i += 2;
+      while (i < s.length && s[i] !== "'") {
+        if (s[i] !== '\\' || i + 1 >= s.length) { w += s[i++]; continue; }
+        const n = s[i + 1]; let m;
+        if (C[n] !== undefined) { w += C[n]; i += 2; } else if (n === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2)))) { w += String.fromCharCode(parseInt(m[0], 16)); i += 2 + m[0].length; } else if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1)))) { w += String.fromCharCode(parseInt(m[0], 8)); i += 1 + m[0].length; } else { w += '\\' + n; i += 2; }
+      }
+      i++; continue;
+    }
+    if (c === '"' || (c === '$' && s[i + 1] === '"')) {
+      i += c === '$' ? 2 : 1; w = w ?? '';
+      while (i < s.length && s[i] !== '"') { if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; } else w += s[i++]; }
+      i++; continue;
+    }
+    if (c === '\\') { if (i + 1 < s.length && s[i + 1] !== '\n') w = (w ?? '') + s[i + 1]; i += 2; continue; }
+    if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
+    if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> is a redirection
+    if (c === '<' || c === '>') { word(); i++; if (s[i] === '&' || s[i] === '|') i++; continue; } // >&, <&, >|
+    if (c === '(') { if (w !== null && !w.endsWith('$')) return null; open++; cmd(); i++; continue; }
+    if (c === ')') { if (!open) return null; open--; cmd(); i++; continue; }
+    if ('\n;&|`'.includes(c)) { cmd(); i++; continue; }
+    if (/\s/.test(c)) { word(); i++; continue; }
+    w = (w ?? '') + c; i++;
+  }
+  cmd(); return cmds;
+}
+// A tool list's rules, split at commas and spaces outside brackets: "Bash(git status --short),Bash" is two rules.
+function toolRules(v) {
+  const out = []; let depth = 0, cur = '';
+  for (const ch of v) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if (depth === 0 && /[\s,]/.test(ch)) { if (cur) out.push(strip(cur)); cur = ''; } else cur += ch; }
+  if (cur) out.push(strip(cur)); return out.filter(Boolean);
+}
+// The agent CLI a command runs, past assignments (X=1) and wrappers (env, timeout 60, nice -n 5, nohup, xargs ...) with
+// their dashed and numeric options; null when the command runs none.
+const WRAPPER = /^(?:env|timeout|nice|nohup|exec|command|builtin|stdbuf|time|sudo|xargs|setsid|ionice|chrt|taskset|unbuffer)$/;
+function agentOf(ws) {
+  let i = 0;
+  while (i < ws.length) {
+    if (/^[A-Za-z_]\w*=/.test(ws[i])) { i++; continue; }
+    if (!WRAPPER.test(ws[i].replace(/^.*\//, ''))) break;
+    for (i++; i < ws.length && (ws[i].startsWith('-') || /^\d[\w.]*$/.test(ws[i]) || /^[A-Za-z_]\w*=/.test(ws[i])); i++);
+  }
+  const cli = i < ws.length ? (AGENT_CLI.exec(ws[i]) || [])[1]?.toLowerCase() : null;
+  return cli ? { cli, next: ws[i + 1] || '' } : { cli: null, next: '' };
+}
+function commandFullAccess(ws) {
+  if (ws.some(settingsOff)) return 'a settings JSON that turns the sandbox off or allows all of Bash';
+  // --allowedTools=Read Bash reads as the bare flag followed by its tool words.
+  const words = ws.flatMap((w) => { const m = /^(["'`]*--?allowed-?tools)=(.*)$/is.exec(w); return m ? [m[1], m[2]] : [w]; }).map(strip).filter(Boolean);
   let allowedTools = false;
   for (const [i, w] of words.entries()) {
     if (NO_SANDBOX_WORDS.some((re) => re.test(w))) return w;
     if (/^--?approval-mode$/i.test(words[i - 1] || '') && /^yolo$/i.test(w)) return `${words[i - 1]} ${w}`;
     if (/^--?allowed-?tools$/i.test(w)) { allowedTools = true; continue; }
     if (allowedTools && w.startsWith('-')) allowedTools = false;
-    if (allowedTools && w.split(',').map(strip).some(ALL_OF_BASH)) return `--allowedTools ${w}`;
+    if (allowedTools && toolRules(w).some(ALL_OF_BASH)) return `--allowedTools ${w}`;
   }
-  if (words.some((w) => cli(w) === 'gemini') && words.includes('-y')) return '-y (Gemini yolo)';
+  const agent = agentOf(words);
+  if (agent.cli === 'gemini' && words.includes('-y')) return '-y (Gemini yolo)';
   // agy runs without terminal restrictions unless it is given --sandbox (or --sandbox=true, t or 1).
-  if (words.some((w, i) => cli(w) === 'agy' && !AGY_INFO.test(words[i + 1] || '')) && !words.some((w) => /^--?sandbox(?:=(?:true|t|1))?$/i.test(w))) return 'agy without --sandbox';
+  if (agent.cli === 'agy' && !AGY_INFO.test(agent.next) && !words.some((w) => /^--?sandbox(?:=(?:true|t|1))?$/i.test(w))) return 'agy without --sandbox';
+  return null;
+}
+export function fullAccess(argv) {
+  const cmds = [];
+  const walk = (ws, depth) => {
+    cmds.push(ws); if (depth >= 3) return;
+    for (const w of ws) {
+      if (!/[\s;&|<>()`'"\\#$]/.test(w)) continue;
+      const inner = shellCommands(w);
+      // Text sh would not run as a script (a tool rule such as Bash(git status)) still counts word by word.
+      if (inner) for (const c of inner) walk(c, depth + 1); else cmds.push(w.split(/\s+/).filter(Boolean));
+    }
+  };
+  walk((Array.isArray(argv) ? argv : [argv]).map(String), 0);
+  for (const ws of cmds) { const hit = commandFullAccess(ws); if (hit) return hit; }
   return null;
 }
 // The cloud twin of codex-dispatch.ps1's agy settings: every deny absolute, folders with a trailing slash, the plugin MCP
@@ -171,7 +243,12 @@ export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   for (const n of names) if (/^nursing-a2\//i.test(n) || /\.xlsx$/i.test(n) || /(^|\/)\.env(\.|$)/.test(n)) problems.push(`${n}: a private or secret file may never be committed`);
   // --text: a "-diff" or "binary" attribute in .gitattributes would show a file as "Binary files differ" and hide its
   // lines; --no-ext-diff and --no-textconv: an attribute's driver cannot rewrite them either.
-  const diff = tryGit(['diff', '--no-renames', '-U0', '--no-color', '--text', '--no-ext-diff', '--no-textconv', base, tip], root).out;
+  const d = tryGit(['diff', '--no-renames', '-U0', '--no-color', '--text', '--no-ext-diff', '--no-textconv', base, tip], root);
+  // A diff git could not give in full fails the scan: the lines past the cut were never read (a 65 MB file ahead of
+  // them filled the 64 MiB buffer and hid an email). ponytail: a change over 64 MiB fails here rather than being read;
+  // upgrade: stream the diff a file at a time.
+  if (!d.ok) problems.push(`the diff ${base}..${tip} could not be read in full (over 64 MiB, or git failed): the scan fails closed`);
+  const diff = d.out;
   // A file's header runs from "diff --git" to its first "@@"; after that every "+" line is an added line, one that
   // starts "++" included (it shows as "+++ ..." in the diff).
   let file = null, inHunk = false;

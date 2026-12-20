@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { ROOT, git, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
 import { registry, policy } from './route.mjs';
-import { scanDiff, scanText, protectedPaths, ownedUnder } from './guard.mjs';
+import { scanDiff, scanText, protectedPaths, ownedUnder, shellCommands } from './guard.mjs';
 import { ownerApprovals } from './usage.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,10 +30,11 @@ export function section(text, heading) {
 // HANDOFF.md, Report format: "Untested: <items> - <next owner>". Also read: "(<who>)" and "Next owner: <who>", where who
 // is the owner, the user, the integrator, an agent or a worker in the registry. "file ownership checks" names nobody.
 const WHO = ['owner', 'user', 'integrator', 'reviewer', 'launcher', 'claude', 'codex', 'gemini', 'antigravity', 'dots', 'duet', 'colab'];
+// "Next owner:" counts only with a known name after it (an agent, a worker id, the owner, the user ...), as " - <who>"
+// and "(<who>)" do: "Next owner:" alone, or "Next owner: none", names nobody.
 export function namesNextOwner(untested, reg = { workers: {} }) {
-  if (/\bnext owners?\b\s*[:\-–—]?\s*\S/i.test(untested)) return true;
   const who = [...WHO, ...Object.keys(reg.workers || {})].map(esc).join('|');
-  return new RegExp(`(?:\\s[-–—]\\s*|\\()(?:the\\s+)?(?:${who})\\b`, 'i').test(untested);
+  return new RegExp(`\\bnext owners?\\b\\s*[:\\-–—]?\\s*\\(?\\s*(?:the\\s+)?(?:${who})\\b`, 'i').test(untested) || new RegExp(`(?:\\s[-–—]\\s*|\\()(?:the\\s+)?(?:${who})\\b`, 'i').test(untested);
 }
 export function checkReport(text, reg = registry(), { slice = false, root = ROOT } = {}) {
   const c = reg.reportContract; const errors = [];
@@ -45,7 +46,7 @@ export function checkReport(text, reg = registry(), { slice = false, root = ROOT
   if (worker && !reg.workers[worker] && !reg.computeBackends?.[worker]) errors.push(`Worker "${worker}" is not in Reference/Agent_Registry.yaml`);
   if (c.needsCodeBlock && !/```[^\n]*\n[\s\S]*?\n```/.test(section(text, '## Checks'))) errors.push('## Checks holds no fenced block of command output');
   const untested = field(text, 'Untested:');
-  if (untested && !/^none\b/i.test(untested) && !namesNextOwner(untested, reg)) errors.push('Untested: names no next owner: end the line with " - <who>", or write "(<who>)" or "Next owner: <who>" (HANDOFF.md, Report format)');
+  if (untested && !/^none\b/i.test(untested) && !namesNextOwner(untested, reg)) errors.push('Untested: names no next owner: end the line with " - <who>", or write "(<who>)" or "Next owner: <who>", where <who> is the owner, the user, the integrator, an agent or a worker id (HANDOFF.md, Report format)');
   if (slice) {
     if (!field(text, 'Branch:')) errors.push('missing line "Branch: <the slice branch>"');
     const commit = field(text, 'Commit:');
@@ -88,10 +89,11 @@ export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
 
 // ---- change facts ----------------------------------------------------------------------------------------------------------
 export const isOwned = (path, owns) => owns.some((o) => path === o || (o.endsWith('/') && path.startsWith(o)));
-// A verify command that checks nothing: empty, a comment, or only true, :, exit 0, echo or printf.
+// A verify command that checks nothing, read as sh reads it: no command at all ("# TODO; run tests" is one comment), or
+// only true, :, exit, exit 0, echo or printf.
 // ponytail: the gate cannot tell whether a real command checks the slice; the reviewer reads the verify list.
-const NOOP = /^(?:(?:\/usr)?\/bin\/)?(?:true|:|exit(?:\s+0)?|echo(?:\s.*)?|printf(?:\s.*)?)$/;
-export const checksNothing = (cmd) => String(cmd).split(/&&|\|\||;|\||\n/).map((x) => x.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean).every((x) => NOOP.test(x));
+const NOOP = /^(?:(?:\/usr)?\/bin\/)?(?:true|:|echo|printf)$/;
+export const checksNothing = (cmd) => (shellCommands(String(cmd)) || [String(cmd).split(/\s+/).filter(Boolean)]).every((ws) => !ws.length || NOOP.test(ws[0]) || (/^(?:(?:\/usr)?\/bin\/)?exit$/.test(ws[0]) && (ws.length === 1 || ws[1] === '0')));
 export function changedFiles(base, tip, root = ROOT) {
   return git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
 }

@@ -3,7 +3,7 @@
 // Run: node --test --test-timeout=120000 scripts/test-team-route.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, appendFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, appendFileSync, rmSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -64,6 +64,10 @@ test('events: one file per event, idempotent once(), kill switch from the file',
   await core.once(key, { type: 'action' }, fn, root); await core.once(key, { type: 'action' }, fn, root);
   assert.equal(runs, 1);
   ops.killSet('drain', 'test', root); assert.equal(core.killState(root).killed, true); ops.killClear(root); assert.equal(core.killState(root).killed, false);
+});
+test('paths: a checkout whose folder ends in a space is its own root, not its sibling', () => {
+  const base = mkdtempSync(join(tmpdir(), 'team-space-')); const r = join(base, 'r '); mkdirSync(r); mkdirSync(join(base, 'r'));
+  sh(r, ['init', '-q']); assert.equal(core.gitRoot(r), realpathSync(r));
 });
 test('events: events written in the same millisecond come back in write order', () => {
   const root = fixture(); at('2026-12-20T10:00:00.000Z');
@@ -232,6 +236,11 @@ test('guard: a forged end marker cannot close the wrapper; injection and secret 
   writeFileSync(join(root, '.gitattributes'), 'a.txt -diff\n'); writeFileSync(join(root, 'a.txt'), 'clean\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'attr']);
   writeFileSync(join(root, 'a.txt'), 'clean\nmail ' + fakeMail('d.person', 'mailbox.com.au') + '\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'hidden']);
   assert.ok(guard.scanDiff('HEAD~1', 'HEAD', root).some((x) => /a\.txt: .*email/.test(x)), 'an attribute cannot hide an added line');
+  // A diff git cannot give in full (a 65 MB file ahead of the line filled the buffer; here an object is missing) fails
+  // the scan instead of reading clean.
+  writeFileSync(join(root, 'z.txt'), 'mail ' + fakeMail('e.person', 'mailbox.com.au') + '\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'z']);
+  const blob = sh(root, ['rev-parse', 'HEAD:z.txt']); rmSync(join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+  assert.ok(guard.scanDiff('HEAD~1', 'HEAD', root).some((x) => /could not be read in full/.test(x)), 'a diff git could not give fails closed');
 });
 test('supply chain: a typosquat of a popular package is caught', () => {
   assert.equal(guard.typosquatOf('expres', ['express', 'react']), 'express');
@@ -277,7 +286,7 @@ test('gate: a same-maker review and a slice writing outside its owns both fail',
   gate.recordReview({ job: 'S1', reviewer: 'antigravity-cli', verdict: 'APPROVE', commit: tip, file: 'review.md' }, root);
   assert.equal(gate.gateSlice(slice, { root, run: false }).checks.find((c) => c.name === 'review').ok, false);
   assert.equal(gate.gateSlice({ ...slice, owns: ['src/add.py'] }, { root, run: false }).checks.find((c) => c.name === 'owned paths only').ok, false);
-  for (const verify of [[], [' '], undefined, ['# TODO'], ['true'], [':'], ['exit 0'], ['echo ok'], ['true && true'], ['python3 -B -m unittest tests/test_add.py', 'true']]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
+  for (const verify of [[], [' '], undefined, ['# TODO'], ['# TODO; run tests'], ['true'], [':'], ['exit 0'], ['echo ok'], ['true && true'], ['python3 -B -m unittest tests/test_add.py', 'true']]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
   assert.equal(gate.gateSlice({ ...slice, verify: ['true && python3 -B -m unittest tests/test_add.py # the suite'] }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, true);
 });
 test('gate: an owned parent folder lifts nothing in a protected one; a new file there is refused', () => {
@@ -307,8 +316,8 @@ test('report contract: status, worker, fenced checks and an Untested owner are r
   assert.equal(r.ok, true, r.errors.join('; ')); assert.equal(r.fields.status, 'done'); assert.match(r.fields.untested, /Next owner/);
   const noOwner = gate.checkReport(good.replace('Next owner: the Colab runner.', 'later.'), reg, { root });
   assert.ok(noOwner.errors.some((e) => /next owner/.test(e)), noOwner.errors.join('; '));
-  // "ownership" names nobody; HANDOFF.md's " - <who>", "(<who>)" and a worker id do.
-  assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', 'file ownership checks'), reg, { root }).ok, false);
+  // "ownership", a bare "Next owner:" and "Next owner: none" name nobody; HANDOFF.md's " - <who>", "(<who>)" and a worker id do.
+  for (const u of ['file ownership checks', 'browser smoke. Next owner:', 'browser smoke. Next owner: none']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, false, u);
   for (const u of ['full suite, browser smoke - Claude', 'the live sandbox (user/Claude)', 'the GPU path - the owner', 'the GPU path (codex-cli)']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, true, u);
   const headingOnlyQuoted = gate.checkReport(`## Result\n\nx\n\n## Evidence\n\n${quoted}\nStatus: done\nWorker: claude-code-cloud\nUntested: none\n`, reg, { root });
   assert.ok(headingOnlyQuoted.errors.includes('missing heading ## Checks'), headingOnlyQuoted.errors.join('; '));
@@ -435,8 +444,15 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   assert.ok(guard.fullAccess(['claude', '--settings', '{"sandbox":{"network":{},"enabled":false}}', '-p', 'x']), 'a nested object before enabled');
   assert.ok(guard.fullAccess(['claude', '--settings', '{"permissions":{},"sandbox":false}', '-p', 'x']));
   // A tool list after "=" reads as the words after the bare flag: spaces, quotes and a bash -c script do not hide Bash.
-  for (const c of [['claude', '--allowedTools=Read Bash', '-p', 'x'], ['bash', '-c', 'claude --allowedTools="Bash" --help'], ['claude', '--allowedTools', 'Read', 'Bash(:*)'], ['claude', '--settings', '{"permissions":{"allow":["Read","Bash"]}}', '-p', 'x']]) assert.ok(guard.fullAccess(c), c.join(' '));
+  for (const c of [['claude', '--allowedTools=Read Bash', '-p', 'x'], ['bash', '-c', 'claude --allowedTools="Bash" --help'], ['claude', '--allowedTools', 'Read', 'Bash(:*)'], ['claude', '--allowedTools', 'Read Bash', '-p', 'x'], ['claude', '--settings', '{"permissions":{"allow":["Read","Bash"]}}', '-p', 'x']]) assert.ok(guard.fullAccess(c), c.join(' '));
   assert.equal(guard.fullAccess(['claude', '--settings', '{"permissions":{"allow":["Bash(git log:*)"]}}', '-p', 'x']), null);
+  // A script is read as sh reads it: a quoted rule with spaces before Bash, an escaped JSON, $'...', $(...), and each
+  // command on its own (an unsandboxed agy after a sandboxed one).
+  for (const c of [['bash', '-c', 'claude --allowedTools="Bash(git status --short),Bash" --help'], ['bash', '-c', 'claude --settings "{\\"sandbox\\":{\\"enabled\\":false}}" --help'],
+    ['bash', '-c', "codex exec $'--yo\\x6co' -"], ['bash', '-c', 'echo $(codex --yolo)'], ['sh', '-c', 'agy -p a --sandbox; timeout 60 agy -p b'], ['bash', '-c', 'bash -c "gemini -y -p x"']]) assert.ok(guard.fullAccess(c), c.join(' '));
+  for (const c of [['claude', '-p', 'ask agy -p about it'], ['codex', 'exec', '--sandbox', 'workspace-write', 'see the agy docs; agy models'], ['bash', '-c', 'timeout 60 agy -p b --sandbox 2>&1 | tee log']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
+  assert.deepEqual(guard.shellCommands(`a 'b c' "d\\"e" f\\ g # x\nh;i && j | k 2>&1 >out`), [['a', 'b c', 'd"e', 'f g'], ['h'], ['i'], ['j'], ['k', '2', '1', 'out']]);
+  assert.equal(guard.shellCommands('--allowedTools=Read,Bash(git status)'), null, 'a bracket inside a word is no script');
   for (const c of [['agy', '-p', 'x', '--sandbox=t'], ['agy', '-p', 'x', '--sandbox=1'], ['claude', '--allowedTools=Read,Bash(git status)', '-p', 'x'], ['claude', '--settings', '{"sandbox":{"enabled":true,"network":{}}}', '-p', 'x'], ['codex', 'exec', '--sandbox=read-only', '-']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
   for (const s of ['codex exec -s read-only -', 'codex exec -s workspace-write -', 'agy -p x --mode accept-edits --sandbox', 'echo dangerously-skip-permissions', 'agy models', 'claude -p x --allowedTools "Bash(git status)"', 'npx -y prettier --check x.md']) assert.equal(guard.fullAccess(s), null, s);
   const spec = core.loadConfig('Reference/tasks/golden.yaml', REPO); // the golden runs, with their real prompts, stay sandboxed
@@ -485,6 +501,15 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   writeFileSync(join(shallow, 'team', 'approvals', 'FA-9-full-access.json'), JSON.stringify({ job: 'FA-9', action: 'full-access', decision: 'approve' }));
   sh(shallow, ['add', '--', 'team/approvals/FA-9-full-access.json']); sh(shallow, ['commit', '-q', '-m', 'owner approves after the cut'], OWNER);
   assert.ok(usage.ownerApprovals(shallow).some((a) => a.job === 'FA-9'), 'a commit after the cut has its parent: its author counts');
+  // A git that cannot say whether the clone is shallow (older than 2.15 echoes the flag back) counts no approval.
+  const shim = mkdtempSync(join(tmpdir(), 'team-oldgit-')); const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+  writeFileSync(join(shim, 'git'), `#!/bin/sh\nif [ "$1" = rev-parse ] && [ "$2" = --is-shallow-repository ]; then echo --is-shallow-repository; exit 0; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  assert.equal(cli(root, ['run', '--job', 'FA-7', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'echo', '--yolo'], { PATH: `${shim}:${process.env.PATH}` }).status, 6, 'an unknown history counts no approval');
+  // The approval is read again just before the start: one withdrawn while the usage poll runs stops the run.
+  const ran = join(root, 'fa-10-ran'); writeFileSync(join(root, 'team', 'approvals', 'FA-10-full-access.json'), JSON.stringify({ job: 'FA-10', action: 'full-access', decision: 'approve' }));
+  sh(root, ['add', '--', 'team/approvals/FA-10-full-access.json']); sh(root, ['commit', '-q', '-m', 'owner approves FA-10'], OWNER);
+  const withdrawn = cli(root, ['run', '--job', 'FA-10', '--agent', 'antigravity-cli', '--class', 'agy_gemini', '--', 'bash', '-c', `echo --yolo > '${ran}'`], { AGY_BIN: slowAgy(root, `git -C '${root}' rm -q team/approvals/FA-10-full-access.json && git -C '${root}' commit -q -m withdrawn`) });
+  assert.equal(withdrawn.status, 6, withdrawn.stdout + withdrawn.stderr); assert.equal(existsSync(ran), false, 'the worker never started');
   mkdirSync(join(root, 'scripts')); writeFileSync(join(root, 'scripts', 'ccx.ps1'), '# synthetic\n');
   const s = guard.agySettings(root, { owns: ['scripts/new.mjs'], root });
   assert.deepEqual(s.permissions.allow, []); assert.equal(s.toolPermission, 'proceed-in-sandbox'); assert.equal(s.useG1Credits, false);
@@ -608,6 +633,18 @@ test('handoff: the patch keeps a new file whose name git would quote, and applie
   back(h.patch);
   // --worktree may name a folder inside the checkout: the patch still holds the whole checkout, from its top.
   back(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(root, 'docs') }, root).patch);
+  // A checkout whose folder ends in a space is that checkout, not its sibling without the space.
+  const sib = mkdtempSync(join(tmpdir(), 'team-sib-')); for (const n of ['work', 'work ']) assert.equal(spawnSync('git', ['clone', '-q', root, join(sib, n)]).status, 0);
+  writeFileSync(join(sib, 'work', 'sibling.md'), 'not mine\n'); writeFileSync(join(sib, 'work ', 'mine.md'), 'mine\n');
+  assert.deepEqual(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(sib, 'work ') }, root).uncommitted, ['mine.md']);
+  // A diff git cannot give (here an object is missing) stops the handoff; it never writes an empty patch that passes.
+  const blob = sh(join(sib, 'work '), ['rev-parse', 'HEAD:docs/a.md']); writeFileSync(join(sib, 'work ', 'docs', 'a.md'), '# A, edited again\n');
+  rmSync(join(sib, 'work ', '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+  assert.throws(() => ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(sib, 'work ') }, root), /git diff: failed/);
+  // Deleted, with no new file git could pair it with as a rename, the file needs its old blob only for the patch itself
+  // (git diff --name-only and status still work, as when only the patch is over 64 MiB): the handoff still stops.
+  rmSync(join(sib, 'work ', 'mine.md')); rmSync(join(sib, 'work ', 'docs', 'a.md'));
+  assert.throws(() => ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(sib, 'work ') }, root), /git diff: failed/);
 });
 
 test('kill switch: stop ends a run already going within seconds; drain lets it finish and refuses new ones', async () => {
@@ -644,9 +681,18 @@ test('kill switch: stop ends a run already going within seconds; drain lets it f
   const t7 = Date.now(); const exited = new Promise((r) => hook.on('exit', (code, signal) => r({ code, signal })));
   await new Promise((r) => setTimeout(r, 2500)); hook.kill('SIGTERM');
   const ex = await exited; assert.equal(ex.code, 3, `a signal to the hook stops the run: ${JSON.stringify(ex)}`);
+  // A signal while the hook reaps a group member that ignores SIGTERM still ends it: the handlers stay until it is gone.
+  // The job sleeps 2.5 s, less than the 3 s grace, so a hook that waited out the grace would let it write its flag.
+  const reaping = join(root, 'k12-agent-ended');
+  const late = spawn(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), 'run', '--job', 'K-12', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `(trap '' TERM; sleep 2.5; echo x > '${flag(12)}') >/dev/null 2>&1 & sleep 0.3; : > '${reaping}'`], { cwd: root, env: { ...process.env, TEAM_ROOT: root }, stdio: 'ignore' });
+  const lateExit = new Promise((r) => late.on('exit', (code, signal) => r({ code, signal })));
+  for (const t = Date.now(); !existsSync(reaping) && Date.now() - t < 20000;) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(existsSync(reaping), 'the agent shell of K-12 ran'); const t12 = Date.now();
+  await new Promise((r) => setTimeout(r, 300)); late.kill('SIGTERM'); // the agent shell has ended: the hook is reaping
+  const lx = await lateExit; assert.equal(lx.code, 3, `a signal while reaping stops the run: ${JSON.stringify(lx)}`);
   const waitUntil = (t, s) => spawnSync('sleep', [String(Math.max(0, s - (Date.now() - t) / 1000))]);
-  waitUntil(t4, 10); waitUntil(t5, 10); waitUntil(t6, 20); waitUntil(t7, 8); waitUntil(t8, 8);
-  for (const n of [4, 5, 6, 7, 8, 9, 10]) assert.equal(existsSync(flag(n)), false, `K-${n}: the background job ended with the run`);
+  waitUntil(t4, 10); waitUntil(t5, 10); waitUntil(t6, 20); waitUntil(t7, 8); waitUntil(t8, 8); waitUntil(t12, 4);
+  for (const n of [4, 5, 6, 7, 8, 9, 10, 12]) assert.equal(existsSync(flag(n)), false, `K-${n}: the background job ended with the run`);
 });
 
 test('golden: an exact one-line reply passes, a drifted worker is skipped by routing until it passes again', () => {
