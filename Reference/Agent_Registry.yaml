@@ -365,7 +365,7 @@
       },
       "blockers": [
         "no public API or developer key",
-        "the owner's one reply (13:32:48Z) approved job 5 but was not the standing rule in Reference/Cloud device.md, so whether Dots asks the owner again on the next job Claude sends is unknown until that job",
+        "the owner's one reply (13:32:48Z) approved job 5; it gave no rule for later jobs (it does not say \"from now on\", as the standing rule in Reference/Cloud device.md does), so whether Dots asks the owner again on the next job Claude sends is unknown until that job",
         "never merges, publishes or approves (AGENTS.md Roles)"
       ],
       "automationLevel": "email_triggered",
@@ -938,7 +938,7 @@
         "launch": {
           "how": "node scripts/team-route.mjs colab run <job.yaml> --runtime local",
           "status": "verified",
-          "evidence": "TEST-B (Reference/tasks/pilot_gpu.yaml), 20 Dec 2026: Colab was not signed in, so the job ran on this CPU (event 20261220T152212Z-f1397e3e, correlation cor-e4266010c6bb), lost its runtime at step 120 on purpose, resumed from the step-100 checkpoint (event 20261220T152212Z-c0b27761) and finished all 400 steps (event 20261220T154023Z-000001-9c845409)"
+          "evidence": "TEST-B (Reference/tasks/pilot_gpu.yaml), 20 Dec 2026: Colab was not signed in, so the job ran on this CPU (event 20261220T152212Z-f1397e3e, correlation cor-e4266010c6bb), lost its runtime at step 120 on purpose, resumed from the step-100 checkpoint (event 20261220T152212Z-c0b27761) and passed (event 20261220T154023Z-000001-9c845409, which leaves the job blocked only on the Colab GPU path); the 400 steps come from the result file media-out/colab/TEST-B/out/result.json, which is gitignored and stayed in the container that ran it"
         }
       },
       "lastVerifiedAt": "2026-12-20",
