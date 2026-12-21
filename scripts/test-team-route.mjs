@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Each test keeps its events in its own fixture: an inherited TEAM_EVENTS_DIR would send them to another store.
 delete process.env.TEAM_EVENTS_DIR;
+// Nor may an inherited kill switch decide a test: a test that needs one sets it.
+delete process.env.TEAM_KILL;
 process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here');
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
@@ -544,16 +546,22 @@ test('colab: the Colab meter reaching its stop while a job runs stops its next s
 // once the first `colab new` has run: `atRouteCheck` lets route() see it, otherwise it arrives just after route() checked.
 // mode: 'route' turns the kill switch on at route.mjs's own kill check after the first `colab new` and leaves it on;
 // 'after' turns it on just after that check; 'flash' sets it for that one check only, so it has cleared again by
-// runJob's last read; 'flash-start' does the same at the first check, before any session.
+// runJob's last read; 'flash-start' does the same at the first check, before any session. 'driver' turns it on once the
+// first attempt has written its driver, before `colab new`; 'no-driver' sets no kill and makes the driver's path a
+// folder, so the driver cannot be written.
 async function colabRace(id, mode) {
   const root = fixture(); at('2026-12-21T05:00:00Z'); openColab(root);
   const { bin, job, log } = colabStage(root);
+  const driver = join(root, 'media-out', 'colab', id, 'driver.py');
+  if (mode === 'no-driver') mkdirSync(driver, { recursive: true });
   const saved = process.env.COLAB_CLI; process.env.COLAB_CLI = bin;
   const fresh = await import(`../scripts/team/colab.mjs?race=${id}`);
   process.env.COLAB_CLI = saved;
   const real = process.env; let on = false;
   process.env = new Proxy(real, { get(t, k) {
     if (k !== 'TEAM_KILL') return Reflect.get(t, k);
+    if (mode === 'no-driver') return undefined;
+    if (mode === 'driver') return existsSync(driver) ? 'stop' : undefined;
     if (!on && (mode === 'flash-start' || log().includes('new')) && /\/team\/route\.mjs:\d/.test(new Error().stack)) { on = true; if (mode === 'after') return undefined; return 'stop'; }
     return on && !mode.startsWith('flash') ? 'stop' : undefined;
   } });
@@ -580,6 +588,22 @@ test('colab: a kill that route() saw still queues the job when the switch has cl
   const start = await colabRace('CR-4', 'flash-start');
   assert.equal(start.r.queued, true, JSON.stringify(start.r)); assert.match(start.r.reason, /^kill switch \(stop\)/);
   assert.deepEqual(start.news, [], 'no Colab session'); assert.equal(start.last.status, 'queued'); assert.equal(start.last.reason, start.r.reason);
+});
+test('colab: a kill set while the driver is written stops the session; a driver that cannot be written fails the job before any session', async () => {
+  const k = await colabRace('CR-5', 'driver');
+  assert.equal(k.r.queued, true, JSON.stringify(k.r)); assert.match(k.r.reason, /^kill switch \(stop\) before the Colab session of attempt 1/);
+  assert.deepEqual(k.news, [], 'no Colab session'); assert.equal(k.last.status, 'queued'); assert.equal(k.last.reason, k.r.reason);
+  const d = await colabRace('CR-6', 'no-driver');
+  assert.equal(d.r.ok, false, JSON.stringify(d.r)); assert.match(d.r.reason, /^the driver could not be written before the session \(EISDIR\)/);
+  assert.deepEqual(d.news, [], 'no Colab session'); assert.equal(d.last.status, 'failed'); assert.equal(d.last.reason, d.r.reason);
+  assert.equal(d.r.attempts.length, 1);
+});
+test('colab: a kill switch already set when the job starts queues it with a job event', () => {
+  const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root);
+  mkdirSync(join(root, 'team'), { recursive: true }); writeFileSync(join(root, 'team', 'KILL'), 'mode: stop\nthe owner stops the team\n');
+  const r = cli(root, ['colab', 'run', job('CR-7', true)], { COLAB_CLI: bin });
+  const out = JSON.parse(r.stdout); assert.equal(out.queued, true, r.stdout); assert.match(out.reason, /^kill switch \(stop\)/);
+  assert.deepEqual(log().filter((c) => c === 'new'), []); const last = lastJobEvent(root, 'CR-7'); assert.equal(last.status, 'queued'); assert.equal(last.reason, out.reason);
 });
 
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
