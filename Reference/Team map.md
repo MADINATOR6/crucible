@@ -66,7 +66,7 @@ Our trial, 22 Dec 2026: the first version of our own walk-in page, in which Code
 | Opus 5.5 medium | 2 of 3, the same one missing | 93 s | $0.25 |
 | Sonnet 5.6 medium / low | 2 of 3, the same one missing | 42 s / 39 s | $0.09 / $0.08 |
 | Haiku 5.5 medium | 1 of 3 | 44 s | under $0.02 |
-| Neon medium (2 rounds) | 3 of 3 each time | 160 to 169 s; Neon high gave no answer within our limit of 270 s | 1 per token |
+| Neon medium (3 rounds) | 3, 3 and 2 of 3 | 160 to 175 s; Neon high gave no answer within our limit of 270 s | 1 per token |
 | **Helium high** (3 rounds) | **3 of 3 every time** | 105 to 120 s | half of Neon per token |
 | Helium medium (3 rounds) | 3, 2 and 2 of 3, the opening missing | 50 to 57 s | half |
 | Helium low (3 rounds) | 2 of 3 each time, the opening missing | about 30 s | half |
@@ -231,6 +231,7 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-22 Codex (6.3 Astra, medium) as checker of MODELS-1: four real findings in three minutes for 317,000 tokens, among them a half-done edit and a date that was set although a source had failed.
 - 2026-12-22 Ten models on one review job from our own work: table under Which model for which job.
 - 2026-12-22 Gemini app (Neon) as planner of an explorable page: one overview, four rooms, prompts, words and closing question as clean JSON in about a minute; the prompts worked, one of four facts was wrong (a paper filter holds oils back). Antigravity's picture model then drew four cutaways that lie on top of the overview, all at once in 110 seconds; one of four needed a second try. The page: 1,000 KB, 0 failed in `page-check` at the first run; no blind judge yet.
 - 2026-12-21 Claude (Opus helper) as page builder with a browser, no guide: 93 minutes and 230,000 tokens for one listing page with a 3D flat and the real sun, 18 checks fine, 0 failed; dark theme, no 3D graphics and every control held when tried. So time and a strong builder reach the level too; `/showpiece` lifts the quick five-minute builds most.

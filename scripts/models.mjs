@@ -31,6 +31,10 @@ export const find = (maker, text) => [...new Set(text.match(NAMES[maker]) || [])
 export function compare(known, now) {
   return { added: now.filter(x => !known.includes(x)), gone: known.filter(x => !now.includes(x)) };
 }
+// The new known list, or null when a source failed: its date says when everything was read (ccx health counts from it).
+export function accepted(known, now, failed, date) {
+  return failed.length ? null : { ...known, checked: date, lists: { ...known.lists, ...now } };
+}
 // Every model name in the routing policy, with the list it must stand in.
 export function used(policy) {
   const names = new Set(JSON.stringify([policy.models, policy.classes, policy.taskTypes], (k, v) => (k === 'note' ? undefined : v))
@@ -72,10 +76,10 @@ async function main(accept) {
     if (stale.length) { news += stale.length; console.log(`policy: names nobody lists any more: ${stale.join(', ')}`); }
   }
   for (const f of failed) console.log(`NOT READ ${f}`);
-  if (accept) {
-    const next = { ...known, checked: new Date().toISOString().slice(0, 10), lists: { ...known.lists, ...now } };
-    fs.writeFileSync(FILE, JSON.stringify(next, null, 2) + '\n'); console.log(`known list written, ${next.checked}`);
-  } else if (news) console.log('Read what is new at the maker, test it on a real job, then change the policy and run again with --accept (AGENTS.md, Effort).');
+  const next = accept && accepted(known, now, failed, new Date().toISOString().slice(0, 10));
+  if (next) { fs.writeFileSync(FILE, JSON.stringify(next, null, 2) + '\n'); console.log(`known list written, ${next.checked}`); }
+  else if (accept) console.log('Nothing written: a source could not be read, and the date must not claim a full check.');
+  else if (news) console.log('Read what is new at the maker, test it on a real job, then change the policy and run again with --accept (AGENTS.md, Effort).');
   return failed.length ? 2 : news && !accept ? 1 : 0;
 }
 
@@ -85,6 +89,8 @@ function test() {
   is('GPT names, not pictures or anchors', find('gpt', 'slug="gpt-6.3-astra" "/images/gpt-6.2-sol-block.webp" #gpt-55-retirement (#app-gpt-61-sol) #gpt-6-old gpt-7, gpt-6-luna.'), ['gpt-6-luna', 'gpt-6.3-astra', 'gpt-7']);
   is('Gemini names, not tools', find('gemini', '`gemini-helium` gemini-4-neon, gemini-3.8-flash-tts gemini-live-1 gemini-api-key gemini-skills #gemini-25-pro gemini-2.5-pro-models https://x/gemini-5'), ['gemini-3.8-flash-tts', 'gemini-4-neon', 'gemini-helium', 'gemini-live-1']);
   is('new and gone', compare(['a', 'b'], ['b', 'c']), { added: ['c'], gone: ['a'] });
+  is('no new date when a source failed', accepted({ checked: 'old', lists: { a: ['x'] } }, { a: ['y'] }, ['agy: signed out'], 'new'), null);
+  is('accepted list', accepted({ about: 'k', checked: 'old', lists: { a: ['x'], b: ['z'] } }, { a: ['y'] }, [], 'new'), { about: 'k', checked: 'new', lists: { a: ['y'], b: ['z'] } });
   is('policy names without helpers or notes', used({ models: { claude: { lead: 'claude-opus-5-6', agent: 'claude-subagent', note: 'was "claude-opus-5-5"' } }, classes: { normal: { codexModel: 'gpt-6.2-sol', geminiModel: 'gemini-helium-medium' } }, taskTypes: {} }), ['claude-opus-5-6', 'gemini-helium-medium', 'gpt-6.2-sol']);
   const list = JSON.parse(fs.readFileSync(FILE, 'utf8')), all = new Set(Object.values(list.lists).flat());
   is('every policy name is in the known list', used(JSON.parse(fs.readFileSync(path.join(repo, 'ccx', 'policy.json'), 'utf8').replace(/^\uFEFF/, ''))).filter(x => !all.has(x)), []);
