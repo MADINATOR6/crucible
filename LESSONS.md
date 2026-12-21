@@ -10,6 +10,10 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [3d] Baked room light leaked through walls as pale corner columns. Store per grid point which neighbours it can see, from walls, floor and roof only: links that counted furniture drew square patches beside sofas and plants (source: Caravel Street site, third round)
+- 2026-12-21 [claude] [3d] Set the exposure from the average light of the room you stand in, not at the eye: beside a glass door the room went dark. Outdoors, measure what the viewer looks at, or a shaded porch turns black (source: Caravel Street site, third round)
+- 2026-12-21 [claude] [review] After the last look change, picture the first thing a visitor sees at several times of day. All tests and page-check were green while the first stop of the walk was nearly black (source: Caravel Street site, third round)
+- 2026-12-21 [claude] [web] Test a page's fallback on purpose: turn WebGL off, block the worker, and open every state. The fallback looked fine with the roof on and hid the whole house with the roof off (source: Caravel Street site, third round)
 - 2026-12-21 [claude] [tools] `codex exec -i` takes several pictures, so a prompt after it is read as one more picture and Codex waits on stdin. Put the brief on stdin (`codex exec -i a.jpg -i b.jpg < brief.md`), or before the -i options (source: Caravel Street Astra check)
 - 2026-12-21 [claude] [web] Headless Chromium on swiftshader ran a capped-dt WebGL page about 4x slower than real time, so fixed sleeps caught the fly-in and doors mid-move. Wait on the page's own state (landed, door fully open) with waitForFunction (source: Caravel Street combined page, tools/combo1.js)
 - 2026-12-21 [claude] [web] A translateX on a panel hidden off screen widened a phone's layout viewport (390 to 408 px) and pushed the bottom bar out of view only while walking. Check scrollWidth against innerWidth in every mode, not just on load (source: Caravel Street combined page, index.html)

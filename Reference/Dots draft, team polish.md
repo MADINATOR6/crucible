@@ -41,6 +41,16 @@ What went well, and should be done again:
 - **Check the checker.** Each of Astra's findings was traced in the code before it was acted on: one fixed, two left with the reason.
 - **Look in the real viewer** before telling the user it works; it found a fault the other checks missed.
 
+## What the third round showed
+
+Same house, same day, Claude alone, with the instruction to improve everything. The gain came from three things, in this order:
+
+1. **Light before more furniture.** Real daylight worked out per room (sky, sun, bounces, lamps) made the same furniture look better than new furniture would have. It runs in the page itself, with no library and no download.
+2. **Open on the best picture.** The page used to start on a closed roof. It now lifts the roof off and shows the furnished rooms, and every room opens from the spot that shows the most of it.
+3. **One or two tools a visitor would miss.** A guided tour and a tape measure, not ten small features.
+
+Costs to plan for: on a computer without a graphics chip a walking frame took about 1.7 to 2 times as long as before, so the page lowers its own quality when it is slow. Speed on a real phone has to be tried by a person. Keep a clean copy of the live version beside the working copy: it is the before picture, the speed reference and the way back.
+
 ## How a job goes
 
 1. **Claude writes the five lines before Dots starts** (the AI Team Desk method for pages that impress): who uses it and where, the one thing it does that nothing else does, the one value the user changes, what happens in the first five seconds, and what the world looks like. Then the quality bar below. This is the step that saves the rebuild.
