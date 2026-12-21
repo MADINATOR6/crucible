@@ -399,13 +399,14 @@ test('redact removes common secret shapes and named secrets', () => {
 });
 
 test('redact removes Google access and refresh tokens, bare or as a value', () => {
-  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/0'].join('');
-  for (const t of [ya + 'a0' + 'B'.repeat(30), ya + 'c.' + 'C'.repeat(30), rt + 'g' + 'D'.repeat(30)]) {
+  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/'].join('');
+  for (const t of [ya + 'a0' + 'B'.repeat(30), ya + 'c.' + 'C'.repeat(30), rt + '0g' + 'D'.repeat(30), rt + 'xE' + 'D'.repeat(30)]) {
     assert.equal(redact(`before ${t} after`), 'before [REDACTED] after', t.slice(0, 6));
   }
+  // After Bearer the whole credential goes, with what the token pattern alone would leave (SCAN-1, Codex's review 1).
+  assert.equal(redact(`Authorization: Bearer ${ya}${'a'.repeat(24)}+suffix`), 'Authorization: Bearer [REDACTED]');
   assert.equal(redact(`tokens start with ${ya} and end`), `tokens start with ${ya} and end`);
 });
-
 test('redact handles JSON, YAML and env-file secrets through the final codex_job response', async () => {
   const secretJson = `{"${S.pw}":"synthetic-${S.pw}","${S.api}":"${'s'.repeat(40)}"}`;
   const others = [`client_${'sec'}ret: abcdefgh12345`, `OPENAI_${S.api.toUpperCase()}=abcdefghijklmnop`, `'db_${S.pw}' = 'p4ssw0rd-long'`].join('\n');

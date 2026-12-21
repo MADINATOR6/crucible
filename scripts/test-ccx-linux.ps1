@@ -308,6 +308,21 @@ try {
         Assert (Test-Path -LiteralPath $bak) 'no state.json.bak after four writes'
         $null = [System.Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($bak))
     }
+
+    # SCAN-1: .NET's \b counts a letter such as e-acute as a word character and its (?i) follows the culture, where Turkish
+    # lowercases I to a dotless i; the new patterns must catch a token glued to a letter and capital keys under tr-TR.
+    Case 'SCAN-1: Google tokens and quoted keys redact after a letter and under Turkish culture' {
+        . (Join-Path $PSScriptRoot 'ccx-core.ps1')
+        $e = [string][char]0xE9
+        Assert ((Protect-CcxText ($e + 'ya' + '29.' + ('a' * 24))) -ceq ($e + '[REDACTED]')) 'a token after a letter was missed'
+        $old = [Threading.Thread]::CurrentThread.CurrentCulture
+        try {
+            [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')
+            Assert ([Threading.Thread]::CurrentThread.CurrentCulture.Name -eq 'tr-TR') 'the culture did not change'
+            Assert ((Protect-CcxText ('"API_' + 'KEY": "' + ('a' * 12) + '"')) -ceq '[REDACTED]') 'capital key missed under tr-TR'
+            Assert (@(Find-CcxSecrets -Text ('"CLIENT_' + 'SECRET' + '": "' + ('b' * 12) + '"')).Count -eq 1) 'capital key not found under tr-TR'
+        } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $old }
+    }
 } finally {
     foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
     $full = [IO.Path]::GetFullPath($scratch)

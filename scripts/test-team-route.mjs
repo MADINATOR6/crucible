@@ -72,25 +72,34 @@ test('redaction: ccx (?i) patterns, private e-mail and AU mobile; agent addresse
 test('redaction: Google access and refresh tokens and quoted keys are caught; empty, short and redacted values are not', () => {
   const root = fixture();
   // Built at run time, so this file holds no token-shaped text of its own.
-  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/0'].join(''); const key = (a, b) => [a, b].join('_');
+  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/'].join(''); const key = (a, b) => [a, b].join('_');
+  const pw = ['pass', 'word'].join(''); const sec = ['sec', 'ret'].join('');
   const q = (k, v, c = '"') => `${c}${k}${c}: ${c}${v}${c}`;
+  const S = '[REDACTED:secret]';
   const caught = [
-    [ya + 'a0' + 'B'.repeat(30), '[REDACTED:secret]'],
-    [ya + 'c.' + 'C'.repeat(30), '[REDACTED:secret]'],
-    [rt + 'g' + 'D'.repeat(30), '[REDACTED:secret]'],
-    [q(key('access', 'token'), 'x'.repeat(12)), '[REDACTED:secret]'],
-    [q(key('client', 'secret'), 'y'.repeat(12), "'"), '[REDACTED:secret]'],
-    ['{' + q(key('refresh', 'token'), 'z'.repeat(12)) + '}', '{[REDACTED:secret]}'],
-    [`"${['pass', 'word'].join('')}" = "${'w'.repeat(9)}"`, '[REDACTED:secret]'],
+    [ya + 'a0' + 'B'.repeat(30), S],
+    [ya + 'c.' + 'C'.repeat(30), S],
+    [rt + '0g' + 'D'.repeat(30), S],
+    [rt + 'xE' + 'D'.repeat(30), S], // Google's documented example starts 1//x
+    ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
+    [q(key('access', 'token'), 'x'.repeat(12)), S],
+    [q(key('client', sec), 'y'.repeat(12), "'"), S],
+    ['{' + q(key('refresh', 'token'), 'z'.repeat(12)) + '}', `{${S}}`],
+    [`"${pw}" = "${'w'.repeat(9)}"`, S],
+    [q(pw, 'four blue birds'), S], // a quoted value runs to its closing quote, spaces included
+    [q(pw, "it's a long one"), S], // and apostrophes
+    [`{"${pw}":12345678,"${sec}":"abcdefghijk"}`, `{${S},${S}}`], // an unquoted value stops at the comma
+    [q(pw, '[REDACTED]extra'), S], // a value that only starts with a marker is not exempt
+    [`"${['API', 'KEY'].join('_')}": "${'v'.repeat(10)}"`, S], // capitals: .NET under Turkish culture needs [iI] for them
   ];
   for (const [text, want] of caught) {
     const out = core.redactText(`before ${text} after`, root);
-    assert.equal(out, `before ${want} after`, text.slice(0, 8));
+    assert.equal(out, `before ${want} after`, text.slice(0, 12));
     assert.equal(core.redactText(out, root), out, 'a second pass changes nothing');
-    assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 8));
+    assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 12));
   }
-  const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), '[REDACTED:secret]'),
-    `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`];
+  const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
+    `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`];
   for (const text of clean) {
     assert.ok(!guard.scanText(text, root).some((h) => h.kind === 'secret'), text);
     assert.equal(core.redactText(text, root), text, text);

@@ -16,9 +16,6 @@ const PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
   /\bxox[abprs]-[A-Za-z0-9-]{10,255}/g,
   /\bAIza[0-9A-Za-z_-]{35}\b/g,
-  // Google sign-in tokens: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//0).
-  /\bya29\.[0-9A-Za-z._-]{20,1024}/g,
-  /\b1\/\/0[0-9A-Za-z_-]{20,1024}/g,
   /\beyJ[A-Za-z0-9_-]{10,512}\.eyJ[A-Za-z0-9_-]{10,8192}\.[A-Za-z0-9_-]{10,1024}/g,
   /\b((?:Bearer|Basic)[ \t]{1,10})[A-Za-z0-9._~+/=-]{8,1024}/gi,
   /\b((?:Set-)?Cookie:[ \t]{0,10})[^\r\n]{1,4096}/gi,
@@ -30,7 +27,11 @@ const PATTERNS = [
   new RegExp(`(${KEY}[\\w-]{0,40}["']?[ \\t]{0,10}:[ \\t]{0,10}[|>][-+]?[ \\t]{0,10}\\r?\\n)(?:[ \\t][^\\r\\n]*(?:\\r\\n|\\n|\\r|$)){1,200}`, 'gi'),
   // key = value, key: value, "key": "value", KEY_NAME=value, "api key": "..." (JSON, YAML, env files, prose).
   // A quoted value may hold spaces, commas and escaped quotes; an unquoted one runs to the next separator.
-  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(["']?))(?:(?:[^"\\\\\\r\\n]|\\\\.){8,1024}(?=")|(?:[^'\\\\\\r\\n]|\\\\.){8,1024}(?=')|[^\\s"',;}&]{8,1024})`, 'gi')
+  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(["']?))(?:(?:[^"\\\\\\r\\n]|\\\\.){8,1024}(?=")|(?:[^'\\\\\\r\\n]|\\\\.){8,1024}(?=')|[^\\s"',;}&]{8,1024})`, 'gi'),
+  // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
+  // They come last, so a token after Bearer or a key is taken whole by those patterns first, with anything glued to it.
+  /(?<![0-9A-Za-z_])ya29\.[0-9A-Za-z._-]{20,1024}/g,
+  /(?<![0-9A-Za-z_])1\/\/[0-9A-Za-z_-]{20,1024}/g
 ];
 
 // Longest text any pattern above can claim from one secret (the JWT pattern: 3 + 512 + 4 + 8192 +
