@@ -360,14 +360,16 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
     used = meter.limit === 0 ? (total > 0 ? 1 : 0) : total / meter.limit;
     source = 'estimate'; estimated = mine.some((r) => r.estimated);
   }
-  const staleHours = q.defaults.officialStaleAfterHours;
-  const stale = !!(officialAt && source !== 'estimate' && at.getTime() - Date.parse(officialAt) > hours(staleHours));
-  const totals = windowTotals(mine, at, winMs);
-  const binding = buckets && buckets.length ? buckets.reduce((a, b) => (b.used > a.used ? b : a)) : null;
   // The newest official value as read, before any estimate is added for runs after it, and whatever estimate came later.
   const official = mine.filter(isOfficial).sort((a, b) => obsTime(a) - obsTime(b)).pop() || null;
   const officialValue = !official ? null : (official.buckets || []).length ? round(Math.max(...official.buckets.map((b) => b.used))) : official.used_fraction ?? official.units ?? null;
   const officialValueAt = official ? official.observed_at || official.timestamp : null;
+  // Stale: the newest official reading is old. A meter nobody reads live (manual_reconcile) is read by hand once a week,
+  // so it is stale only once its reconcile is due.
+  const staleHours = meter.sourceOfTruth === 'manual_reconcile' ? q.defaults.reconcileEveryDays * 24 : q.defaults.officialStaleAfterHours;
+  const stale = !!(officialValueAt && at.getTime() - Date.parse(officialValueAt) > hours(staleHours));
+  const totals = windowTotals(mine, at, winMs);
+  const binding = buckets && buckets.length ? buckets.reduce((a, b) => (b.used > a.used ? b : a)) : null;
   return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, officialValueAt, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
 }
 function windowTotals(rows, at, winMs) {
@@ -432,7 +434,7 @@ export function preflight({ taskClass, priority = 'P1', estimatedCostUsd = 0 }, 
       else reasons.push(`${s.id} is past the gate with the owner's approval`);
     } else if (s.tier === 'warn') { preferFallback = true; reasons.push(`${s.id} is at ${pct(s.used)} (warn): prefer ${(q.meters[s.id].fallback || []).join(', ') || 'a cheaper route'}`); }
     else if (s.tier === 'unknown') reasons.push(`${s.id}: no reading or limit (${q.defaults.unknownPolicy})`);
-    if (s.stale) reasons.push(`${s.id}: official reading is stale (${s.officialAt})`);
+    if (s.stale) reasons.push(`${s.id}: official reading is stale (${s.officialValueAt})`);
   }
   // Dollar budgets are hard gates, not notifications.
   if (estimatedCostUsd > 0) {
@@ -489,7 +491,7 @@ export function usageAlerts(root = ROOT, at = now()) {
     if (['info', 'warn', 'gate', 'stop'].includes(s.tier)) alerts.push({ key: `usage:${id}:${s.tier}:${s.resetsAt || 'window'}`, level: s.tier, meter: id, text: live ? `${id} at ${pct(s.used)} (${s.tier})${s.stale ? ', reading stale' : ''}${s.estimated ? ', partly estimated' : ''}` : `${id}: the last reading said ${pct(s.used)} (${s.tier}) at ${s.officialAt}${s.estimated ? ', an estimate' : ''}; nobody reads it live`, query, affected });
     const f = live ? forecast(id, rows, q, at) : {};
     if (f.hoursToGate != null && f.hoursToGate <= 72) alerts.push({ key: `forecast:${id}:${s.resetsAt || 'window'}`, level: 'forecast', meter: id, text: `${id} forecast to reach ${Math.round(thresholdsOf(q.meters[id], q).gate * 100)}% in about ${f.hoursToGate < 48 ? `${Math.round(f.hoursToGate)} hours` : `${Math.round(f.hoursToGate / 24)} days`}`, query, affected });
-    if (s.stale) alerts.push({ key: `stale:${id}:${s.officialAt}`, level: 'stale', meter: id, text: `${id}: official source last read ${s.officialAt}`, query, affected });
+    if (s.stale) alerts.push({ key: `stale:${id}:${s.officialValueAt}`, level: 'stale', meter: id, text: `${id}: official source last read ${s.officialValueAt}`, query, affected });
   }
   return alerts;
 }
@@ -674,14 +676,15 @@ export function dispatchIdProblems(ids, root = ROOT) {
 // The check and the row it writes happen under one lock, so two dispatchers at once cannot both take the last place.
 // A dry run checks and writes nothing.
 export function claimDispatch({ meter, agent, job, session, correlationId = null, dryRun = false }, root = ROOT) {
-  const bad = dispatchIdProblems({ job, session }, root); if (bad.length) throw new Error(bad.join('; '));
+  const bad = dispatchIdProblems({ job, session, ...(correlationId != null ? { correlation: correlationId } : {}) }, root); if (bad.length) throw new Error(bad.join('; '));
   return withLock('dispatch', () => {
-    const q = quotas(root); const rows = ledger(root); const st = dispatchState(meter, rows, q, { session, at: now() });
+    const q = quotas(root); const rows = ledger(root); const at = now(); const st = dispatchState(meter, rows, q, { session, at });
     // The kill switch is read again under the lock: one set while this dispatcher waited for the lock stops it.
     const k = killState(root); if (k.killed) return { go: false, killed: true, reasons: [`kill switch (${k.mode}): ${k.reason}`], state: st };
-    // The same job in the same session is counted once, so a dispatcher that retries after a failed e-mail takes no
-    // second place; the same job in a later session counts again.
-    const counted = rows.find((r) => r.kind === 'dispatch' && r.quota_meter === meter && r.task_id === job && r.session_id === session);
+    // The same job in the same session is counted once while its place still counts (24 hours), so a dispatcher that
+    // retries after a failed e-mail takes no second place; an older one, or the same job in a later session, competes for
+    // a place again.
+    const counted = rows.find((r) => r.kind === 'dispatch' && r.quota_meter === meter && r.task_id === job && r.session_id === session && Date.parse(r.timestamp) > at.getTime() - days(1));
     if (counted) return { go: true, already: true, reasons: [], state: st, row: counted };
     const reasons = [];
     if (st.day >= st.perDay) reasons.push(`${meter}: ${st.day} job(s) handed out in the last 24 hours; the cap is ${st.perDay} a day`);

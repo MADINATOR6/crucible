@@ -283,7 +283,7 @@ async function dispatch(o) {
   const q = u.quotas(); const workers = registry().workers;
   const meter = workers[agent] ? u.capMeterOf(workers[agent].taskClass, q) : null;
   if (!meter) throw new Usage(`dispatch is for ${Object.keys(workers).filter((id) => u.capMeterOf(workers[id].taskClass, q)).join(', ')}, whose use nobody reads live; ${agent} has no dispatchCap (start it with run)`);
-  const bad = u.dispatchIdProblems({ job, session }); if (bad.length) throw new Usage(bad.join('; '));
+  const bad = u.dispatchIdProblems({ job, session, ...(o.correlation != null ? { correlation: String(o.correlation) } : {}) }); if (bad.length) throw new Usage(bad.join('; '));
   const dry = !!o['dry-run']; const cor = o.correlation || correlationId();
   const event = (go, action, reasons, corId) => { if (!dry) writeEvent({ type: 'dispatch', job, worker: agent, meter, session, go, action, reasons: reasons.join('; ').slice(0, 280) || null, correlation_id: corId }); };
   const answer = (go, action, reasons, st = null, corId = go ? cor : null) => {
@@ -336,7 +336,7 @@ async function usage(o) {
     if (m.unit === 'fraction') {
       if (o.units != null) throw new Usage(`${meter} is a fraction of its limit: give --used <0 to 1>, not --units`);
       const used = Number(need(o.used, '--used'));
-      if (!Number.isFinite(used) || used < 0 || used > 1.5) throw new Usage(`--used is the share of the limit used: a number from 0 to 1 (up to 1.5 past the limit), not ${o.used}`);
+      if (!Number.isFinite(used) || used < 0 || used > 1) throw new Usage(`--used is the share of the limit used: a number from 0 to 1 (a page that shows more than the limit is 1), not ${o.used}`);
       out(u.manualReading({ meter, used, source, note: o.note || null })); return 0;
     }
     if (o.used != null) throw new Usage(`${meter} counts ${m.unit}, not a fraction of a limit: give --units <${m.unit}>`);

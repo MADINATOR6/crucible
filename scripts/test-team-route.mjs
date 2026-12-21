@@ -1067,3 +1067,32 @@ test('dispatch caps: a newer estimate hides no official number, an estimated row
   assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', 'abc']).status, 2);
   assert.equal(cli(root, ['usage', 'reading', '--meter', 'claude_duet_usage', '--units', '12.5']).status, 0, 'minutes need not be whole');
 });
+test('dispatch caps: a retry is free only while its place still counts; a long correlation id is refused; staleness follows the official reading; a share is 0 to 1', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  assert.equal(dispatchCli(root, 'dots', 'J1', 's1').code, 0);
+  at('2026-12-22T02:00:00Z');
+  for (const j of ['J2', 'J3', 'J4']) assert.equal(dispatchCli(root, 'dots', j, `s-${j}`).code, 0);
+  const late = dispatchCli(root, 'dots', 'J1', 's1');
+  assert.equal(late.code, 4, 'yesterday\'s place no longer counts, so the retry competes for one today'); assert.equal(late.json.action, 'capped');
+  // Every id is checked before anything is written, the correlation id too.
+  const long = cli(root, ['dispatch', '--agent', 'duet', '--job', 'J5', '--session', 's5', '--correlation', 'c'.repeat(9000)]);
+  assert.equal(long.status, 2); assert.equal(dispatchRows(root).filter((r) => r.quota_meter === 'claude_duet_usage').length, 0);
+  assert.throws(() => usage.claimDispatch({ meter: 'claude_duet_usage', agent: 'duet', job: 'J5', session: 's5', correlationId: 'c'.repeat(81) }, root), /must be 1 to 80/);
+  assert.equal(cli(root, ['dispatch', '--agent', 'duet', '--job', 'J5', '--session', 's5', '--correlation', 'cor-test1']).status, 0);
+  // Staleness, the preflight reason and the alert follow the newest official reading, not a newer row marked estimated.
+  at('2026-12-19T01:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.3, source: 'dashboard' }, root);
+  at('2026-12-20T01:00:00Z'); usage.record({ kind: 'reading', quota_meter: 'claude_plan_limits', used_fraction: 0.5, buckets: [{ bucket: 'manual', used: 0.5, resets_at: null }], source: 'dashboard', estimated: true, note: 'a guess' }, root);
+  at('2026-12-22T01:30:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.55, source: 'estimate' }, root); // a fresh estimate keeps no old official number fresh
+  at('2026-12-22T02:00:00Z');
+  const pf = usage.preflight({ taskClass: 'duet_job' }, root);
+  assert.ok(pf.reasons.includes('claude_plan_limits: official reading is stale (2026-12-19T01:00:00.000Z)'), pf.reasons.join(' | '));
+  assert.match(usage.usageAlerts(root).find((a) => a.level === 'stale' && a.meter === 'claude_plan_limits').text, /official source last read 2026-12-19T01:00:00.000Z/);
+  // A meter read by hand once a week is stale only once its reconcile is due.
+  at('2026-12-20T02:00:00Z'); usage.countReading('gemini_app_usage', 2, 'dashboard', 'read from the app', root);
+  const stale = (iso) => usage.meterStatus('gemini_app_usage', usage.ledger(root), usage.quotas(root), new Date(iso)).stale;
+  assert.equal(stale('2026-12-22T02:00:00Z'), false); assert.equal(stale('2026-12-27T02:00:01Z'), true);
+  // A share of the limit is a number from 0 to 1.
+  const over = cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '1.2']);
+  assert.equal(over.status, 2, over.stderr); assert.match(over.stderr, /a number from 0 to 1/);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '1']).status, 0);
+});

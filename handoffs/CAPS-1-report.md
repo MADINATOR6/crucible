@@ -5,7 +5,7 @@ CAPS-1 of PILOT-C: Dots, Duet and the Gemini Agent, whose use nobody can read li
 - `Reference/quotas.yaml`: `dots_separate_allowance` (was dashboard), `claude_duet_usage` and `gemini_app_usage` (were manual) now have `sourceOfTruth: manual_reconcile` and `dispatchCap: { perDay: 3, perSession: 2 }`. The header comment says what manual_reconcile means and that the cap numbers are the team's ASSUMPTION, not a provider's limit.
 - `scripts/team/usage.mjs`: a ledger row kind `dispatch`, valid only on a meter with a dispatchCap and only with `agent_id`, `task_id` and `session_id`; `capMeterOf` (the capped meter of a task class); `dispatchState` (jobs in any 24 hours, in 7 days and in one session; a row stamped after the current time still counts, so a clock that goes back frees no place); `claimDispatch` (the check and the row under one lock, `team/locks/dispatch`; a dry run or a refusal writes nothing); `reconcileDue` (a manual_reconcile meter with no reading from api, dashboard or manual within `defaults.reconcileEveryDays`, 7).
 - `scripts/team-route.mjs`:
-  - `dispatch --agent dots|duet|gemini-agent --job J --session S [--dry-run]`: exit 0 means hand the job over, and it is counted; 4 means capped, or the quota preflight said no; 3 means the kill switch is on; 2 means an agent without a cap or a missing argument. Each answer writes a `dispatch` event, never a job event (these agents send no heartbeats, so the watcher would requeue a "running" job).
+  - `dispatch --agent dots|duet|gemini-agent --job J --session S [--dry-run]`: exit 0 means hand the job over, and it is counted; 4 means capped, or the quota preflight said no; 3 means the kill switch is on; 2 means an agent without a cap or a missing argument. Every answer but a dry run writes a `dispatch` event, never a job event (these agents send no heartbeats, so the watcher would requeue a "running" job).
   - `usage reading` takes `--units` for a meter counted in its own unit (Duet's minutes, the Gemini Agent's tasks) and `--used` for a fraction meter, and refuses the wrong one or both.
   - `usage status` prints "unknown — capped at 3 dispatches/day (D in the last 24 h)" and the last official number, or "no official number yet", for these meters; its JSON gives `current_estimate: null` and `dispatch_cap: { per_day, per_session, last_24h }`.
   - `check` refuses a manual_reconcile meter without a whole-number cap (perSession at most perDay), a missing `defaults.reconcileEveryDays`, and a task class with two capped meters. Its line now counts the caps.
@@ -22,12 +22,20 @@ Fix round 1 (Codex's review 1, handoffs/CAPS-1-review.md on the integration bran
 4. The kill switch was read only before the lock: `claimDispatch` reads it again under the lock, and the command exits 3 with a `killed` dispatch event.
 5. A newer estimate hid an older official reading (in every meter's last official value), `reconcileDue` took a dashboard row marked estimated as official, and the reconcile came due only after more than 7 days: the official value and its time now come from the newest official reading, whatever estimate came after; the reconcile needs an official reading and is due at 7 days.
 6. The Inbox showed a capped meter "at 90%" with a forecast: its line now says "(the last reading, an estimate|official, at T; nobody reads it live)" and it gets no forecast. The same holds in `usageAlerts` (the Alerts log).
-7. `check` let a capped meter stand in a second task class (Codex's example: Gemini's meter in codex_cli would let Codex dispatch against it): a capped meter may stand in one class only. `usage reading` refused no fractional task count: tasks, calls, messages, requests, sessions and slots must be whole numbers, and `--used` must be a number from 0 to 1.5.
+7. `check` let a capped meter stand in a second task class (Codex's example: Gemini's meter in codex_cli would let Codex dispatch against it): a capped meter may stand in one class only. `usage reading` refused no fractional task count: tasks, calls, messages, requests, sessions and slots must be whole numbers, and `--used` must be a number from 0 to 1.
 8. The doc said every answer is an event, but a dry run and a kill-switch stop wrote none: a kill-switch stop now writes one, and the doc says "every answer but a dry run". The code comment said the same and is fixed.
+
+Fix round 2 (Codex's review 2, handoffs/CAPS-1-review-2.md on the integration branch; all five findings read in the code and held):
+
+1. The retry rule searched the whole ledger, so a retry of yesterday's job got through after three new ones today: a retry is free only while its place still counts (24 hours); after that it competes for a place like a new job.
+2. `--correlation` was not checked, so a very long one wrote a ledger row and then failed on the event, and a retry reused it: the correlation id passes the same check as the job and session ids, in the command and in `claimDispatch`.
+3. Staleness, the preflight's stale reason and the stale alert used the newest reading, so a row typed as dashboard but marked estimated was called the last official reading, and a fresh estimate kept an old official number from going stale: all three now follow the newest official reading. A manual_reconcile meter, read by hand once a week, is stale only once its reconcile is due.
+4. `--used` allowed up to 1.5, but a reading above 1 fails the ledger's headroom check: `--used` is now 0 to 1.
+5. This report still said "each answer writes a dispatch event": it now says every answer but a dry run.
 
 INTENT: an estimate's time is no longer shown as the last official time (`usage status`, its JSON `last_official_at`, the Usage page's Official at column), because the new dispatch-cap test showed `usage status` calling an estimate official.
 
-TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment. Fix round 1: "official" means the same in meterStatus and reconcileDue (one isOfficial test); the "at N%" wording and the forecast for a capped meter were fixed in both the Inbox and usageAlerts; `usage reading --used` now refuses a number that is not a share, as `--units` does.
+TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment. Fix round 1: "official" means the same in meterStatus and reconcileDue (one isOfficial test); the "at N%" wording and the forecast for a capped meter were fixed in both the Inbox and usageAlerts; `usage reading --used` now refuses a number that is not a share, as `--units` does. Fix round 2: the time of the newest official reading now drives the display, staleness, the preflight's stale reason and the stale alert alike; every id the dispatcher stores is checked the same way.
 
 ## Evidence
 
@@ -45,14 +53,15 @@ Mutation checks, run by hand and then reverted (the code was restored and checke
 - Without the dispatch lock, the ten-dispatchers test failed 3 runs of 3 (it passed 3 of 3 with the lock).
 - Without the slot lock, the slot test failed 5 runs of 5 after the change (1 of 3 before it).
 - Fix round 1: each of ten fixes undone one at a time (run refusal, redaction check, retry dedupe, kill switch under the lock, official reading, the 7-day boundary, estimated rows, the Inbox forecast, the class count, whole task counts) made the dispatch-cap tests fail (`# fail 1` each); the files were restored and compared byte for byte.
+- Fix round 2: the same for seven undone fixes (the retry window, the correlation check in the command and in claimDispatch, staleness from the official reading, the stale reason's time, weekly staleness, the 0 to 1 share). The staleness one at first passed, because the test checked only the reason's text; the test now adds a fresh estimate after an old official reading, and the undone fix fails it.
 
 ## Checks
 
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 52
-# pass 52
+# tests 53
+# pass 53
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes, 3 dispatch caps
