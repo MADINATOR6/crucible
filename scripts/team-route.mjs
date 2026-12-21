@@ -314,7 +314,7 @@ async function runHook(o) {
   const cwd = resolve(o.cwd || process.cwd());
   const here = () => { const b = tryGit(['rev-parse', '--abbrev-ref', 'HEAD'], cwd), h = tryGit(['rev-parse', 'HEAD'], cwd); return b.ok && h.ok ? { branch: b.out.trim(), head: h.out.trim() } : null; };
   const contains = (ancestor, head) => tryGit(['merge-base', '--is-ancestor', ancestor, head], cwd).ok;
-  const readPatch = (p) => { try { return readFileSync(join(ROOT, p), 'utf8'); } catch { return null; } };
+  const readPatch = (p) => { try { return readFileSync(join(ROOT, p)); } catch { return null; } };
   const { handoffBlock } = await import('./team/ops.mjs'); const hb = handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
   if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });

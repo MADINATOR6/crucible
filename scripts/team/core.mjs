@@ -5,8 +5,9 @@ import { join, dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
-// A path git prints loses its line ending only: a folder may end in a space ("work "), and trim() named its sibling.
-export const gitLine = (s) => String(s).replace(/\r?\n$/, '');
+// A path git prints loses its line ending only: a folder may end in a space ("work ") or, outside Windows, a carriage
+// return ("work\r"), and stripping more named its sibling. Git ends its lines with \n alone; \r\n is taken on Windows.
+export const gitLine = (s) => String(s).replace(process.platform === 'win32' ? /\r?\n$/ : /\n$/, '');
 export function gitRoot(cwd = process.cwd()) {
   try { return gitLine(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); }
   catch { return cwd; }
@@ -146,9 +147,10 @@ export function killState(root = ROOT, policy = null) {
   return { killed: false };
 }
 
-// opts.env adds variables for this one git call (GIT_INDEX_FILE for a throwaway index).
+// opts.env adds variables for this one git call (GIT_INDEX_FILE for a throwaway index); opts.buffer returns the bytes
+// as git wrote them (a patch of a file that is not UTF-8 stays byte for byte).
 export function git(args, cwd = ROOT, opts = {}) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024, env: opts.env ? { ...process.env, ...opts.env } : process.env });
+  return execFileSync('git', args, { cwd, encoding: opts.buffer ? 'buffer' : 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024, env: opts.env ? { ...process.env, ...opts.env } : process.env });
 }
 export function tryGit(args, cwd = ROOT, opts = {}) {
   try { return { ok: true, out: git(args, cwd, { ...opts, quiet: true }) }; } catch (e) { return { ok: false, out: String(e.stdout || ''), code: e.status }; }

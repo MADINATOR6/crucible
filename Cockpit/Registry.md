@@ -1,6 +1,6 @@
 # Registry
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-20 23:07Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-20 23:48Z.
 
 From Reference/Agent_Registry.yaml. A stale or unverified route counts as untested and routes last.
 

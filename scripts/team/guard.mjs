@@ -8,14 +8,17 @@ import { ROOT, sha256, secretRegexes, git, tryGit } from './core.mjs';
 // ---- full access and agy's sandbox --------------------------------------------------------------------------------------
 // Full access means no sandbox: any command. On the PC codex-dispatch.ps1 holds it behind a per-dispatch codex-full-access
 // approval; the cloud run hook holds it behind an owner approval file for that one job (team/approvals/<job>-full-access.json).
-// fullAccess() reads the argv as the CLI gets it, and every shell script inside it (bash -c '...', any argument with
-// shell syntax, three levels deep) as sh reads it: quotes, $'...', backslashes and comments resolved, one command at a
-// time. It returns what it found, or null.
+// fullAccess() reads the argv as the CLI gets it, and every script a shell is handed in it, three levels deep: the -c
+// script of sh, bash, zsh and the like wherever it stands (sudo bash -c, find -exec sh -c), eval's words, env -S's string
+// and $(...) or `...` inside double quotes, each read as sh reads it (quotes, $'...', backslashes, comments, if/then,
+// case patterns and redirections resolved, one command at a time). A shell script the check cannot read counts as found.
+// Any other word with spaces (a prompt, a search term) is read for its flags only. It returns what it found, or null.
 // ponytail: a tripwire on the command line, not the defence. It cannot see config files or profiles (sandbox_mode in a
 // Codex config.toml), environment set outside the argv, a settings file, or text built at run time ($VAR, $(...) output,
-// base64, eval of a built string). A wrapper option that takes a word (sudo -u name, env -u NAME) hides the agent it
-// runs from the agy and gemini -y checks. A flag-shaped word in a prompt or a search term counts too (git grep --
-// --yolo): pass a prompt on stdin or in a file, or ask the owner. Upgrade: a launcher per CLI that builds the argv itself.
+// base64, eval of a built string). A wrapper option that takes a word (sudo -u name) hides the agent it runs from the agy
+// and gemini -y checks, and a script handed to a program other than a shell (ssh, su -c, python -c) is read for its flags
+// only. A flag-shaped word in a prompt or a search term counts too (git grep -- --yolo): pass a prompt on stdin or in a
+// file, or ask the owner. Upgrade: a launcher per CLI that builds the argv itself.
 const AGENT_CLI = /^(?:.*[\\/])?(codex|agy|claude|gemini)(?:\.cmd|\.exe)?$/i;
 const NO_SANDBOX_WORDS = [
   /^--?(?:allow-)?dangerously[-_]/i, // codex --dangerously-bypass-approvals-and-sandbox, agy and claude --dangerously-skip-permissions; one dash or two
@@ -46,63 +49,124 @@ function settingsOff(e) {
   return /"sandbox"\s*:\s*false/i.test(e) || (/"sandbox"/i.test(e) && /"enabled"\s*:\s*false/i.test(e)) || /"enableTerminalSandbox"\s*:\s*false/i.test(e) || /"allow"\s*:\s*\[[^\]]*"bash(?:\([\s*:]*\))?"/i.test(e);
 }
 // The words sh gives a script, one list per command: quotes, $'...' and $"...", backslashes, # comments, and commands
-// split at ; & | && || ( ) ` and newlines. Redirections end a word; their targets stay words. No expansion is done.
-// null when sh would refuse the text as a script: a bracket inside a word (Bash(git status)) or one that closes nothing.
-export function shellCommands(s) {
-  const cmds = []; let words = [], w = null, open = 0;
-  const word = () => { if (w !== null) { words.push(w); w = null; } };
-  const cmd = () => { word(); if (words.length) cmds.push(words); words = []; };
+// split at ; & | && || ( ) ` and newlines (a ) that opens nothing ends a case pattern, as ;; does a branch). A
+// redirection and its target (2>/dev/null, >out, <in, {fd}>x) are no words of the command. A command substitution
+// inside double quotes ("$(...)", "`...`") or a process substitution (<(...)) stays in its word and is listed in the
+// command's .subs, to be read as a script of its own. No expansion is done. null when sh would refuse the text as a
+// script: a bracket inside a word (Bash(git status)). shellList also gives the operators between the commands.
+export function shellList(s) {
+  const items = []; let words = [], w = null, open = 0, drop = false;
+  const word = () => { if (w !== null) { if (drop) drop = false; else words.push(w); w = null; } };
+  const cmd = (op) => { word(); drop = false; if (words.length || words.subs) items.push(words); words = []; if (op) items.push(op); };
+  const sub = (text) => { (words.subs ||= []).push(text); };
+  // The text between the bracket at i and the one that closes it, and the index after that.
+  const close = (i) => { let d = 1, j = i + 1; for (; j < s.length && d; j++) { const ch = s[j]; if (ch === '\\') j++; else if (ch === "'") { const k = s.indexOf("'", j + 1); j = k < 0 ? s.length : k; } else if (ch === '(') d++; else if (ch === ')') d--; } return [s.slice(i + 1, d ? j : j - 1), j]; };
   const C = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
   s = String(s);
   for (let i = 0; i < s.length;) {
     const c = s[i];
     if (c === "'") { const j = s.indexOf("'", i + 1); const e = j < 0 ? s.length : j; w = (w ?? '') + s.slice(i + 1, e); i = e + 1; continue; }
-    if (c === '$' && s[i + 1] === "'") { // $'...': C escapes, as bash reads them
+    if (c === '$' && s[i + 1] === "'") { // $'...': C escapes, as bash reads them (\u and \U name any character)
       w = w ?? ''; i += 2;
       while (i < s.length && s[i] !== "'") {
         if (s[i] !== '\\' || i + 1 >= s.length) { w += s[i++]; continue; }
         const n = s[i + 1]; let m;
-        if (C[n] !== undefined) { w += C[n]; i += 2; } else if (n === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2)))) { w += String.fromCharCode(parseInt(m[0], 16)); i += 2 + m[0].length; } else if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1)))) { w += String.fromCharCode(parseInt(m[0], 8)); i += 1 + m[0].length; } else { w += '\\' + n; i += 2; }
+        if (C[n] !== undefined) { w += C[n]; i += 2; } else if (n === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2)))) { w += String.fromCharCode(parseInt(m[0], 16)); i += 2 + m[0].length; } else if ((n === 'u' || n === 'U') && (m = (n === 'u' ? /^[0-9a-f]{1,4}/i : /^[0-9a-f]{1,8}/i).exec(s.slice(i + 2)))) { const cp = parseInt(m[0], 16); w += cp <= 0x10ffff ? String.fromCodePoint(cp) : ''; i += 2 + m[0].length; } else if (n === 'c' && i + 2 < s.length) { w += String.fromCharCode(s.charCodeAt(i + 2) & 0x1f); i += 3; } else if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1)))) { w += String.fromCharCode(parseInt(m[0], 8)); i += 1 + m[0].length; } else { w += '\\' + n; i += 2; }
       }
       i++; continue;
     }
     if (c === '"' || (c === '$' && s[i + 1] === '"')) {
       i += c === '$' ? 2 : 1; w = w ?? '';
-      while (i < s.length && s[i] !== '"') { if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; } else w += s[i++]; }
+      while (i < s.length && s[i] !== '"') {
+        if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; }
+        else if (s[i] === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w += s.slice(i, j); i = j; }
+        else if (s[i] === '`') { const k = s.indexOf('`', i + 1); const e = k < 0 ? s.length : k; sub(s.slice(i + 1, e)); w += s.slice(i, e + 1); i = e + 1; }
+        else w += s[i++];
+      }
       i++; continue;
     }
     if (c === '\\') { if (i + 1 < s.length && s[i + 1] !== '\n') w = (w ?? '') + s[i + 1]; i += 2; continue; }
     if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
-    if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> is a redirection
-    if (c === '<' || c === '>') { word(); i++; if (s[i] === '&' || s[i] === '|') i++; continue; } // >&, <&, >|
-    if (c === '(') { if (w !== null && !w.endsWith('$')) return null; open++; cmd(); i++; continue; }
-    if (c === ')') { if (!open) return null; open--; cmd(); i++; continue; }
-    if ('\n;&|`'.includes(c)) { cmd(); i++; continue; }
+    if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> and &>> redirect both streams
+    if (c === '<' || c === '>') {
+      if (w !== null && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(w)) w = null; // the 2 of 2>, the {fd} of {fd}>
+      word(); i++;
+      if (s[i] === c) { i++; if (c === '<' && (s[i] === '<' || s[i] === '-')) i++; } // >>, <<, <<<, <<-
+      else if (s[i] === '&' || s[i] === '|' || (c === '<' && s[i] === '>')) i++; // >&, <&, >|, <>
+      if (s[i] === '(') { const [inner, j] = close(i); sub(inner); i = j; continue; } // <(...) and >(...)
+      drop = true; continue; // the next word is the target
+    }
+    if (c === '(') { if (w !== null && !w.endsWith('$')) return null; open++; cmd('('); i++; continue; }
+    if (c === ')') { if (open) { open--; cmd(')'); } else cmd(';'); i++; continue; }
+    if (c === '&' && s[i + 1] === '&') { cmd('&&'); i += 2; continue; }
+    if (c === '|' && s[i + 1] === '|') { cmd('||'); i += 2; continue; }
+    if (c === ';' && (s[i + 1] === ';' || s[i + 1] === '&')) { cmd(';'); i += s[i + 1] === ';' && s[i + 2] === '&' ? 3 : 2; continue; } // ;; ;& ;;&
+    if ('\n;&|`'.includes(c)) { cmd(c === '\n' ? ';' : c); i++; continue; }
     if (/\s/.test(c)) { word(); i++; continue; }
     w = (w ?? '') + c; i++;
   }
-  cmd(); return cmds;
+  cmd(null); return items;
 }
+export function shellCommands(s) { const items = shellList(s); return items && items.filter(Array.isArray); }
 // A tool list's rules, split at commas and spaces outside brackets: "Bash(git status --short),Bash" is two rules.
 function toolRules(v) {
   const out = []; let depth = 0, cur = '';
   for (const ch of v) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if (depth === 0 && /[\s,]/.test(ch)) { if (cur) out.push(strip(cur)); cur = ''; } else cur += ch; }
   if (cur) out.push(strip(cur)); return out.filter(Boolean);
 }
-// The agent CLI a command runs, past assignments (X=1) and wrappers (env, timeout 60, nice -n 5, nohup, xargs ...) with
-// their dashed and numeric options; null when the command runs none.
+// Where a command's own name stands: past reserved words (if, then, do, !, {, function name), assignments (X=1) and
+// wrappers (env, timeout 60, nice -n 5, nohup, xargs ...) with their dashed and numeric options.
 const WRAPPER = /^(?:env|timeout|nice|nohup|exec|command|builtin|stdbuf|time|sudo|xargs|setsid|ionice|chrt|taskset|unbuffer)$/;
-function agentOf(ws) {
+const RESERVED = new Set(['!', '{', '}', '[[', ']]', 'if', 'then', 'elif', 'else', 'fi', 'do', 'done', 'while', 'until', 'for', 'in', 'case', 'esac', 'select', 'function', 'coproc']);
+const ASSIGN = /^[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=/;
+const base = (w) => String(w ?? '').replace(/^.*[\\/]/, '');
+export function commandAt(ws) {
   let i = 0;
   while (i < ws.length) {
-    if (/^[A-Za-z_]\w*=/.test(ws[i])) { i++; continue; }
-    if (!WRAPPER.test(ws[i].replace(/^.*\//, ''))) break;
-    for (i++; i < ws.length && (ws[i].startsWith('-') || /^\d[\w.]*$/.test(ws[i]) || /^[A-Za-z_]\w*=/.test(ws[i])); i++);
+    if (ASSIGN.test(ws[i])) { i++; continue; }
+    if (RESERVED.has(ws[i])) { i += ws[i] === 'function' ? 2 : 1; continue; }
+    if (!WRAPPER.test(base(ws[i]))) break;
+    for (i++; i < ws.length && (ws[i].startsWith('-') || /^\d[\w.]*$/.test(ws[i]) || ASSIGN.test(ws[i])); i++);
   }
+  return i;
+}
+// The agent CLI a command runs; null when it runs none.
+function agentOf(ws) {
+  const i = commandAt(ws);
   const cli = i < ws.length ? (AGENT_CLI.exec(ws[i]) || [])[1]?.toLowerCase() : null;
   return cli ? { cli, next: ws[i + 1] || '' } : { cli: null, next: '' };
 }
-function commandFullAccess(ws) {
+// The scripts a command hands to a shell: the -c script of a shell wherever it stands (sudo bash -lc, find -exec sh -c,
+// xargs sh -c), past its options (-o pipefail, --rcfile f), eval's words, and env -S's string.
+export const SHELL = /^(?:sh|bash|dash|zsh|ksh|mksh|ash|yash|posh)(?:\.exe)?$/i;
+export function scriptsIn(ws) {
+  const out = [];
+  for (let k = 0; k < ws.length; k++) {
+    if (!SHELL.test(base(ws[k]))) continue;
+    let c = false;
+    for (let j = k + 1; j < ws.length; j++) {
+      const w = ws[j];
+      if (w === '--') { if (c && j + 1 < ws.length) out.push(ws[j + 1]); break; }
+      if (w.startsWith('--')) { if (/^--(?:rcfile|init-file)$/.test(w)) j++; continue; }
+      if (/^[-+][A-Za-z]+$/.test(w)) { if (w[0] === '-' && w.includes('c')) c = true; if (/[oO]$/.test(w)) j++; continue; }
+      if (c) out.push(w);
+      break;
+    }
+  }
+  const at = commandAt(ws);
+  if (base(ws[at]) === 'eval') out.push(ws.slice(at + (ws[at + 1] === '--' ? 2 : 1)).join(' '));
+  for (let k = 0; k < ws.length; k++) {
+    if (base(ws[k]) !== 'env') continue;
+    for (let j = k + 1; j < ws.length; j++) {
+      const m = /^(?:-S|--split-string=?)(.*)$/s.exec(ws[j]);
+      if (m) { out.push(m[1] || ws[j + 1] || ''); break; }
+      if (/^(?:-u|-C|--unset|--chdir)$/.test(ws[j])) { j++; continue; }
+      if (!ws[j].startsWith('-') && !ASSIGN.test(ws[j])) break;
+    }
+  }
+  return out;
+}
+function commandFullAccess(ws, structure = true) {
   if (ws.some(settingsOff)) return 'a settings JSON that turns the sandbox off or allows all of Bash';
   // --allowedTools=Read Bash reads as the bare flag followed by its tool words.
   const words = ws.flatMap((w) => { const m = /^(["'`]*--?allowed-?tools)=(.*)$/is.exec(w); return m ? [m[1], m[2]] : [w]; }).map(strip).filter(Boolean);
@@ -114,6 +178,7 @@ function commandFullAccess(ws) {
     if (allowedTools && w.startsWith('-')) allowedTools = false;
     if (allowedTools && toolRules(w).some(ALL_OF_BASH)) return `--allowedTools ${w}`;
   }
+  if (!structure) return null; // prose: its flags count, not what it would run
   const agent = agentOf(words);
   if (agent.cli === 'gemini' && words.includes('-y')) return '-y (Gemini yolo)';
   // agy runs without terminal restrictions unless it is given --sandbox (or --sandbox=true, t or 1).
@@ -121,18 +186,28 @@ function commandFullAccess(ws) {
   return null;
 }
 export function fullAccess(argv) {
-  const cmds = [];
-  const walk = (ws, depth) => {
-    cmds.push(ws); if (depth >= 3) return;
-    for (const w of ws) {
-      if (!/[\s;&|<>()`'"\\#$]/.test(w)) continue;
-      const inner = shellCommands(w);
-      // Text sh would not run as a script (a tool rule such as Bash(git status)) still counts word by word.
-      if (inner) for (const c of inner) walk(c, depth + 1); else cmds.push(w.split(/\s+/).filter(Boolean));
+  // A string is a command line, read as sh reads it; an array is the argv the CLI gets.
+  const top = typeof argv === 'string' ? shellCommands(argv) : [(Array.isArray(argv) ? argv : [argv]).map(String)];
+  if (!top) return 'a command line sh would not read';
+  const shaped = [], prose = [];
+  const walk = (cmds, depth) => {
+    for (const ws of cmds) {
+      shaped.push(ws);
+      // A word with spaces no shell runs (a prompt, a search term) counts for its flags only: "Review the integration;
+      // agy should remain sandboxed." names agy and runs nothing.
+      for (const w of ws) if (/\s/.test(w)) prose.push(w.split(/\s+/).filter(Boolean));
+      if (depth >= 3) continue;
+      for (const script of [...scriptsIn(ws), ...(ws.subs || [])]) {
+        const inner = shellCommands(script);
+        if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
+        const hit = walk(inner, depth + 1); if (hit) return hit;
+      }
     }
+    return null;
   };
-  walk((Array.isArray(argv) ? argv : [argv]).map(String), 0);
-  for (const ws of cmds) { const hit = commandFullAccess(ws); if (hit) return hit; }
+  const unreadable = walk(top, 0); if (unreadable) return unreadable;
+  for (const ws of shaped) { const hit = commandFullAccess(ws); if (hit) return hit; }
+  for (const ws of prose) { const hit = commandFullAccess(ws, false); if (hit) return hit; }
   return null;
 }
 // The cloud twin of codex-dispatch.ps1's agy settings: every deny absolute, folders with a trailing slash, the plugin MCP

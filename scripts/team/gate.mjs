@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { ROOT, git, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
 import { registry, policy } from './route.mjs';
-import { scanDiff, scanText, protectedPaths, ownedUnder, shellCommands } from './guard.mjs';
+import { scanDiff, scanText, protectedPaths, ownedUnder, shellList, commandAt, scriptsIn, SHELL } from './guard.mjs';
 import { ownerApprovals } from './usage.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,11 +30,16 @@ export function section(text, heading) {
 // HANDOFF.md, Report format: "Untested: <items> - <next owner>". Also read: "(<who>)" and "Next owner: <who>", where who
 // is the owner, the user, the integrator, an agent or a worker in the registry. "file ownership checks" names nobody.
 const WHO = ['owner', 'user', 'integrator', 'reviewer', 'launcher', 'claude', 'codex', 'gemini', 'antigravity', 'dots', 'duet', 'colab'];
-// "Next owner:" counts only with a known name after it (an agent, a worker id, the owner, the user ...), as " - <who>"
-// and "(<who>)" do: "Next owner:" alone, or "Next owner: none", names nobody.
+// "Next owner:" counts only with a known name after it (an agent, a worker id, the owner, the user ...): "Next owner:"
+// alone, or "Next owner: none", names nobody. After " - " or "(", the who must end there (at the end, before a mark or a
+// small word such as to, and, with, on), and "(... <who>)" must close on it: "smoke - user interface" and "(user
+// interface)" name nobody.
+const ENDS = '(?=\\s*(?:$|[.,;:!?/()\\[\\]&+]|(?:to|and|or|with|on|in|at|for|after|before|by|when|once|if|via|then|next)\\b))';
 export function namesNextOwner(untested, reg = { workers: {} }) {
-  const who = [...WHO, ...Object.keys(reg.workers || {})].map(esc).join('|');
-  return new RegExp(`\\bnext owners?\\b\\s*[:\\-–—]?\\s*\\(?\\s*(?:the\\s+)?(?:${who})\\b`, 'i').test(untested) || new RegExp(`(?:\\s[-–—]\\s*|\\()(?:the\\s+)?(?:${who})\\b`, 'i').test(untested);
+  const who = `(?:the\\s+)?(?:${[...WHO, ...Object.keys(reg.workers || {})].map(esc).join('|')})\\b`;
+  return new RegExp(`\\bnext owners?\\b\\s*[:\\-–—]?\\s*\\(?\\s*${who}`, 'i').test(untested)
+    || new RegExp(`(?:\\s[-–—]\\s*|\\()${who}${ENDS}`, 'i').test(untested)
+    || new RegExp(`[\\s,;(]${who}\\s*\\)`, 'i').test(untested);
 }
 export function checkReport(text, reg = registry(), { slice = false, root = ROOT } = {}) {
   const c = reg.reportContract; const errors = [];
@@ -89,11 +94,46 @@ export function checkDoc(rel, root = ROOT, { commands = [] } = {}) {
 
 // ---- change facts ----------------------------------------------------------------------------------------------------------
 export const isOwned = (path, owns) => owns.some((o) => path === o || (o.endsWith('/') && path.startsWith(o)));
-// A verify command that checks nothing, read as sh reads it: no command at all ("# TODO; run tests" is one comment), or
-// only true, :, exit, exit 0, echo or printf.
-// ponytail: the gate cannot tell whether a real command checks the slice; the reviewer reads the verify list.
-const NOOP = /^(?:(?:\/usr)?\/bin\/)?(?:true|:|echo|printf)$/;
-export const checksNothing = (cmd) => (shellCommands(String(cmd)) || [String(cmd).split(/\s+/).filter(Boolean)]).every((ws) => !ws.length || NOOP.test(ws[0]) || (/^(?:(?:\/usr)?\/bin\/)?exit$/.test(ws[0]) && (ws.length === 1 || ws[1] === '0')));
+// A verify command that checks nothing, read as sh runs it: the commands in order with ; && || | & between them, so exit
+// ends the list (inside ( ), that subshell), a command after a failed && never runs, and false only sets the status.
+// Anything but true, :, echo, printf, false and exit that would run counts as a check, as do the commands of a
+// bash -c script, an eval or a "$(...)" it runs. A line sh would not read is refused too.
+// ponytail: if, while and case are read as their commands in order (`if false; then npm test; fi` counts as a check),
+// and the gate cannot tell whether a real command checks the slice: the reviewer reads the verify list.
+const NOOP = /^(?:true|:|echo|printf)$/;
+export const checksNothing = (cmd) => { const r = runList(shellList(String(cmd)), 0); return !r || !r.real; };
+// The index of the ) that closes the group open at k (k at its "(", or inside it).
+const closing = (items, k) => { let d = 0; for (let j = k + 1; j < items.length; j++) { if (items[j] === '(') d++; else if (items[j] === ')') { if (!d) return j; d--; } } return items.length; };
+function runList(items, depth) {
+  if (!items) return null;
+  let status = 0, run = true, sub = 0;
+  const inner = (script) => (depth < 3 ? runList(shellList(script), depth + 1) : { real: true });
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k];
+    if (typeof it === 'string') {
+      if (it === '&&') run = status === 0; else if (it === '||') run = status !== 0;
+      else if (it === '(') { if (run) sub++; else k = closing(items, k); }
+      else if (it === ')') { if (sub) sub--; }
+      else run = true;
+      continue;
+    }
+    if (!run) continue;
+    for (const s of it.subs || []) { const r = inner(s); if (!r || r.real) return r; }
+    const at = commandAt(it); if (at >= it.length) { status = 0; continue; }
+    const name = it[at].replace(/^.*[\\/]/, '');
+    const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(it.slice(at)) : [];
+    if (scripts.length) { for (const s of scripts) { const r = inner(s); if (!r || r.real) return r; status = r.status; } continue; }
+    if (NOOP.test(name)) { status = 0; continue; }
+    if (name === 'false') { status = 1; continue; }
+    if (name === 'exit') {
+      const code = /^\d+$/.test(it[at + 1] || '') ? Number(it[at + 1]) : status;
+      if (!sub) return { real: false, status: code };
+      k = closing(items, k); sub--; status = code; continue;
+    }
+    return { real: true };
+  }
+  return { real: false, status };
+}
 export function changedFiles(base, tip, root = ROOT) {
   return git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
 }
@@ -209,7 +249,7 @@ export function gateSlice(slice, { root = ROOT, into = 'HEAD', run = true } = {}
   // A slice with nothing to verify never passes: "verify passes" would hold of an empty list, and of "true".
   const listed = Array.isArray(slice.verify) ? slice.verify.filter((c) => String(c).trim()) : [];
   const noops = listed.filter(checksNothing); const cmds = listed.filter((c) => !checksNothing(c));
-  add('verify commands', cmds.length > 0 && noops.length === 0, noops.length ? `checks nothing: ${noops.map((c) => JSON.stringify(c)).join(', ')}` : cmds.length ? `${cmds.length} command(s)` : 'the slice names no verify command');
+  add('verify commands', cmds.length > 0 && noops.length === 0, noops.length ? `checks nothing, or sh would not read it: ${noops.map((c) => JSON.stringify(c)).join(', ')}` : cmds.length ? `${cmds.length} command(s)` : 'the slice names no verify command');
   if (run) {
     verify = runVerify(cmds, tip, root);
     for (const v of verify) add(`verify: ${v.cmd}`, v.ok, `exit ${v.code} in ${v.seconds} s${v.flaky ? ' (FLAKY: failed, then passed on rerun)' : ''}`);

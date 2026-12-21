@@ -286,8 +286,11 @@ test('gate: a same-maker review and a slice writing outside its owns both fail',
   gate.recordReview({ job: 'S1', reviewer: 'antigravity-cli', verdict: 'APPROVE', commit: tip, file: 'review.md' }, root);
   assert.equal(gate.gateSlice(slice, { root, run: false }).checks.find((c) => c.name === 'review').ok, false);
   assert.equal(gate.gateSlice({ ...slice, owns: ['src/add.py'] }, { root, run: false }).checks.find((c) => c.name === 'owned paths only').ok, false);
-  for (const verify of [[], [' '], undefined, ['# TODO'], ['# TODO; run tests'], ['true'], [':'], ['exit 0'], ['echo ok'], ['true && true'], ['python3 -B -m unittest tests/test_add.py', 'true']]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
-  assert.equal(gate.gateSlice({ ...slice, verify: ['true && python3 -B -m unittest tests/test_add.py # the suite'] }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, true);
+  // Read as sh runs it: exit ends the list, a command after a failed && never runs, a redirection is no command, a
+  // bash -c script is read too, and a line sh would not read is refused.
+  for (const verify of [[], [' '], undefined, ['# TODO'], ['# TODO; run tests'], ['true'], [':'], ['exit 0'], ['echo ok'], ['true && true'], ['python3 -B -m unittest tests/test_add.py', 'true'],
+    ['exit 0; false'], ['> /dev/null true'], ['exit; python3 -B -m unittest tests/test_add.py'], ['false && python3 -B -m unittest tests/test_add.py'], ['bash -c "exit 0"'], ['echo Bash(x)']]) assert.equal(gate.gateSlice({ ...slice, verify }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, false, JSON.stringify(verify));
+  for (const v of ['true && python3 -B -m unittest tests/test_add.py # the suite', '(exit 0); python3 -B -m unittest tests/test_add.py', 'false || python3 -B -m unittest tests/test_add.py', 'bash -c "python3 -B -m unittest tests/test_add.py"']) assert.equal(gate.gateSlice({ ...slice, verify: [v] }, { root, run: false }).checks.find((c) => c.name === 'verify commands').ok, true, v);
 });
 test('gate: an owned parent folder lifts nothing in a protected one; a new file there is refused', () => {
   const root = fixture(); const prot = guard.protectedPaths(root);
@@ -317,8 +320,9 @@ test('report contract: status, worker, fenced checks and an Untested owner are r
   const noOwner = gate.checkReport(good.replace('Next owner: the Colab runner.', 'later.'), reg, { root });
   assert.ok(noOwner.errors.some((e) => /next owner/.test(e)), noOwner.errors.join('; '));
   // "ownership", a bare "Next owner:" and "Next owner: none" name nobody; HANDOFF.md's " - <who>", "(<who>)" and a worker id do.
-  for (const u of ['file ownership checks', 'browser smoke. Next owner:', 'browser smoke. Next owner: none']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, false, u);
-  for (const u of ['full suite, browser smoke - Claude', 'the live sandbox (user/Claude)', 'the GPU path - the owner', 'the GPU path (codex-cli)']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, true, u);
+  // After " - " or "(", the who ends there, and "(... <who>)" closes on it: "(user interface)" names nobody.
+  for (const u of ['file ownership checks', 'browser smoke. Next owner:', 'browser smoke. Next owner: none', 'browser smoke (user interface). Next owner:', 'browser smoke - user interface']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, false, u);
+  for (const u of ['full suite, browser smoke - Claude', 'the live sandbox (user/Claude)', 'the GPU path - the owner', 'the GPU path (codex-cli)', 'the service worker (needs a real iPhone, user)', 'buyer conversion - user (a dated outreach test)', 'the quotes - launcher / codex']) assert.equal(gate.checkReport(good.replace('the GPU path. Next owner: the Colab runner.', u), reg, { root }).ok, true, u);
   const headingOnlyQuoted = gate.checkReport(`## Result\n\nx\n\n## Evidence\n\n${quoted}\nStatus: done\nWorker: claude-code-cloud\nUntested: none\n`, reg, { root });
   assert.ok(headingOnlyQuoted.errors.includes('missing heading ## Checks'), headingOnlyQuoted.errors.join('; '));
 });
@@ -451,7 +455,14 @@ test('full access: the run hook refuses it until the owner approves that job; ag
   for (const c of [['bash', '-c', 'claude --allowedTools="Bash(git status --short),Bash" --help'], ['bash', '-c', 'claude --settings "{\\"sandbox\\":{\\"enabled\\":false}}" --help'],
     ['bash', '-c', "codex exec $'--yo\\x6co' -"], ['bash', '-c', 'echo $(codex --yolo)'], ['sh', '-c', 'agy -p a --sandbox; timeout 60 agy -p b'], ['bash', '-c', 'bash -c "gemini -y -p x"']]) assert.ok(guard.fullAccess(c), c.join(' '));
   for (const c of [['claude', '-p', 'ask agy -p about it'], ['codex', 'exec', '--sandbox', 'workspace-write', 'see the agy docs; agy models'], ['bash', '-c', 'timeout 60 agy -p b --sandbox 2>&1 | tee log']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
-  assert.deepEqual(guard.shellCommands(`a 'b c' "d\\"e" f\\ g # x\nh;i && j | k 2>&1 >out`), [['a', 'b c', 'd"e', 'f g'], ['h'], ['i'], ['j'], ['k', '2', '1', 'out']]);
+  // A redirection and its target are no words of the command (2>&1 >out leaves k alone).
+  assert.deepEqual(guard.shellCommands(`a 'b c' "d\\"e" f\\ g # x\nh;i && j | k 2>&1 >out`), [['a', 'b c', 'd"e', 'f g'], ['h'], ['i'], ['j'], ['k']]);
+  // Reserved words, a leading redirection, a case pattern, $'\u...', a "$(...)", a wrapped shell with options, env -S,
+  // eval and a script the check cannot read all count; prose with a semicolon, and script-like prose, run nothing.
+  for (const c of [['bash', '-c', 'if true; then agy -p review; fi'], ['bash', '-c', 'if true; then gemini -y -p review; fi'], ['bash', '-c', '2>/dev/null agy -p review'], ['bash', '-c', '{ agy -p x; }'], ['bash', '-c', 'function f { agy -p x; }; f'],
+    ['bash', '-c', 'case x in x) claude --allowedTools="Bash(git status --short),Bash" --help;; esac'], ['bash', '-c', 'case x in x) claude --settings "{\\"sandbox\\":{\\"enabled\\":false}}" --help;; esac'],
+    ['bash', '-c', "codex exec $'--yo\\u006co' -"], ['bash', '-c', 'echo "$(agy -p x)"'], ['sudo', 'bash', '-euo', 'pipefail', '-c', 'agy -p x'], ['env', '-S', 'agy -p x'], ['bash', '-c', 'eval "agy -p x"'], ['bash', '-c', 'echo Bash(x); agy -p y']]) assert.ok(guard.fullAccess(c), c.join(' '));
+  for (const c of [['codex', 'exec', '--sandbox', 'read-only', 'Review the integration; agy should remain sandboxed.'], ['codex', 'exec', '--sandbox', 'read-only', 'if true; then agy -p x; fi'], ['bash', '-c', 'cd /w && agy -p "$(cat brief)" --sandbox > out.json 2> err'], ['bash', '-c', 'case "$1" in run) agy -p x --sandbox;; esac']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
   assert.equal(guard.shellCommands('--allowedTools=Read,Bash(git status)'), null, 'a bracket inside a word is no script');
   for (const c of [['agy', '-p', 'x', '--sandbox=t'], ['agy', '-p', 'x', '--sandbox=1'], ['claude', '--allowedTools=Read,Bash(git status)', '-p', 'x'], ['claude', '--settings', '{"sandbox":{"enabled":true,"network":{}}}', '-p', 'x'], ['codex', 'exec', '--sandbox=read-only', '-']]) assert.equal(guard.fullAccess(c), null, c.join(' '));
   for (const s of ['codex exec -s read-only -', 'codex exec -s workspace-write -', 'agy -p x --mode accept-edits --sandbox', 'echo dangerously-skip-permissions', 'agy models', 'claude -p x --allowedTools "Bash(git status)"', 'npx -y prettier --check x.md']) assert.equal(guard.fullAccess(s), null, s);
@@ -633,10 +644,23 @@ test('handoff: the patch keeps a new file whose name git would quote, and applie
   back(h.patch);
   // --worktree may name a folder inside the checkout: the patch still holds the whole checkout, from its top.
   back(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(root, 'docs') }, root).patch);
+  // A file that is not UTF-8 comes back byte for byte (a patch read as text turned e9 into ef bf bd), and it confirms.
+  const latin1 = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]); writeFileSync(join(root, 'docs', 'latin1.txt'), latin1);
+  const hl = ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud' }, root);
+  away(); rmSync(join(root, 'docs', 'latin1.txt')); sh(root, ['apply', join(root, hl.patch)]);
+  assert.deepEqual(readFileSync(join(root, 'docs', 'latin1.txt')), latin1);
+  assert.equal(ops.handoffConfirm({ job: 'H-3', worker: 'claude-code-cloud' }, root).patch, hl.patch);
+  at('2026-12-20T12:06:00Z'); const started = cli(root, ['run', '--job', 'H-3', '--agent', 'claude-code-cloud', '--class', 'claude_session', '--', 'true']);
+  assert.equal(started.status, 0, started.stdout + started.stderr); // the run hook hashes the patch's bytes as well
   // A checkout whose folder ends in a space is that checkout, not its sibling without the space.
   const sib = mkdtempSync(join(tmpdir(), 'team-sib-')); for (const n of ['work', 'work ']) assert.equal(spawnSync('git', ['clone', '-q', root, join(sib, n)]).status, 0);
   writeFileSync(join(sib, 'work', 'sibling.md'), 'not mine\n'); writeFileSync(join(sib, 'work ', 'mine.md'), 'mine\n');
   assert.deepEqual(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(sib, 'work ') }, root).uncommitted, ['mine.md']);
+  // Nor one that ends in a carriage return (outside Windows, where a folder name may hold one).
+  if (process.platform !== 'win32') {
+    assert.equal(spawnSync('git', ['clone', '-q', root, join(sib, 'work\r')]).status, 0); writeFileSync(join(sib, 'work\r', 'cr.md'), 'mine too\n');
+    assert.deepEqual(ops.handoffWrite({ job: 'H-3', to: 'claude-code-cloud', worktree: join(sib, 'work\r') }, root).uncommitted, ['cr.md']);
+  }
   // A diff git cannot give (here an object is missing) stops the handoff; it never writes an empty patch that passes.
   const blob = sh(join(sib, 'work '), ['rev-parse', 'HEAD:docs/a.md']); writeFileSync(join(sib, 'work ', 'docs', 'a.md'), '# A, edited again\n');
   rmSync(join(sib, 'work ', '.git', 'objects', blob.slice(0, 2), blob.slice(2)));

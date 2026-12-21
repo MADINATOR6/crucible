@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [security] A command-line check reads as scripts only what a shell runs (a -c script, eval, env -S, a substitution) and every other word for its flags only: reading each word with spaces as a script refused a prompt that said agy should stay sandboxed (source: BATCH-REVIEW-5)
+- 2026-12-21 [claude] [git] Keep, hash and cap a patch as the bytes git gives (encoding 'buffer'): read as UTF-8 text it turned e9 into ef bf bd and still applied, quietly wrong. Test one file that is not UTF-8 (source: BATCH-REVIEW-5)
 - 2026-12-20 [claude] [review] When a reviewer keeps finding new spellings of one gap, fix the kind, not the spelling: read the input the way its consumer does (a shell-text reader for command lines and verify commands). Four rounds of flag lists each missed a form (source: BATCH-REVIEW-4)
 - 2026-12-20 [claude] [tests] Pin a timing fix with an order the fix guarantees, not a wall-clock bound: a 1.5 s limit failed under suite load, while a job that sleeps less than the 3 s grace and then writes a flag catches the unfixed code every time (source: BATCH-REVIEW-4)
 - 2026-12-20 [claude] [git] A fix to how git output is read moves its edges: after trimming it or forcing --text, test a path that ends in a space and output over the 64 MiB buffer. Both broke in the round that added them (source: BATCH-REVIEW-4)

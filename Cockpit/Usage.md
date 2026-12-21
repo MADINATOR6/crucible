@@ -1,6 +1,6 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-20 23:07Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-20 23:48Z.
 
 One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation. n/a means no reading and no known limit (UNKNOWN), never zero.
 
@@ -19,7 +19,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| shared_chatgpt_codex_allowance | `███░░░░░░░` | 27% | 0.372992 fraction in 17 row(s), 17 estimated | ok | api | 2026-12-20 23:05Z | 2026-12-26 22:21Z | 43% | 76% | 17% |
+| shared_chatgpt_codex_allowance | `███░░░░░░░` | 28% | 0.432904 fraction in 18 row(s), 18 estimated | ok | api | 2026-12-20 23:43Z | 2026-12-26 22:21Z | 46% | 81% | 19% |
 | codex_cloud_tasks | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | codex_delegated_from_dots | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | dots_separate_allowance | `··········` | n/a | 0 fraction in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
@@ -31,12 +31,12 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| google_ai_pro_quota (worst of its parts) | `██████████` | 100% est. | – | stop | api | 2026-12-20 16:30Z | – | n/a | n/a | n/a |
-| antigravity_gemini_models | `████░░░░░░` | 39% est. | 0.093785 fraction in 15 row(s), 15 estimated | ok | api | 2026-12-20 16:30Z | 2026-12-27 05:28Z | 150% | 150% | 91% |
-| antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api | 2026-12-20 16:30Z | 2026-12-23 16:14Z | 100% | 0% | 0% |
+| google_ai_pro_quota (worst of its parts) | `██████████` | 100% | – | stop | api | 2026-12-20 23:42Z | – | n/a | n/a | n/a |
+| antigravity_gemini_models | `████░░░░░░` | 39% | 0.115185 fraction in 16 row(s), 16 estimated | ok | api | 2026-12-20 23:42Z | 2026-12-27 05:28Z | 150% | 150% | 776% |
+| antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api | 2026-12-20 23:42Z | 2026-12-23 16:14Z | 100% | 0% | 0% |
 | antigravity_remote_sessions | `··········` | n/a | 3 sessions in 3 row(s), 3 estimated | unknown | – | – | – | n/a | n/a | n/a |
-| antigravity_sandbox_resources | `··········` | n/a | 1.013111 vcpu-hours in 12 row(s), 12 estimated | unknown | – | – | – | n/a | n/a | n/a |
-| gemini_cli_usage | `··········` | n/a | 621831 tokens in 12 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
+| antigravity_sandbox_resources | `··········` | n/a | 1.128778 vcpu-hours in 13 row(s), 13 estimated | unknown | – | – | – | n/a | n/a | n/a |
+| gemini_cli_usage | `··········` | n/a | 728484 tokens in 13 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_a2a_subagent_invocations | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_app_usage | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | colab_compute_units_month | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -102,21 +102,21 @@ Cost = the largest share of a quota window each run used (official after a recon
 | BATCH-REVIEW-3 | 0.075457 |
 | BATCH-REVIEW-4 | 0.0754 |
 | BATCH-REVIEW-2 | 0.067915 |
+| BATCH-REVIEW-5 | 0.059912 |
+| PILOT-B-review-3 | 0.0214 |
 | PILOT-B-review | 0.020181 |
 | LEARN-PILOT-1-b | 0.015775 |
-| PILOT-B-review-2 | 0.015231 |
-| LEARN-PILOT-1-a | 0.014937 |
 
 ## Top burners per provider this week
 
 | Provider | Meter | Agent / task | Used |
 | --- | --- | --- | --- |
 | google | antigravity_gemini_models | antigravity-cli / PILOT-A | 3% of a window |
+| google | antigravity_gemini_models | antigravity-cli / PILOT-B-review-3 | 2% of a window |
 | google | antigravity_gemini_models | antigravity-cli / PILOT-B-review | 2% of a window |
-| google | antigravity_gemini_models | antigravity-cli / LEARN-PILOT-1-b | 2% of a window |
 | google | gemini_cli_usage | antigravity-cli / PILOT-A | 239519 tokens |
+| google | gemini_cli_usage | antigravity-cli / PILOT-B-review-3 | 106653 tokens |
 | google | gemini_cli_usage | antigravity-cli / PILOT-B-review | 100577 tokens |
-| google | gemini_cli_usage | antigravity-cli / LEARN-PILOT-1-b | 78621 tokens |
 | google | antigravity_sandbox_resources | antigravity-cli / PILOT-A | 0.444444 vcpu-hours |
 | google | antigravity_sandbox_resources | antigravity-cli / LEARN-PILOT-1-b | 0.158222 vcpu-hours |
 | google | antigravity_sandbox_resources | antigravity-cli / LEARN-PILOT-1-a | 0.148444 vcpu-hours |
@@ -132,19 +132,19 @@ Cost = the largest share of a quota window each run used (official after a recon
 
 | Agent | Rows | Tokens | Quota share | USD est. | USD official |
 | --- | --- | --- | --- | --- | --- |
-| antigravity-cli | 36 | 621831 | 0.108949 | 0 | 0 |
+| antigravity-cli | 39 | 728484 | 0.130349 | 0 | 0 |
 | antigravity-remote | 6 | 0 | 0 | 0 | 0 |
 | dots | 2 | 0 | 0 | 0 | 0 |
 | claude-code-cloud | 5 | 0 | 0 | 0 | 0 |
-| codex-cli | 17 | 0 | 0.472992 | 0 | 0 |
+| codex-cli | 18 | 0 | 0.532904 | 0 | 0 |
 
 ## Per day
 
 | Day | Rows | Tokens | Quota share | USD est. |
 | --- | --- | --- | --- | --- |
-| 2026-12-20 | 66 | 621831 | 0.581941 | 0 |
+| 2026-12-20 | 70 | 728484 | 0.663253 | 0 |
 
-Attributed rows (task id and correlation id): 61%. Cost per task: 0.030628; per merged task: 0.078756; per failed task: 0.014937.
+Attributed rows (task id and correlation id): 63%. Cost per task: 0.031583; per merged task: 0.078756; per failed task: 0.014937.
 
 ## Dots swarm
 

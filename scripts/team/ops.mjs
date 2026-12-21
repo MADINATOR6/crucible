@@ -170,7 +170,7 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
   // Every read here throws when git fails: an empty answer would write a handoff that lists no work, or a patch that
   // restores none, and still pass. raw keeps the output as it is (NUL-separated names may start with a space).
   const cwd = gitLine(top.out);
-  const raw = (args, env) => { const r = tryGit(args, cwd, env ? { env } : {}); if (!r.ok) throw new Error(`git ${args.find((a) => !a.startsWith('-'))}: failed (over 64 MiB, or git failed): commit the work to the job branch, then write the handoff`); return r.out; };
+  const raw = (args, env, buffer = false) => { const r = tryGit(args, cwd, { ...(env ? { env } : {}), buffer }); if (!r.ok) throw new Error(`git ${args.find((a) => !a.startsWith('-'))}: failed (over 64 MiB, or git failed): commit the work to the job branch, then write the handoff`); return r.out; };
   const g = (args, env) => gitLine(raw(args, env));
   const branch = g(['rev-parse', '--abbrev-ref', 'HEAD']); const head = g(['rev-parse', 'HEAD']);
   const mb = base ? g(['merge-base', base, 'HEAD']) : null;
@@ -187,19 +187,19 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
     // from the top of the checkout. The real index is never touched.
     const untracked = raw(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(work);
     const index = join(tmpdir(), `team-handoff-${rid(4)}.index`); const env = { GIT_INDEX_FILE: index };
-    let diff = '', listed = new Set();
+    let diff = Buffer.alloc(0), listed = new Set();
     try {
       const real = g(['rev-parse', '--path-format=absolute', '--git-path', 'index']);
       if (existsSync(real)) copyFileSync(real, index); else g(['read-tree', 'HEAD'], env);
       if (untracked.length) g(['--literal-pathspecs', 'add', '--intent-to-add', '--', ...untracked], env);
-      diff = raw(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], env);
+      diff = raw(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], env, true); // bytes: a Latin-1 file stays Latin-1
       listed = new Set(raw(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], env).split('\0'));
     } finally { rmSync(index, { force: true }); }
     const lost = untracked.filter((f) => !listed.has(f));
     if (lost.length) throw new Error(`git wrote no patch for ${lost.join(', ')}: commit it to the job branch, then write the handoff`);
     // ponytail: one patch file, capped at 5 MB; a larger or binary-heavy worktree is committed to its branch instead.
     if (diff.length > 5e6) throw new Error('the uncommitted work is over 5 MB: commit it to the job branch, then write the handoff');
-    if (scanText(diff, root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');
+    if (scanText(diff.toString('utf8'), root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');
     // A name of its own per handoff ('wx' never overwrites): two handoffs at one head keep both patches.
     patch = `team/handoffs/${job}-${head.slice(0, 8)}-${rid(3)}.patch`; mkdirSync(join(root, 'team', 'handoffs'), { recursive: true }); writeFileSync(join(root, patch), diff, { flag: 'wx' });
     patchSha256 = sha256(diff);
@@ -213,13 +213,14 @@ export function handoffConfirm({ job, worker, worktree = null }, root = ROOT) {
   if (h.to !== worker) throw new Error(`${job} was handed to ${h.to}, not ${worker}`);
   const tip = tryGit(['rev-parse', h.branch], worktree || root);
   if (!tip.ok || tip.out.trim() !== h.head) throw new Error(`${h.branch} is at ${tip.ok ? tip.out.trim().slice(0, 8) : 'nothing'}, not the checkpoint ${h.head.slice(0, 8)}: read what changed before confirming`);
-  const bad = patchProblem(h, (p) => { try { return readFileSync(join(root, p), 'utf8'); } catch { return null; } });
+  const bad = patchProblem(h, (p) => { try { return readFileSync(join(root, p)); } catch { return null; } });
   if (bad) throw new Error(`${bad}: write a new handoff`);
   writeEvent({ type: 'handoff-confirmed', job, handoff: h.id, worker, head: h.head }, root);
   return { job, handoff: h.id, branch: h.branch, head: h.head, touched: h.touched, uncommitted: h.uncommitted, patch: h.patch, questions: h.questions, lastPassing: h.lastPassing };
 }
 // The worker of the job's last run, from the run hook's running events.
 const lastRunner = (job, events) => events.filter((e) => e.type === 'job' && e.job === job && e.status === 'running' && e.worker).pop()?.worker || null;
+// readPatch gives the patch's bytes: its hash is of the bytes written, which a text read would change.
 const patchProblem = (h, readPatch) => {
   if (!h.patch) return null;
   const text = readPatch(h.patch);
