@@ -1,6 +1,6 @@
 # Registry
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 03:18Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 03:53Z.
 
 From Reference/Agent_Registry.yaml. A stale or unverified route counts as untested and routes last.
 
@@ -21,7 +21,7 @@ From Reference/Agent_Registry.yaml. A stale or unverified route counts as untest
 
 ## Compute backends
 
-| Backend | Provider | Status | Verified |
-| --- | --- | --- | --- |
-| colab | Google | blocked | never |
-| local_cpu | – | untested | never |
+| Backend | Provider | Status | Verified | Freshness |
+| --- | --- | --- | --- | --- |
+| colab | Google | blocked | never | stale: launch route blocked |
+| local_cpu | – | verified | 2026-12-20 | fresh |

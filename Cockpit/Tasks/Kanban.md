@@ -28,6 +28,7 @@ kanban-plugin: basic
 - [ ] PILOT-B-review (antigravity-cli)
 - [ ] PILOT-B-review-2 (antigravity-cli)
 - [ ] PILOT-B-review-3 (antigravity-cli)
+- [ ] PILOT-C-GPU (local_cpu)
 - [ ] STALE-1-review (codex-cli)
 - [ ] STALE-1-review-2 (codex-cli)
 - [ ] STALE-1-review-3 (codex-cli)
@@ -48,6 +49,7 @@ kanban-plugin: basic
 
 ## done
 
+- [x] AUTH-DEMO (codex-cli)
 - [x] DOCS-1 (antigravity-cli) merged `22b14fd7`
 - [x] GOLDEN-G1-exact-antigravity-cli (antigravity-cli)
 - [x] GOLDEN-G1-exact-codex-cli (codex-cli)
