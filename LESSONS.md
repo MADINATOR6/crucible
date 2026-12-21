@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [schedule] A scheduled task made with create_trigger starts with no repository and kept none of the connectors asked for, yet its runs read SUCCEEDED: read the first run's transcript before calling it working (source: FRICTION.md, PILOT-C)
 - 2026-12-21 [claude] [git] Join a guard to the push it protects with && and read its exit code; never chain them with a semicolon: that way a push ran while the secret scan failed, and a made-up address reached the public branch (source: FRICTION.md, PILOT-C)
 - 2026-12-21 [claude] [security] A command-line check reads as scripts only what a shell runs (a -c script, eval, env -S, a substitution) and every other word for its flags only: reading each word with spaces as a script refused a prompt that said agy should stay sandboxed (source: BATCH-REVIEW-5)
 - 2026-12-21 [claude] [git] Keep, hash and cap a patch as the bytes git gives (encoding 'buffer'): read as UTF-8 text it turned e9 into ef bf bd and still applied, quietly wrong. Test one file that is not UTF-8 (source: BATCH-REVIEW-5)
@@ -64,9 +65,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - 2026-12-20 [claude] [agents] A fresh `claude -p` loads AGENTS.md and CLAUDE.md only in a folder the user trusts: test team rules in .ccx-worktrees, not in a worktree under Temp (source: tasks/LESSONS-LOOP-1.md)
 - 2026-12-20 [claude] [agents] An agent that starts helpers must be told to wait until every helper has answered: when its turn ends first, the helpers stop and the run still reports success (source: Reference/Team map.md)
 - 2026-12-20 [claude] [antigravity] A hook command starts inside .agents, and a systemMessage step is an object, not a string: test a new hook with a secret word the agent can only know from it (source: .agents/lessons-hook.mjs)
-- 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs (source: Reference/Team map.md)
+- 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs, and record a reset in ccx by hand, since its limit message "Resets in ..." gives the launcher none (source: Reference/Team map.md, FRICTION.md)
 - 2026-12-20 [claude] [video] Read the quote in Google Flow before every start: after switching from picture to video the panel stood at 15 seconds twice, 120 credits instead of 15 (source: Reference/Team map.md)
 - 2026-12-20 [claude] [video] Give AI clips the old film's sound times in the prompt ("at 1.7 seconds a lightning bolt"): the flash came within a tenth of a second and the old thunder could stay (source: Reference/Team map.md)
-- 2026-12-19 [claude] [limits] Antigravity's limit message "Resets in ..." gives the launcher no reset time: record the reset in ccx by hand (source: FRICTION.md)
 - 2026-12-15 [claude] [agents] Never launch agy, Codex or Claude bare with no time limit: use scripts/agent-run.ps1 or the launcher, which stop a run silent for 20 minutes (source: STALL-GUARD-1)
 - 2026-11-26 [claude] [tests] Run the PowerShell suites and ccx verify from PowerShell, not Bash: Bash-launched runs hit git timeouts (source: FRICTION.md)
