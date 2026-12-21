@@ -1,0 +1,1 @@
+{"id":"20261221T013211Z-000001-8a8ed832","at":"2026-12-21T01:32:11.560Z","type":"review","job":"AUTH-1","reviewer":"codex-cli","maker":"openai","verdict":"REQUEST_CHANGES","commit":"abcc7bb5be8817f26eb23819869a1ec7d948b91a","file":"handoffs/AUTH-1-review.md","fileSha256":"b1e5de5e66b59a53298b19741d742c287c1eb0fd6f3b52823b498dcdd508906c","findings":[]}
