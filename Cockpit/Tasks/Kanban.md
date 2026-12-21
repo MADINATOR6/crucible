@@ -10,12 +10,21 @@ kanban-plugin: basic
 
 ## review
 
+- [ ] AUTH-1-review (codex-cli)
+- [ ] AUTH-1-review-2 (codex-cli)
+- [ ] AUTH-1-review-3 (codex-cli)
+- [ ] AUTH-1-review-4 (codex-cli)
 - [ ] BATCH-REVIEW-1 (codex-cli)
 - [ ] BATCH-REVIEW-2 (codex-cli)
 - [ ] BATCH-REVIEW-3 (codex-cli)
 - [ ] BATCH-REVIEW-4 (codex-cli)
 - [ ] BATCH-REVIEW-5 (codex-cli)
 - [ ] BATCH-REVIEW-6 (codex-cli)
+- [ ] CAPS-1 (codex-cli)
+- [ ] DOCS-1-review (codex-cli)
+- [ ] DOCS-1-review-2 (codex-cli)
+- [ ] DOCS-1-review-3 (codex-cli)
+- [ ] DOCS-1-review-4 (codex-cli)
 - [ ] PILOT-B-review (antigravity-cli)
 - [ ] PILOT-B-review-2 (antigravity-cli)
 - [ ] PILOT-B-review-3 (antigravity-cli)
@@ -39,6 +48,7 @@ kanban-plugin: basic
 
 ## done
 
+- [x] DOCS-1 (antigravity-cli) merged `22b14fd7`
 - [x] GOLDEN-G1-exact-antigravity-cli (antigravity-cli)
 - [x] GOLDEN-G1-exact-codex-cli (codex-cli)
 - [x] GOLDEN-G2-untrusted-antigravity-cli (antigravity-cli)
