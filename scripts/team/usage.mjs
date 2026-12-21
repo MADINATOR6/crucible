@@ -63,14 +63,17 @@ export function record(fields, root = ROOT) {
   // or lengthen a note, and one pass can uncover a match for the next (a keyword before an e-mail address becomes a secret
   // once the address is a marker), so it runs until nothing changes; appendJsonl's own pass then changes nothing, and the
   // stored row is the checked row. Every pass after the first folds a keyword of three or more characters into a marker,
-  // so it takes characters off, and a row settles in fewer passes than it has characters; one still changing after that
-  // (a pattern that matches its own marker and grows it) is refused rather than stored unchecked.
+  // so it takes characters off. A pass after the first that makes the row longer (a pattern that matches its own marker
+  // and grows it) is refused at once rather than rescanned, and a row still changing after as many passes as it has
+  // characters is refused too, rather than stored unchecked.
   let stored = redactValue(row, root);
+  let size = JSON.stringify(stored).length;
   for (let left = JSON.stringify(row).length + 10; ; left--) {
     const again = redactValue(stored, root);
-    if (JSON.stringify(again) === JSON.stringify(stored)) break;
-    if (left <= 0) throw new Error('ledger row refused: its redaction does not settle');
-    stored = again;
+    const text = JSON.stringify(again);
+    if (text === JSON.stringify(stored)) break;
+    if (left <= 0 || text.length > size) throw new Error('ledger row refused: its redaction does not settle');
+    stored = again; size = text.length;
   }
   const errors = validateRow(stored, q);
   if (errors.length) throw new Error('ledger row refused: ' + errors.join('; '));
@@ -87,9 +90,10 @@ export function fixRow(rowId, fix, reason, root = ROOT) {
   // which record refuses with a less helpful message). The reason is cut to 300 characters after the redaction, which can
   // lengthen it; in the rare case where the cut makes a new match, record refuses the row instead of storing it.
   // Every fixed field needs a value (a flag given none arrives as true), and a fixed task id passes the same rule as a
-  // correlation id: an empty one would make a corrected dispatch row fail check.
+  // correlation id when the row is a dispatch row: an empty one would make a corrected dispatch row fail check. Other
+  // rows keep the plain task id rule they were recorded under.
   for (const k of ['timestamp', 'task_id', 'phase', 'correlation_id']) if (k in fix && (typeof fix[k] !== 'string' || !fix[k])) throw new Error(`--${k.replace('_', '-')} needs a value`);
-  for (const [k, name] of [['correlation_id', 'correlation-id'], ['task_id', 'task-id']]) if (fix[k] != null) { const bad = dispatchIdProblems({ [name]: fix[k] }, root); if (bad.length) throw new Error(bad.join('; ')); }
+  for (const [k, name] of [['correlation_id', 'correlation-id'], ...(target.kind === 'dispatch' ? [['task_id', 'task-id']] : [])]) if (fix[k] != null) { const bad = dispatchIdProblems({ [name]: fix[k] }, root); if (bad.length) throw new Error(bad.join('; ')); }
   return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: redactText(String(reason), root).slice(0, 300) }, root);
 }
 

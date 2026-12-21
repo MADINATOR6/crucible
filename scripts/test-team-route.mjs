@@ -1136,7 +1136,16 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
   const loop = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'see ' + fakeMail('a', 'b.cd')]);
   assert.notEqual(loop.status, 0); assert.match(loop.stderr, /its redaction does not settle/);
+  // A growing redaction is refused at its first growing pass, not after a rescan per character: 80 addresses stay fast.
+  const startedAt = Date.now();
+  const wide = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', Array.from({ length: 80 }, (_, i) => fakeMail('a' + i, 'b.cd')).join(' ').slice(0, 290)]);
+  assert.notEqual(wide.status, 0); assert.match(wide.stderr, /its redaction does not settle/);
+  assert.ok(Date.now() - startedAt < 2000, `refused in ${Date.now() - startedAt} ms`);
   pol.redaction.patterns.pop(); writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
+  // The dispatch id rule binds a fixed task id only on a dispatch row; an ordinary usage row keeps its own rule.
+  const plain = usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', provider: 'google', agent_id: 'gemini-app', task_id: 'team/job-1', status: 'success', source: 'estimate', units: 1 }, root);
+  const moved = cli(root, ['usage', 'fix', '--row', plain.row_id, '--task-id', 'team/job-2', '--reason', 'a test']);
+  assert.equal(moved.status, 0, moved.stderr);
   const ledgerErrors = () => cli(root, ['check']).stdout.split('\n').filter((l) => l.includes('ledger u-')).join('\n');
   assert.equal(ledgerErrors(), '', 'check accepts every stored row');
   appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');
