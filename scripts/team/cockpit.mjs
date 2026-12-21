@@ -8,7 +8,7 @@ import { ROOT, readEvents, killState, tryGit, repoInfo, hours } from './core.mjs
 export { repoInfo };
 import { registry, staleness } from './route.mjs';
 import { jobStates, JOB_STATUSES, taskOutcomes } from './ops.mjs';
-import { quotas, ledger, meterStatus, forecast, rollups, ownerApprovals, slotState } from './usage.mjs';
+import { quotas, ledger, meterStatus, forecast, rollups, ownerApprovals, slotState, dispatchState, reconcileDue } from './usage.mjs';
 import { current as experience } from './learn.mjs';
 import { REAUTH_DOC, AUTH_MAX_AGE_HOURS } from './signin.mjs';
 
@@ -70,6 +70,11 @@ export function cockpitPages(root = ROOT) {
     const what = e.state === 'missing' ? `re-auth needed: ${e.worker}` : `sign-in check failed: ${e.worker}`;
     inbox.push(`- [ ] **${what}** (container ${e.host}, since ${day(e.at)}${e.state === 'error' && e.reason ? `: ${cell(e.reason)}` : ''}${waiting.length ? `; waiting: ${waiting.join(', ')}` : ''}): [the steps](../${REAUTH_DOC}#${e.worker}). Until then route skips it in that container.`);
   }
+  // The weekly reconcile: a meter nobody reads live needs its official number from the owner (usage.mjs, reconcileDue).
+  for (const d of reconcileDue(rows, q, at)) {
+    const arg = d.unit === 'fraction' ? '--used <the share used, 0 to 1>' : `--units <${d.unit}>`;
+    inbox.push(`- [ ] **Reconcile ${d.meter}** (no official number in ${d.everyDays} days; last: ${d.lastOfficialAt ? day(d.lastOfficialAt) : 'never'}): read it (${cell(d.collector || 'its product page')}) and record it with \`node scripts/team-route.mjs usage reading --meter ${d.meter} ${arg} --source dashboard\`, or tell an agent the number to record.`);
+  }
   for (const j of Object.values(jobs).filter((x) => ['dead-letter', 'reopened', 'blocked'].includes(x.status))) inbox.push(`- [ ] **${j.job} is ${j.status}**: ${cell(j.reason || 'see its report')}`);
   if (kill.killed) inbox.unshift(`- [ ] **Kill switch on (${kill.mode})**: ${cell(kill.reason)}. Clear it with \`node scripts/team-route.mjs kill clear\`, or delete team/KILL.`);
   pages['Inbox.md'] = `${header('Inbox')}\nOnly what needs you. Approving opens GitHub with the approval file filled in: press **Commit changes** there. Your commit is the approval; an agent's commit of the same file under its own name does not count (Reference/Cloud device.md, Residual constraints, says why that is a rule, not a proof).\n\n${inbox.join('\n') || '_Nothing needs you._'}\n`;
@@ -77,13 +82,18 @@ export function cockpitPages(root = ROOT) {
   // ---- Usage: the fuel gauge ----
   const byProvider = {};
   for (const s of statuses) (byProvider[q.meters[s.id].provider] ||= []).push(s);
-  const usage = [header('Usage and cost'), 'One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation. n/a means no reading and no known limit (UNKNOWN), never zero.\n'];
+  const usage = [header('Usage and cost'), 'One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation; **manual_reconcile** (Dots, Duet, the Gemini Agent) means nobody reads the use live, so the line says unknown and shows the dispatch cap and the jobs handed out in the last 24 hours, and the owner records the official number at least weekly (the Inbox asks). n/a means no reading and no known limit (UNKNOWN), never zero.\n'];
   for (const [prov, list] of Object.entries(byProvider)) {
     usage.push(`## ${prov}\n`);
     usage.push(table(['Meter', 'Gauge', 'Used', 'Logged this window', 'Tier', 'Source', 'Official at', 'Resets', '24h', '72h', '7d'], list.map((s) => {
       const f = fc[s.id] || {}; const t = s.totals;
       const logged = t && t.rows ? `${t.units} ${q.meters[s.id].unit} in ${t.rows} row(s)${t.estimatedRows ? `, ${t.estimatedRows} estimated` : ''}` : '–';
-      return [s.id + (q.meters[s.id].derived ? ' (worst of its parts)' : ''), bar(s.used), pct(s.used) + (s.estimated ? ' est.' : ''), logged, s.tier, (s.source || '–') + (s.stale ? ' STALE' : ''), day(s.officialAt), day(s.resetsAt), pct(f.at24h), pct(f.at72h), pct(f.at7d)];
+      if (q.meters[s.id].sourceOfTruth === 'manual_reconcile') {
+        const d = dispatchState(s.id, rows, q, { at }); const unit = q.meters[s.id].unit;
+        const official = s.officialValue == null ? '; no official number yet' : `; last official ${unit === 'fraction' ? pct(s.officialValue) : `${s.officialValue} ${unit}`} at ${day(s.officialAt)}`;
+        return [s.id, '–', `unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${official}`, logged, s.tier, 'manual_reconcile' + (s.stale ? ' STALE' : ''), day(s.officialValue == null ? null : s.officialAt), day(s.resetsAt), '–', '–', '–'];
+      }
+      return [s.id + (q.meters[s.id].derived ? ' (worst of its parts)' : ''), bar(s.used), pct(s.used) + (s.estimated ? ' est.' : ''), logged, s.tier, (s.source || '–') + (s.stale ? ' STALE' : ''), day(s.officialValue == null ? null : s.officialAt), day(s.resetsAt), pct(f.at24h), pct(f.at72h), pct(f.at7d)];
     })) + '\n');
   }
   const recs = rows.filter((r) => r.kind === 'reconciliation');
@@ -102,14 +112,14 @@ export function cockpitPages(root = ROOT) {
   usage.push(table(['Day', 'Rows', 'Tokens', 'Quota share', 'USD est.'], Object.entries(ro.perDay).sort().map(([d, e]) => [d, e.rows, e.tokens, e.quotaFraction, e.usdEstimated])) + '\n');
   usage.push(`Attributed rows (task id and correlation id): ${pct(ro.attributedShare)}. Cost per task: ${ro.costPerTask ?? 'n/a'}; per merged task: ${ro.costPerMergedPr ?? 'n/a'}; per failed task: ${ro.costPerFailedTask ?? 'n/a'}.\n`);
   const st = slotState(rows, q); const dotGates = gates.filter((g) => /^dot\//.test(g.branch || ''));
-  usage.push(`## Dots swarm\n\nSlots in use: ${st.active} of ${st.capacity} (6 per Dot, observed config). Slot claims: ${Object.values(st.sessions).reduce((n, x) => n + x.claims, 0)}; slot-hours: ${Math.round(Object.values(st.sessions).reduce((n, x) => n + x.slotHours, 0) * 100) / 100}. Gated Dot branches: ${dotGates.length}, passing: ${dotGates.filter((g) => g.ok).length}. Dots' own daily allowance is read from its product page (manual), never from the shared Codex meter.\n`);
+  usage.push(`## Dots swarm\n\nSlots in use: ${st.active} of ${st.capacity} (6 per Dot, observed config). Slot claims: ${Object.values(st.sessions).reduce((n, x) => n + x.claims, 0)}; slot-hours: ${Math.round(Object.values(st.sessions).reduce((n, x) => n + x.slotHours, 0) * 100) / 100}. Gated Dot branches: ${dotGates.length}, passing: ${dotGates.filter((g) => g.ok).length}. Dots' own daily allowance is read from its product page by hand (manual_reconcile: the jobs handed to Dots are capped and counted), never from the shared Codex meter.\n`);
   usage.push('Ledger queries: `node scripts/team-route.mjs usage query --meter <id>` · `usage rollup` · `usage forecast` · `usage reconcile`.\n');
   pages['Usage.md'] = usage.join('\n');
 
   // ---- Dashboard ----
   const counts = Object.fromEntries(JOB_STATUSES.map((s) => [s, Object.values(jobs).filter((j) => j.status === s).length]));
   const watcher = events.filter((e) => e.type === 'watcher').pop();
-  const gauges = statuses.filter((s) => s.used != null && !q.meters[s.id].derived).sort((a, b) => b.used - a.used).slice(0, 8);
+  const gauges = statuses.filter((s) => s.used != null && !q.meters[s.id].derived && q.meters[s.id].sourceOfTruth !== 'manual_reconcile').sort((a, b) => b.used - a.used).slice(0, 8);
   pages['Dashboard.md'] = [header('Dashboard'),
     `**Kill switch:** ${kill.killed ? `ON (${kill.mode}): ${cell(kill.reason)}` : 'off'} · **Needs you:** ${inbox.length} ([[Inbox]]) · **Last watcher run:** ${watcher ? day(watcher.at) : 'never'}\n`,
     '## Jobs\n', table(JOB_STATUSES, [JOB_STATUSES.map((s) => counts[s])]) + '\n',

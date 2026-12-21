@@ -1,0 +1,63 @@
+## Result
+
+CAPS-1 of PILOT-C: Dots, Duet and the Gemini Agent, whose use nobody can read live, get a cap on the jobs handed to them, a ledger count of those jobs, and a weekly place for the owner's official number. Built on AUTH-1 (branch claude/signin-preflight at 8245755), because both change the run router's command list, the cockpit, the test file and Reference/Cloud device.md.
+
+- `Reference/quotas.yaml`: `dots_separate_allowance` (was dashboard), `claude_duet_usage` and `gemini_app_usage` (were manual) now have `sourceOfTruth: manual_reconcile` and `dispatchCap: { perDay: 3, perSession: 2 }`. The header comment says what manual_reconcile means and that the cap numbers are the team's ASSUMPTION, not a provider's limit.
+- `scripts/team/usage.mjs`: a ledger row kind `dispatch`, valid only on a meter with a dispatchCap and only with `agent_id`, `task_id` and `session_id`; `capMeterOf` (the capped meter of a task class); `dispatchState` (jobs in any 24 hours, in 7 days and in one session; a row stamped after the current time still counts, so a clock that goes back frees no place); `claimDispatch` (the check and the row under one lock, `team/locks/dispatch`; a dry run or a refusal writes nothing); `reconcileDue` (a manual_reconcile meter with no reading from api, dashboard or manual within `defaults.reconcileEveryDays`, 7).
+- `scripts/team-route.mjs`:
+  - `dispatch --agent dots|duet|gemini-agent --job J --session S [--dry-run]`: exit 0 means hand the job over, and it is counted; 4 means capped, or the quota preflight said no; 3 means the kill switch is on; 2 means an agent without a cap or a missing argument. Each answer writes a `dispatch` event, never a job event (these agents send no heartbeats, so the watcher would requeue a "running" job).
+  - `usage reading` takes `--units` for a meter counted in its own unit (Duet's minutes, the Gemini Agent's tasks) and `--used` for a fraction meter, and refuses the wrong one or both.
+  - `usage status` prints "unknown — capped at 3 dispatches/day (D in the last 24 h)" and the last official number, or "no official number yet", for these meters; its JSON gives `current_estimate: null` and `dispatch_cap: { per_day, per_session, last_24h }`.
+  - `check` refuses a manual_reconcile meter without a whole-number cap (perSession at most perDay), a missing `defaults.reconcileEveryDays`, and a task class with two capped meters. Its line now counts the caps.
+- `scripts/team/cockpit.mjs`: Usage.md shows these meters as unknown and capped (no gauge, no forecast); the Inbox asks "Reconcile <meter>" with the exact `usage reading` command when no official number is newer than 7 days; the Dashboard's fuel gauges leave them out; the Dots swarm line says manual_reconcile.
+- `Reference/Cloud device.md`: a "Dispatch caps" section (the commands, the session, the exit codes, what is and is not counted, the weekly reconcile), and residual constraint 5 now says the jobs are capped and counted, not that the use has no meter.
+- A defect the new test found: an estimate reading's time was shown as the last official time. This was in the new `usage status` line, in `usage status --json`'s `last_official_at`, and in the Usage page's "Official at" column. The last two were already wrong for every meter before this slice. All three now show a time only when an official value exists.
+- Two concurrency tests: "ten dispatchers released at the same moment hand out exactly three Dots jobs" (new), and the older "ten Dots claiming at once" slot test. The slot test caught a removed lock in only 1 of 3 runs. Each process now loads the code first and waits for one shared moment, so the claims overlap.
+
+INTENT: an estimate's time is no longer shown as the last official time (`usage status`, its JSON `last_official_at`, the Usage page's Official at column), because the new dispatch-cap test showed `usage status` calling an estimate official.
+
+TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment.
+
+## Evidence
+
+- `Reference/quotas.yaml`
+- `scripts/team/usage.mjs`
+- `scripts/team-route.mjs`
+- `scripts/team/cockpit.mjs`
+- `scripts/test-team-route.mjs`: four new tests (caps, rolling window, dry run, kill switch, unknown agent; Usage.md, Dashboard, Inbox reconcile, reading kinds, status text and JSON; check and ledger validation; ten dispatchers at once), and the start barrier in the slot test.
+- `Reference/Cloud device.md`
+- `handoffs/CAPS-1-report.md`
+
+Mutation checks, run by hand and then reverted (the code was restored and checked with grep):
+- Without the Dashboard filter, the Usage/Dashboard test fails.
+- Counting only rows stamped up to the current time fails the cap test (the clock-goes-back step).
+- Without the dispatch lock, the ten-dispatchers test failed 3 runs of 3 (it passed 3 of 3 with the lock).
+- Without the slot lock, the slot test failed 5 runs of 5 after the change (1 of 3 before it).
+
+## Checks
+
+Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
+
+```text
+# tests 50
+# pass 50
+# fail 0
+ok   registry: 12 workers, 8 steps
+ok   quotas: 35 meters, 20 task classes, 3 dispatch caps
+ok   policy: prefixes and limits name known workers
+ok   golden.yaml: 0 slice(s)
+ok   pilot.yaml: 2 slice(s)
+ok   pilot_gpu.yaml: 0 slice(s)
+ok   ledger: 183 rows
+ok   experience store: 7 entries, 1 verified
+```
+
+`node scripts/team-route.mjs check-doc "Reference/Cloud device.md"` fails only on the two links to Reference/Re-auth.md, which DOCS-1 adds; the new section's links and commands pass.
+
+Lessons: a test that starts several processes to race a lock can pass without the lock, because the processes start too far apart; have each load its code and then wait for one shared moment, and run the test once with the lock removed.
+
+Status: done
+Worker: claude-code-cloud
+Branch: claude/dispatch-caps
+Commit: integrator
+Untested: the cloud desk task does not run `dispatch` yet; its prompt gets the step once this slice is joined (next owner: the integrator). Whether 3 jobs a day and 2 a session suit the owner, and what Dots, Duet and the Gemini Agent really allow, are ASSUMPTIONS until the owner's first weekly readings (next owner: the owner). Jobs the owner hands over directly, and Duet's and the Gemini Agent's own Desk checks, are not counted, by design (next owner: Codex, the reviewer).

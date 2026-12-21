@@ -19,8 +19,9 @@ const HELP = {
   'agy-settings': '--workspace <dir> [--owns a,b] [--read-only] [--out f]: the sandbox settings for a dispatched agy run (the cloud twin of codex-dispatch.ps1)',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
+  dispatch: '--agent dots|duet|gemini-agent --job J --session S [--dry-run]: the cap check, right before a job is handed to an agent whose use nobody reads live (dispatchCap in Reference/quotas.yaml); a job let through is counted (exit 3 kill switch, 4 capped or queued)',
   signin: '[--worker w]: ask Codex, Antigravity and Colab whether they are signed in in this container; a change is recorded, exit 4 when one is not signed in or Codex\'s or Antigravity\'s check gives no usable answer (Colab\'s answers that are not about the sign-in are unknown and do not count; the run hook asks before each start and each retry)',
-  usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
+  usage: 'poll [agy|codex|github|colab] | status | reading --meter m (--used f for a fraction meter | --units n for a count) [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
   run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] [--cwd dir] -- <command...>: the dispatcher hook; the agent runs in --cwd (default here), its own process group (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
   job: 'add --job J --worker W --owns a,b [--step s] [--priority P1] [--depends x] [--merge-expected] | set --job J --status s [--reason r] | list',
@@ -118,6 +119,7 @@ async function main(argv) {
       const r = preflight({ taskClass: need(o.class, '--class'), priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
       out({ go: r.go, action: r.action, preferFallback: r.preferFallback, needsApproval: r.needsApproval, reasons: r.reasons }); return r.go ? 0 : 4;
     }
+    case 'dispatch': return dispatch(o);
     case 'signin': {
       const si = await import('./team/signin.mjs');
       if (o.worker && !si.PROBES[o.worker]) throw new Usage(`no sign-in check for ${o.worker}: one of ${Object.keys(si.PROBES).join(', ')}`);
@@ -223,11 +225,18 @@ async function check() {
       if (m.parent && !q.meters[m.parent]) errors.push(`quotas: ${id} parent ${m.parent} is unknown`);
       for (const c of m.children || []) if (!q.meters[c]) errors.push(`quotas: ${id} child ${c} is unknown`);
       for (const f of m.fallback || []) if (!q.meters[f] && f !== 'local_cpu') errors.push(`quotas: ${id} fallback ${f} is not a meter`);
-      if (!['api', 'dashboard', 'manual', 'estimate'].includes(m.sourceOfTruth)) errors.push(`quotas: ${id} sourceOfTruth ${m.sourceOfTruth}`);
+      if (!['api', 'dashboard', 'manual', 'estimate', 'manual_reconcile'].includes(m.sourceOfTruth)) errors.push(`quotas: ${id} sourceOfTruth ${m.sourceOfTruth}`);
+      // A meter nobody reads live is held by its dispatch cap, so the cap must be there and make sense.
+      if (m.sourceOfTruth === 'manual_reconcile' || m.dispatchCap != null) {
+        const c = m.dispatchCap || {}; const whole = (n) => Number.isInteger(n) && n > 0;
+        if (!whole(c.perDay) || !whole(c.perSession) || c.perSession > c.perDay) errors.push(`quotas: ${id} needs a dispatchCap with whole numbers perDay and perSession above 0, perSession at most perDay`);
+      }
     }
+    if (Object.values(q.meters).some((m) => m.dispatchCap) && !(Number.isInteger(q.defaults.reconcileEveryDays) && q.defaults.reconcileEveryDays > 0)) errors.push('quotas: defaults.reconcileEveryDays must be a whole number of days above 0');
+    for (const [id, c] of Object.entries(q.taskClasses)) if (c.meters.filter((m) => q.meters[m]?.dispatchCap).length > 1) errors.push(`quotas: task class ${id} names more than one meter with a dispatchCap`);
     for (const [id, c] of Object.entries(q.taskClasses)) for (const m of c.meters) if (!q.meters[m]) errors.push(`quotas: task class ${id} names unknown meter ${m}`);
     if (q.taskClasses.dot_internal?.meters.some((m) => ['shared_chatgpt_codex_allowance', 'codex_delegated_from_dots'].includes(m))) errors.push('quotas: dot_internal may never touch the shared Codex meter');
-    ok.push(`quotas: ${Object.keys(q.meters).length} meters, ${Object.keys(q.taskClasses).length} task classes`);
+    ok.push(`quotas: ${Object.keys(q.meters).length} meters, ${Object.keys(q.taskClasses).length} task classes, ${Object.values(q.meters).filter((m) => m.dispatchCap).length} dispatch caps`);
   }
   if (pol && reg) {
     for (const w of Object.keys(pol.branches.prefixes)) if (!reg.workers[w] && !reg.computeBackends[w] && w !== 'claude-code-pc') errors.push(`policy: branch prefix for unknown worker ${w}`);
@@ -260,6 +269,30 @@ async function check() {
   return errors.length ? 1 : 0;
 }
 
+// ---- dispatch caps ----------------------------------------------------------------------------------------------------------
+// Run right before a job is handed to Dots (an email), Duet or the Gemini Agent (a Desk job). Nobody reads their use live,
+// so the number of jobs handed out is what is capped (usage.mjs, claimDispatch). Exit 0: hand it over (the job is counted);
+// 4: do not, try again at the next dispatch. A dispatch event records either answer; no job event is written, since
+// these agents send no heartbeats and the watcher would take a "running" job for a silent one.
+async function dispatch(o) {
+  const u = await import('./team/usage.mjs'); const { registry } = await import('./team/route.mjs');
+  const agent = need(o.agent, '--agent'), job = need(o.job, '--job'), session = need(o.session, '--session');
+  const q = u.quotas(); const workers = registry().workers;
+  const meter = workers[agent] ? u.capMeterOf(workers[agent].taskClass, q) : null;
+  if (!meter) throw new Usage(`dispatch is for ${Object.keys(workers).filter((id) => u.capMeterOf(workers[id].taskClass, q)).join(', ')}, whose use nobody reads live; ${agent} has no dispatchCap (start it with run)`);
+  const k = killState(); if (k.killed) { out(`not dispatched: kill switch (${k.mode}): ${k.reason}`); return 3; }
+  const dry = !!o['dry-run']; const cor = o.correlation || correlationId();
+  const answer = (go, action, reasons, st = null) => {
+    if (!dry) writeEvent({ type: 'dispatch', job, worker: agent, meter, session, go, action, reasons: reasons.join('; ').slice(0, 280) || null, correlation_id: go ? cor : null });
+    out({ go, dryRun: dry, action, meter, reasons, correlation_id: go && !dry ? cor : null, ...(st ? { day: st.day, perDay: st.perDay, inSession: st.inSession, perSession: st.perSession } : {}) });
+    return go ? 0 : 4;
+  };
+  const pf = u.preflight({ taskClass: workers[agent].taskClass, priority: o.priority || 'P1' });
+  if (!pf.go) return answer(false, pf.action, pf.reasons);
+  const r = u.claimDispatch({ meter, agent, job, session, correlationId: cor, dryRun: dry });
+  return r.go ? answer(true, 'go', [], r.state) : answer(false, 'capped', r.reasons, r.state);
+}
+
 // ---- usage ------------------------------------------------------------------------------------------------------------------
 async function usage(o) {
   const u = await import('./team/usage.mjs'); const sub = o._[0] || 'status';
@@ -270,21 +303,35 @@ async function usage(o) {
     out(res); return 0;
   }
   if (sub === 'status') {
-    const rows = u.allStatus();
+    const rows = u.allStatus(); const q = u.quotas(); const ledgerRows = u.ledger();
+    // A meter nobody reads live shows no current number, only its cap and the jobs handed out in the last 24 hours.
+    const capOf = (id) => (q.meters[id].sourceOfTruth === 'manual_reconcile' ? u.dispatchState(id, ledgerRows, q) : null);
     if (o.json) {
-      const q = u.quotas();
       out(rows.map((s) => {
-        const m = q.meters[s.id]; const t = { ...q.defaults.thresholds, ...(m.thresholds || {}) };
+        const m = q.meters[s.id]; const t = { ...q.defaults.thresholds, ...(m.thresholds || {}) }; const d = capOf(s.id);
         return { meter: s.id, provider: m.provider, unit: m.unit, limit: m.limit ?? s.limit ?? null, window: m.window, soft: t.info, hard: t.warn, gate: t.gate, stop: t.stop,
-          current_estimate: s.used, estimated: s.estimated, tier: s.tier, last_official_value: s.officialValue ?? null, last_official_at: s.officialAt || null, stale: s.stale,
-          source_of_truth: m.sourceOfTruth || (m.derived ? 'derived' : null), fallback_routing: m.fallback || [], resets_at: s.resetsAt || null };
+          current_estimate: d ? null : s.used, estimated: s.estimated, tier: s.tier, last_official_value: s.officialValue ?? null, last_official_at: s.officialValue != null ? s.officialAt || null : null, stale: s.stale,
+          source_of_truth: m.sourceOfTruth || (m.derived ? 'derived' : null), fallback_routing: m.fallback || [], resets_at: s.resetsAt || null,
+          ...(d ? { dispatch_cap: { per_day: d.perDay, per_session: d.perSession, last_24h: d.day } } : {}) };
       }));
       return 0;
     }
     const bar = (x) => (x == null ? '   ?      ' : '█'.repeat(Math.round(Math.min(1, x) * 10)).padEnd(10, '░'));
-    out(rows.map((s) => `${s.id.padEnd(34)} ${bar(s.used)} ${s.used == null ? (s.count != null ? `${s.count} ${s.unit}`.padStart(5) : '  n/a') : String(Math.round(s.used * 100)).padStart(4) + '%'} ${(s.used == null && s.count != null ? 'no limit' : s.tier).padEnd(7)} ${s.source || '-'}${s.estimated ? ' (estimated)' : ''}${s.stale ? ' STALE' : ''}`).join('\n')); return 0;
+    out(rows.map((s) => { const d = capOf(s.id); return d ? `${s.id.padEnd(34)} unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${s.officialValue != null ? `; last official ${s.unit === 'fraction' ? `${Math.round(s.officialValue * 100)}%` : `${s.officialValue} ${s.unit}`} at ${s.officialAt}` : '; no official number yet'}` : `${s.id.padEnd(34)} ${bar(s.used)} ${s.used == null ? (s.count != null ? `${s.count} ${s.unit}`.padStart(5) : '  n/a') : String(Math.round(s.used * 100)).padStart(4) + '%'} ${(s.used == null && s.count != null ? 'no limit' : s.tier).padEnd(7)} ${s.source || '-'}${s.estimated ? ' (estimated)' : ''}${s.stale ? ' STALE' : ''}`; }).join('\n')); return 0;
   }
-  if (sub === 'reading') { out(u.manualReading({ meter: need(o.meter, '--meter'), used: Number(need(o.used, '--used')), source: o.source || 'dashboard', note: o.note || null })); return 0; }
+  if (sub === 'reading') {
+    // A fraction meter takes --used (0 to 1 of its limit); a meter counted in its own unit (minutes, tasks) takes --units.
+    const meter = need(o.meter, '--meter'); const m = u.quotas().meters[meter];
+    if (!m) throw new Usage(`unknown meter ${meter}`);
+    if (o.used != null && o.units != null) throw new Usage('usage reading takes --used or --units, not both');
+    const source = o.source || 'dashboard';
+    if (m.unit === 'fraction') {
+      if (o.units != null) throw new Usage(`${meter} is a fraction of its limit: give --used <0 to 1>, not --units`);
+      out(u.manualReading({ meter, used: Number(need(o.used, '--used')), source, note: o.note || null })); return 0;
+    }
+    if (o.used != null) throw new Usage(`${meter} counts ${m.unit}, not a fraction of a limit: give --units <${m.unit}>`);
+    out(u.countReading(meter, Number(need(o.units, '--units')), source, o.note || `entered by hand (${source})`)); return 0;
+  }
   if (sub === 'record') { out(u.recordRun(JSON.parse(need(o.json, '--json')))); return 0; }
   if (sub === 'fix') { const fix = {}; for (const k of ['timestamp', 'task_id', 'phase', 'correlation_id']) if (o[k.replace('_', '-')] != null) fix[k] = o[k.replace('_', '-')]; if (!Object.keys(fix).length) throw new Usage('usage fix --row <id> --timestamp|--task-id|--phase|--correlation-id <value> --reason <text>'); out(u.fixRow(need(o.row, '--row'), fix, need(o.reason, '--reason'))); return 0; }
   if (sub === 'backfill-codex') { const rows = u.backfillCodex(); out(`${rows.length} row(s) added from Codex rollout files`); return 0; }

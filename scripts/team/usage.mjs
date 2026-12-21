@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
-const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot']);
+const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot', 'dispatch']);
 const SOURCES = new Set(['api', 'dashboard', 'manual', 'estimate']);
 const NUMERIC = ['runtime_seconds', 'tokens_in', 'tokens_out', 'actions_count', 'compute_units', 'gpu_minutes', 'units', 'used_fraction', 'headroom_before', 'headroom_after', 'estimated_cost_usd', 'official_cost_usd', 'subagent_slot'];
 const AGENT_EMAIL = /^(noreply@anthropic\.com|267193182\+codex@users\.noreply\.github\.com|176961590\+gemini-code-assist\[bot\]@users\.noreply\.github\.com)$/i;
@@ -41,6 +41,10 @@ export function validateRow(row, q) {
   }
   if (row.kind === 'usage' && !['success', 'fail', 'dead-letter', 'running'].includes(row.status)) errors.push('usage status is success, fail, dead-letter or running');
   if (row.kind === 'usage' && row.task_class && !q.taskClasses[row.task_class]) errors.push(`unknown task class ${row.task_class}`);
+  if (row.kind === 'dispatch') {
+    if (q.meters[row.quota_meter] && !q.meters[row.quota_meter].dispatchCap) errors.push(`a dispatch row belongs on a meter with a dispatchCap, not ${row.quota_meter}`);
+    for (const k of ['agent_id', 'task_id', 'session_id']) if (typeof row[k] !== 'string' || !row[k]) errors.push(`a dispatch row names its ${k}`);
+  }
   for (const k of NUMERIC) if (row[k] != null && !(typeof row[k] === 'number' && Number.isFinite(row[k]) && row[k] >= 0)) errors.push(`${k} must be a finite number of at least 0`);
   if (row.used_fraction != null && row.used_fraction > 1.5) errors.push('used_fraction above 1.5 is not a reading');
   if (row.note && String(row.note).length > 300) errors.push('note longer than 300 characters: the ledger holds numbers, never logs');
@@ -641,4 +645,39 @@ function claimUnlocked({ sessionId, jobId, slices, correlationId = null, parentS
 }
 export function releaseSlot({ sessionId, slot, outcome = 'success' }, root = ROOT) {
   return record({ kind: 'slot', action: 'release', session_id: sessionId, subagent_slot: slot, status_note: outcome, quota_meter: 'dots_subagent_slots', task_class: 'dot_internal', source: 'estimate', estimated: true }, root);
+}
+
+// ---- dispatch caps (manual_reconcile meters: Dots, Duet, the Gemini Agent) -----------------------------------------------
+// Nobody can read these agents' use live, so the number of jobs handed to them is what is limited: perDay in any 24
+// hours (a rolling window, so no time zone decides where a day ends) and perSession in one dispatching session.
+export const capMeterOf = (taskClass, q) => (q.taskClasses[taskClass]?.meters || []).find((id) => q.meters[id]?.dispatchCap) || null;
+export function dispatchState(meterId, rows, q, { session = null, at = now() } = {}) {
+  const cap = q.meters[meterId].dispatchCap;
+  const mine = rows.filter((r) => r.kind === 'dispatch' && r.quota_meter === meterId);
+  // A row stamped after `at` still counts: a clock that went back never frees a place.
+  const within = (ms) => mine.filter((r) => Date.parse(r.timestamp) > at.getTime() - ms).length;
+  return { perDay: cap.perDay, perSession: cap.perSession, day: within(days(1)), week: within(days(7)), inSession: session ? mine.filter((r) => r.session_id === session).length : 0 };
+}
+// The check and the row it writes happen under one lock, so two dispatchers at once cannot both take the last place.
+// A dry run checks and writes nothing.
+export function claimDispatch({ meter, agent, job, session, correlationId = null, dryRun = false }, root = ROOT) {
+  return withLock('dispatch', () => {
+    const q = quotas(root); const st = dispatchState(meter, ledger(root), q, { session, at: now() });
+    const reasons = [];
+    if (st.day >= st.perDay) reasons.push(`${meter}: ${st.day} job(s) handed out in the last 24 hours; the cap is ${st.perDay} a day`);
+    if (st.inSession >= st.perSession) reasons.push(`${meter}: ${st.inSession} job(s) handed out in session ${session}; the cap is ${st.perSession} a session`);
+    if (reasons.length || dryRun) return { go: !reasons.length, reasons, state: st };
+    const row = record({ kind: 'dispatch', quota_meter: meter, provider: q.meters[meter].provider, agent_id: agent, task_id: job, session_id: session, correlation_id: correlationId, source: 'estimate', estimated: true, note: 'one job handed out; the use it causes is read by hand at the reconcile' }, root);
+    return { go: true, reasons, state: { ...st, day: st.day + 1, week: st.week + 1, inSession: st.inSession + 1 }, row };
+  }, root);
+}
+// The manual_reconcile meters whose newest official number (a reading typed from a product page, or the owner's own) is
+// older than defaults.reconcileEveryDays, or missing: the Inbox asks the owner for it.
+export function reconcileDue(rows, q, at = now()) {
+  const every = q.defaults.reconcileEveryDays;
+  return Object.entries(q.meters).filter(([, m]) => m.sourceOfTruth === 'manual_reconcile').map(([id, m]) => {
+    const last = rows.filter((r) => r.quota_meter === id && r.kind === 'reading' && ['api', 'dashboard', 'manual'].includes(r.source)).sort((a, b) => obsTime(a) - obsTime(b)).pop();
+    const lastAt = last ? last.observed_at || last.timestamp : null;
+    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || at.getTime() - Date.parse(lastAt) > days(every) };
+  }).filter((x) => x.due);
 }
