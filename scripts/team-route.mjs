@@ -19,7 +19,7 @@ const HELP = {
   'agy-settings': '--workspace <dir> [--owns a,b] [--read-only] [--out f]: the sandbox settings for a dispatched agy run (the cloud twin of codex-dispatch.ps1)',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
-  signin: '[--worker w]: ask Codex, Antigravity and Colab whether they are signed in in this container; a change is recorded, exit 4 when one is missing or its check gives no usable answer (the run hook asks before each start and each retry)',
+  signin: '[--worker w]: ask Codex, Antigravity and Colab whether they are signed in in this container; a change is recorded, exit 4 when one is not signed in or Codex\'s or Antigravity\'s check gives no usable answer (Colab\'s answers that are not about the sign-in are unknown and do not count; the run hook asks before each start and each retry)',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
   run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] [--cwd dir] -- <command...>: the dispatcher hook; the agent runs in --cwd (default here), its own process group (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
@@ -327,7 +327,8 @@ async function runHook(o) {
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
   // The agent's sign-in in this container (signin.mjs), asked again before each retry below: only a signed-in answer lets
   // it start. A missing sign-in, or a check with no usable answer, queues the job (the task does not fail) and puts one
-  // item in the Inbox for this container; route skips the agent here until a later check finds it signed in.
+  // item in the Inbox for this container; route skips the agent here until a later check finds it signed in or the
+  // record is 24 hours old.
   const si = await import('./team/signin.mjs');
   const queueForSignin = (reason) => writeEvent({ type: 'job', job, status: 'queued', needs: 'reauth', worker: agent, host: si.hostKey(), reason });
   const sb = await si.signinBlock(agent);

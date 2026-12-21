@@ -1,7 +1,9 @@
 // Sign-in checks (AUTH-1). Before the run hook starts Codex or Antigravity, and before a Colab job, the agent's own CLI is
 // asked whether it is signed in in this container. A missing sign-in never fails the task: the job waits in the queue, an
 // auth event records it, the Cockpit Inbox shows one "re-auth needed" line per agent and container, and route skips the
-// agent here until a later check finds it signed in. A probe's output is never stored: agy's names the signed-in account.
+// agent here until a later check finds it signed in or the record is 24 hours old (the run hook asks again before every
+// start, so an agent whose check says it is not signed in never starts). A probe's output is never stored: agy's names
+// the signed-in account.
 // A check that gets no usable answer (CLI absent, hung, or new wording) also queues the job: the run would not be safe to
 // start. ponytail: a sign-in that expires between this check and the agent's own start still fails that one run (the run
 // hook records it as failed); upgrade: the agent CLIs' own exit codes for an expired token, once they document them.

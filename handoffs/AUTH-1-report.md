@@ -4,7 +4,7 @@ AUTH-1 of PILOT-C: a sign-in check before every run, so a missing sign-in queues
 
 - `scripts/team/signin.mjs` (new): one probe per CLI agent (`codex login status`, `agy login --status`, Colab's `colab usage` through `colabAvailable()`), each answering ok, missing or error (Colab: ok, missing or unknown, where unknown is a reason other than the sign-in and is not recorded). Only an answer that changes this container's record becomes an `auth` event (worker, container as a 12-character hash of the host name, state, the steps' anchor). A record older than 24 hours no longer counts. The CLIs' output is never stored.
 - Run hook (`scripts/team-route.mjs run`): after the quota preflight and before the usage poll, and again before each retry, it asks the agent's probe; only ok starts the agent. Missing or error: a `queued` job event with `needs: reauth`, the worker and the container, `{ started: false, action: 'reauth' }` (outcome `reauth` before a retry), exit 4 (the existing "queued" code, so the AGENTS.md exit-code list holds). The agent's command never starts, and the job is never marked failed for it.
-- `signin [--worker w]`: asks every probe, records changes, exits 4 when one is missing or its check fails.
+- `signin [--worker w]`: asks every probe, records changes, exits 4 when one is not signed in or Codex's or Antigravity's check gives no usable answer (Colab's answers that are not about the sign-in are unknown: not recorded, and no exit 4).
 - `route`: a step candidate whose record in this container says missing or error is skipped with the reason, so the step's next candidate takes the work; the compute route sends a GPU job to the CPU backup when Colab's record says missing (after the registry's own block check).
 - `colab run`: records Colab's answer before the fallback, so a GPU job that runs on the CPU because Colab is not signed in leaves "re-auth needed: colab" in the Inbox; a job that waits instead (GPU-only, or Colab asked for) is queued with `needs: reauth`, worker colab and the container, so the Inbox lists it as waiting.
 - Cockpit Inbox: one line per agent and container whose newest record (by time) says missing ("re-auth needed") or error ("sign-in check failed", with the reason), with the jobs that wait in that container and a link to `Reference/Re-auth.md#<agent>` (the DOCS-1 slice writes that file).
@@ -27,9 +27,14 @@ Fix round 2 (Codex's review 2, handoffs/AUTH-1-review-2.md on the integration br
 2. The retry's sign-in check ran after the kill switch, approval and handoff checks, so a change during its 30 seconds could go unseen: those checks now run again after it, as the last checks before the start.
 3. The time comparison was untested because it was redundant (readEvents sorts events by time): it is removed, and a test pins the time order for signinState and the Inbox; that test fails when readEvents' sort is removed.
 
+Fix round 3 (the same wrong claims Codex's review 3 of DOCS-1 found in Reference/Re-auth.md, handoffs/DOCS-1-review-3.md on the integration branch; help text, comments and docs only, no change in behaviour):
+
+1. `signin` does not exit 4 for Colab's answers that are not about the sign-in (they are unknown, scripts/team/signin.mjs colabAnswer): the help line, Reference/Cloud device.md and this report now say so.
+2. Route skips an agent only while its record is less than 24 hours old (signinState): the comments at the top of scripts/team/signin.mjs and in the run hook now say so; Reference/Cloud device.md already did.
+
 INTENT: only a signed-in answer starts an agent: a check with no usable answer now queues the run instead of letting it start (Codex review 1, finding 1).
 
-TWINS: a missing signed-in pattern for both CLIs (Codex had one, Antigravity now too); the guards before a first start and before a retry (both now run after the sign-in check); matching by worker alone in the Inbox's waiting list and in the queued event (both now carry and match the container); the two Colab queue sites (both now carry needs reauth); one probe function for Codex and Antigravity (the order fixed once, in ask()). The time order is one rule, in readEvents, which signinState, the Inbox and route all read through.
+TWINS: a missing signed-in pattern for both CLIs (Codex had one, Antigravity now too); the guards before a first start and before a retry (both now run after the sign-in check); matching by worker alone in the Inbox's waiting list and in the queued event (both now carry and match the container); the two Colab queue sites (both now carry needs reauth); one probe function for Codex and Antigravity (the order fixed once, in ask()). The time order is one rule, in readEvents, which signinState, the Inbox and route all read through. Fix round 3's two wrong claims stood in DOCS-1's Reference/Re-auth.md (Gemini's fix round 3) and here: the help line, two comments, Reference/Cloud device.md and this report.
 
 ## Evidence
 
