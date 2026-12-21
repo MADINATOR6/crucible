@@ -157,6 +157,14 @@ Do not merge, push to main, deploy, publish, spend money or credits, or message 
 When you are done, open one draft pull request if there is a repository. Say what you built, what you tested and what you did not test.
 ```
 
+If a client, customer or guest will see the result as a web page, attach `.claude/skills/showpiece/SKILL.md` and its `template/kit.js` to the brief and add these lines:
+
+```text
+Read the attached method and follow it. Before any code, write its five lines into five-lines.md, with the three sentences you chose from.
+Take what the job needs from the attached kit.js. It has no look on purpose: layout, colours and controls come from the job.
+Give me plain files with relative paths that open without a build step. Claude checks them on the PC with page-check, and another AI judges the pictures without knowing who made them.
+```
+
 To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
 
 ## 5. General use
