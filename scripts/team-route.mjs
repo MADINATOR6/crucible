@@ -19,6 +19,7 @@ const HELP = {
   'agy-settings': '--workspace <dir> [--owns a,b] [--read-only] [--out f]: the sandbox settings for a dispatched agy run (the cloud twin of codex-dispatch.ps1)',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
+  signin: '[--worker w]: ask Codex, Antigravity and Colab whether they are signed in in this container; a change is recorded, exit 4 when one is missing (the run hook asks before each start)',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
   run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] [--cwd dir] -- <command...>: the dispatcher hook; the agent runs in --cwd (default here), its own process group (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
@@ -116,6 +117,11 @@ async function main(argv) {
       const { preflight } = await import('./team/usage.mjs');
       const r = preflight({ taskClass: need(o.class, '--class'), priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
       out({ go: r.go, action: r.action, preferFallback: r.preferFallback, needsApproval: r.needsApproval, reasons: r.reasons }); return r.go ? 0 : 4;
+    }
+    case 'signin': {
+      const si = await import('./team/signin.mjs');
+      if (o.worker && !si.PROBES[o.worker]) throw new Usage(`no sign-in check for ${o.worker}: one of ${Object.keys(si.PROBES).join(', ')}`);
+      const r = await si.checkAll(ROOT, o.worker ? [o.worker] : undefined); out(r); return r.some((x) => x.state === 'missing') ? 4 : 0;
     }
     case 'usage': return usage(o);
     case 'run': return runHook(o);
@@ -319,6 +325,17 @@ async function runHook(o) {
   if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
+  // The agent's sign-in in this container (signin.mjs): a missing one queues the job and puts a re-auth item in the Inbox;
+  // the task does not fail, and route skips the agent here until a later check finds it signed in.
+  const si = await import('./team/signin.mjs');
+  if (si.PROBES[agent]) {
+    const a = await si.probe(agent); si.noteSignin(agent, a);
+    if (a.state === 'missing') {
+      const reason = `re-auth needed: ${agent} is not signed in in this container (${a.reason}); steps: ${si.REAUTH_DOC}#${agent}`;
+      writeEvent({ type: 'job', job, status: 'queued', needs: 'reauth', worker: agent, reason });
+      out({ started: false, action: 'reauth', reasons: [reason] }); return 4;
+    }
+  }
   const cor = o.correlation || correlationId(); const q = u.quotas(); const meters = q.taskClasses[taskClass].meters;
   const poll = () => { const res = {}; if (/^agy_/.test(taskClass)) res.agy = u.pollAgy(); if (/^codex_/.test(taskClass)) res.codex = u.pollCodex(); return res; };
   const headroom = () => Object.fromEntries(u.allStatus().filter((s) => meters.includes(s.id)).map((s) => [s.id, s.used == null ? null : Math.round((1 - s.used) * 1e6) / 1e6]));

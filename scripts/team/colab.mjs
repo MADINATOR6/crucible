@@ -9,6 +9,7 @@ import { join, resolve, relative, isAbsolute } from 'node:path';
 import { ROOT, writeEvent, idempotencyKey, correlationId, killState, now } from './core.mjs';
 import { registry } from './route.mjs';
 import { recordRun, parseColabUsage, preflight } from './usage.mjs';
+import { noteSignin, colabAnswer } from './signin.mjs';
 
 export const COLAB = process.env.COLAB_CLI || '/root/.local/colab-cli/bin/colab';
 const RESUME = 75;
@@ -75,6 +76,7 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   if (runtime !== 'local' && spec.compute !== 'cpu') {
     const pf = preflight({ taskClass: 'colab_compute' }, root);
     const avail = colabAvailable();
+    noteSignin('colab', colabAnswer(avail), root); // a missing sign-in shows in the Inbox as re-auth needed: colab
     if (!avail.ok || !pf.go) { why = !avail.ok ? avail.reason : pf.reasons.join('; '); use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', reason: `Colab asked for and unavailable: ${why}` }, root); return { ok: false, queued: true, reason: why }; } }
     else use = 'colab';
   } else use = 'local';

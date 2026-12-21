@@ -1,0 +1,57 @@
+// Sign-in checks (AUTH-1). Before the run hook starts Codex or Antigravity, and before a Colab job, the agent's own CLI is
+// asked whether it is signed in in this container. A missing sign-in never fails the task: the job waits in the queue, an
+// auth event records it, the Cockpit Inbox shows one "re-auth needed" line per agent and container, and route skips the
+// agent here until a later check finds it signed in. A probe's output is never stored: agy's names the signed-in account.
+// ponytail: a sign-in that expires between this check and the agent's own start still fails that one run (the run hook
+// records it as failed); upgrade: the agent CLIs' own exit codes for an expired token, once they document them.
+import { spawnSync } from 'node:child_process';
+import { hostname } from 'node:os';
+import { ROOT, readEvents, writeEvent, now, hours, sha256 } from './core.mjs';
+
+export const REAUTH_DOC = 'Reference/Re-auth.md';
+// An auth record older than this says nothing about the container any more: a cloud container lives less than a day.
+export const AUTH_MAX_AGE_HOURS = 24;
+// The container in events: a hash of its host name, so a container matches its own records without naming the machine.
+export const hostKey = () => sha256(hostname()).slice(0, 12);
+
+const NOT_SIGNED_IN = /not (?:logged|signed) in|logged out|login required/i;
+function ask(label, bin, args, okText) {
+  const r = spawnSync(bin, args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (r.error) return r.error.code === 'ENOENT' ? { state: 'unknown', reason: `${label}: the CLI is not installed here` } : { state: 'unknown', reason: `${label} did not answer in 30 s` };
+  const out = `${r.stdout || ''}${r.stderr || ''}`;
+  if (r.status === 0 && (!okText || okText.test(out))) return { state: 'ok' };
+  if (NOT_SIGNED_IN.test(out)) return { state: 'missing', reason: `${label}: not signed in` };
+  return { state: 'unknown', reason: `${label} exit ${r.status}` };
+}
+// Each probe answers ok, missing, or unknown (the CLI is absent, hung or said something else; unknown changes nothing).
+export const PROBES = {
+  'codex-cli': () => ask('codex login status', process.env.CODEX_BIN || 'codex', ['login', 'status'], /logged in/i),
+  'antigravity-cli': () => ask('agy login --status', process.env.AGY_BIN || 'agy', ['login', '--status']),
+  colab: async () => {
+    const { colabAvailable } = await import('./colab.mjs');
+    return colabAnswer(colabAvailable());
+  },
+};
+// colabAvailable() says why Colab cannot be used; only "not signed in" is a missing sign-in.
+export const colabAnswer = (avail) => (avail.ok ? { state: 'ok' } : /not signed in/i.test(avail.reason || '') ? { state: 'missing', reason: avail.reason } : { state: 'unknown', reason: avail.reason || null });
+export const probe = async (worker) => (PROBES[worker] ? PROBES[worker]() : { state: 'unknown', reason: `no sign-in check for ${worker}` });
+
+// The newest auth record for a worker in this container, while it is recent enough to count.
+export function signinState(worker, events, { host = hostKey(), at = now() } = {}) {
+  let last = null;
+  for (const e of events) if (e.type === 'auth' && e.worker === worker && e.host === host) last = e;
+  if (!last || at.getTime() - Date.parse(last.at) > hours(AUTH_MAX_AGE_HOURS)) return { state: 'unknown', since: null };
+  return { state: last.state, since: last.at, reason: last.reason || null };
+}
+// A probe's answer becomes an event only when it changes this container's record, so a signed-in agent adds no event per run.
+export function noteSignin(worker, answer, root = ROOT, { host = hostKey(), at = now() } = {}) {
+  if (!['ok', 'missing'].includes(answer.state)) return null;
+  if (signinState(worker, readEvents(root), { host, at }).state === answer.state) return null;
+  return writeEvent({ type: 'auth', worker, host, state: answer.state, reason: answer.reason || null, steps: `${REAUTH_DOC}#${worker}` }, root);
+}
+// Every probe this container has, recorded; the signin command prints the result.
+export async function checkAll(root = ROOT, workers = Object.keys(PROBES)) {
+  const out = [];
+  for (const w of workers) { const a = await probe(w); noteSignin(w, a, root); out.push({ worker: w, state: a.state, reason: a.reason || null, steps: a.state === 'missing' ? `${REAUTH_DOC}#${w}` : null }); }
+  return out;
+}
