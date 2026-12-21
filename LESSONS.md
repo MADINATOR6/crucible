@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [models] Judge a new model on a finished job whose real faults you already know, not on a made-up test: a made-up one was solved by nearly every model, our own old page told them apart (source: MODELS-1)
+- 2026-12-22 [claude] [models] A model name stands in more places than the policy: the retry rule knew only two Gemini families, so a new one would never have stepped up. Search the scripts for the old name before a switch (source: MODELS-1, scripts/ccx-core.ps1)
 - 2026-12-22 [claude] [gemini-app] The Gemini app runs without a window: job on the AI Team Desk, then a mail from the user to the user with the subject GEMINI BELL starts it (7 seconds), or its own schedule does. The mail only rings, it never holds the job (source: Reference/Team map.md, Gemini without its window)
 - 2026-12-22 [claude] [testing] Drag a picture on a page with a real mouse, not only by script: Chrome carries the <img> away and ends the drag (pointercancel) until `dragstart` is prevented. And judge only fresh pictures: one judge got shots from before a repair (source: SHOWPIECE-4)
 - 2026-12-22 [claude] [images] Two pictures that must lie on top of each other: cut the piece out of the first, give it back as the reference and ask for "exactly the same framing, the only change is ..."; four of four fitted without any 3D (source: SHOWPIECE-4)

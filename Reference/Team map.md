@@ -34,6 +34,49 @@ Who does what in the team, and what each feature we found in the three subscript
 
 The control center shows the first three and Codex under AI usage; a Claude session writes the numbers of Claude and the Gemini app.
 
+## Which model for which job
+
+As of 22 Dec 2026 (MODELS-1, user request). `ccx/policy.json` applies it by itself; this table is for work you hand out yourself. `node scripts/models.mjs` finds new models.
+
+| Job | Claude | ChatGPT | Gemini |
+| --- | --- | --- | --- |
+| Small, clear, or many of the same | Haiku 5.5; Sonnet 5.6 at low | GPT-6.2 Sol; Terra 6.1 for pictures and screens | Helium medium |
+| Ordinary work and its check | Sonnet 5.6 at medium | **GPT-6.3 Astra**, low or medium | **Helium high** |
+| Hard, long, or it must look good | **Opus 5.6** at medium, high for the hard part | GPT-6.3 Astra at high | Neon high; Carbon or the Orchestrator for very long jobs |
+
+What is new, and what to write into a brief because of it:
+
+- **Opus 5.6** (21 Dec, same price as 5.5) checks its own work more, sees pictures and space better, builds 3D and simulations in code. It keeps pages plain unless asked, so a brief for something a client sees ends with "Make visuals look better." (Anthropic: 15 to 40% more tokens). On research it can read too much: "Keep each tool output small." It takes warnings from other AIs as rules: say that they are things to check. Medium is the normal setting; medium means less thinking than on older models and still beats them.
+- **Sonnet 5.6** at low often beats 5.5 and costs less. It sometimes changes what nobody asked for and leaves things out of its report, so its brief says: "Make the smallest change that fully does what was asked. In the report name every change, and everything that failed or that you did not test."
+- Both decline more in biology and cryptography than 5.5. That can meet nursing questions: then use Sonnet 5.5 or Gemini for that one question.
+- **Haiku 5.5** solved our small test too, for less than a cent, but wrote five times as much to get there.
+- **GPT-6.3 Astra** (11 Dec) hears sound and sees video in the ChatGPT app. Its Persistent mode works for hours and eats the Plus allowance: only when the user asks for it. There is no 6.3 Sol. GPT-5.6 is gone since 2 Dec.
+- **Gemini Helium** (18 Dec) follows Hydrogen and costs half of Neon, so the week lasts about twice as long. Argon closed on 15 Dec. In Antigravity Claude is still 5.5.
+- **Programs:** `opus` and `sonnet` mean 5.6 only from Claude Code 2.1.354; older ones need `claude-opus-5-6` in full.
+- **Claude's limits are up to double until 4 January 2027, 11 am Sydney time.**
+
+Our trial, 22 Dec 2026: the first version of our own walk-in page, in which Codex and a mouse test had found three real faults: the opening flight interrupted, the picture dragged away by the browser, a finger lost during a drag. Reading only, no tools.
+
+| Model | The three faults | Time | Price by list, or share |
+| --- | --- | --- | --- |
+| GPT-6.3 Astra low (3 rounds), medium (1) | **3 of 3 every time** | 20 to 29 s | for the same tokens 1.6 to 1.9 times Sol's share of the Plus allowance (88 logged runs in December) |
+| GPT-6.2 Sol medium (3 rounds) | 2 of 3 each time, the lost finger missing | 33 to 37 s | 1 |
+| GPT-6.1 Terra medium | 2 of 3, one wrong alarm | 21 s | half of Sol |
+| Opus 5.6 medium / high | 2 of 3, the lost finger missing; four / three other points to look at | 52 s / 68 s | $0.17 at medium |
+| Opus 5.5 medium | 2 of 3, the same one missing | 93 s | $0.25 |
+| Sonnet 5.6 medium / low | 2 of 3, the same one missing | 42 s / 39 s | $0.09 / $0.08 |
+| Haiku 5.5 medium | 1 of 3 | 44 s | under $0.02 |
+| Neon medium (2 rounds) | 3 of 3 each time | 160 to 169 s; Neon high gave no answer within our limit of 270 s | 1 per token |
+| **Helium high** (3 rounds) | **3 of 3 every time** | 105 to 120 s | half of Neon per token |
+| Helium medium (3 rounds) | 3, 2 and 2 of 3, the opening missing | 50 to 57 s | half |
+| Helium low (3 rounds) | 2 of 3 each time, the opening missing | about 30 s | half |
+
+So a check by a second maker is worth more than a bigger model of the same one: Claude's own models all missed the same fault, and Astra and Gemini saw it.
+
+Helium medium also wrote a repair for two more faults of that page: one right, one half right. A test with a real mouse found the missing half in a minute, reading had not.
+
+A second test (eight planted faults and one small function) was too easy: 14 of 16 settings got everything. One page and few rounds: enough to choose a default, not to rank the models.
+
 ## Where the AIs meet
 
 - **On the PC:** Claude Code, Codex and Antigravity share this repository, ccx and [LESSONS.md](../LESSONS.md).
@@ -147,7 +190,7 @@ User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity
 | --- | --- | --- | --- |
 | Dots | Big builds, watching, reminders; own cloud computer | Yes, by mail from the user's address; each mail needs the user's yes | In use |
 | Dots by phone call, Slack, Teams | Reach it from anywhere | A message starts it | Ready |
-| Codex app, command line, editor | Hard checks, plans; GPT-6.3 Astra for complex, GPT-6.2 Sol below | Yes: `codex exec`, ccx | In use |
+| Codex app, command line, editor | Hard checks, plans; GPT-6.3 Astra, and GPT-6.2 Sol for the small ones | Yes: `codex exec`, ccx | In use |
 | Codex cloud tasks | Work on a GitHub branch, PC off | Yes: comment on a pull request | Ready; uses the shared allowance |
 | Codex review on GitHub | Reads each pull request | Yes, once switched on | Ready; uses the shared allowance |
 | Codex automations | Repeated jobs | Yes, PC must be on | Spare |
@@ -188,6 +231,7 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-22 Ten models on one review job from our own work: table under Which model for which job.
 - 2026-12-22 Gemini app (Neon) as planner of an explorable page: one overview, four rooms, prompts, words and closing question as clean JSON in about a minute; the prompts worked, one of four facts was wrong (a paper filter holds oils back). Antigravity's picture model then drew four cutaways that lie on top of the overview, all at once in 110 seconds; one of four needed a second try. The page: 1,000 KB, 0 failed in `page-check` at the first run; no blind judge yet.
 - 2026-12-21 Claude (Opus helper) as page builder with a browser, no guide: 93 minutes and 230,000 tokens for one listing page with a 3D flat and the real sun, 18 checks fine, 0 failed; dark theme, no 3D graphics and every control held when tried. So time and a strong builder reach the level too; `/showpiece` lifts the quick five-minute builds most.
 - 2026-12-21 Antigravity (Neon high) as page builder without a browser: a complete working page of 37 to 78 KB in 4 to 6 minutes; five pages and two rounds of judging took 5% of its week. Without `/showpiece` it made the same cream page with bordered cards for a hair salon and for a bicycle workshop. It cannot count bytes: every page broke the size limit in the brief.
@@ -209,6 +253,8 @@ Newest first. Add a line when a job shows how well an AI does something; the tab
 ## Sources
 
 The three full lists (124, 45 and 43 features, each with its page) are on the PC in `media-out/team-map/`, outside Git.
+
+Models: [Opus 5.6 and Sonnet 5.6](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6), [prompting Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [prompting Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6), [Claude Code and its model names](https://code.claude.com/docs/en/model-config), [GPT-6.3 Astra](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra), [ChatGPT models](https://learn.chatgpt.com/docs/models), [Gemini release notes](https://aistudio.google.com/docs/changelog), [Gemini prices](https://aistudio.google.com/docs/pricing).
 
 Anthropic: [Ultra](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan), [limits](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work), [Fable resets](https://support.claude.com/en/articles/17506494), [API credits](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans), [Duet](https://support.claude.com/en/articles/17631495), [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web), [cloud scheduled tasks](https://code.claude.com/docs/en/routines), [projects](https://code.claude.com/docs/en/claude-projects), [workflows](https://code.claude.com/docs/en/workflows), [headless](https://code.claude.com/docs/en/headless), [artifacts](https://support.claude.com/en/articles/17153992), [Ultrareview](https://code.claude.com/docs/en/ultrareview).
 

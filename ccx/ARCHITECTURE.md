@@ -20,7 +20,7 @@ USER ──> Claude Code session (orchestrator: AGENTS.md, HANDOFF.md)
            │
            ├── Workers
            │     Codex ..................... scripts\codex-dispatch.ps1 [-TaskId]  (gpt-6.2-sol or gpt-6.3-astra by class)
-           │     Claude .................... this session (claude-opus-5-5)
+           │     Claude .................... this session (claude-opus-5-6)
            │     Claude subagents .......... .claude/agents/ccx-scout (haiku), ccx-reviewer (opus)
            │     Codex subagents ........... ~/.codex/agents (user's: researcher/worker/advisor)
            ├── MCP / tools ................. policy mcp section + agent tool allowlists
@@ -122,10 +122,10 @@ Example: create a root task without a key, then add two synthetic parser child t
 
 | Agent | Model | Set in |
 |---|---|---|
-| Claude (lead, orchestrator) | claude-opus-5-5 | the session; policy `models.claude.lead` |
-| Claude cheap subagent | claude-haiku-4-5 (`ccx-scout`) | `.claude/agents/ccx-scout.md` |
+| Claude (lead, orchestrator) | claude-opus-5-6 | the session; policy `models.claude.lead` |
+| Claude cheap subagent | claude-haiku-5-5 (`ccx-scout`) | `.claude/agents/ccx-scout.md` |
 | Claude independent reviewer | opus, effort high (`ccx-reviewer`) | `.claude/agents/ccx-reviewer.md` |
-| Codex dispatches | gpt-6.2-sol (routine, normal) or gpt-6.3-astra (complex and higher, since 2026-12-14); a model missing from the catalog falls back to the default gpt-6.3-astra, then gpt-6.2-astra, gpt-6.2-sol, gpt-6-astra, gpt-6.1-sol, gpt-6-sol | policy `models.codex` |
+| Codex dispatches | gpt-6.2-sol (routine) or gpt-6.3-astra (normal since 2026-12-22, complex and higher since 2026-12-14); a model missing from the catalog falls back to the default gpt-6.3-astra, then gpt-6.2-astra, gpt-6.2-sol, gpt-6-astra, gpt-6.1-sol, gpt-6-sol | policy `models.codex` |
 | Codex everyday use (outside dispatches) | the user's global default (gpt-6-sol, medium) | `~/.codex/config.toml`, unchanged |
 
 Effort by class (Codex base → max; Claude base → max):
