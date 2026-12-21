@@ -16,7 +16,7 @@ Owner: Claude. Type: implement. Class: normal. Risk: low. Reviewer: Gemini or Co
 ## Decisions
 
 - Refused inside the folder: every name that starts with a dot, `*.pem` and `*.key` (the same list `scripts/sync-mirror.ps1` skips). Judged on the real path, with `realpathSync.native`, so a short Windows name (`ENV~1`) does not slip through. No list of allowed endings: a page with an unusual asset would then fail the "no missing file" check.
-- Refused with exit 2, judged on the real path: a folder that holds the home folder (home itself, a link to it, `C:\Users`, the drive), because well-known secrets lie there at names a page can guess; and a single page directly in a first-level folder of home (Downloads, the desktop), because its neighbours are private files. A folder given as the target is meant, so it passes.
+- Refused with exit 2, judged on the real path: a folder that holds the home folder (home itself, a link to it, `C:\Users`, the drive), because well-known secrets lie there at names a page can guess; and a single page directly in a first-level folder of home (Downloads, the desktop), because its neighbours are private files. The same two rules hold for OneDrive, where Windows keeps the desktop and the documents on the user's PC. A folder given as the target is meant, so it passes.
 - Not refused: a secret with an ordinary name (`credentials.json`) in the page's own folder. A list of such names would also hit `secret-garden.jpg`; a page from a stranger belongs in a folder of its own.
 - `chromiumSandbox` is on everywhere except for root (a cloud container), where Chrome refuses to start with it. `--ignore-gpu-blocklist` is gone: the graphics card is used without it (measured: same card, 77 against 73 pictures a second).
 - The self-test's clock is stopped at one minute instead of one second: on a busy PC more than a second passed between two calls, and the test died with "Cannot fast-forward to the past".
@@ -38,10 +38,11 @@ Untested: `flow.mjs` with the signed-in profile (the user's one-time sign-in is 
 
 First look, Gemini (gemini-4-neon-medium), 2026-12-21, on 8e0387c: all four questions passed, nothing refused that people really use. Two small points, both repaired: a link to the home folder got past the guard (the commit check had found it too), and a page directly on a drive would have shown empty (now a clear message).
 
-## Question for the reviewer (second look)
+Second look, Gemini, on 66baac8: the guard judges the folder the server serves (16 Windows and 12 Linux paths tried), nothing refused or let through against the Decisions, texts right. One small point, repaired: the test no longer checked the key rule on Linux. Found by the commit check meanwhile and repaired too: the desktop on this PC lies in OneDrive, one level deeper, so a loose page there got through (the new test failed on 66baac8).
 
-Only what changed since then: `known()`, `check()`'s first two lines and the two tests in `partsTest()` of `scripts/page-check.mjs`, the bullet on skills in `cloud/README.md`, one half sentence in `EXTERNAL-TOOLS.md`, and the Decisions above. The diff lies in `media-out/sp2-second-look.diff`, because Git is out of reach in your sandbox.
+## Question for the reviewer (third and last look)
 
-1. Does the guard now judge the same real folder that the server then serves, on Windows and Linux?
-2. Is a target refused that people really use? Is one let through that the Decisions call refused?
-3. Do the texts say what the code does?
+Only what changed since 66baac8: `known()` (the function `loose`, home and OneDrive) and two test lines in `partsTest()` of `scripts/page-check.mjs`, one half sentence in `EXTERNAL-TOOLS.md`, and the texts above. The diff lies in `media-out/sp2-third-look.diff`.
+
+1. Is `known()` right for: OneDrive unset, set but not there, inside home, outside home; a folder target directly in OneDrive; a page on the OneDrive desktop; Linux, where OneDrive does not exist?
+2. Is anything else in the diff wrong?
