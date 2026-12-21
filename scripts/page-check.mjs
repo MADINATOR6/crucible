@@ -107,14 +107,16 @@ const start = chromium => chromium.launch({ executablePath: process.env.CRUCIBLE
 function known(target) {   // an address, or a page or folder that is there
   const web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
   if (web ? !URL.canParse(target) : !stat) usage(web ? `${target} is not an address` : `${target} does not exist`);
-  const up = stat && path.relative(stat.isDirectory() ? target : path.dirname(target), home);   // the page can read its folder: never the one that holds your home
-  if (stat && !up.startsWith('..') && !path.isAbsolute(up)) usage(`${target} lies loose among your own files; put the page in a folder of its own`);
-  if (stat?.isDirectory() && !fs.existsSync(path.join(target, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
-  return { web, stat };
+  if (web) return { web };
+  const real = fs.realpathSync.native, dir = real(stat.isDirectory() ? target : path.dirname(target)), up = path.relative(dir, real(home));   // up: the way from the page's folder to your home folder
+  // the page can read its folder: so never your home or what holds it, and no single page in Downloads or on the desktop
+  if (dir === path.parse(dir).root || (up === '..' ? !stat.isDirectory() : !up.startsWith('..') && !path.isAbsolute(up))) usage(`${target} lies loose among your own files; put the page in a folder of its own`);
+  if (stat.isDirectory() && !fs.existsSync(path.join(dir, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
+  return { web, stat, dir };
 }
 async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
-  const t0 = Date.now(), { web, stat } = known(target);
-  const own = web ? null : await serve(stat.isDirectory() ? target : path.dirname(target)), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
+  const t0 = Date.now(), { web, stat, dir } = known(target);
+  const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
   const browser = shared || await start(chromium);
@@ -232,9 +234,11 @@ async function partsTest(browser, root, server, say) {
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
   for (const f of ['.env', 'server.key']) fs.writeFileSync(path.join(root, 'other', f), 'x');
-  const kept = [await ask('.env'), await ask('server.key'), await ask('ENV~1')]; say('its server keeps hidden files and keys from the page, by their short Windows name too', kept[0] === 403 && kept[1] === 403 && kept[2] !== 200, kept.join(' '));
+  const kept = [await ask('.env'), await ask('SERVER.key'), await ask('ENV~1'), await ask('./server.key::$DATA')]; say('its server keeps hidden files and keys from the page, by their other Windows names too', kept[0] === 403 && !kept.includes(200), kept.join(' '));
   const { chromiumSandbox } = await start({ launch: async options => options }); say("Chrome's own sandbox is on, except for root in a cloud container", chromiumSandbox === (process.getuid?.() !== 0), chromiumSandbox);
-  const loose = spawnSync(process.execPath, [fileURLToPath(import.meta.url), home], { encoding: 'utf8' }); say('refuses a page that lies loose in the home folder', loose.status === 2 && /folder of its own/.test(loose.stderr), loose.stderr);
+  const good = path.join(root, 'good'), link = path.join(root, 'link'); fs.symlinkSync(good, link, 'junction');   // a temporary folder plays the home folder; no link ever leads to the real one
+  const loose = [[good, good], [link, good], [path.join(good, 'index.html'), root]].map(([target, own]) => { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), target], { encoding: 'utf8', env: { ...process.env, USERPROFILE: own, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); return r.status === 2 && /folder of its own/.test(r.stderr); });
+  say('refuses the home folder, a link to it, and a page that lies loose among your files', loose.every(Boolean), loose);
   const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://['], { env: { ...process.env, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); say('a broken address is a usage error', status === 2, `exit ${status}`);
 }
 async function selfTest(chromium) {
