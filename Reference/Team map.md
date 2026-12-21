@@ -88,7 +88,9 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 | Video and music in the Gemini app | Quick tries; they use up the app's allowance, so prefer Flow | No | Spare |
 | Avatar | Films with the user's own face and voice | No | Only if the user wants it |
 | Pomelli | Posts and short promo clips that match a website's look; free | No | Ready |
-| Stitch | Screen designs from words, then Dots or Codex builds them | No | Ready |
+| Stitch (stitch.google.com) | App and dashboard screens that belong together, from words, a sketch or a screenshot; gives HTML, Figma and a `DESIGN.md` (colours, letters, spacing and why, in one text file every AI can read). For a page that must impress, `/showpiece` leads. Free, daily credits, reset at midnight UTC | Yes, once the user makes a key: remote MCP `https://stitch.googleapis.com/mcp`, header `X-Goog-Api-Key`, for Claude, Codex and Antigravity. A screen can take minutes: wait, do not send it twice | Needs the user's key; quality not measured. Claude in Chrome cannot see its window (22 Dec 2026) |
+| Project Genie (labs.google/fx/projectgenie) | Worlds you walk through, made from words or a photo | No | Closed on AI Pro (22 Dec 2026): visiting and creating need AI Ultra; Pro has a waitlist |
+| Playground (labs.google/playground) | Small games from words | No | Not available in the user's region (22 Dec 2026); Claude or Dots builds games meanwhile |
 | Gemini app | Second opinion, judging one film, long documents | No | In use |
 | Gemini Agent | Research, Gmail, Calendar, Drive, writes results to the Desk | Up to 10 schedules inside the app | In use |
 | Tasks | Up to 15 jobs at once in the background | Schedules inside the app | Ready |
