@@ -1120,6 +1120,23 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   assert.equal(twice.status, 0, twice.stderr);
   const kept = usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note;
   assert.equal(kept.length, 296); assert.ok(kept.endsWith(' [REDACTED:secret]'), kept.slice(-40));
+  // A note may need more passes than a fixed number: each pass here takes one keyword off. This one is 302 characters
+  // after four passes and 297 as stored, so only a check after the last pass that changes it accepts it.
+  const kw = ['p', 'wd'].join('') + ': ';
+  const many = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(279) + ' ' + kw.repeat(4) + fakeMail('a', 'b.cd')]);
+  assert.equal(many.status, 0, many.stderr);
+  assert.equal(usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note.length, 297);
+  // A fixed field needs a value, so an empty one or a flag given none is refused; a fixed task id must also pass the id rule.
+  for (const [args, why] of [[['--task-id', ''], /--task-id needs a value/], [['--task-id'], /--task-id needs a value/], [['--task-id', 'a b'], /--task-id must be 1 to 80/], [['--phase'], /--phase needs a value/], [['--timestamp', ''], /--timestamp needs a value/]]) {
+    const bad = cli(root, ['usage', 'fix', '--row', row.row_id, ...args, '--reason', 'a test']);
+    assert.notEqual(bad.status, 0, args.join(' ')); assert.match(bad.stderr, why, args.join(' '));
+  }
+  // A redaction that never settles (a pattern that matches its own marker and grows it) refuses the row.
+  const pol = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8')); pol.redaction.patterns.push('REDACTED');
+  writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
+  const loop = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'see ' + fakeMail('a', 'b.cd')]);
+  assert.notEqual(loop.status, 0); assert.match(loop.stderr, /its redaction does not settle/);
+  pol.redaction.patterns.pop(); writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
   const ledgerErrors = () => cli(root, ['check']).stdout.split('\n').filter((l) => l.includes('ledger u-')).join('\n');
   assert.equal(ledgerErrors(), '', 'check accepts every stored row');
   appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');
