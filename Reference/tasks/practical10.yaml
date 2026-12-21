@@ -4,6 +4,9 @@
 # wants each to fail, and the registry check reads no test, so it passes there (gate event 20261221T010727Z-000001-7803db75). Joined,
 # both must still pass at the slice's commit, and the suite's failure on the old code is what "fails on base" measures. The gate rule
 # itself waits for the owner: a merge gate changes only with the owner's approval.
+# COLAB-GUARD-1 decides when the owner's Colab units may be spent (a paid action), so it declares risk high and waits for the
+# owner's approval file whatever its paths. It leaves usage.mjs's import line and team-route.mjs alone: CAPS-1 changes both.
+# STALE-1 (merged) and COLAB-GUARD-1 both change the tests, so both say mergeExpected and COLAB-GUARD-1 depends on STALE-1.
 {
   "id": "PRACTICAL-10",
   "goal": "Close the controllable gaps the owner listed on Mon 21 Dec 2026, each as a reviewed change with its evidence, without re-architecting.",
@@ -13,11 +16,25 @@
       "id": "STALE-1",
       "worker": "claude-code-cloud",
       "branch": "claude/stale-records",
+      "mergeExpected": true,
       "owns": ["Reference/Agent_Registry.yaml", "scripts/team/route.mjs", "scripts/team/cockpit.mjs", "scripts/test-team-route.mjs", "handoffs/STALE-1-report.md"],
       "task": "Correct the two stale registry lines (the CPU backup that TEST-B verified; Dots' reply to job 5), and make the compute route read and report the CPU backup's line.",
       "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
       "reviewer": "codex-cli",
       "report": "handoffs/STALE-1-report.md"
+    },
+    {
+      "id": "COLAB-GUARD-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/colab-guard",
+      "risk": "high",
+      "mergeExpected": true,
+      "dependsOn": ["STALE-1"],
+      "owns": ["scripts/team/colab.mjs", "scripts/team/usage.mjs", "scripts/test-team-route.mjs", "handoffs/COLAB-GUARD-1-report.md"],
+      "task": "A Colab job never starts a runtime unless the compute route sends it to Colab, so a registry line that blocks Colab stops spending as well as routing; the usage poll asks the same Colab CLI as the jobs (COLAB_CLI).",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/COLAB-GUARD-1-report.md"
     }
   ],
   "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; a slice touching a sensitive path also waits for the owner's approval file; then the integrator merges with --no-ff"
