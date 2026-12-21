@@ -9,7 +9,7 @@
       "id": "STALE-1",
       "worker": "claude-code-cloud",
       "branch": "claude/stale-records",
-      "owns": ["Reference/Agent_Registry.yaml", "scripts/team/route.mjs", "scripts/test-team-route.mjs", "handoffs/STALE-1-report.md"],
+      "owns": ["Reference/Agent_Registry.yaml", "scripts/team/route.mjs", "scripts/team/cockpit.mjs", "scripts/test-team-route.mjs", "handoffs/STALE-1-report.md"],
       "task": "Correct the two stale registry lines (the CPU backup that TEST-B verified; Dots' reply to job 5), and make the compute route read and report the CPU backup's line.",
       "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs", "node scripts/team-route.mjs check"],
       "reviewer": "codex-cli",
