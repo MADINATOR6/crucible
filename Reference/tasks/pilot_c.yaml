@@ -1,0 +1,33 @@
+# PILOT-C (brief: tasks/PILOT-C.md): two makers build at once, each slice reviewed by another maker and joined through the team gate.
+# Format: JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
+# AUTH-1 and CAPS-1 change how dispatch is decided, so they declare risk high and wait for the owner's approval file whatever their paths.
+# AUTH-1 starts from claude/stale-records (STALE-1 owns three of its files), so its gate runs once STALE-1 is merged.
+{
+  "id": "PILOT-C",
+  "goal": "A sign-in check before every run with a re-auth item in the Inbox, a re-auth checklist, and capped dispatch to Dots, Duet and the Gemini Agent.",
+  "integrationBranch": "claude/kind-carson-52cd6z",
+  "slices": [
+    {
+      "id": "AUTH-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/signin-preflight",
+      "risk": "high",
+      "owns": ["scripts/team/signin.mjs", "scripts/team-route.mjs", "scripts/team/route.mjs", "scripts/team/cockpit.mjs", "scripts/team/colab.mjs", "scripts/test-team-route.mjs", "Reference/Cloud device.md", "handoffs/AUTH-1-report.md"],
+      "task": "Probe Codex, Antigravity and Colab sign-ins before the run hook starts them; a missing one queues the job, writes an auth event, puts a re-auth item in the Inbox and makes route skip that agent in this container.",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/AUTH-1-report.md"
+    },
+    {
+      "id": "DOCS-1",
+      "worker": "antigravity-cli",
+      "branch": "gemini/reauth-docs",
+      "owns": ["Reference/Re-auth.md", "Reference/Setup.md", "handoffs/DOCS-1-report.md"],
+      "task": "Reference/Re-auth.md: sign-in command, check, done-looks-like and fallback for every agent and container; Setup.md section 7: done-looks-like and fallback for each one-time owner action.",
+      "verify": ["node scripts/team-route.mjs check-doc Reference/Re-auth.md && node scripts/team-route.mjs check-doc Reference/Setup.md"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/DOCS-1-report.md"
+    }
+  ],
+  "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; a slice touching a sensitive path or declaring risk high also waits for the owner's approval file; then the integrator merges with --no-ff"
+}
