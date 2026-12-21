@@ -56,11 +56,12 @@ export function route(job, root = ROOT, at = now()) {
   const rank = (w) => reg.automationValues[w.automationLevel]?.rank ?? 9;
 
   // Compute jobs go to a compute backend, never to a peer; and only GPU, ML or large-memory jobs spend Colab units.
-  // The CPU backup's own registry line is read too, so a backup that never ran is named as unproven.
+  // The CPU backup's own registry line is read too, so a backup that never ran is named as unproven. A job spec says
+  // 'high-memory' (colab.mjs validateJob); 'highmem' is the older spelling of the same class.
   if (job.kind === 'compute') {
     const cpu = reg.computeBackends.local_cpu, cpuSt = staleness(cpu, at);
     const cpuNote = cpuSt.stale ? `local_cpu unproven (${cpuSt.why})` : `local_cpu verified ${cpu.lastVerifiedAt}`;
-    if (!['gpu', 'highmem'].includes(job.compute)) return { worker: null, backend: 'local_cpu', taskClass: 'local_cpu', backendProven: !cpuSt.stale, reason: `a CPU job runs locally; Colab units are for GPU, ML or large-memory jobs; ${cpuNote}` };
+    if (!['gpu', 'high-memory', 'highmem'].includes(job.compute)) return { worker: null, backend: 'local_cpu', taskClass: 'local_cpu', backendProven: !cpuSt.stale, reason: `a CPU job runs locally; Colab units are for GPU, ML or large-memory jobs; ${cpuNote}` };
     const colab = reg.computeBackends.colab;
     const pf = preflight({ taskClass: 'colab_compute', priority: job.priority }, root, at);
     if (colab.routes.launch.status === 'blocked') return { worker: null, backend: 'local_cpu', taskClass: 'local_cpu', backendProven: !cpuSt.stale, fallbackChain: colab.fallbackChain, reason: `Colab is blocked (${colab.routes.launch.evidence}); the chain falls through to ${cpuNote}`, meters: pf.reasons };

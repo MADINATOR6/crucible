@@ -7,6 +7,8 @@ The two registry lines the owner named as stale on Mon 21 Dec 2026 are corrected
 
 The compute route in `scripts/team/route.mjs` never read the CPU backup's line: it fell through to `local_cpu` whatever the line said. It now reads it, returns `backendProven`, and names the backup in its reason as "local_cpu verified 2026-12-20", or as "local_cpu unproven (...)" when the line is untested or older than its `verifyEveryDays`. The route still sends the job to the CPU in both cases: only the report changes, not the choice.
 
+While reading that branch Claude found that the route took only `gpu` and `highmem` as Colab classes, while a job spec says `high-memory` (`validateJob` in `scripts/team/colab.mjs`), so a large-memory job was answered as a CPU job. The route now takes `high-memory` too and keeps `highmem` as the older spelling (second commit, with an assertion that fails without it).
+
 ## Evidence
 
 - Gmail thread "Re: AI Team Desk: job 5", read on Mon 21 Dec 2026: Claude's mail 13:01:32Z, Dots' question 13:02:50Z, the owner's approval 13:32:48Z, Dots' mail 13:34:10Z that it added and checked the Desk line "2026-12-21 00:33:33 AEDT, job 5 started by email". Dots' address is not written here.

@@ -211,6 +211,8 @@ test('registry: TEST-B verified the CPU backup and the compute route reads that 
   const gpu = route.route({ id: 'J', kind: 'compute', compute: 'gpu' }, root);
   assert.equal(gpu.backend, 'local_cpu'); assert.equal(gpu.backendProven, true); assert.match(gpu.reason, /local_cpu verified 2026-12-20/);
   assert.match(route.route({ id: 'J', kind: 'compute', compute: 'cpu' }, root).reason, /local_cpu verified 2026-12-20/);
+  // A job spec's own word for a large-memory job reaches the Colab chain, not the CPU-only answer.
+  assert.match(route.route({ id: 'J', kind: 'compute', compute: 'high-memory' }, root).reason, /^Colab is blocked/);
   const reg = core.loadConfig('Reference/Agent_Registry.yaml', root);
   assert.ok(!reg.workers.dots.blockers.some((b) => /until the owner replies once/.test(b)), 'the stale Dots blocker is gone');
   assert.ok(reg.workers.dots.blockers.some((b) => /13:32:48Z/.test(b)), "the owner's reply to job 5 is recorded");
