@@ -2,6 +2,7 @@
 // It decides and explains; it never launches anything. ccx tasks keep `ccx route` (ccx/policy.json).
 import { ROOT, loadConfig, readEvents, killState, now, days, hours } from './core.mjs';
 import { preflight, quotas, ledger, slotState } from './usage.mjs';
+import { signinState, REAUTH_DOC } from './signin.mjs';
 
 export const registry = (root = ROOT) => loadConfig('Reference/Agent_Registry.yaml', root);
 export const policy = (root = ROOT) => loadConfig('Reference/Team_Policy.yaml', root);
@@ -65,6 +66,9 @@ export function route(job, root = ROOT, at = now()) {
     const colab = reg.computeBackends.colab;
     const pf = preflight({ taskClass: 'colab_compute', priority: job.priority }, root, at);
     if (colab.routes.launch.status === 'blocked') return { worker: null, backend: 'local_cpu', taskClass: 'local_cpu', backendProven: !cpuSt.stale, fallbackChain: colab.fallbackChain, reason: `Colab is blocked (${colab.routes.launch.evidence}); the chain falls through to ${cpuNote}`, meters: pf.reasons };
+    // Colab not signed in in this container (the run's own check, signin.mjs) falls through to the CPU backup like a block.
+    const cs = signinState('colab', events, { at });
+    if (cs.state === 'missing') return { worker: null, backend: 'local_cpu', taskClass: 'local_cpu', backendProven: !cpuSt.stale, fallbackChain: colab.fallbackChain, reauth: `${REAUTH_DOC}#colab`, reason: `Colab is not signed in in this container since ${cs.since} (re-auth: ${REAUTH_DOC}#colab); the chain falls through to ${cpuNote}` };
     if (!pf.go) return { worker: null, backend: pf.action === 'reroute' ? 'local_cpu' : null, queued: pf.action !== 'reroute', taskClass: 'colab_compute', ...(pf.action === 'reroute' ? { backendProven: !cpuSt.stale } : {}), reason: pf.reasons.join('; ') + (pf.action === 'reroute' ? `; ${cpuNote}` : '') };
     return { worker: null, backend: 'colab', taskClass: 'colab_compute', fallbackChain: colab.fallbackChain, reason: 'GPU or high-memory compute job', meters: pf.reasons };
   }
@@ -117,6 +121,8 @@ export function route(job, root = ROOT, at = now()) {
     if (br.state === 'open') { why.push(`${id}: ${w.provider} breaker open until ${br.until}`); continue; }
     const dr = driftState(id, events);
     if (dr.drifted) { why.push(`${id}: drifted (${dr.why}); rerun node scripts/team-route.mjs golden`); continue; }
+    const si = signinState(id, events, { at });
+    if (si.state === 'missing' || si.state === 'error') { why.push(`${id}: ${si.state === 'missing' ? 'not signed in' : `its sign-in check failed (${si.reason})`} in this container since ${si.since} (re-auth: ${REAUTH_DOC}#${id})`); continue; }
     const pf = preflight({ taskClass: w.taskClass, priority: job.priority }, root, at);
     if (!pf.go) { why.push(`${id}: ${pf.reasons.filter((r) => /stop|gate|budget/.test(r)).join('; ')}`); continue; }
     const st = staleness(w, at);

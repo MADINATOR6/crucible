@@ -19,6 +19,7 @@ const HELP = {
   'agy-settings': '--workspace <dir> [--owns a,b] [--read-only] [--out f]: the sandbox settings for a dispatched agy run (the cloud twin of codex-dispatch.ps1)',
   route: '--step <step> | --kind compute --compute gpu | --slices a:x/,b:y/ [--coupling tight] [--id J] [--builder-maker m]',
   preflight: '--class <taskClass> [--priority P0|P1|P2] [--usd n]: the headroom check before any dispatch',
+  signin: '[--worker w]: ask Codex, Antigravity and Colab whether they are signed in in this container; a change is recorded, exit 4 when one is not signed in or Codex\'s or Antigravity\'s check gives no usable answer (Colab\'s answers that are not about the sign-in are unknown and do not count; the run hook asks before each start and each retry)',
   usage: 'poll [agy|codex|github|colab] | status | reading --meter m --used f [--source dashboard] | record --json {...} | backfill-codex | query [--meter m] [--task t] | rollup | forecast | reconcile | alerts',
   run: '--job J --agent W --class C [--phase p] [--model m] [--timeout-min n] [--idle-min n] [--cwd dir] -- <command...>: the dispatcher hook; the agent runs in --cwd (default here), its own process group (exit 3 kill switch, also when kill stop ends a running job, 4 queued or limit, 5 stalled, 6 full access waits for the owner, 7 a handoff to write, confirm or redo)',
   swarm: 'claim --session S --job J --slices a,b | release --session S --slot n [--outcome o] | status',
@@ -116,6 +117,11 @@ async function main(argv) {
       const { preflight } = await import('./team/usage.mjs');
       const r = preflight({ taskClass: need(o.class, '--class'), priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
       out({ go: r.go, action: r.action, preferFallback: r.preferFallback, needsApproval: r.needsApproval, reasons: r.reasons }); return r.go ? 0 : 4;
+    }
+    case 'signin': {
+      const si = await import('./team/signin.mjs');
+      if (o.worker && !si.PROBES[o.worker]) throw new Usage(`no sign-in check for ${o.worker}: one of ${Object.keys(si.PROBES).join(', ')}`);
+      const r = await si.checkAll(ROOT, o.worker ? [o.worker] : undefined); out(r); return r.some((x) => ['missing', 'error'].includes(x.state)) ? 4 : 0;
     }
     case 'usage': return usage(o);
     case 'run': return runHook(o);
@@ -319,6 +325,14 @@ async function runHook(o) {
   if (hb) { out({ started: false, action: 'handoff', reasons: [hb] }); return 7; }
   const pf = u.preflight({ taskClass, priority: o.priority || 'P1', estimatedCostUsd: Number(o.usd || 0) });
   if (!pf.go) { writeEvent({ type: 'job', job, status: 'queued', reason: pf.reasons.join('; ').slice(0, 280) }); out({ started: false, action: pf.action, reasons: pf.reasons }); return 4; }
+  // The agent's sign-in in this container (signin.mjs), asked again before each retry below: only a signed-in answer lets
+  // it start. A missing sign-in, or a check with no usable answer, queues the job (the task does not fail) and puts one
+  // item in the Inbox for this container; route skips the agent here until a later check finds it signed in or the
+  // record is 24 hours old.
+  const si = await import('./team/signin.mjs');
+  const queueForSignin = (reason) => writeEvent({ type: 'job', job, status: 'queued', needs: 'reauth', worker: agent, host: si.hostKey(), reason });
+  const sb = await si.signinBlock(agent);
+  if (sb) { queueForSignin(sb); out({ started: false, action: 'reauth', reasons: [sb] }); return 4; }
   const cor = o.correlation || correlationId(); const q = u.quotas(); const meters = q.taskClasses[taskClass].meters;
   const poll = () => { const res = {}; if (/^agy_/.test(taskClass)) res.agy = u.pollAgy(); if (/^codex_/.test(taskClass)) res.codex = u.pollCodex(); return res; };
   const headroom = () => Object.fromEntries(u.allStatus().filter((s) => meters.includes(s.id)).map((s) => [s.id, s.used == null ? null : Math.round((1 - s.used) * 1e6) / 1e6]));
@@ -331,7 +345,15 @@ async function runHook(o) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     // Checked again just before each start, in the same order as above: the usage poll and a retry's wait take time, in
     // which the kill switch can be set, the owner's approval withdrawn or the checkout moved off the handed-over branch.
-    const k2 = killState(); const fb2 = k2.killed ? null : faBlock(); const hb2 = k2.killed || fb2 ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
+    const guards = () => { const k = killState(); const f = k.killed ? null : faBlock(); return [k, f, k.killed || f ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch })]; };
+    let [k2, fb2, hb2] = guards();
+    // A retry starts after a wait, in which a sign-in can lapse: asked again (it can take 30 s), and then the guards once
+    // more, so they stay the last checks before the start. A missing sign-in queues the job; it has not failed.
+    if (attempt > 1 && !(k2.killed || fb2 || hb2)) {
+      const sb2 = await si.signinBlock(agent);
+      if (sb2) { queueForSignin(sb2); result = { ...result, outcome: 'reauth' }; break; }
+      [k2, fb2, hb2] = guards();
+    }
     if (k2.killed || fb2 || hb2) {
       if (!result) { if (k2.killed) { out(`not started: kill switch (${k2.mode}): ${k2.reason}`); return 3; } if (fb2) return queueForOwner(fb2); out({ started: false, action: 'handoff', reasons: [hb2] }); return 7; }
       result = { ...result, outcome: k2.killed ? 'killed' : fb2 ? 'owner-approval' : 'handoff' }; break; // no retry
@@ -340,14 +362,15 @@ async function runHook(o) {
     result = await spawnWatched(cmd, { job, cor, cwd, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
     writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, spawned: result.spawned, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });
     if (result.outcome !== 'transient' || attempt === attempts) break;
-    await new Promise((r) => setTimeout(r, Math.min(60000 * 2 ** (attempt - 1), 300000))); // backoff 1, 2, 4 minutes
+    const base = Number(process.env.TEAM_RETRY_BACKOFF_MS) || 60000; // the tests shorten the wait with TEAM_RETRY_BACKOFF_MS
+    await new Promise((r) => setTimeout(r, Math.min(base * 2 ** (attempt - 1), base * 5))); // backoff 1, 2, 4 minutes, at most 5
   }
   poll(); const after = headroom();
   const tokens = parseTokens(result.stdout);
   u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
-  writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
+  if (result.outcome !== 'reauth') writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
   out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
-  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'owner-approval' ? 6 : result.outcome === 'handoff' ? 7 : ['limit', 'transient'].includes(result.outcome) ? 4 : result.code || 1;
+  return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'owner-approval' ? 6 : result.outcome === 'handoff' ? 7 : ['limit', 'transient', 'reauth'].includes(result.outcome) ? 4 : result.code || 1;
 }
 function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin }) {
   return new Promise((resolve) => {

@@ -9,6 +9,7 @@ import { join, resolve, relative, isAbsolute } from 'node:path';
 import { ROOT, writeEvent, idempotencyKey, correlationId, killState, now } from './core.mjs';
 import { registry } from './route.mjs';
 import { recordRun, parseColabUsage, preflight } from './usage.mjs';
+import { noteSignin, colabAnswer, hostKey, REAUTH_DOC } from './signin.mjs';
 
 export const COLAB = process.env.COLAB_CLI || '/root/.local/colab-cli/bin/colab';
 const RESUME = 75;
@@ -71,14 +72,17 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   const k = killState(root); if (k.killed) return { ok: false, queued: true, reason: `kill switch (${k.mode})` };
   const reg = registry(root); const chain = reg.computeBackends.colab.fallbackChain.filter((x) => !['local_cpu', 'queue'].includes(x));
   const cor = correlationId(); const key = idempotencyKey('colab-job', spec.id, spec.script, spec.args || []);
-  let use = runtime, why = null;
+  let use = runtime, why = null, signedOut = false;
+  // A job that waits because Colab is not signed in says so, so the Inbox lists it under re-auth needed: colab.
+  const waits = (text) => (signedOut ? { needs: 'reauth', worker: 'colab', host: hostKey(), reason: `re-auth needed: colab is not signed in in this container; ${text}; steps: ${REAUTH_DOC}#colab` } : { reason: text });
   if (runtime !== 'local' && spec.compute !== 'cpu') {
     const pf = preflight({ taskClass: 'colab_compute' }, root);
-    const avail = colabAvailable();
-    if (!avail.ok || !pf.go) { why = !avail.ok ? avail.reason : pf.reasons.join('; '); use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', reason: `Colab asked for and unavailable: ${why}` }, root); return { ok: false, queued: true, reason: why }; } }
+    const avail = colabAvailable(); const ans = colabAnswer(avail); signedOut = ans.state === 'missing';
+    noteSignin('colab', ans, root); // a missing sign-in shows in the Inbox as re-auth needed: colab
+    if (!avail.ok || !pf.go) { why = !avail.ok ? avail.reason : pf.reasons.join('; '); use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
     else use = 'colab';
   } else use = 'local';
-  if (use === 'local' && spec.compute !== 'cpu' && !spec.allowCpuFallback) { writeEvent({ type: 'job', job: spec.id, status: 'queued', reason: `Colab unavailable (${why}); the job does not allow the CPU fallback` }, root); return { ok: false, queued: true, reason: why }; }
+  if (use === 'local' && spec.compute !== 'cpu' && !spec.allowCpuFallback) { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab unavailable (${why}); the job does not allow the CPU fallback`) }, root); return { ok: false, queued: true, reason: why }; }
   writeEvent({ type: 'job', job: spec.id, status: 'running', worker: use === 'colab' ? 'colab' : 'local_cpu', phase: 'build', correlation_id: cor, reason: why ? `fallback to the local CPU: ${why}` : null }, root);
   const attempts = []; let gi = 0; let failAt = simulateDisconnectAt; let result = null;
   for (let n = 1; n <= (spec.maxAttempts || 4); n++) {

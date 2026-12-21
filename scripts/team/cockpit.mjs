@@ -4,12 +4,13 @@
 // cloud render and a PC render of one commit never conflict. No secrets, e-mail addresses or private paths appear.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { ROOT, readEvents, killState, tryGit, repoInfo } from './core.mjs';
+import { ROOT, readEvents, killState, tryGit, repoInfo, hours } from './core.mjs';
 export { repoInfo };
 import { registry, staleness } from './route.mjs';
 import { jobStates, JOB_STATUSES, taskOutcomes } from './ops.mjs';
 import { quotas, ledger, meterStatus, forecast, rollups, ownerApprovals, slotState } from './usage.mjs';
 import { current as experience } from './learn.mjs';
+import { REAUTH_DOC, AUTH_MAX_AGE_HOURS } from './signin.mjs';
 
 const DIR = 'Cockpit';
 const pct = (x) => (x == null ? 'n/a' : `${Math.round(x * 100)}%`);
@@ -58,6 +59,16 @@ export function cockpitPages(root = ROOT) {
   for (const j of Object.values(jobs).filter((x) => x.status === 'queued' && x.needs === 'full-access')) {
     if (approvals.some((a) => a.job === j.job && a.action === 'full-access')) continue;
     inbox.push(`- [ ] **${j.job} asks for full access** (no sandbox: it may run any command): [approve for this job](${approvalLink(repo, `${j.job}-full-access`, { job: j.job, action: 'full-access', decision: 'approve' })}) · [reject with a reason](${approvalLink(repo, `${j.job}-full-access-reject`, { job: j.job, action: 'full-access', decision: 'reject', reason: 'write the reason here' })})`);
+  }
+  // Re-auth: one line per agent and container whose newest sign-in record says missing, or that its check failed
+  // (signin.mjs), with the jobs that wait for it in that container.
+  const authLast = new Map();
+  for (const e of events.filter((x) => x.type === 'auth')) authLast.set(`${e.worker}@${e.host}`, e); // events come in time order
+  for (const e of authLast.values()) {
+    if (!['missing', 'error'].includes(e.state) || at.getTime() - Date.parse(e.at) > hours(AUTH_MAX_AGE_HOURS)) continue;
+    const waiting = Object.values(jobs).filter((j) => j.status === 'queued' && j.needs === 'reauth' && j.worker === e.worker && j.host === e.host && /^(re-auth needed|sign-in check failed)/.test(String(j.reason || ''))).map((j) => j.job).sort();
+    const what = e.state === 'missing' ? `re-auth needed: ${e.worker}` : `sign-in check failed: ${e.worker}`;
+    inbox.push(`- [ ] **${what}** (container ${e.host}, since ${day(e.at)}${e.state === 'error' && e.reason ? `: ${cell(e.reason)}` : ''}${waiting.length ? `; waiting: ${waiting.join(', ')}` : ''}): [the steps](../${REAUTH_DOC}#${e.worker}). Until then route skips it in that container.`);
   }
   for (const j of Object.values(jobs).filter((x) => ['dead-letter', 'reopened', 'blocked'].includes(x.status))) inbox.push(`- [ ] **${j.job} is ${j.status}**: ${cell(j.reason || 'see its report')}`);
   if (kill.killed) inbox.unshift(`- [ ] **Kill switch on (${kill.mode})**: ${cell(kill.reason)}. Clear it with \`node scripts/team-route.mjs kill clear\`, or delete team/KILL.`);
