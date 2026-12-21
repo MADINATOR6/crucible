@@ -28,7 +28,8 @@ Owner: Claude. Type: implement. Class: normal. Risk: low. Reviewer: Gemini or Co
 - [x] `flow.mjs credits` on an empty profile starts and ends as before (`{"credits":null}`), no process with `--no-sandbox`.
 - [x] The checker from `main` ran in the kept cloud session without any setup: 26 of 26, example page 19 fine. The session's branch was brought up to `main`.
 - [x] `cloud/README.md` corrected with what that session measured.
-- [ ] `ccx verify`, and a review by another AI.
+- [x] `ccx verify` exit 0, `scripts/test-external-tools.ps1` 26 of 26, and three looks by Gemini: the last one without findings.
+- [x] The skill as the plugin `crucible-showpiece` in the user's own claude.ai account (saved with their yes): a fresh session in an empty folder lists `crucible-showpiece:showpiece`. In a new cloud session: not tried yet.
 
 TWINS: `scripts/flow.mjs` started Chrome the same way, on a signed-in profile: repaired here too. `tools/codex-mcp/src/http.js` and `tools/crucible-cockpit/server.js` serve no folder of files to a page under test.
 INTENT: no existing expectation was changed; three tests were added and one waiting time in the self-test was raised.
@@ -40,9 +41,4 @@ First look, Gemini (gemini-4-neon-medium), 2026-12-21, on 8e0387c: all four ques
 
 Second look, Gemini, on 66baac8: the guard judges the folder the server serves (16 Windows and 12 Linux paths tried), nothing refused or let through against the Decisions, texts right. One small point, repaired: the test no longer checked the key rule on Linux. Found by the commit check meanwhile and repaired too: the desktop on this PC lies in OneDrive, one level deeper, so a loose page there got through (the new test failed on 66baac8).
 
-## Question for the reviewer (third and last look)
-
-Only what changed since 66baac8: `known()` (the function `loose`, home and OneDrive) and two test lines in `partsTest()` of `scripts/page-check.mjs`, one half sentence in `EXTERNAL-TOOLS.md`, and the texts above. The diff lies in `media-out/sp2-third-look.diff`.
-
-1. Is `known()` right for: OneDrive unset, set but not there, inside home, outside home; a folder target directly in OneDrive; a page on the OneDrive desktop; Linux, where OneDrive does not exist?
-2. Is anything else in the diff wrong?
+Third look, Gemini, on f9034d8: no defects; 23 path cases tried.
