@@ -15,9 +15,13 @@ kanban-plugin: basic
 - [ ] BATCH-REVIEW-3 (codex-cli)
 - [ ] BATCH-REVIEW-4 (codex-cli)
 - [ ] BATCH-REVIEW-5 (codex-cli)
+- [ ] BATCH-REVIEW-6 (codex-cli)
 - [ ] PILOT-B-review (antigravity-cli)
 - [ ] PILOT-B-review-2 (antigravity-cli)
 - [ ] PILOT-B-review-3 (antigravity-cli)
+- [ ] STALE-1-review (codex-cli)
+- [ ] STALE-1-review-2 (codex-cli)
+- [ ] STALE-1-review-3 (codex-cli)
 
 ## reopened
 

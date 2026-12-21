@@ -1,22 +1,22 @@
 # Dashboard
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-20 23:48Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 01:10Z.
 
-**Kill switch:** off · **Needs you:** 3 ([[Inbox]]) · **Last watcher run:** 2026-12-20 15:44Z
+**Kill switch:** off · **Needs you:** 4 ([[Inbox]]) · **Last watcher run:** 2026-12-20 15:44Z
 
 ## Jobs
 
 | queued | running | review | done | blocked | failed | dead-letter | reopened |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | 8 | 7 | 1 | 1 | 0 | 0 |
+| 0 | 0 | 12 | 7 | 1 | 1 | 0 | 0 |
 
 ## Fuel gauges (fullest first)
 
 | Meter | Gauge | Used | Tier | Source |
 | --- | --- | --- | --- | --- |
 | antigravity_claude_gpt_models | `██████████` | 100% | stop | api |
+| shared_chatgpt_codex_allowance | `████░░░░░░` | 43% | ok | api |
 | antigravity_gemini_models | `████░░░░░░` | 39% | ok | api |
-| shared_chatgpt_codex_allowance | `███░░░░░░░` | 28% | ok | api |
 | dots_subagent_slots | `░░░░░░░░░░` | 0% | ok | estimate |
 | github_api_calls | `░░░░░░░░░░` | 0% | ok | api |
 
