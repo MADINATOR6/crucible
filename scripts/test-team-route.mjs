@@ -1102,8 +1102,16 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   assert.equal(dispatchCli(root, 'duet', 'J9', 's9').code, 0);
   const row = dispatchRows(root).find((r) => r.task_id === 'J9');
   const fix = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', 'c'.repeat(9000), '--reason', 'a test']);
-  assert.notEqual(fix.status, 0); assert.match(fix.stderr, /fix\.correlation_id must be 1 to 80/);
+  assert.notEqual(fix.status, 0); assert.match(fix.stderr, /--correlation-id must be 1 to 80/);
+  // The ledger redacts a row after its check: an id the redaction would change is refused, and a reason it lengthens is
+  // cut as stored, so check still accepts every row.
+  const phone = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', '04' + '0'.repeat(8), '--reason', 'a test']);
+  assert.notEqual(phone.status, 0); assert.match(phone.stderr, /nothing the redaction would hide/);
+  assert.equal(cli(root, ['usage', 'fix', '--row', row.row_id, '--phase', 'build', '--reason', 'r'.repeat(291) + ' ' + fakeMail('ab', 'cd.ef')]).status, 0);
+  const ledgerErrors = () => cli(root, ['check']).stdout.split('\n').filter((l) => l.includes('ledger u-')).join('\n');
+  assert.equal(ledgerErrors(), '', 'check accepts every stored row');
   appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');
+  assert.match(ledgerErrors(), /ledger u-oldfix: fix\.correlation_id must be 1 to 80/, 'check names a stored fix that no event can hold');
   assert.equal(dispatchRows(root).find((r) => r.task_id === 'J9').correlation_id.length, 9000, 'the old fix is in the view');
   const again = dispatchCli(root, 'duet', 'J9', 's9');
   assert.equal(again.code, 0, again.text); assert.equal(again.json.action, 'already-counted'); assert.equal(again.json.correlation_id, null);

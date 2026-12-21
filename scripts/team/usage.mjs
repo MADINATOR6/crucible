@@ -69,7 +69,11 @@ export function fixRow(rowId, fix, reason, root = ROOT) {
   const target = readJsonl(LEDGER, root).find((r) => r.row_id === rowId);
   if (!target) throw new Error(`no ledger row ${rowId}`);
   if (!reason) throw new Error('a fix needs a reason');
-  return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: String(reason).slice(0, 300) }, root);
+  // The ledger redacts a row as it stores it, after the row's check. So a correlation id passes the whole dispatch id rule
+  // (one the redaction would change is stored as a marker that check refuses), and the reason is cut to 300 characters
+  // after the redaction, which can lengthen it.
+  if (fix.correlation_id != null) { const bad = dispatchIdProblems({ 'correlation-id': fix.correlation_id }, root); if (bad.length) throw new Error(bad.join('; ')); }
+  return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: redactText(String(reason), root).slice(0, 300) }, root);
 }
 
 // One usage row per meter the task class touches, so attribution never depends on which meter was asked.
