@@ -1,10 +1,10 @@
 # Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 06:10 UTC (5:10 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 06:40 UTC (5:40 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
 ## The honest number
 
-5.5 out of 10 on the ten criteria, the same as before; 5.4 on the nine later ones (was 5.2); 5.5 on all nineteen. It is not 8 or 9. Today's live runs added points, and Codex's sixth check plus today's own findings took the same number away. Ten open defects are in our control and not fixed: seven from Codex's sixth check, the forecast, the Colab login every agent can read, and two lines of Setup.md.
+5.5 out of 10 on the ten criteria, the same as before; 5.4 on the nine later ones (was 5.2); 5.5 on all nineteen. It is not 8 or 9. Today's live runs added points, and Codex's sixth check plus today's own findings took the same number away. Eleven open defects are in our control and not fixed: seven from Codex's sixth check, the forecast, the Colab login every agent can read, two lines of Setup.md, and `guard diff` reading one added line at a time (found by Codex's second review of SCAN-1).
 
 ## The brief, item by item
 
@@ -21,7 +21,7 @@ Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 06:10 UTC (5:10 pm
    - The Colab GPU run did not happen, because of the spend gap below.
 7. **Safety: partly done.**
    - Done: the stop button ended a running build in two seconds, and the work resumed and merged. The secret scan runs on every gated slice and before every push. Lessons are written as candidates, retrieval serves verified ones only, and the guard refused two promotions today (one checked by its own maker, one not held out).
-   - Open: the scan misses Google sign-in tokens until SCAN-1 merges. SCAN-1 is built on `claude/scan-google-tokens` (`d7ea5fa`); Codex's first review asked for seven changes, all made with tests, and its second review is next. Reopening covers only a slice whose verify fails after the join, and that path has no test.
+   - Open: the scan misses Google sign-in tokens until SCAN-1 merges. SCAN-1 is built on `claude/scan-google-tokens` (`c984133`). Codex reviewed it twice, the most the cap allows, and found 13 problems. 12 are fixed, the code ones with tests that fail without the fix; two parts are explained in the report instead of changed (a second pass of the older pattern 9 hides a little more, and `[redacted]` in small letters is left alone, as it holds no secret). The 13th: `guard diff` reads one added line at a time, so a key on one line and its value on the next pass it. The whole-file scans (`guard scan`, ccx's secrets stage) catch it. The fix is in the merge gate, so it waits for the owner. Reopening covers only a slice whose verify fails after the join, and that path has no test.
 8. **Scorecard: rewritten on evidence.** Every remaining item is tagged (a), (b), (c) or (d).
 9. **This report.**
 
@@ -39,9 +39,11 @@ Quickest first. "Done looks like" says how to tell that it worked.
 4. **Colab.** Nothing now. After COLAB-GUARD-1 merges, say yes and give a unit cap for one GPU run of `Reference/tasks/pilot_gpu.yaml`. In each new container, sign in again ([Re-auth](Reference/Re-auth.md), colab).
 5. **Antigravity's Claude and GPT models.** Nothing to do. They are at 100% until Wed 23 Dec 16:14:33 UTC (Thu 24 Dec 3:14 am AEDT). Preflight sends that class to the Gemini models until then and lets it back by itself: `preflight --class agy_other_models` gives go false, rerouted to `antigravity_gemini_models` (exit 4); with `TEAM_NOW=2026-12-23T16:15:00Z` it gives go true. The rule is in `Reference/quotas.yaml`.
 6. **On the PC.** Approve ccx approval A-0001, run the Windows suites (`scripts\test-crucible.ps1` and the others) and decide on the [CI proposal](Reference/ci/team-gate.yml).
-7. **Decisions.** Done on the owner's yes (05:15Z to 05:50Z): Codex's third check of COLAB-GUARD-1 and sixth of CAPS-1 (both REQUEST_CHANGES, both fixed with tests), and SCAN-1 (built; Codex's first review asked for seven changes, made with tests in `d7ea5fa`; its second review is the last the cap allows). Still past the review cap, so each needs a new yes:
+7. **Decisions.** Done on the owner's yes (05:15Z to 06:35Z): Codex's third check of COLAB-GUARD-1 and sixth of CAPS-1 (both REQUEST_CHANGES, both fixed with tests), and SCAN-1 with its two reviews (both REQUEST_CHANGES; fixes in `d7ea5fa` and `c984133`). Each needs a new yes:
    - a fourth Codex check of COLAB-GUARD-1, at `bab53ce`;
-   - a seventh Codex check of CAPS-1, at `f2f4763`.
+   - a seventh Codex check of CAPS-1, at `f2f4763`;
+   - a third Codex check of SCAN-1, at `c984133`;
+   - whether `guard diff` should scan a file's added lines together, not one at a time. It is part of the merge gate, and only Codex or the owner may review a change to `scripts/team/`.
 
 ## Not in MEMORY.md
 
@@ -54,6 +56,6 @@ Quickest first. "Done looks like" says how to tell that it worked.
 1. After the owner's yes, run Codex's fourth check of COLAB-GUARD-1 at `bab53ce`. If it approves, run the gate, have the owner commit `team/approvals/COLAB-GUARD-1.json` with the full tip, then merge and run `integrate-check`.
 2. Do the same for CAPS-1 at `f2f4763` (a seventh check).
 3. Fix check 6's seven findings by kind, each with a test that fails without its fix. Changes to `scripts/team/` can be reviewed only by Codex or the owner.
-4. SCAN-1: Codex's second review at `d7ea5fa` (cycle 2 of 2). If it approves, run the gate; the owner commits `team/approvals/SCAN-1.json` with the full tip, because the slice is risk high; merge and run `integrate-check`. Then on the PC: pull, restart the Codex bridge so it loads the new `redact.js`, and run `scripts\test-ccx.ps1` in Windows PowerShell 5.1, which the cloud cannot run. If the review asks for changes, decide on the evidence or ask the owner (AGENTS.md, Caps).
+4. SCAN-1: after the owner's yes, Codex's third check at `c984133`. If it approves, run the gate; the owner commits `team/approvals/SCAN-1.json` with the full tip, because the slice is risk high; merge and run `integrate-check`. Then on the PC: pull, restart the Codex bridge so it loads the new `redact.js`, and run `scripts\test-ccx.ps1` in Windows PowerShell 5.1, which the cloud cannot run. Separately, on the owner's yes, make `guard diff` scan a file's added lines together (review 2, finding 3), as its own reviewed change.
 5. Fix the forecast: set a minimum span between the two readings it uses.
 6. Rescore only after another maker has checked those fixes.
