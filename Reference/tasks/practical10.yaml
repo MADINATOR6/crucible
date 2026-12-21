@@ -10,6 +10,8 @@
 # COLAB-GUARD-1's cycle-3 fix (bab53ce) also changes route.mjs, which STALE-1 owned: route() now says when its refusal is the kill switch.
 # SCAN-1 changes the secrets policy, which the owner approved on Mon 21 Dec 2026, so it declares risk high and waits for the owner's
 # approval file whatever its paths. It shares the tests with COLAB-GUARD-1, so it says mergeExpected.
+# SCAN-1's fix round 1 (d7ea5fa) adds a case to test-ccx-linux.ps1 for the two .NET-only rules, so it owns that file and its
+# verify runs the Linux ccx suite too.
 {
   "id": "PRACTICAL-10",
   "goal": "Close the controllable gaps the owner listed on Mon 21 Dec 2026, each as a reviewed change with its evidence, without re-architecting.",
@@ -45,9 +47,9 @@
       "branch": "claude/scan-google-tokens",
       "risk": "high",
       "mergeExpected": true,
-      "owns": ["ccx/policy.json", "scripts/test-ccx.ps1", "scripts/test-team-route.mjs", "tools/codex-mcp/src/redact.js", "tools/codex-mcp/test/bridge.test.js", "handoffs/SCAN-1-report.md"],
-      "task": "The secret scan and the redaction catch Google access tokens (ya29.), refresh tokens (1//0) and a secret under a quoted key, in ccx's policy, which ccx and team-route both read, and in the Codex bridge's own list.",
-      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check && node --test --test-timeout=60000 tools/codex-mcp/test/bridge.test.js"],
+      "owns": ["ccx/policy.json", "scripts/test-ccx.ps1", "scripts/test-ccx-linux.ps1", "scripts/test-team-route.mjs", "tools/codex-mcp/src/redact.js", "tools/codex-mcp/test/bridge.test.js", "handoffs/SCAN-1-report.md"],
+      "task": "The secret scan and the redaction catch Google access tokens (ya29.), refresh tokens (1//) and a secret under a quoted key, in ccx's policy, which ccx and team-route both read, and in the Codex bridge's own list.",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check && node --test --test-timeout=60000 tools/codex-mcp/test/bridge.test.js && pwsh -NoProfile -File scripts/test-ccx-linux.ps1"],
       "reviewer": "codex-cli",
       "report": "handoffs/SCAN-1-report.md"
     }
