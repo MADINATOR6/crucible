@@ -38,7 +38,7 @@ const spring = x => ({ x, to: x, v: 0, how: SHOW, set(to, how = SHOW) { this.to 
 // THE HAND. drag(element, move, tap): move(event, dx, dy) while a finger or the mouse leads, tap(event) when it moved less than 6 pixels.
 // On a page that goes on below a wide scene, write touch-action: pan-y for the scene in your CSS, or a phone cannot scroll past it.
 // The first finger leads until it is lifted; a second one is not listened to. A finger that got lost does not block the next one.
-document.head.append(Object.assign(document.createElement('style'), { textContent: ':where([data-drag]) { touch-action: none }' }));   // weaker than any rule of yours
+document.head.prepend(Object.assign(document.createElement('style'), { textContent: '@layer kit { [data-drag] { touch-action: none } }' }));   // the first layer is the weakest: every rule of yours wins
 function drag(element, move, tap) {
   let from = null; element.dataset.drag = ''; const on = (type, f) => element.addEventListener(type, e => { if (from?.id === e.pointerId) f(e); });
   element.addEventListener('pointerdown', e => { if (e.button || from && element.hasPointerCapture(from.id)) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false }; element.setPointerCapture(e.pointerId); });
