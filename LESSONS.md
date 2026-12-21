@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [tools] `codex exec -i` takes several pictures, so a prompt after it is read as one more picture and Codex waits on stdin. Put the brief on stdin (`codex exec -i a.jpg -i b.jpg < brief.md`), or before the -i options (source: Caravel Street Astra check)
 - 2026-12-21 [claude] [web] Headless Chromium on swiftshader ran a capped-dt WebGL page about 4x slower than real time, so fixed sleeps caught the fly-in and doors mid-move. Wait on the page's own state (landed, door fully open) with waitForFunction (source: Caravel Street combined page, tools/combo1.js)
 - 2026-12-21 [claude] [web] A translateX on a panel hidden off screen widened a phone's layout viewport (390 to 408 px) and pushed the bottom bar out of view only while walking. Check scrollWidth against innerWidth in every mode, not just on load (source: Caravel Street combined page, index.html)
 - 2026-12-21 [claude] [3d] Before a 3D walk-through goes out, run a walk grid over the floor (10 cm cells, solids between knee and head height, A* between rooms). In Dots' house it found a washer, a vanity, a sofa and an open front door blocking doorways (source: Caravel Street site, walk.js)
