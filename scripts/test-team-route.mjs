@@ -1108,6 +1108,18 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   const phone = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', '04' + '0'.repeat(8), '--reason', 'a test']);
   assert.notEqual(phone.status, 0); assert.match(phone.stderr, /nothing the redaction would hide/);
   assert.equal(cli(root, ['usage', 'fix', '--row', row.row_id, '--phase', 'build', '--reason', 'r'.repeat(291) + ' ' + fakeMail('ab', 'cd.ef')]).status, 0);
+  // The ledger checks a row as it will be stored: a cut that makes a new phone-shaped match, and a note the redaction
+  // lengthens past 300 characters, are refused rather than stored.
+  const cut = cli(root, ['usage', 'fix', '--row', row.row_id, '--phase', 'build', '--reason', fakeMail('ab', 'cd.ef') + ' ' + 'r'.repeat(272) + ' 04' + '0'.repeat(9)]);
+  assert.notEqual(cut.status, 0); assert.match(cut.stderr, /note longer than 300 characters/);
+  const note = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(291) + ' ' + fakeMail('ab', 'cd.ef')]);
+  assert.notEqual(note.status, 0); assert.match(note.stderr, /note longer than 300 characters/);
+  // A second pass can still change a row (a keyword before an e-mail marker becomes a secret), so the check sees the row
+  // after every pass: this note is 305 characters after one pass and 296 as stored.
+  const twice = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(278) + ' password: ' + fakeMail('a', 'b.cd')]);
+  assert.equal(twice.status, 0, twice.stderr);
+  const kept = usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note;
+  assert.equal(kept.length, 296); assert.ok(kept.endsWith(' [REDACTED:secret]'), kept.slice(-40));
   const ledgerErrors = () => cli(root, ['check']).stdout.split('\n').filter((l) => l.includes('ledger u-')).join('\n');
   assert.equal(ledgerErrors(), '', 'check accepts every stored row');
   appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');

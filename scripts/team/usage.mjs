@@ -4,7 +4,7 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock, redactText, killState } from './core.mjs';
+import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock, redactText, redactValue, killState } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
 const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot', 'dispatch']);
@@ -59,9 +59,18 @@ export function record(fields, root = ROOT) {
   const q = quotas(root);
   const at = now().toISOString();
   const row = { row_id: 'u-' + rid(6), timestamp: at, recorded_at: at, correction: false, estimated: fields.source === 'estimate', ...fields };
-  const errors = validateRow(row, q);
+  // The check is made on the row as it will be stored. The redaction can change a value (an id that held a phone number)
+  // or lengthen a note, and one pass can uncover a match for the next (a keyword before an e-mail address becomes a secret
+  // once the address is a marker), so it runs until nothing changes; appendJsonl's own pass then changes nothing, and no
+  // stored row fails check.
+  // ponytail: four passes in all, because a private pattern could match its own marker and never settle; a row that still
+  // changes after them is checked one pass short of what appendJsonl stores.
+  let stored = redactValue(row, root);
+  for (let i = 0; i < 3; i++) { const again = redactValue(stored, root); if (JSON.stringify(again) === JSON.stringify(stored)) break; stored = again; }
+  const errors = validateRow(stored, q);
   if (errors.length) throw new Error('ledger row refused: ' + errors.join('; '));
-  return appendJsonl(LEDGER, row, root);
+  appendJsonl(LEDGER, stored, root);
+  return row;
 }
 
 // A mistaken field (a run stamped after the reading that followed it, a wrong task id) is fixed by a new row.
@@ -69,9 +78,9 @@ export function fixRow(rowId, fix, reason, root = ROOT) {
   const target = readJsonl(LEDGER, root).find((r) => r.row_id === rowId);
   if (!target) throw new Error(`no ledger row ${rowId}`);
   if (!reason) throw new Error('a fix needs a reason');
-  // The ledger redacts a row as it stores it, after the row's check. So a correlation id passes the whole dispatch id rule
-  // (one the redaction would change is stored as a marker that check refuses), and the reason is cut to 300 characters
-  // after the redaction, which can lengthen it.
+  // A correlation id passes the whole dispatch id rule, as in dispatch (one the redaction would change becomes a marker,
+  // which record refuses with a less helpful message). The reason is cut to 300 characters after the redaction, which can
+  // lengthen it; in the rare case where the cut makes a new match, record refuses the row instead of storing it.
   if (fix.correlation_id != null) { const bad = dispatchIdProblems({ 'correlation-id': fix.correlation_id }, root); if (bad.length) throw new Error(bad.join('; ')); }
   return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: redactText(String(reason), root).slice(0, 300) }, root);
 }
