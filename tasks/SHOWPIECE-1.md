@@ -27,7 +27,7 @@ All 27 were read in code and photographed (21 by Claude's helpers, six by Antigr
 - [x] The example passes all checks, seen on desk and phone, light and dark.
 - [x] The same client job built with and without the method, judged without names: two jobs, two judges each, both orders, all for the method (Reference/Team map.md, Measured). What the judges disliked in the guided pages went back into the guide: no next step, invented times, a self-show that moved a number without saying "Example".
 - [x] `scripts/test-external-tools.ps1` passes with the new check (26 of 26, 35 seconds).
-- [ ] Codex's review recorded, findings settled. First look (2026-12-21, gpt-6.2-sol): four findings, all real, all repaired, each with a test that fails on the old code.
+- [ ] Codex's review recorded, findings settled. First look (2026-12-21, gpt-6.2-sol): four findings, second look: three; all real, all repaired, each with a test that fails on the old code.
 
 ## Codex's first look: what was found and what was done
 
@@ -39,11 +39,16 @@ All 27 were read in code and photographed (21 by Claude's helpers, six by Antigr
 
 TWINS: the kit is the only place with pointer capture and `HEAR` the only place that listens; `scripts/flow.mjs` starts no server. INTENT: no existing expectation was weakened; the kit's tests run on a paused clock since a busy PC had made one of them fail, and the good test page's second button now does something, as the check "answers the guest" demands.
 
+## Codex's second look (b70f0e5): what was found and what was done
+
+- The drag, the tide number and the server held. Three small findings, all real: the sound listener dropped both wires when a page unplugged one, and listened to a connection the browser had refused; a broken address gave exit 3 when Playwright was missing.
+- Now the page's own `connect` and `disconnect` run first and the listener mirrors what happened, wire by wire; the target is judged before Playwright is loaded.
+- Found while testing it: an analyser that is unplugged keeps its last wave, so a page that goes silent properly was still "heard". Only sound that moves between two readings counts now.
+- Two tests cover it; both fail on b70f0e5.
+
 ## For the reviewer
 
-Second look, the last one. Read only `git diff 4c9a555...HEAD` (six files, about 110 lines) and the section above; the rest was reviewed in the first look. Two questions: is each of the four findings really repaired, and does a repair break something that worked? Look hardest at `HEAR` (does the wrapped `connect`/`disconnect` change what a page hears or throws?), at `serve` (can a path still leave the folder?) and at `drag` (can a lost pointer leave the thing stuck?). Verdict: VERIFIED, VERIFIED WITH CAVEATS or REFUTED.
-
-What Claude ran after the repair: `page-check.mjs --test` 26 PASS, 0 FAIL; `test-external-tools.ps1` 26 passed, 0 failed; the five new tests against the old code: all five FAIL, as they should.
+Third and last look, short. Read only `git diff b70f0e5...HEAD` (one script, about 25 lines, and this file). Are the three findings of the second look repaired, and does the repair break something that worked? Verdict: VERIFIED, VERIFIED WITH CAVEATS or REFUTED. Your sandbox cannot start Chrome; what Claude ran: `page-check.mjs --test` 26 PASS, 0 FAIL; the example page 19 fine, 0 failed.
 
 ## Verify
 

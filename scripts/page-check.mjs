@@ -43,17 +43,18 @@ const HEAR = () => {   // remembers what a guest can hear: a media element that 
   addEventListener('play', e => media.add(e.target), true);   // started by autoplay or by the browser's own controls
   if (!window.AudioContext) return;
   const { connect, disconnect } = AudioNode.prototype, ears = new WeakMap(), out = (node, to) => to === node.context.destination && node.context instanceof AudioContext;
-  AudioNode.prototype.connect = function (to, ...rest) {
+  AudioNode.prototype.connect = function (to, ...rest) {   // the page's own call comes first: what it refuses or drops is not heard either
+    const back = connect.call(this, to, ...rest);
     if (out(this, to)) {
       const c = this.context; let ear = ears.get(c);
-      if (!ear) { ears.set(c, ear = c.createAnalyser()); const wave = new Float32Array(ear.fftSize); heard.push(() => { ear.getFloatTimeDomainData(wave); return c.state === 'running' && wave.some(v => Math.abs(v) > 5e-4); }); }
+      if (!ear) { ears.set(c, ear = c.createAnalyser()); const wave = new Float32Array(ear.fftSize), old = wave.slice(); heard.push(() => { old.set(wave); ear.getFloatTimeDomainData(wave); return c.state === 'running' && wave.some((v, i) => Math.abs(v) > 5e-4 && v !== old[i]); }); }   // an unplugged analyser keeps its last wave
       connect.call(this, ear, ...rest.slice(0, 1));
     }
-    return connect.call(this, to, ...rest);
+    return back;
   };
-  AudioNode.prototype.disconnect = function (...a) { if (out(this, a[0]) && ears.has(this.context)) try { disconnect.call(this, ears.get(this.context)); } catch {} return disconnect.apply(this, a); };
+  AudioNode.prototype.disconnect = function (...a) { disconnect.apply(this, a); if (out(this, a[0])) disconnect.call(this, ears.get(this.context), ...a.slice(1, 2)); };
 };
-const hears = async page => { for (let i = 0; i < 8; i++) { if (await page.evaluate(() => window.__sound.some(f => f()))) return true; await page.waitForTimeout(90); } return false; };   // a chime or a cricket has pauses
+const hears = async page => { const now = () => page.evaluate(() => window.__sound.map(f => f()).some(Boolean)); await now(); for (let i = 0; i < 8; i++) { await page.waitForTimeout(90); if (await now()) return true; } return false; };   // a chime or a cricket has pauses
 const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome zooms out to fit a page that sticks out
   const seen = e => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
   const says = s => (s || '').trim().replace(/\s+/g, ' ').slice(0, 40), name = e => says(e.getAttribute('aria-label') || e.innerText || e.labels?.[0]?.innerText || e.title || e.id || e.className || e.tagName);
@@ -98,10 +99,14 @@ const MAIN = () => {   // the biggest harmless button in view
 
 const start = chromium => chromium.launch({ executablePath: process.env.CRUCIBLE_CHROME_EXE || fs.existsSync(chromeExe) ? chromeExe : undefined, headless: true,
   args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
-async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
-  const t0 = Date.now(), web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
+function known(target) {   // an address, or a page or folder that is there
+  const web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
   if (web ? !URL.canParse(target) : !stat) usage(web ? `${target} is not an address` : `${target} does not exist`);
   if (stat?.isDirectory() && !fs.existsSync(path.join(target, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
+  return { web, stat };
+}
+async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
+  const t0 = Date.now(), { web, stat } = known(target);
   const own = web ? null : await serve(stat.isDirectory() ? target : path.dirname(target)), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
@@ -211,10 +216,13 @@ async function partsTest(browser, root, server, say) {
   const wav = Buffer.alloc(8044, 128); wav.write('RIFF'); wav.writeUInt32LE(8036, 4); wav.write('WAVEfmt ', 8); [16, 1 + (1 << 16), 8000, 8000, 1 + (8 << 16)].forEach((n, i) => wav.writeUInt32LE(n, 16 + 4 * i)); wav.write('data', 36); wav.writeUInt32LE(8000, 40); for (let i = 44; i < 8044; i++) wav[i] = 128 + 60 * Math.sin(i / 3);
   const p = await (await browser.newContext()).newPage(); await p.addInitScript(HEAR); await p.goto(server.url + 'ears.html'); await p.evaluate(src => { m.src = src; }, 'data:audio/wav;base64,' + wav.toString('base64')); await p.waitForFunction(() => !m.paused);
   const silent = !await hears(p); await p.click('#a'); await p.evaluate(() => { m.muted = false; }); say('hears a sound that no script started, once it is not muted', silent && await hears(p), `silent before: ${silent}`);
-  await p.evaluate(() => { m.pause(); window.c = new AudioContext(); window.g = c.createGain(); g.gain.value = 0; const o = c.createOscillator(); o.connect(g).connect(c.destination); o.start(); }); const quiet = !await hears(p); await p.evaluate(() => { g.gain.value = .2; }); say('a loudspeaker without a signal is no sound', quiet && await hears(p), `quiet before: ${quiet}`);
+  await p.evaluate(() => { m.pause(); window.c = new AudioContext(); window.g = c.createGain(); g.gain.value = 0; const o = c.createOscillator(); try { o.connect(c.destination, 0, 1); } catch {} o.connect(g).connect(c.destination); o.start(); });
+  const heard = [await hears(p)], then = async f => { await p.evaluate(f); heard.push(await hears(p)); }; await then(() => { g.gain.value = .2; });
+  await then(() => { g.disconnect(c.destination); window.two = c.createChannelSplitter(2); g.connect(two); for (const n of [0, 1]) two.connect(c.destination, n); two.disconnect(c.destination, 1); }); await then(() => two.disconnect(c.destination, 0));
+  say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing', String(heard) === 'false,true,true,false', heard);
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
-  const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://[']); say('a broken address is a usage error', status === 2, `exit ${status}`);
+  const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://['], { env: { ...process.env, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); say('a broken address is a usage error', status === 2, `exit ${status}`);
 }
 async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
@@ -236,6 +244,7 @@ const args = process.argv.slice(2), at = k => { const i = args.indexOf(k); retur
 const out = at('--out'), wait = at('--wait'), test = args.includes('--test');
 if (!test && args.length !== 1) usage('give one folder, page or address, or --test');
 if (wait !== undefined && !(+wait >= 1 && +wait <= 60)) usage('--wait is 1 to 60 seconds');
+if (!test) known(args[0]);
 let chromium; try { ({ chromium } = createRequire(import.meta.url)(fs.existsSync(pwDir) ? pwDir : 'playwright')); } catch { usage(`Playwright not found in ${pwDir} (CRUCIBLE_PLAYWRIGHT_DIR)`, 3); }
 if (test) process.exit(await selfTest(chromium) ? 1 : 0);
 const folder = path.resolve(out || path.join(repo, 'media-out', 'look', path.basename(args[0].replace(/[\\/]+$/, '')).replace(/[^\w.-]+/g, '-') || 'page'));
