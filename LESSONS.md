@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [web] Headless Chromium on swiftshader ran a capped-dt WebGL page about 4x slower than real time, so fixed sleeps caught the fly-in and doors mid-move. Wait on the page's own state (landed, door fully open) with waitForFunction (source: Caravel Street combined page, tools/combo1.js)
+- 2026-12-21 [claude] [web] A translateX on a panel hidden off screen widened a phone's layout viewport (390 to 408 px) and pushed the bottom bar out of view only while walking. Check scrollWidth against innerWidth in every mode, not just on load (source: Caravel Street combined page, index.html)
 - 2026-12-21 [claude] [3d] Before a 3D walk-through goes out, run a walk grid over the floor (10 cm cells, solids between knee and head height, A* between rooms). In Dots' house it found a washer, a vanity, a sofa and an open front door blocking doorways (source: Caravel Street site, walk.js)
 - 2026-12-21 [claude] [dots] Dots' 3D site kept its data and geometry (35% of the code) but its interface (34%) was rewritten, because nobody had said who it was for. Put the five lines and the quality bar in the Dots brief before it builds (source: Reference/Dots draft, team polish.md)
 - 2026-12-21 [claude] [web] A part of a WebGL canvas vanished, mirrored, under a fully opaque panel in headless Chromium full screenshots; a clipped screenshot was fine. Compare both before you debug the renderer; panels at 99% opacity fixed it (source: Caravel Street site, style.css --over)
