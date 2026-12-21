@@ -162,6 +162,7 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-21 Dots built the Caravel Street 3D inspection site in about 10 to 15 minutes (the user's observation). Of its 132 KB, Claude kept the data and geometry (35%), fixed the renderer (31%) and rewrote the interface (34%). A Claude helper's furniture pass took 53 minutes (1,373 to 2,217 boxes). A blind Claude judge scored the polished version 6.4 against Dots' 4.6 on average over eight screenshot pairs (the phone plan 8 against 2).
 - 2026-12-20 Codex (6.2 Sol, medium) as checker of `footage.py`: three short read-only checks of 3 to 5 minutes found 7, 6 and 2 faults, all real, after Claude's own tests had passed. It cannot start ffmpeg or FilmCraft, so two more faults (a hidden track volume, a busy graphics card) only showed on real files.
 - 2026-12-20 Google AI Studio's free speech page: five takes of a 12-second scene for two voices, no credits. Antigravity's listening test, in two orders without names, gave the best take 18 of 20 both times and the others 4 to 16. Side by side with the old computer voices: 2 against 7 to 8 of 10. Google may use the text.
 - 2026-12-20 Antigravity as film judge, the same cartoon before and after a repair: side by side 2-3 against 7-8 (six rounds, three in each order), each film alone 3.4 against 4.5 on average (eight verdicts each). It also saw a drawing fault of two pictures that my own checks had missed.

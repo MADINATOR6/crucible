@@ -10,6 +10,11 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [3d] Before a 3D walk-through goes out, run a walk grid over the floor (10 cm cells, solids between knee and head height, A* between rooms). In Dots' house it found a washer, a vanity, a sofa and an open front door blocking doorways (source: Caravel Street site, walk.js)
+- 2026-12-21 [claude] [dots] Dots' 3D site kept its data and geometry (35% of the code) but its interface (34%) was rewritten, because nobody had said who it was for. Put the five lines and the quality bar in the Dots brief before it builds (source: Reference/Dots draft, team polish.md)
+- 2026-12-21 [claude] [web] A part of a WebGL canvas vanished, mirrored, under a fully opaque panel in headless Chromium full screenshots; a clipped screenshot was fine. Compare both before you debug the renderer; panels at 99% opacity fixed it (source: Caravel Street site, style.css --over)
+- 2026-12-21 [claude] [3d] Shadow acne at low sun: offset the shadow lookup along the surface normal (4.5 cm here) instead of raising the depth bias, add bilinear PCF, and use highp where the GPU offers it (source: Caravel Street site, render.js)
+- 2026-12-21 [claude] [web] Panels laid over a phone-sized scene left 60 to 110 px for the model. On phones stack header, scene and controls instead, and measure what is left for the main view (source: Caravel Street site, style.css)
 - 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
 - 2026-12-20 [claude] [code] When several files must change together, swap in the one a player or editor may hold open last, store in the others which one they belong to, and let the check refuse a mismatch (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] FilmCraft's `inspect sequence` hides some settings, the volume of a track for one. To see whether a project was changed, compare the project file itself too (source: tasks/FOOTAGE-1.md)
