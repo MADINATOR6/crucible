@@ -1,8 +1,9 @@
 // The Colab compute backend: a GPU, ML or large-memory job from colab/jobs/, run with mandatory checkpoints through
 // the accelerator chain A100 -> L4 -> T4 -> CPU high-RAM, falling back to the local CPU (when the job allows it) or
-// the queue. Never used for ordinary coding. Each attempt reads compute units before and after, logs to the ledger
-// with the job's correlation id, and always stops its Colab session. A lost runtime (exit 75 or a dropped session)
-// resumes from the last checkpoint after a backoff. Secrets reach a job only as --env from the environment.
+// the queue. Never used for ordinary coding. Each attempt logs its runtime to the ledger with the job's correlation id
+// (compute units are read by `usage poll colab`, not per attempt) and always stops its Colab session. A lost runtime
+// (exit 75 or a dropped session) resumes from the last checkpoint after a backoff. Secrets reach a job only as --env
+// from the environment.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute } from 'node:path';
@@ -75,20 +76,39 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   let use = runtime, why = null, signedOut = false;
   // A job that waits because Colab is not signed in says so, so the Inbox lists it under re-auth needed: colab.
   const waits = (text) => (signedOut ? { needs: 'reauth', worker: 'colab', host: hostKey(), reason: `re-auth needed: colab is not signed in in this container; ${text}; steps: ${REAUTH_DOC}#colab` } : { reason: text });
+  // Why Colab may not open a session now, or null. Asked before the first Colab session and again before every retry
+  // (after a failed allocation or a lost runtime), so a meter at its stop, a lost sign-in or a registry line that blocks
+  // Colab, set while the job runs, also stops the next session. The compute route (route.mjs) decides with the preflight,
+  // so a signed-in CLI spends no units while the registry blocks Colab: Colab opens only through a reviewed registry
+  // change the owner approves.
+  const colabRefusal = () => {
+    const pf = preflight({ taskClass: 'colab_compute' }, root); if (!pf.go) return pf.reasons.join('; ');
+    const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root); return rt.backend === 'colab' ? null : rt.reason;
+  };
   if (runtime !== 'local' && spec.compute !== 'cpu') {
-    const pf = preflight({ taskClass: 'colab_compute' }, root);
     const avail = colabAvailable(); const ans = colabAnswer(avail); signedOut = ans.state === 'missing';
     noteSignin('colab', ans, root); // a missing sign-in shows in the Inbox as re-auth needed: colab
-    // The compute route decides too (route.mjs), so a registry line that blocks Colab keeps a signed-in CLI from spending
-    // units, not only from being routed to: Colab opens only through a reviewed registry change the owner approves.
-    const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root);
-    if (!avail.ok || !pf.go || rt.backend !== 'colab') { why = !avail.ok ? avail.reason : !pf.go ? pf.reasons.join('; ') : rt.reason; use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
+    why = avail.ok ? colabRefusal() : avail.reason;
+    if (why) { use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
     else use = 'colab';
   } else use = 'local';
   if (use === 'local' && spec.compute !== 'cpu' && !spec.allowCpuFallback) { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab unavailable (${why}); the job does not allow the CPU fallback`) }, root); return { ok: false, queued: true, reason: why }; }
   writeEvent({ type: 'job', job: spec.id, status: 'running', worker: use === 'colab' ? 'colab' : 'local_cpu', phase: 'build', correlation_id: cor, reason: why ? `fallback to the local CPU: ${why}` : null }, root);
   const attempts = []; let gi = 0; let failAt = simulateDisconnectAt; let result = null;
   for (let n = 1; n <= (spec.maxAttempts || 4); n++) {
+    // The kill switch before every attempt, drain included: an attempt is a new run (on Colab a new session that spends
+    // units). The job waits with its checkpoint and resumes once the switch is cleared; a kill never reroutes it.
+    // ponytail: an attempt already running (spawnSync, up to timeoutSec) is not interrupted; the upgrade runs `colab exec`
+    // with spawn, watches team/KILL and stops the session at once.
+    const k = killState(root);
+    if (k.killed) { use = 'queue'; result = `kill switch (${k.mode}) before attempt ${n}: the job waits with its checkpoint`; break; }
+    // A retry on Colab asks again; refused, it resumes on the CPU like a job refused at the start, or waits.
+    const no = use === 'colab' && n > 1 ? colabRefusal() : null;
+    if (no) {
+      why = no; use = runtime === 'colab' || !spec.allowCpuFallback ? 'queue' : 'local';
+      writeEvent({ type: 'heartbeat', job: spec.id, phase: 'build', note: `attempt ${n}: Colab refused (${no}); ${use === 'local' ? 'the local CPU resumes from the checkpoint' : 'the job waits in the queue'}` }, root);
+      if (use === 'queue') { result = `Colab refused before attempt ${n}: ${no}`; break; }
+    }
     const session = `crucible-${key.slice(5, 15)}-${n}`;
     const a = use === 'colab' ? colabAttempt(spec, root, { gpu: chain[gi] || 'T4', session, failAt, timeoutSec }) : localAttempt(spec, root, { failAt, timeoutSec });
     attempts.push({ attempt: n, runtime: use, ...a });
@@ -106,5 +126,5 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   const ok = result === 'success';
   let out = null; try { out = JSON.parse(readFileSync(join(root, spec.outDir, 'result.json'), 'utf8')); } catch { /* no result */ }
   writeEvent({ type: 'job', job: spec.id, status: ok ? 'review' : use === 'queue' ? 'queued' : 'failed', reason: ok ? null : result || 'attempts used up', correlation_id: cor }, root);
-  return { ok, queued: use === 'queue', job: spec.id, correlation_id: cor, runtime: use, fallbackReason: why, attempts: attempts.map(({ stderr, ...x }) => x), result: out };
+  return { ok, queued: use === 'queue', job: spec.id, correlation_id: cor, runtime: use, fallbackReason: why, reason: ok ? null : result || 'attempts used up', attempts: attempts.map(({ stderr, ...x }) => x), result: out };
 }
