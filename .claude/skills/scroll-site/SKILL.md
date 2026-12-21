@@ -23,6 +23,10 @@ A scroll-scrubbed page is a frame sequence drawn to a `<canvas>` by scroll posit
 5. **Verify.** Run it in the browser pane: resize to a phone width, scroll to 0, 50 and 100 percent and check the canvas draws and the right caption shows; check the console is clean. `prefers-reduced-motion` users still get working scroll.
 6. **Review media.** The video-expert agent checks the clip against the brief; Claude reviews the page.
 
+## Before you show it
+
+A client will see this page, so it also gets the five lines, the check and the unnamed judgement of `.claude/skills/showpiece/SKILL.md`: `node scripts/page-check.mjs site`.
+
 ## Not included (ask before building)
 
 Booking form, lead capture, SMS or email, a dashboard: those need a backend and third-party accounts. They are separate L4-adjacent work with their own task, never part of the template. Publishing or deploying the site needs the user's explicit request for that exact action.

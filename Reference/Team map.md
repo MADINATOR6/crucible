@@ -7,6 +7,7 @@ Who does what in the team, and what each feature we found in the three subscript
 | The job | First | Then | Why |
 | --- | --- | --- | --- |
 | Big build: website, 3D scene, film from nothing | ChatGPT Dots | Claude Code joins and tests | Six helpers at once, own allowance |
+| A page a client, customer or guest will see | Claude Code with `/showpiece`, or Dots with the skill attached | Antigravity judges the pictures without knowing who made them | One method, one kit, one checker for all |
 | Judge films with picture and sound | Antigravity, helper `film-judge` | Gemini app | Eight films at a time in two minutes, about 1.5% of its week |
 | Moving shots that do not exist yet | Google Flow | Higgsfield | 1,000 credits a month on the plan |
 | Songs and film music | Google Flow Music | Google Vids | Own credits, commercial use listed by Google |
@@ -162,6 +163,9 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-21 Claude (Opus helper) as page builder with a browser, no guide: 93 minutes and 230,000 tokens for one listing page with a 3D flat and the real sun, 18 checks fine, 0 failed; dark theme, no 3D graphics and every control held when tried. So time and a strong builder reach the level too; `/showpiece` lifts the quick five-minute builds most.
+- 2026-12-21 Antigravity (Neon high) as page builder without a browser: a complete working page of 37 to 78 KB in 4 to 6 minutes; five pages and two rounds of judging took 5% of its week. Without `/showpiece` it made the same cream page with bordered cards for a hair salon and for a bicycle workshop. It cannot count bytes: every page broke the size limit in the brief.
+- 2026-12-21 `/showpiece` against no guide, same job, same AI, judged without names in both orders: salon 10 to 12 against 6 of 14 points (judge: Antigravity), workshop 12 and 13 against 7 and 8 (judges: two Claude helpers). The points follow the guide's own questions, so the two helpers first chose with no list at all: both took the guided page, difference "clear". No real client has judged yet.
 - 2026-12-20 ChatGPT Dots by email (job 5): it answered Claude's mail from the owner's address in 1 min 18 s and asked the owner to confirm, because the mail said Claude Code sent it. 1 min 22 s after the owner's yes it had written its line on the Desk and checked it.
 - 2026-12-20 Codex (6.2 Sol, medium) as checker of `footage.py`: three short read-only checks of 3 to 5 minutes found 7, 6 and 2 faults, all real, after Claude's own tests had passed. It cannot start ffmpeg or FilmCraft, so two more faults (a hidden track volume, a busy graphics card) only showed on real files.
 - 2026-12-20 Google AI Studio's free speech page: five takes of a 12-second scene for two voices, no credits. Antigravity's listening test, in two orders without names, gave the best take 18 of 20 both times and the others 4 to 16. Side by side with the old computer voices: 2 against 7 to 8 of 10. Google may use the text.
