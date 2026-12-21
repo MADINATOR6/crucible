@@ -407,6 +407,25 @@ test('redact removes Google access and refresh tokens, bare or as a value', () =
   assert.equal(redact(`Authorization: Bearer ${ya}${'a'.repeat(24)}+suffix`), 'Authorization: Bearer [REDACTED]');
   assert.equal(redact(`tokens start with ${ya} and end`), `tokens start with ${ya} and end`);
 });
+test('redact takes a quoted value to the quote that opened it, and never into the next field (SCAN-1, Codex review 2)', () => {
+  const pw = ['pass', 'word'].join(''); const sec = ['sec', 'ret'].join(''); const at = ['access', 'token'].join('_');
+  const ya = ['ya', '29.'].join('');
+  const cases = [
+    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", "${sec}": "[REDACTED]"}`], // review 2 saw the tail after the first pass
+    [`{'${pw}': '', '${sec}': 'say "hello" twice'}`, `{'${pw}': '', '${sec}': '[REDACTED]'}`], // from either kind of quote
+    [`'${pw}': 'it''s a long one'`, `'${pw}': '[REDACTED]'`], // PowerShell and YAML double an apostrophe
+    [`'${pw}': 'abcdefgh''s more'`, `'${pw}': '[REDACTED]'`],
+    [`{'${pw}': r'abcdefghij'}`, `{'${pw}': r'[REDACTED]'}`], // Python's string prefixes
+    [`"${pw}" = "abc""def ghi"`, `"${pw}" = "[REDACTED]"`], // PowerShell doubles a quote inside double quotes
+    [`"${pw}" = "abc\`"def ghi"`, `"${pw}" = "[REDACTED]"`], // or escapes it with a backtick
+    [`"${at}": "${ya}${'a'.repeat(30)}+tail"`, `"${at}": "[REDACTED]"`], // the key pattern runs before the bare tokens
+  ];
+  for (const [text, want] of cases) {
+    assert.equal(redact(text), want, text.slice(0, 14));
+    assert.equal(redact(want), want, 'a second pass changes nothing');
+  }
+  assert.ok(!redact(`{"${pw}": \"\"\"abcdefghij\"\"\"}`).includes('abcdefghij'), 'triple quotes');
+});
 test('redact handles JSON, YAML and env-file secrets through the final codex_job response', async () => {
   const secretJson = `{"${S.pw}":"synthetic-${S.pw}","${S.api}":"${'s'.repeat(40)}"}`;
   const others = [`client_${'sec'}ret: abcdefgh12345`, `OPENAI_${S.api.toUpperCase()}=abcdefghijklmnop`, `'db_${S.pw}' = 'p4ssw0rd-long'`].join('\n');

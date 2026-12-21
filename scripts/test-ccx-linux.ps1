@@ -315,6 +315,11 @@ try {
         . (Join-Path $PSScriptRoot 'ccx-core.ps1')
         $e = [string][char]0xE9
         Assert ((Protect-CcxText ($e + 'ya' + '29.' + ('a' * 24))) -ceq ($e + '[REDACTED]')) 'a token after a letter was missed'
+        # Fix round 2 (Codex's review 2): .NET's \s lacks U+FEFF, which JavaScript's has, so the policy spells out the union of both;
+        # and the quoted key runs before the bare tokens, so the key goes with its token.
+        $k = '"pass' + 'word":'
+        Assert ((Protect-CcxText ($k + [string][char]0xFEFF + '"' + ('b' * 10) + '"')) -ceq '[REDACTED]') 'a value after U+FEFF was missed'
+        Assert ((Protect-CcxText ('"access_' + 'token' + '": "' + 'ya' + '29.' + ('a' * 30) + '"')) -ceq '[REDACTED]') 'the quoted key did not run before the token'
         $old = [Threading.Thread]::CurrentThread.CurrentCulture
         try {
             [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')

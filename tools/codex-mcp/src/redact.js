@@ -26,8 +26,10 @@ const PATTERNS = [
   // so a failed match backtracks linearly (Codex round 3b: '[ \t]+[^\r\n]*' went quadratic).
   new RegExp(`(${KEY}[\\w-]{0,40}["']?[ \\t]{0,10}:[ \\t]{0,10}[|>][-+]?[ \\t]{0,10}\\r?\\n)(?:[ \\t][^\\r\\n]*(?:\\r\\n|\\n|\\r|$)){1,200}`, 'gi'),
   // key = value, key: value, "key": "value", KEY_NAME=value, "api key": "..." (JSON, YAML, env files, prose).
-  // A quoted value may hold spaces, commas and escaped quotes; an unquoted one runs to the next separator.
-  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(["']?))(?:(?:[^"\\\\\\r\\n]|\\\\.){8,1024}(?=")|(?:[^'\\\\\\r\\n]|\\\\.){8,1024}(?=')|[^\\s"',;}&]{8,1024})`, 'gi'),
+  // A quoted value runs to the quote that opened it, so it never runs on into the next field: escaped and doubled
+  // quotes (so Python's triple quotes too), PowerShell's backtick escape and Python's r, b, u and f prefixes are part of it.
+  // An unquoted value runs to the next separator.
+  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(?:[rbuf]{1,2}(?=["']))?(["']?))(?:(?<=")(?:[^"\\\\\`\\r\\n]|\\\\[^\\r\\n]|\`[^\\r\\n]|""){8,1024}(?=")|(?<=')(?:[^'\\\\\\r\\n]|\\\\[^\\r\\n]|''){8,1024}(?=')|(?<!["'])[^\\s"',;}&]{8,1024})`, 'gi'),
   // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
   // They come last, so a token after Bearer or a key is taken whole by those patterns first, with anything glued to it.
   /(?<![0-9A-Za-z_])ya29\.[0-9A-Za-z._-]{20,1024}/g,

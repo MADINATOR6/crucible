@@ -91,6 +91,21 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     [`{"${pw}":12345678,"${sec}":"abcdefghijk"}`, `{${S},${S}}`], // an unquoted value stops at the comma
     [q(pw, '[REDACTED]extra'), S], // a value that only starts with a marker is not exempt
     [`"${['API', 'KEY'].join('_')}": "${'v'.repeat(10)}"`, S], // capitals: .NET under Turkish culture needs [iI] for them
+    // Fix round 2 (Codex's review 2):
+    [`'${pw}': 'it''s a long one'`, S], // a doubled apostrophe in a PowerShell or YAML single-quoted value
+    [`'${pw}': 'abcdefgh''s more'`, S], // and after eight characters, so no tail is left
+    [`{'${pw}': r'abcdefghij'}`, `{${S}}`], // Python's string prefixes
+    [`{"${pw}": """abcdefghij"""}`, `{${S}}`], // and triple quotes
+    [`"${pw}" = "abc""def ghi"`, S], // PowerShell doubles a quote inside double quotes
+    [`"${pw}" = "abc\`"def ghi"`, S], // or escapes it with a backtick
+    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", ${S}}`], // a value never runs on into the next field
+    [`{'${pw}': '', '${sec}': 'say "hello" twice'}`, `{'${pw}': '', ${S}}`], // from either kind of quote
+    [q('pwd', '[REDACTED:fiction]'), S], // only the markers the code writes are exempt
+    [`"${pw}":\u0085"abcdefghij"`, S], // .NET's \s takes U+0085 and JavaScript's takes U+FEFF; both engines now take both
+    [`"${pw}":\ufeff"abcdefghij"`, S],
+    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30)), S], // the quoted key runs before the bare tokens, so the key goes with its token
+    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30) + '+tail'), S], // and a tail glued to the token goes too
+    [`"${pw}": "abcdefghij\\\u2028x"`, S], // an escape is [^\r\n], not '.', which .NET and JavaScript read differently at U+2028
   ];
   for (const [text, want] of caught) {
     const out = core.redactText(`before ${text} after`, root);
@@ -99,7 +114,8 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 12));
   }
   const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
-    `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`];
+    `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
+    q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "short"}`];
   for (const text of clean) {
     assert.ok(!guard.scanText(text, root).some((h) => h.kind === 'secret'), text);
     assert.equal(core.redactText(text, root), text, text);
