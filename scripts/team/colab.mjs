@@ -50,6 +50,8 @@ function localAttempt(spec, root, { failAt, timeoutSec }) {
 // One attempt on a Colab VM: new session on one accelerator, upload, run a driver, download, always stop.
 function colabAttempt(spec, root, { gpu, session, failAt, timeoutSec }) {
   const flags = gpu === 'CPU-highmem' ? ['--high-mem'] : ['--gpu', gpu, ...(spec.compute === 'high-memory' ? ['--high-mem'] : [])];
+  // The job's folder holds the driver and the downloaded checkpoint; made before the session, which then cannot fail on it.
+  mkdirSync(join(root, spec.checkpointDir), { recursive: true });
   const made = colab(['new', '-s', session, ...flags], { timeoutSec: 300 });
   if (!made.ok) return { code: null, allocFailed: true, reason: made.out.trim().split('\n').slice(-1)[0] || made.error || 'session not created', accelerator: gpu };
   const t0 = Date.now();
@@ -96,14 +98,15 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   writeEvent({ type: 'job', job: spec.id, status: 'running', worker: use === 'colab' ? 'colab' : 'local_cpu', phase: 'build', correlation_id: cor, reason: why ? `fallback to the local CPU: ${why}` : null }, root);
   const attempts = []; let gi = 0; let failAt = simulateDisconnectAt; let result = null;
   for (let n = 1; n <= (spec.maxAttempts || 4); n++) {
-    // The kill switch before every attempt, drain included: an attempt is a new run (on Colab a new session that spends
-    // units). The job waits with its checkpoint and resumes once the switch is cleared; a kill never reroutes it.
+    // A retry on Colab asks again; refused, it resumes on the CPU like a job refused at the start, or waits.
+    const no = use === 'colab' && n > 1 ? colabRefusal() : null;
+    // The kill switch last, just before the attempt starts, drain included: an attempt is a new run (on Colab a new
+    // session that spends units), and a kill set while the checks above ran still stops it. A kill always queues the
+    // job with its checkpoint, whatever the route answered (route() refuses with the kill too); it resumes once cleared.
     // ponytail: an attempt already running (spawnSync, up to timeoutSec) is not interrupted; the upgrade runs `colab exec`
     // with spawn, watches team/KILL and stops the session at once.
     const k = killState(root);
     if (k.killed) { use = 'queue'; result = `kill switch (${k.mode}) before attempt ${n}: the job waits with its checkpoint`; break; }
-    // A retry on Colab asks again; refused, it resumes on the CPU like a job refused at the start, or waits.
-    const no = use === 'colab' && n > 1 ? colabRefusal() : null;
     if (no) {
       why = no; use = runtime === 'colab' || !spec.allowCpuFallback ? 'queue' : 'local';
       writeEvent({ type: 'heartbeat', job: spec.id, phase: 'build', note: `attempt ${n}: Colab refused (${no}); ${use === 'local' ? 'the local CPU resumes from the checkpoint' : 'the job waits in the queue'}` }, root);

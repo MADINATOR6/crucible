@@ -1,23 +1,27 @@
 ## Result
 
 1. Since the owner signed Colab in (Mon 21 Dec 2026, 03:37Z), `node scripts/team-route.mjs colab run <job>` with runtime `auto`, the default, would start a Colab runtime for a GPU job although the registry's Colab launch route says `blocked`. `runJob` in `scripts/team/colab.mjs` checked the sign-in and the meter but never the registry line that `route()` obeys, so the router said "Colab is blocked" while the job runner would have spent units. `runJob` now asks one check, `colabRefusal` (the preflight, then `route()`, which reads the registry line, the Colab sign-in and the meters), and uses Colab only when the route answers `colab`. A refused job that allows it moves to the CPU with the reason, and a job that asks for Colab outright or allows no CPU fallback waits. `colab run` is the only caller of `runJob`; the watcher and the desk task start no Colab jobs.
-2. Codex's review (cycle 1, REQUEST_CHANGES) found that the check ran once, before the attempt loop, so a retry after a failed allocation or a lost runtime opened a new Colab session although the registry, the kill switch or a meter had changed meanwhile. Reproduced on d43805a: in each of the three cases the job asked the CLI for three sessions (`usage`, `new`, `new`, `new`). Now every Colab retry asks `colabRefusal` again: refused, the job resumes on the CPU from its checkpoint like a job refused at the start, or waits. The kill switch is checked before every attempt, drain included, because an attempt is a new run; a kill makes the job wait with its checkpoint and never moves it to the CPU. An attempt already running is not interrupted: a `ponytail:` comment names that limit and the upgrade.
-3. `usage poll colab` (`pollColab` in `scripts/team/usage.mjs`) asked a bare `colab` on PATH (`COLAB_BIN`), while the jobs use `COLAB_CLI` and the CLI's own folder, so the poll said "not signed in" with the CLI signed in (worked around at 03:37Z by setting `COLAB_BIN` by hand). It now reads `COLAB_CLI` and the same default path. A `ponytail:` comment names the second copy of that path and the upgrade: one constant in `core.mjs` once CAPS-1's edit of `usage.mjs`'s import line has merged. This slice leaves that line and `scripts/team-route.mjs` alone because CAPS-1 changes both.
-4. The header of `colab.mjs` said each attempt reads compute units before and after; no attempt does. It now says each attempt logs its runtime, and that `usage poll colab` reads the units.
+2. Codex's review (cycle 1, REQUEST_CHANGES) found that the check ran once, before the attempt loop, so a retry after a failed allocation or a lost runtime opened a new Colab session although the registry, the kill switch or a meter had changed meanwhile. Reproduced on d43805a: in each of the three cases the job asked the CLI for a new session three times (`usage`, `new`, `new`, `new`), twice after the change. Now every Colab retry asks `colabRefusal` again: refused, the job resumes on the CPU from its checkpoint like a job refused at the start, or waits.
+3. Codex's review (cycle 2, REQUEST_CHANGES) found that the job read the kill switch before `colabRefusal`, while `route()` reads it again at its top (`route.mjs`, line 55). A kill set between the two reads made the route refuse and the job move to the CPU; a kill set after the route's own read let a second session open. Reproduced on 9f45ef8 with two tests that set the switch at those exact moments: the first job ran on the CPU (`"ok":true`, fallback reason "kill switch (stop): TEAM_KILL is set"), the second opened a second session and stopped only "before attempt 3". Now the kill switch is the last check before every attempt, after `colabRefusal`, drain included because an attempt is a new run; a kill always queues the job with its checkpoint, whatever the route answered. A kill set after that last check reaches the next attempt; an attempt already running is not interrupted, and a `ponytail:` comment names that limit and the upgrade.
+4. The lost-runtime test found that the first Colab attempt to get a session crashed: `colabAttempt` writes its driver into the job's folder (`media-out/colab/<id>/`), which nothing had made (on 9f45ef8: `ENOENT ... media-out/colab/CB-1/driver.py`). No job had reached that line, since none has run on Colab. The folder is now made before `colab new`, so a session never opens for a job that cannot write it.
+5. `usage poll colab` (`pollColab` in `scripts/team/usage.mjs`) asked a bare `colab` on PATH (`COLAB_BIN`), while the jobs use `COLAB_CLI` and the CLI's own folder, so the poll said "not signed in" with the CLI signed in (worked around at 03:37Z by setting `COLAB_BIN` by hand). It now reads `COLAB_CLI` and the same default path. A `ponytail:` comment names the second copy of that path and the upgrade: one constant in `core.mjs` once CAPS-1's edit of `usage.mjs`'s import line has merged. This slice leaves that line and `scripts/team-route.mjs` alone because CAPS-1 changes both.
+6. The header of `colab.mjs` said each attempt reads compute units before and after; no attempt does. It now says each attempt logs its runtime, and that `usage poll colab` reads the units.
 
 INTENT: a signed-in Colab CLI no longer spends units while the registry blocks Colab, and a block, a full meter or the kill switch set while a job runs stops its next Colab session. This changes behaviour on purpose: before, `auto` used Colab whenever the CLI was signed in and the meter had room at the start, and retries never asked again; the kill switch was read once, at the start of a job.
 
-TWINS: the compute decision has one source, `route()`, for routing and for the job runner, asked through `colabRefusal` at the start and before every Colab retry (the runner still checks the live sign-in itself at the start, as before). The kill switch has two readers for jobs: `runJob` at its start (unchanged) and before every attempt (new); agent runs read it in the run hook, unchanged. The Colab CLI's default path stands in `colab.mjs` (`COLAB`) and in `usage.mjs` (`pollColab`), kept equal by hand until it moves to `core.mjs`.
+TWINS: the compute decision has one source, `route()`, for routing and for the job runner, asked through `colabRefusal` at the start and before every Colab retry (the runner still checks the live sign-in itself at the start, as before). The kill switch has three readers on a job's way: `runJob` at its start (unchanged), `route()` inside `colabRefusal` (unchanged), and the last check before every attempt (new), which decides; agent runs read it in the run hook, unchanged. The Colab CLI's default path stands in `colab.mjs` (`COLAB`) and in `usage.mjs` (`pollColab`), kept equal by hand until it moves to `core.mjs`.
 
 ## Evidence
 
-- `scripts/team/colab.mjs`: `colabRefusal`; `runJob` asks it at the start and before every Colab retry, and reads the kill switch before every attempt; the return value carries `reason` for a job that did not finish.
+- `scripts/team/colab.mjs`: `colabRefusal`; `runJob` asks it at the start and before every Colab retry, then reads the kill switch as the last check before every attempt; `colabAttempt` makes the job's folder before `colab new`; the return value carries `reason` for a job that did not finish.
 - `scripts/team/usage.mjs`: `pollColab` reads `COLAB_CLI` and the jobs' default path.
-- `scripts/test-team-route.mjs`: a helper `colabStage` (a job folder and a stand-in Colab CLI that is signed in, logs every command, and fails `new` as a busy accelerator does) and four tests:
+- `scripts/test-team-route.mjs`: helpers `colabStage` (a job that checkpoints its steps, and a stand-in Colab CLI that is signed in, logs every command, and either fails `new` as a busy accelerator does or, with `lost`, loses the runtime after step 2 and hands back that checkpoint), `colabMidJob`, `colabRace` (a fresh copy of `colab.mjs` in this process, with `TEAM_KILL` read through a proxy that turns the switch on at `route()`'s own kill check), and six tests:
   - "colab: a signed-in CLI never starts a runtime while the registry blocks Colab, and the usage poll asks the jobs' CLI": a GPU job that allows the CPU runs locally with a reason that starts "Colab is blocked"; a job that asks for Colab waits although it allows the CPU; only `usage` reaches the CLI; the poll asks the stand-in exactly once and never a decoy `colab` on PATH or in `COLAB_BIN`, and records 0.8% used (the decoy's balance would give 97.5%).
-  - "colab: the registry blocking Colab while a job runs stops its next session; the job resumes on the CPU".
-  - "colab: the kill switch set while a job runs stops its next attempt, in drain mode too; the job waits instead of moving to the CPU".
-  - "colab: the Colab meter reaching its stop while a job runs stops its next session; a job that asked for Colab waits".
+  - "colab: the registry blocking Colab while a job runs stops its next session; the job resumes on the CPU from the checkpoint": a lost runtime, then the CPU resumes from step 2; final job event `review`.
+  - "colab: the kill switch set while a job runs stops its next attempt, in drain mode too; the job waits instead of moving to the CPU": final job event `queued` with the returned reason.
+  - "colab: the Colab meter reaching its stop while a job runs stops its next session; a job that asked for Colab waits": final job event `queued` with the returned reason.
+  - "colab: a kill that route() sees at a retry queues the job; it never moves it to the CPU".
+  - "colab: a kill set after route() checked, while it reads the meters, still stops the next session".
 - `handoffs/COLAB-GUARD-1-report.md`
 
 ## Checks
@@ -25,8 +29,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 50
-# pass 50
+# tests 52
+# pass 52
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes
@@ -41,7 +45,11 @@ ok   ledger: 275 rows
 ok   experience store: 9 entries, 1 verified
 ```
 
-The four Colab tests on the previous slice commit d43805a (that commit's code with this test file): 4 tests, 1 pass, 3 fail; the three retry tests each logged `["usage","new","new","new"]`, three Colab sessions after the change. With the poll's old lookup (`COLAB_BIN || 'colab'`) put back on top of that copy, the first test fails at "the poll asked the stand-in once". On the integration branch at ce01eea all four fail (4 tests, 0 pass); the first fails at its first `colab run`, which exited 1 because the job tried Colab.
+Each review cycle's tests on the commit before its fix (that commit's code with the test file of the time):
+
+- d43805a, the four tests of cycle 1: 1 pass, 3 fail; the three retry tests each logged `["usage","new","new","new"]`, a new session asked for three times, twice after the change. With the poll's old lookup (`COLAB_BIN || 'colab'`) put back on top of that copy, the first test fails at "the poll asked the stand-in once".
+- 9f45ef8, the six tests of cycle 2: 3 pass, 3 fail. The registry test crashed (`ENOENT ... media-out/colab/CB-1/driver.py`, so the CLI printed no JSON); "a kill that route() sees" ran the job on the CPU (`"ok":true`, fallback reason "kill switch (stop): TEAM_KILL is set"); "a kill set after route() checked" got the reason "kill switch (stop) before attempt 3", a second session.
+- ce01eea, the integration branch, the four tests of cycle 1: 0 pass, 4 fail; the first fails at its first `colab run`, which exited 1 because the job tried Colab.
 
 Status: done
 Worker: claude-code-cloud
