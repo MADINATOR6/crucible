@@ -13,7 +13,7 @@ Codex and Dots read this file by path or attached to their brief. The pages, eac
 
 Write them into the brief, and show them to the user when they are there.
 
-1. **Who, and then what.** Who opens it, on which device, and the one thing they should do or feel afterwards.
+1. **Who, and then what.** Who opens it, on which device, and the one thing they should do or feel afterwards. And who pays: when an agency, a chain or a boss decides about the page, that reader gets a short part of their own (what they get, what you need from them), and the plain things their visitors expect stay. In our third trial one of two blind judges left the page with the better idea for the one that did this.
 2. **The sentence.** "You (touch something real), and (its meaning happens)." Write three, take the one where the client's own thing moves. A sentence that would fit another client as well is not ready. Models: you fold a good news note and it drops into a jar as a star; you choose the eggnog bowl and a small you walks in through the door; you add a child and a branch grows, leaves open, the name appears; you drop a file and see it in eight formats before you choose.
 3. **The one value.** The single true thing that changes (the hour, the height, the phase, the five colours, the amount), and the list of everything that follows it: picture, light, words, number, sound, what the visitor takes away. They never contradict each other.
 4. **The first five seconds.** 0 s: a finished, living picture with a labelled example. About 1 s: it shows once, by itself, what it can do, on the real control. About 3 s: it rests and invites. The first touch ends the show for good. Never explain in words what the page can prove by itself in this time, but let one plain line say what it is and what you leave with. Where numbers are the subject, the show says "Example" while it moves and ends on the true ones: both judges of our second trial lost trust in a stock count that jumped from 6 to 8 and back without a word.
@@ -46,7 +46,7 @@ Write them into the brief, and show them to the user when they are there.
 - **Weight** (speed, damping): the page moves something itself 3.3, .86; after a button 6.2, .66; under the finger 13, 1. Smoothing is `1 - exp(-rate * dt)` with rate 7 to 14, never a fixed share per frame.
 - **Small answers:** press scale .97 in .09 s or sink 4 px; hover .25 to .35 s with `cubic-bezier(.2,.8,.2,1)`; panel .18 to .25 s; a joyful pop `cubic-bezier(.3,1.5,.5,1)`; wrong answer shakes .45 s.
 - **Answers in stages:** now, .14 s, .32 s, and one late guest after 2 to 4 s. Growing: branch 1.1 s, leaves from .8 s, name at 1.45 s. New things only: what was there before does not dance again. Feedback starts where the finger was.
-- **Hand:** a tap moves under 6 px; turning .004 to .008 rad per px with limits; wheel `distance * exp(delta * .0012)`; after a pause of 80 ms a drag throws nothing.
+- **Hand:** a tap moves under 6 px; turning .004 to .008 rad per px with limits; wheel `distance * exp(delta * .0012)`; after a pause of 80 ms a drag throws nothing. On a page that goes on below a wide scene, the scene gets `touch-action: pan-y`, or a phone cannot scroll past it.
 - **Text that moves on by itself:** .3 s per word + 4.5 s, between 7.5 and 24 s, only after 6 s without touch, and with a pause button.
 - **Short moments get room:** on a time slider give the split second half of the way.
 - **Crowds:** let physics settle (620 steps) before the first picture, then sleep. Many lamps: paint their glow, keep 4 real lights that move to the nearest ones.
@@ -83,6 +83,8 @@ Four visits in an invisible Chrome (desk, small phone, less motion, other hosts 
 5. Do picture, words, numbers and sound always say the same?
 6. Is the frame quiet: no panel out of habit, no button nobody needs, nothing under 13 px?
 7. Does the visitor leave with something, and is the one next step in reach?
+
+Then one question without points: would the one who pays put their name on it tomorrow? In the third trial the points and the choice did not agree.
 
 The builder does not score alone: another AI sees the pictures without knowing who made them (Antigravity, read-only), and a person who will use it has the last word. A page is delivered with what is sample, what was not tested (a real phone, for one) and what is not included. Publishing, booking, payment and collecting data are separate jobs with their own yes.
 
