@@ -40,4 +40,6 @@ Dots builds, Codex checks (2026-12-20, user decision; AGENTS.md Roles has the ru
 
 Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. Reviving a product (moving it back, restoring its workflow and checks) is its own task.
 
+Pages that impress (2026-12-21, SHOWPIECE-1, user request): before you build or restyle a page, demo, small tool, invitation or dashboard that a client, customer or guest will see, load `/showpiece`; AGENTS.md (External Tools) has the rule for all agents. When you write a Dots brief for such a page, attach the skill and its kit.
+
 External tools (2026-12-20, RULES-ONCE-1, user request): the tool table and its rules stand once, in AGENTS.md (External Tools), which the import above loads. Change them there and never copy them here: `scripts/test-external-tools.ps1` fails on a long line that stands in both files.

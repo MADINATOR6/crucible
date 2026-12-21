@@ -10,6 +10,11 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [review] Run a new test once on the old, faulty code: mine passed there too, because it heard the switching-on and not the tone. And when a repair needs a second condition to excuse the first, look for the root cause (source: tasks/SHOWPIECE-1.md)
+- 2026-12-21 [claude] [review] A judge who scores with the guide's own questions shows that the guide was followed, not that the result is good. Ask first without any list ("you pay for one of these two, which?"), then with the questions (source: tasks/SHOWPIECE-1.md)
+- 2026-12-21 [claude] [web] Test a guide by letting the same AI do the same small job with and without it, and lay both results side by side. Ten minutes showed what re-reading the guide did not (source: tasks/SHOWPIECE-1.md)
+- 2026-12-21 [claude] [web] A starter page is copied together with its layout: a salon page came back with our harbour's title, corner panel and buttons. Give builders a kit without any look, and an example that says it is one (source: tasks/SHOWPIECE-1.md)
+- 2026-12-21 [claude] [web] Look at a checker's pictures, not only at its list: page-check called a black waiting screen fine until the sheet showed it (source: tasks/SHOWPIECE-1.md)
 - 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
 - 2026-12-20 [claude] [code] When several files must change together, swap in the one a player or editor may hold open last, store in the others which one they belong to, and let the check refuse a mismatch (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] FilmCraft's `inspect sequence` hides some settings, the volume of a track for one. To see whether a project was changed, compare the project file itself too (source: tasks/FOOTAGE-1.md)

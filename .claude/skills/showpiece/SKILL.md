@@ -1,0 +1,93 @@
+---
+name: showpiece
+description: Make a web page, small tool, demo, product or place page, invitation, data story or dashboard that people remember - one physical idea, a finished first picture that shows itself, touch that changes something, and a check for desk, phone and calm visitors. Use for /showpiece, "impress the client", "make it interactive", "make it come alive", "landing page", "demo page", and before any page a client, customer or guest will see. Not for scroll films (scroll-site), recorded footage (edit-video), or plain forms and formal documents.
+---
+
+# /showpiece
+
+Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (`Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
+
+Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.
+
+## 1. Five lines before any code
+
+Write them into the brief, and show them to the user when they are there.
+
+1. **Who, and then what.** Who opens it, on which device, and the one thing they should do or feel afterwards.
+2. **The sentence.** "You (touch something real), and (its meaning happens)." Write three, take the one where the client's own thing moves. A sentence that would fit another client as well is not ready. Models: you fold a good news note and it drops into a jar as a star; you choose the eggnog bowl and a small you walks in through the door; you add a child and a branch grows, leaves open, the name appears; you drop a file and see it in eight formats before you choose.
+3. **The one value.** The single true thing that changes (the hour, the height, the phase, the five colours, the amount), and the list of everything that follows it: picture, light, words, number, sound, what the visitor takes away. They never contradict each other.
+4. **The first five seconds.** 0 s: a finished, living picture with a labelled example. About 1 s: it shows once, by itself, what it can do, on the real control. About 3 s: it rests and invites. The first touch ends the show for good. Never explain in words what the page can prove by itself in this time, but let one plain line say what it is and what you leave with. Where numbers are the subject, the show says "Example" while it moves and ends on the true ones: both judges of our second trial lost trust in a stock count that jumped from 6 to 8 and back without a word.
+5. **The world.** Name three real things from the client's own place (a bakery: the flour on the board, the glow of the oven, the chalk slate with the sold-out loaves struck through). Colours, one material, the letters and the layout come from them. If the page would still look right with another client's name on it, start again. Not the house look above, not a pale grey-blue nothing, and not cards with borders, numbered circles, purple gradients or emoji icons either.
+
+## 2. What carries which job
+
+| The job | What carries it | Learned from |
+| --- | --- | --- |
+| Place, mood, brand | One slow value (hour, weather) drives light, sound and words; the place notices you: lamps wake within reach and stay lit | night garden, sunset view, koi pond |
+| Product, material | It comes apart, or it keeps the mark of your finger | paper mountain, velvet cloth, glass word |
+| Tool | A real result before any question, a good sample already loaded, reasons in one sentence, a file to take away. The guest stays in charge: type or tap, leave a line out, undo beside the thing, read the text before it is copied | file converter, colour palettes, icon wall |
+| Hard facts, dashboard | Verdict, then evidence, then the next step; one control changes the whole wall; the number gets a body | screw trainer, palettes, star jar |
+| Story, history, how it works | A tour of 6 to 16 stops: one headline, 20 to 45 words, one picture each; the visitor works the one part that carries the idea | sea battle, cable cars, tennis serve |
+| Invitation, team, event | The answer becomes a visible thing in a shared place; give first, ask second; each person sees only the next useful step | holiday party, birthday theatre, hack week |
+
+## 3. Build
+
+1. Start from an empty page and load [template/kit.js](template/kit.js), or paste it in when the page must be one file. It solves what nobody sees: values with weight, drawing only while something moves, less sharpness on a slow machine, the hand, the self-running show, sound without files, saving, a missing library. It has no look on purpose. [template/harbour.html](template/harbour.html) shows every part in use; it is an example, not a start. In our first trial a builder kept its layout (title above, panel in the corner, slider, sound and copy buttons), and a hair salon looked like a harbour office.
+2. **The scene is the page.** It fills the screen from edge to edge, on the desk too, and its main thing can be recognised from across the room. On the phone, the thing that changes and what changes it are seen on the same screen. The control is the thing itself or lies beside it: the answer buttons next to the person who answers, not in a panel in the corner. Equal things share one object: one shelf with eight bins, one book with three chairs, not eight cards. A button for sound, copying or saving is there only when this visitor needs it.
+3. Take the cheapest technique that carries the sentence: HTML, CSS and SVG, then 2D canvas, then pictures rendered in Blender and chosen by the one value (67 pictures, 21 MB, land and sky apart, 0.45 s dissolve carried a whole day), then three.js, then an own shader. A library comes pinned to an exact version, and the words stand on the page before it.
+4. Order: the finished first picture, the one value, the hand, the show, the words, the take-away, sound last. Look at a picture after each step.
+5. Put all character in one place and keep the frame quiet: one display face and one quiet face, one accent, few words, controls that look like controls. Colour belongs to the content. Tell every event once: a picture, a table, a log and a list of the same thing are three too many.
+6. Spend effort on material and light, not on more objects: grain, cut edges, one light direction, warm lamp against cold sky, shadows that soften with distance, a long lens (26 to 38 degrees) for anything that should look like a model.
+7. At rest a tool is still. A place keeps one slow movement.
+8. The visitor leaves with something: a file, a poster, a plan as text, a link that opens the same state, shown on their own name and things. And the one thing they should do next (line 1) stands beside the scene as one clear button; in our trial both guided pages had forgotten it.
+
+## 4. Numbers that felt right
+
+- **Weight** (speed, damping): the page moves something itself 3.3, .86; after a button 6.2, .66; under the finger 13, 1. Smoothing is `1 - exp(-rate * dt)` with rate 7 to 14, never a fixed share per frame.
+- **Small answers:** press scale .97 in .09 s or sink 4 px; hover .25 to .35 s with `cubic-bezier(.2,.8,.2,1)`; panel .18 to .25 s; a joyful pop `cubic-bezier(.3,1.5,.5,1)`; wrong answer shakes .45 s.
+- **Answers in stages:** now, .14 s, .32 s, and one late guest after 2 to 4 s. Growing: branch 1.1 s, leaves from .8 s, name at 1.45 s. New things only: what was there before does not dance again. Feedback starts where the finger was.
+- **Hand:** a tap moves under 6 px; turning .004 to .008 rad per px with limits; wheel `distance * exp(delta * .0012)`; after a pause of 80 ms a drag throws nothing.
+- **Text that moves on by itself:** .3 s per word + 4.5 s, between 7.5 and 24 s, only after 6 s without touch, and with a pause button.
+- **Short moments get room:** on a time slider give the split second half of the way.
+- **Crowds:** let physics settle (620 steps) before the first picture, then sleep. Many lamps: paint their glow, keep 4 real lights that move to the nearest ones.
+- **Layout leads the scene:** an empty box in the HTML marks where the picture's main thing belongs; camera or drawing follows it, so phone and desk both fit.
+- **Colour:** move lightness by .012 until the contrast is 4.5. A few roles, everything else derived.
+- **Line icons:** `pathLength="1"`, dash offset 1.02 to 0, parts .1 to .15 s apart, rest from the middle of the loop on.
+- **Sound from code:** wind = noise under 360 Hz at .045; leaves over 5200 Hz at .005; water around 1400 Hz at .075, quieter with distance; crickets 4300, 4750 and 3900 Hz, 28 to 36 pulses a second in groups; click = 2600 Hz noise 18 ms + 900 Hz 30 ms + a 160 Hz thump; chime = parts 1, 2.01, 3.02 with 12 ms attack, notes from one pentatonic scale. Silence is for the main moment.
+
+## 5. Words
+
+Short, concrete, kind, in the subject's own language. A choice says what it is for ("To edit in Word"), not its technical name. Waiting speaks the theme and is honest ("Developing the frames", x of y). A mistake names the next step. Say what is real: "photos rendered for 27 October, matched by the sun", "Nothing is uploaded", "Sample names", "a teaching aid, not a planning tool". Every name, time and number comes from the brief; where the picture needs more, show it without figures, because a made-up booking time is an invented fact too. Never invent testimonials, results or credentials.
+
+## 6. Faults that even these pages had
+
+- One of the finest showed a black screen with a waiting line for more than five seconds, because its picture was still being prepared. Put a still picture of the finished scene there first.
+- Less motion was respected in the styles, but the scene kept moving. A failed download left "Loading" for ever.
+- Work was lost on reload or "Back" without a word. A whole-page save erased the other person's work. Two people could take the last place, because only the browser counted.
+- Sound with no switch, sound that went on in a hidden tab, sound nobody could find; help and export that nothing opened.
+- Lettering under 11 px or half transparent. On the phone: name tags over each other, a cut sentence, a panel over the question.
+- Keyboard and screen reader forgotten: the drawing needs ordinary controls beside it that do the same.
+
+## 7. Check, then let somebody else judge
+
+```powershell
+node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
+```
+
+Four visits in an invisible Chrome (desk, small phone, less motion, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
+
+1. Can I tell a friend in one sentence what happens when you touch it?
+2. Is the first picture finished, and would it look wrong with another client's name?
+3. Does it show itself without words and stop at the first touch?
+4. Does my touch change the thing itself, and does something stay?
+5. Do picture, words, numbers and sound always say the same?
+6. Is the frame quiet: no panel out of habit, no button nobody needs, nothing under 13 px?
+7. Does the visitor leave with something, and is the one next step in reach?
+
+The builder does not score alone: another AI sees the pictures without knowing who made them (Antigravity, read-only), and a person who will use it has the last word. A page is delivered with what is sample, what was not tested (a real phone, for one) and what is not included. Publishing, booking, payment and collecting data are separate jobs with their own yes.
+
+For a page on claude.ai, first read that server's own guide (topics `pages` and `design`): it says what may load there and what the frame refuses.
+
+## 8. Real HTML inside a canvas
+
+Chrome 157 (October 2026) lets a canvas draw live HTML that stays clickable: a room lit by the page on its monitor, an endless picture you can type into. The model pages show phones and other browsers only a recording. Use it as an extra over a page that works without it. Test for the functions, never the browser's name, and check that clicks land where things are drawn.
