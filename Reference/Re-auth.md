@@ -1,6 +1,6 @@
 # Re-auth: signing the team in again
 
-Sign-ins are not kept between cloud containers. When an agent is unavailable, `route` skips any candidate that is dead, blocked, drifted, has its provider's breaker open or fails its quota preflight, and ranks the rest by automation, freshness, quota and step order (`Reference/Agent_Registry.yaml`), so the next candidate listed below is the usual one, not a promise.
+Sign-ins are not kept between cloud containers. The candidate lists below are in registry order (primary, then fallbacks, from `Reference/Agent_Registry.yaml`). At run time, `route` (`scripts/team/route.mjs`) skips any candidate that is dead, blocked, drifted, has its provider's breaker open or fails its quota preflight, scores each remaining one as its automation-level rank times 10, plus 50 when its route is stale, 20 when its meter is past warn, 5 when its provider's breaker is half-open, plus its place in the step's list, and runs the lowest score — so a fallback can outrank the primary (for large builds, `claude-code-cloud` and `antigravity-cli` score 11 and 12 against `dots`' 30).
 
 ## claude-code-cloud
 
@@ -47,8 +47,8 @@ Sign-ins are not kept between cloud containers. When an agent is unavailable, `r
 ## claude-code-pc
 
 - **Sign in:** Sign-ins stay on the PC; nothing is needed per container.
-- **Check:** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 health` on the PC shows the CLIs are installed; it does not check a sign-in, so how to check the PC's sign-ins is UNKNOWN.
-- **Done looks like:** UNKNOWN (checking sign-ins on the PC has no verified command here; `scripts\ccx.ps1 health` checks only that the CLIs are installed).
+- **Check:** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 health` on the PC checks Codex's sign-in (its `codex-login` check runs `codex login status`) and checks only that Claude's CLI is present; how to check Claude's sign-in on the PC is UNKNOWN.
+- **Done looks like:** `scripts\ccx.ps1 health` passes its `codex-login` check (`codex login status`) and shows Claude's CLI is present; how to check Claude's sign-in on the PC stays UNKNOWN.
 - **Meanwhile:** Candidate for orchestration and integration (primary: both go to `claude-code-cloud`), and as a fallback for building (`claude-code-cloud`, then `antigravity-cli`) and review (`codex-cli`, `antigravity-cli` or `claude-code-cloud`, always of a maker other than the builder's).
 
 ## dots-duet-gemini-agent
@@ -67,4 +67,4 @@ Sign-ins are not kept between cloud containers. When an agent is unavailable, `r
 
 ## The check before every run
 
-The run hook (`node scripts/team-route.mjs run`) asks `codex-cli` and `antigravity-cli` for their sign-in before each start, and `node scripts/team-route.mjs colab run` asks Colab before a GPU job. When a sign-in is missing, the run hook puts the job back in the queue instead of failing it (it exits 4 with action `reauth`); a GPU job whose spec allows it runs on the local CPU instead, and one that does not waits. An `auth` event records the agent, the container and the state; the Cockpit Inbox shows `re-auth needed: <agent>` with the jobs that wait and a link to the section above; and `route` skips that agent only in that container until a later check finds it signed in. The `signin` subcommand of `scripts/team-route.mjs` (added by AUTH-1) asks all three at once. See [Cloud device](Cloud%20device.md#sign-in-check).
+The run hook (`node scripts/team-route.mjs run`) asks `codex-cli` and `antigravity-cli` for their sign-in before the first start and again before each retry, and only a signed-in answer starts the agent. A missing sign-in, or a check with no usable answer (the CLI is missing, hung, or answers something the check does not know), puts the job back in the queue (exit 4, action `reauth`) and never fails it. `node scripts/team-route.mjs colab run` asks Colab before a GPU job: a GPU job that allows it runs on the local CPU, and a GPU-only job waits. An `auth` event records the agent, the container (a hash of its host name) and the state (`ok`, `missing` or `error`). The Cockpit Inbox shows `re-auth needed: <agent>`, or `sign-in check failed: <agent>` with the reason, with the jobs that wait in that container and a link to the section above; `route` skips that agent only in that container until a later check finds it signed in. The `signin` subcommand of `scripts/team-route.mjs` (added by AUTH-1) asks all three at once and exits 4 when one is missing or its check fails. See [Cloud device](Cloud%20device.md#sign-in-check).

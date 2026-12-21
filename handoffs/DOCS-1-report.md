@@ -16,6 +16,11 @@ Fix round 1 (addressing Codex's 7 findings from commit `232e7f7`):
 6. `Reference/Re-auth.md` (`## The check before every run`): separated the run hook (`node scripts/team-route.mjs run` for `codex-cli` and `antigravity-cli`, exit 4 with action `reauth`) from `node scripts/team-route.mjs colab run` (CPU fallback when allowed, wait otherwise), named the `auth` event (agent, container, state), the Cockpit Inbox item with waiting jobs and link, and per-container skipping in `route` until a later check finds it signed in; referenced the `signin` subcommand of `scripts/team-route.mjs` (added by AUTH-1) without writing `node scripts/team-route.mjs signin` verbatim so `check-doc` passes on this branch before AUTH-1 merges, and kept the link to `[Cloud device](Cloud%20device.md#sign-in-check)`.
 7. `Reference/Setup.md` (section 7, row 13): updated `Meanwhile` to "that slice waits, and so does a slice built on it (AUTH-1 is built on STALE-1)".
 
+Fix round 2 (addressing Codex's review 2 and the updated AUTH-1 design):
+1. `Reference/Re-auth.md` opening note: replaced "is the usual one, not a promise" with registry order (primary, then fallbacks) and `scripts/team/route.mjs`'s exact score (`rank * 10 + 50 stale + 20 past warn + 5 half-open + step order`, lowest runs), noting that a fallback can outrank the primary (large builds: `claude-code-cloud` 11 and `antigravity-cli` 12 against `dots` 30).
+2. `Reference/Re-auth.md` (`claude-code-pc`): updated `Check` and `Done looks like` to state that `scripts\ccx.ps1 health` checks Codex's sign-in (`codex-login` runs `codex login status`) and checks only that Claude's CLI is present, while how to check Claude's sign-in on the PC stays UNKNOWN.
+3. `Reference/Re-auth.md` (`## The check before every run`): updated the AUTH-1 description for first-start and pre-retry checks (only a signed-in answer starts the agent), missing sign-in or unusable check output requeuing with exit 4 and action `reauth` without failing, Colab GPU fallback/wait, `auth` event fields (agent, container host-name hash, state `ok`/`missing`/`error`), Cockpit Inbox items (`re-auth needed: <agent>` or `sign-in check failed: <agent>` with reason, waiting jobs in that container and link), per-container skipping in `route`, and the `signin` subcommand exiting 4 when one is missing or fails (without writing a full `node scripts/team-route.mjs ...` command). No change was needed in `Reference/Setup.md` section 7.
+
 ## Evidence
 
 - `Reference/Re-auth.md`
@@ -30,10 +35,10 @@ Command: `node scripts/team-route.mjs check-doc Reference/Re-auth.md && node scr
 bash: line 1: node: command not found
 ```
 
-`node` is outside `agy`'s sandbox here (`/usr/local/bin/node` points to `/opt/node22/bin/node`, which is not mounted in the sandbox, as noted in `Reference/Setup.md` section 4 and `LESSONS.md`). A Python 3.13.18 check mirroring `checkDoc` in `scripts/team/gate.mjs` (top heading, relative links, backtick/fenced repo paths, `team-route` subcommands from `scripts/team-route.mjs`, and email pattern) passed both files after fix round 1:
+`node` is outside `agy`'s sandbox here (`/usr/local/bin/node` points to `/opt/node22/bin/node`, which is not mounted in the sandbox, as noted in `Reference/Setup.md` section 4 and `LESSONS.md`). A Python 3.13.18 check mirroring `checkDoc` in `scripts/team/gate.mjs` (top heading, relative links, backtick/fenced repo paths, `team-route` subcommands from `scripts/team-route.mjs`, and email pattern) passed both files after fix round 2:
 
 ```text
-Reference/Re-auth.md: checked=14, errors=[]
+Reference/Re-auth.md: checked=15, errors=[]
 Reference/Setup.md: checked=51, errors=[]
 ```
 
