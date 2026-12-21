@@ -220,6 +220,11 @@ try {
         $said = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'footage.ps1') show
         Assert ($LASTEXITCODE -eq 0 -and ($said -join ' ') -match '/edit-video') 'footage show does not print the method.'
     }
+    Check 'page checker and page kit: a good page passes, planted faults are found, the kit keeps its promises (needs Chrome and Playwright)' {
+        $said = & node (Join-Path $PSScriptRoot 'page-check.mjs') --test 2>$null
+        if ($LASTEXITCODE -eq 2) { Write-Output 'SKIP: page checker, Chrome or Playwright is not installed here' }
+        else { Assert ($LASTEXITCODE -eq 0 -and @($said -like 'PASS: *').Count -ge 21) ('page-check self-test failed: ' + (@($said -like 'FAIL: *') -join '; ')) }
+    }
     Check 'LESSONS.md keeps its form, and the Antigravity start hook points at it without quoting it' {
         $answer = & node (Join-Path $root '.agents\lessons-hook.mjs') --check
         Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
@@ -241,7 +246,7 @@ try {
         # Windows is the next real heading; comments inside fenced examples are not headings.
         $section = [regex]::Match($agents.Replace("`r`n","`n"),'(?ms)^# External Tools\n.*?(?=^# Windows$)').Value
         foreach ($document in @($agents,$claude)) { Assert ($document.StartsWith('> Symmetry rule:')) 'Symmetry rule is not at the top.' }
-        foreach ($name in @('Gajae-Code','Claw-Code','Claude-Red','OmO','gjc.ps1','claw.ps1','load-claude-skill.ps1','codex-load-skill.ps1','codex.ps1','check-external-tools.ps1','connect-claw.ps1','generate.ps1','higgsfield.ps1','blender.ps1','footage.ps1','Choosing a tool','tool: none')) {
+        foreach ($name in @('Gajae-Code','Claw-Code','Claude-Red','OmO','gjc.ps1','claw.ps1','load-claude-skill.ps1','codex-load-skill.ps1','codex.ps1','check-external-tools.ps1','connect-claw.ps1','generate.ps1','higgsfield.ps1','blender.ps1','footage.ps1','page-check.mjs','Choosing a tool','tool: none')) {
             Assert ($section.Contains($name)) "Missing tool: $name"
         }
         # One copy: CLAUDE.md imports AGENTS.md, so a rule that stands in both reaches Claude twice.

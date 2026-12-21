@@ -1,0 +1,40 @@
+# SHOWPIECE-1: pages that impress
+
+Owner: Claude. Type: implement. Class: normal. Risk: low. Reviewer: Codex (the skill lies in `.claude/skills/`, which Claude and Gemini may not review).
+
+## Goal
+
+User request, 2026-12-21, with 27 public claude.ai pages: "LEARN FROM THIS SO WE CAN IMPLEMENT AND IMPROVE THE WAY WE MAKE THING TO IMPRESS OUR CLIENTS/CUSTOMERS/ME/OTHERS!"
+
+All 27 were read in code and photographed (21 by Claude's helpers, six by Antigravity; the reports lie in gitignored `media-out/showpieces/`). The same camera then looked at our own five websites: four are one page under four names, and on three nothing answers the pointer or a press. The team has a method for films, Blender, 2D and recorded talks, but none for pages, and no check for them. This task adds one method, one kit and one checker, for all agents and Dots.
+
+## Write allowlist
+
+`.claude/skills/showpiece/`, `.claude/skills/scroll-site/SKILL.md`, `scripts/page-check.mjs`, `scripts/test-external-tools.ps1`, `AGENTS.md`, `CLAUDE.md`, `EXTERNAL-TOOLS.md`, `LESSONS.md`, `Reference/Team map.md`, `Reference/Dots.md`, `Reference/Approved examples.md`, `Reference/Skills reviewed.md`, this file.
+
+## Decisions
+
+- Own words and own code. The pages state no licence, so only ideas and measured numbers were taken; every number in the skill was looked up in the page's own source.
+- One skill for all kinds of pages instead of one for each kind. `scroll-site` keeps its own method for scroll films and points here for the check.
+- The kit has no look, and the page that shows its use is a tide in a harbour, no job of ours. The first version was one starter page; in the first trial the builder kept its layout and its buttons.
+- `page-check.mjs` uses the installed Chrome and the Playwright copy that `flow.mjs` uses. No new dependency. FAIL is for what every guest would notice; LOOK is for a person or an AI to judge. It never scores beauty.
+- Real HTML inside a canvas (Chrome 157) is an extra, never the only version: phones and other browsers do not have it.
+
+## Done When
+
+- [x] The method, the kit with its example, the list of the 27 models and the checker exist, and AGENTS.md, CLAUDE.md, EXTERNAL-TOOLS.md, Team map and the Dots brief point to them.
+- [x] The checker passes a good page and finds each planted fault (`--test`), and finds the faults known from reading the model pages: no sound switch (Droste), sound in a hidden tab (Night Garden Path), movement in spite of "less motion" (Glass text editor), pale name tags (My family tree).
+- [x] The example passes all checks, seen on desk and phone, light and dark.
+- [x] The same client job built with and without the method, judged without names: two jobs, two judges each, both orders, all for the method (Reference/Team map.md, Measured). What the judges disliked in the guided pages went back into the guide: no next step, invented times, a self-show that moved a number without saying "Example".
+- [x] `scripts/test-external-tools.ps1` passes with the new check (26 of 26, 35 seconds).
+- [ ] Codex's review recorded, findings settled.
+
+## For the reviewer
+
+Read `git diff main...HEAD`. Try to refute: (1) `scripts/page-check.mjs` reports a FAIL for a page without that fault, or misses a fault its line promises to find; (2) it opens, writes or serves anything outside the page's folder and its own output; (3) `template/kit.js` or `template/harbour.html` has a fault a visitor would meet, or breaks a rule of `SKILL.md`; (4) a sentence in the shared files that is wrong or contradicts AGENTS.md. Taste is not your question. If your sandbox cannot start Chrome, say so and judge from the code.
+
+## Verify
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 verify -TaskId SHOWPIECE-1`
+
+Untested: a real phone, other browsers than Chrome, a page built by Dots with the method. Next owner: Claude, with the first real client page.
