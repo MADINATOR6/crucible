@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-21 [claude] [security] Playwright starts Chrome without Chrome's own sandbox: pass `chromiumSandbox: true` for pages from outside and signed-in profiles (not as root in the cloud). A small web server for a test page must refuse hidden files: `.env` was readable (source: tasks/SHOWPIECE-2.md)
 - 2026-12-21 [claude] [review] Run a new test once on the old, faulty code: mine passed there too, because it heard the switching-on and not the tone. And when a repair needs a second condition to excuse the first, look for the root cause (source: tasks/SHOWPIECE-1.md)
 - 2026-12-21 [claude] [review] A judge who scores with the guide's own questions shows that the guide was followed, not that the result is good. Ask first without any list ("you pay for one of these two, which?"), then with the questions (source: tasks/SHOWPIECE-1.md)
 - 2026-12-21 [claude] [web] Test a guide by letting the same AI do the same small job with and without it, and lay both results side by side. Ten minutes showed what re-reading the guide did not (source: tasks/SHOWPIECE-1.md)
