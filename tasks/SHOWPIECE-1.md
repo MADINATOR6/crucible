@@ -27,7 +27,7 @@ All 27 were read in code and photographed (21 by Claude's helpers, six by Antigr
 - [x] The example passes all checks, seen on desk and phone, light and dark.
 - [x] The same client job built with and without the method, judged without names: two jobs, two judges each, both orders, all for the method (Reference/Team map.md, Measured). What the judges disliked in the guided pages went back into the guide: no next step, invented times, a self-show that moved a number without saying "Example".
 - [x] `scripts/test-external-tools.ps1` passes with the new check (26 of 26, 35 seconds).
-- [ ] Codex's review recorded, findings settled. Three looks (2026-12-21, gpt-6.2-sol): four, three and one findings; all real, all repaired, each with a test that fails on the old code. Open: the user's acceptance.
+- [x] Codex's review recorded, findings settled. Three looks (2026-12-21, gpt-6.2-sol): four, three and one findings; all real, all repaired, each with a test that fails on the old code. Accepted by the user on 2026-12-21 ("ACCEPT AND PUSH!").
 
 ## Codex's first look: what was found and what was done
 
