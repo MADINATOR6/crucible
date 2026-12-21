@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [testing] Drag a picture on a page with a real mouse, not only by script: Chrome carries the <img> away and ends the drag (pointercancel) until `dragstart` is prevented. And judge only fresh pictures: one judge got shots from before a repair (source: SHOWPIECE-4)
 - 2026-12-22 [claude] [images] Two pictures that must lie on top of each other: cut the piece out of the first, give it back as the reference and ask for "exactly the same framing, the only change is ..."; four of four fitted without any 3D (source: SHOWPIECE-4)
 - 2026-12-22 [claude] [gemini-app] One job at a time in the Gemini app: a second working tab made jobs hang. No chat address after 30 seconds: reload and look in the chat list, the answer may be finished there (source: SHOWPIECE-4)
 - 2026-12-21 [claude] [security] Playwright starts Chrome without Chrome's own sandbox: pass `chromiumSandbox: true` for pages from outside and signed-in profiles (not as root in the cloud). A small web server for a test page must refuse hidden files: `.env` was readable (source: tasks/SHOWPIECE-2.md)

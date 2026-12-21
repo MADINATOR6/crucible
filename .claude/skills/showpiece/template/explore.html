@@ -101,12 +101,13 @@ function draw(dt) {
   const moves = [cx.step(dt), cy.step(dt), zoom.step(dt)].some(Boolean), w = Math.min(widest(), 2 ** zoom.x), h = w * H / W, k = W / w;
   const x = clamp(cx.x, w / 2, 1344 - w / 2), y = clamp(cy.x, h / 2, 756 - h / 2);
   world.style.transform = `translate(${W / 2 - x * k}px, ${H / 2 - y * k}px) scale(${k})`;
-  const put = (e, px, py, on, up) => { const f = clamp(on); e.style.transform = `translate(${W / 2 + (px - x) * k}px, ${H / 2 + (py - y) * k}px) translate(-50%, ${up})`; e.style.opacity = f; e.style.visibility = f > .05 ? 'visible' : 'hidden'; };
+  const put = (e, px, py, on, up) => { const X = W / 2 + (px - x) * k, half = e.offsetWidth / 2, f = X < half || X > W - half ? 0 : clamp(on); e.style.transform = `translate(${X}px, ${H / 2 + (py - y) * k}px) translate(-50%, ${up})`; e.style.opacity = f; e.style.visibility = f > .05 ? 'visible' : 'hidden'; };
   let open = 0;
   for (const r of rooms) {                                                            // a room opens because the camera is near, so it also closes by itself on the way out
     const [gx, gy, gw] = goal(r.id), far = Math.abs(Math.log2(w / gw)) * .9 + Math.hypot(cx.x - gx, cy.x - gy) / gw * 1.5, o = clamp(1.25 - far * 1.6);
     r.img.style.opacity = o * o * (3 - 2 * o); open = Math.max(open, o); for (const s of r.tags) put(s, s.x, s.y, (o - .75) * 4, '-50%');
   }
+  // a name that does not fit on a narrow screen is not shown; the row below reaches every room
   for (const r of rooms) put(r.button, ...r.pin, 1 - open * 2.2, 'calc(-100% - var(--stem))');
   return moves;
 }
