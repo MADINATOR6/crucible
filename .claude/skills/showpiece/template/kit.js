@@ -38,8 +38,9 @@ const spring = x => ({ x, to: x, v: 0, how: SHOW, set(to, how = SHOW) { this.to 
 // THE HAND. drag(element, move, tap): move(event, dx, dy) while a finger or the mouse leads, tap(event) when it moved less than 6 pixels.
 // On a page that goes on below a wide scene, write touch-action: pan-y for the scene in your CSS, or a phone cannot scroll past it.
 // The first finger leads until it is lifted; a second one is not listened to. A finger that got lost does not block the next one.
+document.head.append(Object.assign(document.createElement('style'), { textContent: ':where([data-drag]) { touch-action: none }' }));   // weaker than any rule of yours
 function drag(element, move, tap) {
-  let from = null; if (['auto', ''].includes(getComputedStyle(element).touchAction)) element.style.touchAction = 'none'; const on = (type, f) => element.addEventListener(type, e => { if (from?.id === e.pointerId) f(e); });
+  let from = null; element.dataset.drag = ''; const on = (type, f) => element.addEventListener(type, e => { if (from?.id === e.pointerId) f(e); });
   element.addEventListener('pointerdown', e => { if (e.button || from && element.hasPointerCapture(from.id)) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false }; element.setPointerCapture(e.pointerId); });
   on('pointermove', e => { const dx = e.clientX - from.x, dy = e.clientY - from.y; if (from.far ||= Math.hypot(dx, dy) > 6) { move?.(e, dx, dy); wake(); } });
   on('pointerup', e => { if (!from.far) tap?.(e); from = null; wake(); });

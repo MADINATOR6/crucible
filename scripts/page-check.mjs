@@ -210,16 +210,16 @@ const BAD = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin
 const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Waits</title><style>body{margin:0;background:linear-gradient(#030308,#05060b);color:#ccc;font:13px sans-serif}p{position:fixed;top:50%;left:50%;margin:0}</style></head><body><p>Compiling</p></body></html>`;
 // The kit goes into every page we build, so its promises are tested here too, on a page without a canvas.
 const kitFile = path.join(repo, '.claude', 'skills', 'showpiece', 'template', 'kit.js');
-const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}</style></head><body><div id="it"></div><div id="wide" style="touch-action:pan-y"></div><script src="kit.js"></script><script>
+const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}.scene{touch-action:pan-y}</style></head><body><div id="it"></div><div id="wide" class="scene"></div><script src="kit.js"></script><script>
 const at = spring(.1), it = document.getElementById('it'); let start = 0; window.log = { draws: 0, taps: 0 };
 loop(dt => { log.draws++; const moves = at.step(dt); it.style.transform = 'translateX(' + at.x * 700 + 'px)'; return moves; });
-it.addEventListener('pointerdown', () => { start = at.x; }, true); drag(it, (e, dx) => at.set(clamp(start + dx / 700), HAND), () => { log.taps++; at.set(.9, PRESS); }); drag(wide);
+it.addEventListener('pointerdown', () => { start = at.x; }, true); drag(it, (e, dx) => at.set(clamp(start + dx / 700), HAND), () => { log.taps++; at.set(.9, PRESS); }); drag(wide); const late = document.createElement('div'); late.className = 'scene'; drag(late); document.body.append(late);
 show([300, () => at.set(.8)], [900, () => at.set(.4)]);
 </script></body></html>`;
 async function kitTest(browser, url, say) {   // on a clock that only moves when told to: a busy PC must not decide the result
   const open = async options => { const p = await (await browser.newContext({ viewport: { width: 800, height: 600 }, ...options })).newPage(); await p.clock.install({ time: 0 }); await p.clock.pauseAt(60000); await p.goto(url); return p; };
   const [a, b, c] = await Promise.all([open(), open(), open({ reducedMotion: 'reduce' })]), x = p => p.evaluate(() => at.x), log = () => a.evaluate(() => ({ ...log })), near = (n, to) => Math.abs(n - to) < .02;
-  const lets = await a.evaluate(() => `${wide.style.touchAction} ${it.style.touchAction}`); say('kit: a finger scrolls past a scene that allows it', lets === 'pan-y none', lets);
+  const lets = await a.evaluate(() => [it, wide, late].map(e => getComputedStyle(e).touchAction).join(' ')); say('kit: a finger scrolls past a scene that allows it', lets === 'none pan-y pan-y', lets);
   await c.clock.runFor(50); say('kit: with less motion only the last step happens', near(await x(c), .4), await x(c)); await b.clock.runFor(450); await b.mouse.click(700, 500);
   await Promise.all([a, b].map(p => p.clock.runFor(3500))); say('kit: shows itself and rests', near(await x(a), .4), await x(a)); say('kit: the first touch ends the show', near(await x(b), .8), await x(b));
   const { draws } = await log(); await a.clock.runFor(500); say('kit: draws nothing at rest', (await log()).draws === draws, 'it kept drawing');

@@ -5,7 +5,7 @@ Goal: put into the guide, the kit and the checker what two flat pages for the sa
 ## Decisions
 
 - The guide asks who pays, not only who opens the page. The brief said "their pitch to an estate agency"; the guided page gave the agency two lines in its footer, and one judge took the other page for that.
-- `drag()` in the kit always wrote `touch-action: none`, so a phone could not scroll past a wide scene. It now keeps what the page's CSS says; without such a rule nothing changes.
+- `drag()` in the kit always wrote `touch-action: none`, so a phone could not scroll past a wide scene. Now a rule without weight (`:where([data-drag])`) says it, so every rule of the page wins, also for a scene that is put into the page later; without such a rule nothing changes.
 - The checker swipes twice over the phone page when there is more than 200 px below. If nothing moves, it says LOOK, not FAIL: a page may want it so.
 - The points (0 to 14) and their limit stay as they are; the question about the one who pays has no points.
 
@@ -18,8 +18,10 @@ TWINS: every use of `drag(` and of `touch-action` in the skill: `harbour.html` s
 INTENT: the two test pages became longer, so that there is something to scroll; no expectation was dropped.
 Untested: a real phone; other browsers than Chrome.
 
-## Question for the reviewer
+## Reviews
 
-1. Is `drag()` right for an element with no CSS rule, with `pan-y`, with `none`, and for one that is not in the document yet?
-2. Can the new swipe in `check()` raise a false LOOK, or change a later verdict or picture?
-3. Do the new sentences in `SKILL.md`, `Reference/Team map.md` and `cloud/README.md` say only what the trial shows (numbers in this file's Goal and in the Team map line)?
+First look, Codex, on 5d5d76b: one finding, repaired: `drag()` on an element that is not in the page yet still wrote `none` over a later rule. The kit test now covers an element without a rule, one with a rule in the stylesheet, and one that comes later. Its remark on attribution is repaired in the two texts. Kept: both swipes start in the middle of the screen, where a thumb starts; a page that scrolls only at its edges gets a LOOK, not a FAIL. The plugin sentences in `cloud/README.md` rest on Claude's own runs of the same day (skill list of two fresh sessions).
+
+## Question for the reviewer (second and last look)
+
+Only what changed since 5d5d76b: is `drag()` right now for all four cases (no rule, `pan-y`, `none`, put into the page later), and is anything else in the diff wrong?
