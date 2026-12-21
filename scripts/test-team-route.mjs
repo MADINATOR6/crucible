@@ -10,6 +10,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Each test keeps its events in its own fixture: an inherited TEAM_EVENTS_DIR would send them to another store.
+delete process.env.TEAM_EVENTS_DIR;
 process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here');
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
@@ -540,7 +542,10 @@ test('colab: the Colab meter reaching its stop while a job runs stops its next s
 // The kill switch arriving at an exact moment of a retry's checks, in this process: a fresh copy of colab.mjs asks the
 // stand-in CLI, and TEAM_KILL is read through a proxy that turns the switch on at route()'s own kill check (route.mjs),
 // once the first `colab new` has run: `atRouteCheck` lets route() see it, otherwise it arrives just after route() checked.
-async function colabRace(id, atRouteCheck) {
+// mode: 'route' turns the kill switch on at route.mjs's own kill check after the first `colab new` and leaves it on;
+// 'after' turns it on just after that check; 'flash' sets it for that one check only, so it has cleared again by
+// runJob's last read; 'flash-start' does the same at the first check, before any session.
+async function colabRace(id, mode) {
   const root = fixture(); at('2026-12-21T05:00:00Z'); openColab(root);
   const { bin, job, log } = colabStage(root);
   const saved = process.env.COLAB_CLI; process.env.COLAB_CLI = bin;
@@ -549,8 +554,8 @@ async function colabRace(id, atRouteCheck) {
   const real = process.env; let on = false;
   process.env = new Proxy(real, { get(t, k) {
     if (k !== 'TEAM_KILL') return Reflect.get(t, k);
-    if (!on && log().includes('new') && /\/team\/route\.mjs:\d/.test(new Error().stack)) { on = true; if (!atRouteCheck) return undefined; }
-    return on ? 'stop' : undefined;
+    if (!on && (mode === 'flash-start' || log().includes('new')) && /\/team\/route\.mjs:\d/.test(new Error().stack)) { on = true; if (mode === 'after') return undefined; return 'stop'; }
+    return on && !mode.startsWith('flash') ? 'stop' : undefined;
   } });
   try {
     const r = await fresh.runJob(JSON.parse(readFileSync(join(root, job(id, true, 3)), 'utf8')), { root, backoffMs: [10] });
@@ -558,14 +563,23 @@ async function colabRace(id, atRouteCheck) {
   } finally { process.env = real; }
 }
 test('colab: a kill that route() sees at a retry queues the job; it never moves it to the CPU', async () => {
-  const { r, news, last } = await colabRace('CR-1', true);
+  const { r, news, last } = await colabRace('CR-1', 'route');
   assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\) before attempt 2/);
-  assert.deepEqual(r.attempts.map((a) => a.runtime), ['colab']); assert.deepEqual(news, ['new']); assert.equal(last.status, 'queued');
+  assert.deepEqual(r.attempts.map((a) => a.runtime), ['colab']); assert.deepEqual(news, ['new']); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
 });
 test('colab: a kill set after route() checked, while it reads the meters, still stops the next session', async () => {
-  const { r, news, last } = await colabRace('CR-2', false);
+  const { r, news, last } = await colabRace('CR-2', 'after');
   assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\) before attempt 2/);
-  assert.deepEqual(news, ['new'], 'one Colab session was asked for'); assert.equal(last.status, 'queued');
+  assert.deepEqual(news, ['new'], 'one Colab session was asked for'); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: a kill that route() saw still queues the job when the switch has cleared before the next read', async () => {
+  const retry = await colabRace('CR-3', 'flash');
+  assert.equal(retry.r.queued, true, JSON.stringify(retry.r)); assert.match(retry.r.reason, /^kill switch \(stop\).* before attempt 2/);
+  assert.deepEqual(retry.r.attempts.map((a) => a.runtime), ['colab'], 'no attempt on the CPU'); assert.deepEqual(retry.news, ['new']);
+  assert.equal(retry.last.status, 'queued'); assert.equal(retry.last.reason, retry.r.reason);
+  const start = await colabRace('CR-4', 'flash-start');
+  assert.equal(start.r.queued, true, JSON.stringify(start.r)); assert.match(start.r.reason, /^kill switch \(stop\)/);
+  assert.deepEqual(start.news, [], 'no Colab session'); assert.equal(start.last.status, 'queued'); assert.equal(start.last.reason, start.r.reason);
 });
 
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {

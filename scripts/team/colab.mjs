@@ -47,20 +47,23 @@ function localAttempt(spec, root, { failAt, timeoutSec }) {
   const t0 = Date.now(); const r = spawnSync('python3', args, { cwd: root, encoding: 'utf8', timeout: timeoutSec * 1000, env });
   return { code: r.status ?? (r.signal ? 124 : 1), seconds: (Date.now() - t0) / 1000, stderr: (r.stderr || '').trim().split('\n').slice(-1)[0] || '', accelerator: 'local CPU' };
 }
+// The script that runs the job on the Colab VM and prints its exit code.
+const DRIVER = (argv) => `import os, subprocess, sys\nos.makedirs('/content/ckpt', exist_ok=True); os.makedirs('/content/out', exist_ok=True)\nr = subprocess.run([sys.executable, '/content/job.py', *${JSON.stringify(argv)}])\nprint('CRUCIBLE_EXIT=%d' % r.returncode)\n`;
 // One attempt on a Colab VM: new session on one accelerator, upload, run a driver, download, always stop.
 function colabAttempt(spec, root, { gpu, session, failAt, timeoutSec }) {
   const flags = gpu === 'CPU-highmem' ? ['--high-mem'] : ['--gpu', gpu, ...(spec.compute === 'high-memory' ? ['--high-mem'] : [])];
-  // The job's folder holds the driver and the downloaded checkpoint; made before the session, which then cannot fail on it.
+  // The driver is written before the session is asked for, so a folder or file that cannot be written fails the attempt
+  // before any unit is spent.
+  const ckLocal = join(root, spec.checkpointDir, 'ckpt.json'); const tmp = join(root, spec.checkpointDir, '..', 'driver.py');
   mkdirSync(join(root, spec.checkpointDir), { recursive: true });
+  const argv = [...(spec.args || []).map(String), '--checkpoint-dir', '/content/ckpt', '--out', '/content/out', ...(failAt ? ['--fail-at-step', String(failAt)] : [])];
+  writeFileSync(tmp, DRIVER(argv));
   const made = colab(['new', '-s', session, ...flags], { timeoutSec: 300 });
   if (!made.ok) return { code: null, allocFailed: true, reason: made.out.trim().split('\n').slice(-1)[0] || made.error || 'session not created', accelerator: gpu };
   const t0 = Date.now();
   try {
-    const ckLocal = join(root, spec.checkpointDir, 'ckpt.json'); const tmp = join(root, spec.checkpointDir, '..', 'driver.py');
     if (!colab(['upload', '-s', session, join(root, spec.script), '/content/job.py']).ok) return { code: null, dropped: true, reason: 'upload failed', accelerator: gpu };
     if (existsSync(ckLocal)) colab(['upload', '-s', session, ckLocal, '/content/ckpt/ckpt.json']);
-    const argv = [...(spec.args || []).map(String), '--checkpoint-dir', '/content/ckpt', '--out', '/content/out', ...(failAt ? ['--fail-at-step', String(failAt)] : [])];
-    writeFileSync(tmp, `import os, subprocess, sys\nos.makedirs('/content/ckpt', exist_ok=True); os.makedirs('/content/out', exist_ok=True)\nr = subprocess.run([sys.executable, '/content/job.py', *${JSON.stringify(argv)}])\nprint('CRUCIBLE_EXIT=%d' % r.returncode)\n`);
     const env = Object.entries(spec.env || {}).flatMap(([k, v]) => ['--env', `${k}=${process.env[v.slice(1)] || ''}`]);
     const ex = colab(['exec', '-s', session, '-f', tmp, '--timeout', String(Math.min(timeoutSec, 1800)), ...env], { timeoutSec: timeoutSec + 120 });
     const m = ex.out.match(/CRUCIBLE_EXIT=(\d+)/);
@@ -83,14 +86,19 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   // Colab, set while the job runs, also stops the next session. The compute route (route.mjs) decides with the preflight,
   // so a signed-in CLI spends no units while the registry blocks Colab: Colab opens only through a reviewed registry
   // change the owner approves.
+  // The answer is null or { reason, kill }: kill says route() refused for the kill switch, a decision the job keeps
+  // even if the switch clears before the next read.
   const colabRefusal = () => {
-    const pf = preflight({ taskClass: 'colab_compute' }, root); if (!pf.go) return pf.reasons.join('; ');
-    const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root); return rt.backend === 'colab' ? null : rt.reason;
+    const pf = preflight({ taskClass: 'colab_compute' }, root); if (!pf.go) return { reason: pf.reasons.join('; '), kill: false };
+    const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root);
+    return rt.backend === 'colab' ? null : { reason: rt.reason, kill: rt.kill === true };
   };
   if (runtime !== 'local' && spec.compute !== 'cpu') {
     const avail = colabAvailable(); const ans = colabAnswer(avail); signedOut = ans.state === 'missing';
     noteSignin('colab', ans, root); // a missing sign-in shows in the Inbox as re-auth needed: colab
-    why = avail.ok ? colabRefusal() : avail.reason;
+    const no = avail.ok ? colabRefusal() : { reason: avail.reason, kill: false }; why = no ? no.reason : null;
+    // A kill that route() saw queues the job, also when the switch has cleared since: a kill never moves it to the CPU.
+    if (no?.kill) { writeEvent({ type: 'job', job: spec.id, status: 'queued', reason: why }, root); return { ok: false, queued: true, reason: why }; }
     if (why) { use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
     else use = 'colab';
   } else use = 'local';
@@ -102,15 +110,16 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
     const no = use === 'colab' && n > 1 ? colabRefusal() : null;
     // The kill switch last, just before the attempt starts, drain included: an attempt is a new run (on Colab a new
     // session that spends units), and a kill set while the checks above ran still stops it. A kill always queues the
-    // job with its checkpoint, whatever the route answered (route() refuses with the kill too); it resumes once cleared.
+    // job with its checkpoint, and so does a kill that route() saw, though the switch has cleared since (no.kill); it
+    // resumes once cleared.
     // ponytail: an attempt already running (spawnSync, up to timeoutSec) is not interrupted; the upgrade runs `colab exec`
     // with spawn, watches team/KILL and stops the session at once.
     const k = killState(root);
-    if (k.killed) { use = 'queue'; result = `kill switch (${k.mode}) before attempt ${n}: the job waits with its checkpoint`; break; }
+    if (k.killed || no?.kill) { use = 'queue'; result = `${k.killed ? `kill switch (${k.mode})` : no.reason} before attempt ${n}: the job waits with its checkpoint`; break; }
     if (no) {
-      why = no; use = runtime === 'colab' || !spec.allowCpuFallback ? 'queue' : 'local';
-      writeEvent({ type: 'heartbeat', job: spec.id, phase: 'build', note: `attempt ${n}: Colab refused (${no}); ${use === 'local' ? 'the local CPU resumes from the checkpoint' : 'the job waits in the queue'}` }, root);
-      if (use === 'queue') { result = `Colab refused before attempt ${n}: ${no}`; break; }
+      why = no.reason; use = runtime === 'colab' || !spec.allowCpuFallback ? 'queue' : 'local';
+      writeEvent({ type: 'heartbeat', job: spec.id, phase: 'build', note: `attempt ${n}: Colab refused (${why}); ${use === 'local' ? 'the local CPU resumes from the checkpoint' : 'the job waits in the queue'}` }, root);
+      if (use === 'queue') { result = `Colab refused before attempt ${n}: ${why}`; break; }
     }
     const session = `crucible-${key.slice(5, 15)}-${n}`;
     const a = use === 'colab' ? colabAttempt(spec, root, { gpu: chain[gi] || 'T4', session, failAt, timeoutSec }) : localAttempt(spec, root, { failAt, timeoutSec });

@@ -4,6 +4,7 @@
 2. Codex's review (cycle 1, REQUEST_CHANGES) found that the check ran once, before the attempt loop, so a retry after a failed allocation or a lost runtime opened a new Colab session although the registry, the kill switch or a meter had changed meanwhile. Reproduced on d43805a: in each of the three cases the job asked the CLI for a new session three times (`usage`, `new`, `new`, `new`), twice after the change. Now every Colab retry asks `colabRefusal` again: refused, the job resumes on the CPU from its checkpoint like a job refused at the start, or waits.
 3. Codex's review (cycle 2, REQUEST_CHANGES) found that the job read the kill switch before `colabRefusal`, while `route()` reads it again at its top (`route.mjs`, line 55). A kill set between the two reads made the route refuse and the job move to the CPU; a kill set after the route's own read let a second session open. Reproduced on 9f45ef8 with two tests that set the switch at those exact moments: the first job ran on the CPU (`"ok":true`, fallback reason "kill switch (stop): TEAM_KILL is set"), the second opened a second session and stopped only "before attempt 3". Now the kill switch is the last check before every attempt, after `colabRefusal`, drain included because an attempt is a new run; a kill always queues the job with its checkpoint, whatever the route answered. A kill set after that last check reaches the next attempt; an attempt already running is not interrupted, and a `ponytail:` comment names that limit and the upgrade.
 4. The lost-runtime test found that the first Colab attempt to get a session crashed: `colabAttempt` writes its driver into the job's folder (`media-out/colab/<id>/`), which nothing had made (on 9f45ef8: `ENOENT ... media-out/colab/CB-1/driver.py`). No job had reached that line, since none has run on Colab. The folder is now made before `colab new`, so a session never opens for a job that cannot write it.
+7. Codex's review (cycle 3, past the cap, which the owner approved; REQUEST_CHANGES) found one more timing: when `route()` saw a kill and the switch cleared before the job's own last read, the refusal moved the job to the CPU (final event `review`, reason null). `route()`'s kill answer now carries `kill: true`, and `colabRefusal` passes it on, so a kill that any check saw queues the job, at a retry and at the start alike, though the switch has cleared since. The same review found that the tests took an inherited `TEAM_EVENTS_DIR` (core.mjs reads it before the fixture's own folder), so their events went to that store: the test file now drops it first. It also found that making the job's folder did not make the driver writable before the session: `colabAttempt` now writes the driver before `colab new`, so a driver it cannot write fails the attempt before any unit is spent.
 5. `usage poll colab` (`pollColab` in `scripts/team/usage.mjs`) asked a bare `colab` on PATH (`COLAB_BIN`), while the jobs use `COLAB_CLI` and the CLI's own folder, so the poll said "not signed in" with the CLI signed in (worked around at 03:37Z by setting `COLAB_BIN` by hand). It now reads `COLAB_CLI` and the same default path. A `ponytail:` comment names the second copy of that path and the upgrade: one constant in `core.mjs` once CAPS-1's edit of `usage.mjs`'s import line has merged. This slice leaves that line and `scripts/team-route.mjs` alone because CAPS-1 changes both.
 6. The header of `colab.mjs` said each attempt reads compute units before and after; no attempt does. It now says each attempt logs its runtime, and that `usage poll colab` reads the units.
 
@@ -13,7 +14,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
 
 ## Evidence
 
-- `scripts/team/colab.mjs`: `colabRefusal`; `runJob` asks it at the start and before every Colab retry, then reads the kill switch as the last check before every attempt; `colabAttempt` makes the job's folder before `colab new`; the return value carries `reason` for a job that did not finish.
+- `scripts/team/colab.mjs`: `colabRefusal`, which answers null or `{ reason, kill }`; `runJob` asks it at the start and before every Colab retry, queues the job when it reports a kill, then reads the kill switch as the last check before every attempt; `colabAttempt` makes the job's folder and writes the driver before `colab new`; the return value carries `reason` for a job that did not finish.
+- `scripts/team/route.mjs`: the kill switch's refusal carries `kill: true`.
 - `scripts/team/usage.mjs`: `pollColab` reads `COLAB_CLI` and the jobs' default path.
 - `scripts/test-team-route.mjs`: helpers `colabStage` (a job that checkpoints its steps, and a stand-in Colab CLI that is signed in, logs every command, and either fails `new` as a busy accelerator does or, with `lost`, loses the runtime after step 2 and hands back that checkpoint), `colabMidJob`, `colabRace` (a fresh copy of `colab.mjs` in this process, with `TEAM_KILL` read through a proxy that turns the switch on at `route()`'s own kill check), and six tests:
   - "colab: a signed-in CLI never starts a runtime while the registry blocks Colab, and the usage poll asks the jobs' CLI": a GPU job that allows the CPU runs locally with a reason that starts "Colab is blocked"; a job that asks for Colab waits although it allows the CPU; only `usage` reaches the CLI; the poll asks the stand-in exactly once and never a decoy `colab` on PATH or in `COLAB_BIN`, and records 0.8% used (the decoy's balance would give 97.5%).
@@ -22,6 +24,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
   - "colab: the Colab meter reaching its stop while a job runs stops its next session; a job that asked for Colab waits": final job event `queued` with the returned reason.
   - "colab: a kill that route() sees at a retry queues the job; it never moves it to the CPU".
   - "colab: a kill set after route() checked, while it reads the meters, still stops the next session".
+  - "colab: a kill that route() saw still queues the job when the switch has cleared before the next read": at a retry (one session, no CPU attempt) and at the start (no session); each final job event `queued` with the returned reason. The race tests now also compare the final event's reason with the returned one.
+  - The test file drops an inherited `TEAM_EVENTS_DIR` before any test runs.
 - `handoffs/COLAB-GUARD-1-report.md`
 
 ## Checks
@@ -29,8 +33,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 52
-# pass 52
+# tests 53
+# pass 53
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes
@@ -49,6 +53,7 @@ Each review cycle's tests on the commit before its fix (that commit's code with 
 
 - d43805a, the four tests of cycle 1: 1 pass, 3 fail; the three retry tests each logged `["usage","new","new","new"]`, a new session asked for three times, twice after the change. With the poll's old lookup (`COLAB_BIN || 'colab'`) put back on top of that copy, the first test fails at "the poll asked the stand-in once".
 - 9f45ef8, the six tests of cycle 2: 3 pass, 3 fail. The registry test crashed (`ENOENT ... media-out/colab/CB-1/driver.py`, so the CLI printed no JSON); "a kill that route() sees" ran the job on the CPU (`"ok":true`, fallback reason "kill switch (stop): TEAM_KILL is set"); "a kill set after route() checked" got the reason "kill switch (stop) before attempt 3", a second session.
+- 7498058, the eight `colab:` tests of cycle 3: 7 pass, 1 fail ("a kill that route() saw still queues the job"); with only the start's new check taken out, that test still fails. With `TEAM_EVENTS_DIR` set to an outside folder, the cycle-2 test file wrote 3 events there from one test, and this one writes none.
 - ce01eea, the integration branch, the four tests of cycle 1: 0 pass, 4 fail; the first fails at its first `colab run`, which exited 1 because the job tried Colab.
 
 Status: done
