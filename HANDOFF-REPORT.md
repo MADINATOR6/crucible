@@ -1,6 +1,6 @@
 # Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 08:00 UTC (7:00 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 14:25 UTC (1:25 am AEDT Tue 22 Dec) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
 ## The honest number
 
@@ -41,7 +41,7 @@ Quickest first. "Done looks like" says how to tell that it worked.
 6. **On the PC.** Approve ccx approval A-0001, run the Windows suites (`scripts\test-crucible.ps1` and the others) and decide on the [CI proposal](Reference/ci/team-gate.yml).
 7. **Decisions.** Done on the owner's yes (05:15Z to 06:35Z): Codex's third check of COLAB-GUARD-1 and sixth of CAPS-1 (both REQUEST_CHANGES, both fixed with tests), and SCAN-1 with its two reviews (both REQUEST_CHANGES; fixes in `d7ea5fa` and `c984133`). Each needs a new yes:
    - Done at 07:50Z on the owner's yes ("Run three checks"): Codex's fourth check of COLAB-GUARD-1 at `bab53ce`, seventh of CAPS-1 at `f2f4763` and third of SCAN-1 at `c984133`. All three asked for changes ([SCAN-1](handoffs/SCAN-1-review-3.md), [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-4.md), [CAPS-1](handoffs/CAPS-1-review-7.md)). The most serious: a kill switch set while the Colab driver file is written still starts a paid session. Another check of each needs a new yes;
-   - whether SCAN-1's bridge should stop patching patterns and instead hide everything from a quoted secret key to the end of its value or line, accepting some over-hiding (the third check found six more edge cases in the pattern approach);
+   - Done 11:45Z to 14:22Z on the owner's yes ("Fix and recheck all"): fixes CAPS-1 `b9ee9dc`, COLAB-GUARD-1 `7ba271d`, SCAN-1 `146d482` (the owner's hide-to-end-of-line design), then Codex's checks: CAPS-1 8, COLAB-GUARD-1 5, SCAN-1 4. All three asked for changes again ([SCAN-1](handoffs/SCAN-1-review-4.md), [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-5.md), [CAPS-1](handoffs/CAPS-1-review-8.md)). Each confirmed that the previous round's findings are fixed and found new ones: COLAB-GUARD-1 two High (a registry block or full meter set while the driver is written, and a live zero balance, still reach `colab new`) and a scope breach (`scripts/team/route.mjs` is outside the slice's owned files, so the gate would refuse it); SCAN-1 six (a backtick inside a value, the bridge's 10-space limit, a second bridge pass, two false positives, tests that hide mutations); CAPS-1 three, two of which need extra patterns added by hand. Any further round needs a new yes.
    - whether `guard diff` should scan a file's added lines together, not one at a time. It is part of the merge gate, and only Codex or the owner may review a change to `scripts/team/`.
 
 ## Not in MEMORY.md
