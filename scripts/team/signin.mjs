@@ -15,14 +15,14 @@ export const AUTH_MAX_AGE_HOURS = 24;
 // The container in events: a hash of its host name, so a container matches its own records without naming the machine.
 export const hostKey = () => sha256(hostname()).slice(0, 12);
 
-const NOT_SIGNED_IN = /not (?:logged|signed) in|logged out|login required/i;
+const NOT_SIGNED_IN = /not (?:logged|signed) in|(?:logged|signed) out|login required/i;
 // A sign-out message wins over the exit code: "Not logged in" contains "logged in", and a CLI may exit 0 while it says it.
 function ask(label, bin, args, okText) {
   const r = spawnSync(bin, args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
   if (r.error) return { state: 'error', reason: r.error.code === 'ENOENT' ? `${label}: the CLI is not installed here` : r.error.code === 'ETIMEDOUT' ? `${label} did not answer in 30 s` : `${label} could not start (${r.error.code})` };
   const out = `${r.stdout || ''}${r.stderr || ''}`;
   if (NOT_SIGNED_IN.test(out)) return { state: 'missing', reason: `${label}: not signed in` };
-  if (r.status === 0 && (!okText || okText.test(out))) return { state: 'ok' };
+  if (r.status === 0 && okText.test(out)) return { state: 'ok' }; // the signed-in answer must say so
   return { state: 'error', reason: `${label}: exit ${r.status} and an answer this check does not know` };
 }
 // Codex and Antigravity answer ok, missing or error (the CLI is absent, hung or said something this check does not know);
@@ -32,7 +32,7 @@ function ask(label, bin, args, okText) {
 // the run waits; the run hook is the cloud path (ccx starts agents on the PC). Upgrade: codex.cmd with shell: true on win32.
 export const PROBES = {
   'codex-cli': () => ask('codex login status', process.env.CODEX_BIN || 'codex', ['login', 'status'], /^logged in\b/im),
-  'antigravity-cli': () => ask('agy login --status', process.env.AGY_BIN || 'agy', ['login', '--status']),
+  'antigravity-cli': () => ask('agy login --status', process.env.AGY_BIN || 'agy', ['login', '--status'], /^signed in as\b/im),
   colab: async () => {
     const { colabAvailable } = await import('./colab.mjs');
     return colabAnswer(colabAvailable());
@@ -42,12 +42,11 @@ export const PROBES = {
 export const colabAnswer = (avail) => (avail.ok ? { state: 'ok' } : /not signed in/i.test(avail.reason || '') ? { state: 'missing', reason: avail.reason } : { state: 'unknown', reason: avail.reason || null });
 export const probe = async (worker) => (PROBES[worker] ? PROBES[worker]() : { state: 'unknown', reason: `no sign-in check for ${worker}` });
 
-// The newest auth record for a worker in this container, while it is recent enough to count. Newest by its own time, not
-// by file order: two processes writing in the same second get file names that sort at random.
-export const newer = (e, last) => !last || Date.parse(e.at) >= Date.parse(last.at);
+// The newest auth record for a worker in this container, while it is recent enough to count. readEvents orders events by
+// their time, not their file names, so the last match is the newest (two in one millisecond keep the order of their ids).
 export function signinState(worker, events, { host = hostKey(), at = now() } = {}) {
   let last = null;
-  for (const e of events) if (e.type === 'auth' && e.worker === worker && e.host === host && newer(e, last)) last = e;
+  for (const e of events) if (e.type === 'auth' && e.worker === worker && e.host === host) last = e;
   if (!last || at.getTime() - Date.parse(last.at) > hours(AUTH_MAX_AGE_HOURS)) return { state: 'unknown', since: null };
   return { state: last.state, since: last.at, reason: last.reason || null };
 }

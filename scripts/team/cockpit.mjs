@@ -10,7 +10,7 @@ import { registry, staleness } from './route.mjs';
 import { jobStates, JOB_STATUSES, taskOutcomes } from './ops.mjs';
 import { quotas, ledger, meterStatus, forecast, rollups, ownerApprovals, slotState } from './usage.mjs';
 import { current as experience } from './learn.mjs';
-import { REAUTH_DOC, AUTH_MAX_AGE_HOURS, newer } from './signin.mjs';
+import { REAUTH_DOC, AUTH_MAX_AGE_HOURS } from './signin.mjs';
 
 const DIR = 'Cockpit';
 const pct = (x) => (x == null ? 'n/a' : `${Math.round(x * 100)}%`);
@@ -63,7 +63,7 @@ export function cockpitPages(root = ROOT) {
   // Re-auth: one line per agent and container whose newest sign-in record says missing, or that its check failed
   // (signin.mjs), with the jobs that wait for it in that container.
   const authLast = new Map();
-  for (const e of events.filter((x) => x.type === 'auth')) { const k = `${e.worker}@${e.host}`; if (newer(e, authLast.get(k))) authLast.set(k, e); }
+  for (const e of events.filter((x) => x.type === 'auth')) authLast.set(`${e.worker}@${e.host}`, e); // events come in time order
   for (const e of authLast.values()) {
     if (!['missing', 'error'].includes(e.state) || at.getTime() - Date.parse(e.at) > hours(AUTH_MAX_AGE_HOURS)) continue;
     const waiting = Object.values(jobs).filter((j) => j.status === 'queued' && j.needs === 'reauth' && j.worker === e.worker && j.host === e.host && /^(re-auth needed|sign-in check failed)/.test(String(j.reason || ''))).map((j) => j.job).sort();

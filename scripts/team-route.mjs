@@ -344,14 +344,19 @@ async function runHook(o) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     // Checked again just before each start, in the same order as above: the usage poll and a retry's wait take time, in
     // which the kill switch can be set, the owner's approval withdrawn or the checkout moved off the handed-over branch.
-    const k2 = killState(); const fb2 = k2.killed ? null : faBlock(); const hb2 = k2.killed || fb2 ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch });
+    const guards = () => { const k = killState(); const f = k.killed ? null : faBlock(); return [k, f, k.killed || f ? null : handoffBlock(job, agent, readEvents(), { here, contains, readPatch })]; };
+    let [k2, fb2, hb2] = guards();
+    // A retry starts after a wait, in which a sign-in can lapse: asked again (it can take 30 s), and then the guards once
+    // more, so they stay the last checks before the start. A missing sign-in queues the job; it has not failed.
+    if (attempt > 1 && !(k2.killed || fb2 || hb2)) {
+      const sb2 = await si.signinBlock(agent);
+      if (sb2) { queueForSignin(sb2); result = { ...result, outcome: 'reauth' }; break; }
+      [k2, fb2, hb2] = guards();
+    }
     if (k2.killed || fb2 || hb2) {
       if (!result) { if (k2.killed) { out(`not started: kill switch (${k2.mode}): ${k2.reason}`); return 3; } if (fb2) return queueForOwner(fb2); out({ started: false, action: 'handoff', reasons: [hb2] }); return 7; }
       result = { ...result, outcome: k2.killed ? 'killed' : fb2 ? 'owner-approval' : 'handoff' }; break; // no retry
     }
-    // A retry starts after a wait, in which a sign-in can lapse: asked again, and a missing one queues the job again.
-    const sb2 = attempt > 1 ? await si.signinBlock(agent) : null;
-    if (sb2) { queueForSignin(sb2); result = { ...result, outcome: 'reauth' }; break; } // the job waits; it has not failed
     writeEvent({ type: 'job', job, status: 'running', worker: agent, phase: o.phase || 'build', correlation_id: cor, attempt });
     result = await spawnWatched(cmd, { job, cor, cwd, timeoutMin: Number(o['timeout-min'] || pol.timeouts.phaseMinutes[o.phase || 'build'] || 120), idleMin: Number(o['idle-min'] || pol.timeouts.heartbeatMinutes) });
     writeEvent({ type: 'result', job, provider: w.provider, worker: agent, outcome: result.outcome, exit: result.code, spawned: result.spawned, runtime_seconds: result.seconds, correlation_id: cor, resetAt: result.resetAt || null, attempt });

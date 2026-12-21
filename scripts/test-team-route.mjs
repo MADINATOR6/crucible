@@ -19,6 +19,9 @@ const fakeCli = (name, text, code) => { const p = join(BIN, name); writeFileSync
 // An empty home for runs that poll usage, so no test reads this machine's own Codex or agy records.
 const HOME0 = mkdtempSync(join(tmpdir(), 'team-home-'));
 process.env.CODEX_BIN = fakeCli('codex-in', 'Logged in using ChatGPT', 0);
+// A stand-in agy for the whole suite: signed in, and an empty usage answer, so no test asks this machine's own agy.
+const AGY_IN = join(BIN, 'agy-in'); writeFileSync(AGY_IN, `#!/bin/sh\nif [ "$1" = login ]; then echo 'Signed in as a test account (Google OAuth).'; exit 0; fi\necho '{}'\n`, { mode: 0o755 });
+process.env.AGY_BIN = AGY_IN;
 const core = await import('../scripts/team/core.mjs');
 const usage = await import('../scripts/team/usage.mjs');
 const route = await import('../scripts/team/route.mjs');
@@ -458,7 +461,8 @@ test('colab: ordinary coding and secret values are refused; a lost runtime resum
 
 const cli = (root, args, env = {}) => spawnSync(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, TEAM_ROOT: root, ...env }, timeout: 120000 });
 // A stand-in for agy whose usage poll takes a second and runs a shell line first (the run hook polls agy before a start).
-const slowAgy = (root, line) => { const bin = join(root, 'slow-agy'); writeFileSync(bin, `#!/bin/sh\nsleep 1\n${line}\necho '{}'\n`, { mode: 0o755 }); return bin; };
+// Its sign-in check answers at once and runs nothing, so the line still runs during the usage poll.
+const slowAgy = (root, line) => { const bin = join(root, 'slow-agy'); writeFileSync(bin, `#!/bin/sh\nif [ "$1" = login ]; then echo 'Signed in as a test account (Google OAuth).'; exit 0; fi\nsleep 1\n${line}\necho '{}'\n`, { mode: 0o755 }); return bin; };
 const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
@@ -857,7 +861,10 @@ test('sign-in: a sign-out message wins over exit 0, and a check with no usable a
     await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-2', agyOut, 0) }),
     await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-3', 'Signed in as a test account', 0) }),
     await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-4', 'boom', 2) }),
-  ], ['missing', 'missing', 'ok', 'error', 'error', 'missing', 'missing', 'ok', 'error']);
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-5', '', 0) }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-6', 'Signed out', 0) }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-7', 'A new version is available', 0) }),
+  ], ['missing', 'missing', 'ok', 'error', 'error', 'missing', 'missing', 'ok', 'error', 'error', 'missing', 'error']);
   const root = fixture(); const flag = join(root, 'started');
   at('2026-12-21T03:00:00Z');
   const r = cli(root, ['run', '--job', 'AU-E', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `echo ran > '${flag}'`], { CODEX_BIN: join(BIN, 'no-such-codex'), HOME: HOME0 });
@@ -882,4 +889,23 @@ test('sign-in: a retry asks again, and a sign-in lost during the wait queues the
   assert.equal(ev.find((e) => e.type === 'result').outcome, 'transient');
   assert.ok(!ev.some((e) => e.status === 'failed'), 'the job never failed');
   const j = ops.jobStates(core.readEvents(root))['AU-R']; assert.deepEqual([j.status, j.needs, j.host], ['queued', 'reauth', signin.hostKey()]);
+  // The kill switch set while a retry's sign-in check runs: the guards run again after it, so the retry never starts.
+  const root2 = fixture(); const tried = join(root2, 'tried');
+  const killer = join(BIN, 'codex-kills'); writeFileSync(killer, `#!/bin/sh\nif [ -f '${tried}' ]; then '${process.execPath}' '${join(REPO, 'scripts', 'team-route.mjs')}' kill stop --reason test >/dev/null; fi\necho 'Logged in using ChatGPT'\n`, { mode: 0o755 });
+  const r2 = cli(root2, ['run', '--job', 'AU-K', '--agent', 'codex-cli', '--class', 'codex_cli', '--attempts', '2', '--', 'bash', '-c', `touch '${tried}'; echo 'HTTP 503 Service Unavailable' >&2; exit 1`], { CODEX_BIN: killer, HOME: HOME0, TEAM_RETRY_BACKOFF_MS: '10' });
+  assert.equal(r2.status, 3, r2.stdout + r2.stderr);
+  assert.equal(core.readEvents(root2).filter((e) => e.job === 'AU-K' && e.status === 'running').length, 1, 'the retry never started');
+});
+
+test('sign-in: the newest record by its time wins, whatever order the files sort in', () => {
+  const root = fixture(); at('2026-12-21T05:00:01Z'); const h = signin.hostKey();
+  // One second, two records: the later one by time is written first, so its file name sorts first.
+  core.writeEvent({ type: 'auth', worker: 'codex-cli', host: h, state: 'missing', reason: 'test', at: '2026-12-21T05:00:00.900Z' }, root);
+  core.writeEvent({ type: 'auth', worker: 'codex-cli', host: h, state: 'ok', reason: null, at: '2026-12-21T05:00:00.100Z' }, root);
+  const ev = core.readEvents(root).filter((e) => e.type === 'auth');
+  const id = (s) => ev.find((e) => e.state === s).id;
+  assert.ok(id('missing') < id('ok'), 'by file name, the newer record sorts first');
+  assert.deepEqual(ev.map((e) => e.state), ['ok', 'missing'], 'read in time order');
+  assert.equal(signin.signinState('codex-cli', core.readEvents(root)).state, 'missing');
+  assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*re-auth needed: codex-cli\*\*/);
 });
