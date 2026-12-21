@@ -58,7 +58,7 @@
 // Every picture lies on ONE map, the overview, 1344 by 756. box = where a room's picture lies on it; look = the middle of the view;
 // pin = the name in the overview; parts = what is named once the room is open.
 const rooms = [
-  { id: 'shed', name: 'Green shed', file: 'place-shed', box: [0, 108, 512, 288], look: [205, 240], pin: [175, 118],
+  { id: 'shed', name: 'Green shed', file: 'place-shed', box: [0, 108, 512, 288], look: [205, 240], pin: [205, 118],
     title: 'The green shed', text: 'Coffee arrives raw, green and hard. It waits on wooden pallets, in sacks that can breathe, away from the damp sea air. Kept cool and dry, it does not turn musty or flat. You taste that as a clean, lively cup.',
     parts: [['Raw coffee', 192, 250], ['Dry air', 252, 232]] },
   { id: 'roast', name: 'Roastery', file: 'place-roast', box: [347, 108, 512, 288], look: [585, 245], pin: [620, 118],
@@ -128,7 +128,7 @@ function arrive() {
 addEventListener('hashchange', arrive);
 addEventListener('keydown', e => { if (e.key === 'Escape') go(''); const i = rooms.findIndex(r => r.id === here), to = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key]; if (rooms[to]) go(rooms[to].id); });
 let grip; drag(scene, (e, dx, dy) => { const k = W / Math.min(widest(), 2 ** zoom.x); grip ||= [cx.x, cy.x]; cx.set(clamp(grip[0] - dx / k, 0, 1344), HAND); cy.set(clamp(grip[1] - dy / k, 0, 756), HAND); });
-addEventListener('pointerup', () => { grip = null; }); addEventListener('pointercancel', () => { grip = null; });
+scene.addEventListener('lostpointercapture', () => { grip = null; });                 // comes after every lift, cancel or lost finger, as in the kit
 scene.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopImmediatePropagation(); }, true);
 
 new ResizeObserver(() => { W = scene.clientWidth || 1; H = scene.clientHeight || 1; const [x, y, w] = goal(here); [cx.x, cy.x, zoom.x] = [cx.to, cy.to, zoom.to] = [x, y, Math.log2(w)]; draw(0); wake(); }).observe(scene);
