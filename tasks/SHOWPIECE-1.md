@@ -41,10 +41,9 @@ TWINS: the kit is the only place with pointer capture and `HEAR` the only place 
 
 ## For the reviewer
 
-**Second look: only `git diff 4c9a555...HEAD`.** Are the four findings above really repaired, and does a repair break something else? Everything else was reviewed in the first look:
+Second look, the last one. Read only `git diff 4c9a555...HEAD` (six files, about 110 lines) and the section above; the rest was reviewed in the first look. Two questions: is each of the four findings really repaired, and does a repair break something that worked? Look hardest at `HEAR` (does the wrapped `connect`/`disconnect` change what a page hears or throws?), at `serve` (can a path still leave the folder?) and at `drag` (can a lost pointer leave the thing stuck?). Verdict: VERIFIED, VERIFIED WITH CAVEATS or REFUTED.
 
-
-Read `git diff main...HEAD`. Try to refute: (1) `scripts/page-check.mjs` reports a FAIL for a page without that fault, or misses a fault its line promises to find; (2) it opens, writes or serves anything outside the page's folder and its own output; (3) `template/kit.js` or `template/harbour.html` has a fault a visitor would meet, or breaks a rule of `SKILL.md`; (4) a sentence in the shared files that is wrong or contradicts AGENTS.md. Taste is not your question. If your sandbox cannot start Chrome, say so and judge from the code.
+What Claude ran after the repair: `page-check.mjs --test` 26 PASS, 0 FAIL; `test-external-tools.ps1` 26 passed, 0 failed; the five new tests against the old code: all five FAIL, as they should.
 
 ## Verify
 
