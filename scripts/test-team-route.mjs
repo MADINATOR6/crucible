@@ -465,6 +465,30 @@ const cli = (root, args, env = {}) => spawnSync(process.execPath, [join(REPO, 's
 const slowAgy = (root, line) => { const bin = join(root, 'slow-agy'); writeFileSync(bin, `#!/bin/sh\nif [ "$1" = login ]; then echo 'Signed in as a test account (Google OAuth).'; exit 0; fi\nsleep 1\n${line}\necho '{}'\n`, { mode: 0o755 }); return bin; };
 const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 
+test('colab: a signed-in CLI never starts a runtime while the registry blocks Colab, and the usage poll asks the jobs\' CLI', () => {
+  const root = fixture();
+  assert.equal(core.loadConfig('Reference/Agent_Registry.yaml', root).computeBackends.colab.routes.launch.status, 'blocked');
+  mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
+  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args()', 'json.dump({"steps": 3}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
+  // A stand-in Colab CLI that is signed in: it answers `usage` with a balance, fails every other command, and logs each one.
+  const calls = join(root, 'colab-calls.log'); const signedIn = join(root, 'colab-signed-in');
+  writeFileSync(signedIn, `#!/bin/sh\necho "$1" >> '${calls}'\n[ "$1" = usage ] || exit 1\necho 'Current balance: 198.40 compute units'\necho 'Usage rate: 0.00/hr'\n`, { mode: 0o755 });
+  const job = (id, allowCpuFallback) => JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts: 1 });
+  writeFileSync(join(root, 'cg1.yaml'), job('CG-1', true)); writeFileSync(join(root, 'cg2.yaml'), job('CG-2', false));
+  const r = cli(root, ['colab', 'run', 'cg1.yaml'], { COLAB_CLI: signedIn });
+  assert.equal(r.status, 0, r.stderr);
+  const done = JSON.parse(r.stdout);
+  assert.equal(done.runtime, 'local'); assert.match(String(done.fallbackReason), /^Colab is blocked/);
+  // Asked for Colab outright, the job waits instead of spending units.
+  const q = cli(root, ['colab', 'run', 'cg2.yaml', '--runtime', 'colab'], { COLAB_CLI: signedIn });
+  assert.equal(JSON.parse(q.stdout).queued, true, q.stdout); assert.match(q.stdout, /Colab is blocked/);
+  // Only `usage` reached the CLI: `colab new`, which starts a runtime and spends units, never ran.
+  assert.deepEqual([...new Set(readFileSync(calls, 'utf8').trim().split('\n'))], ['usage']);
+  // The usage poll asks the same CLI (COLAB_CLI) as the jobs, not a bare `colab` on PATH.
+  const p = cli(root, ['usage', 'poll', 'colab'], { COLAB_CLI: signedIn });
+  assert.equal(JSON.parse(p.stdout).colab, '1 reading(s)', p.stdout);
+});
+
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
   const flagged = [
     'codex exec -s danger-full-access -', 'codex exec --sandbox=danger-full-access -', 'codex exec -c sandbox_mode="danger-full-access" -', 'codex --yolo exec -',

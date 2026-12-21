@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { ROOT, writeEvent, idempotencyKey, correlationId, killState, now } from './core.mjs';
-import { registry } from './route.mjs';
+import { registry, route } from './route.mjs';
 import { recordRun, parseColabUsage, preflight } from './usage.mjs';
 import { noteSignin, colabAnswer, hostKey, REAUTH_DOC } from './signin.mjs';
 
@@ -79,7 +79,10 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
     const pf = preflight({ taskClass: 'colab_compute' }, root);
     const avail = colabAvailable(); const ans = colabAnswer(avail); signedOut = ans.state === 'missing';
     noteSignin('colab', ans, root); // a missing sign-in shows in the Inbox as re-auth needed: colab
-    if (!avail.ok || !pf.go) { why = !avail.ok ? avail.reason : pf.reasons.join('; '); use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
+    // The compute route decides too (route.mjs), so a registry line that blocks Colab keeps a signed-in CLI from spending
+    // units, not only from being routed to: Colab opens only through a reviewed registry change the owner approves.
+    const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root);
+    if (!avail.ok || !pf.go || rt.backend !== 'colab') { why = !avail.ok ? avail.reason : !pf.go ? pf.reasons.join('; ') : rt.reason; use = 'local'; if (runtime === 'colab') { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab asked for and unavailable: ${why}`) }, root); return { ok: false, queued: true, reason: why }; } }
     else use = 'colab';
   } else use = 'local';
   if (use === 'local' && spec.compute !== 'cpu' && !spec.allowCpuFallback) { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab unavailable (${why}); the job does not allow the CPU fallback`) }, root); return { ok: false, queued: true, reason: why }; }

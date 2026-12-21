@@ -287,7 +287,9 @@ export function parseColabUsage(text) {
   return balance == null ? null : { balance, rate };
 }
 export function pollColab(root = ROOT, injectedText = null) {
-  const text = injectedText ?? (() => { const r = run(process.env.COLAB_BIN || 'colab', ['usage'], 20000); return r.out + r.err; })();
+  // The same CLI as the jobs (colab.mjs COLAB): the Colab CLI lives in its own folder, not on PATH.
+  // ponytail: a second copy of colab.mjs's default path; one constant in core.mjs once CAPS-1's edit of the import line has merged.
+  const text = injectedText ?? (() => { const r = run(process.env.COLAB_CLI || '/root/.local/colab-cli/bin/colab', ['usage'], 20000); return r.out + r.err; })();
   const parsed = parseColabUsage(text);
   if (!parsed) return { ok: false, reason: 'Colab CLI is not signed in (the owner signs in once; no code is ever asked for)' };
   const q = quotas(root); const limit = q.meters.colab_compute_units_month.limit;
