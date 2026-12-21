@@ -6,7 +6,7 @@ User request, 22 Dec 2026: learn Google's immersive explorations and the Student
 
 - `/showpiece` says when and how to build an explorable picture; a working engine without pictures lies in `template/explore.html`.
 - `scripts/gemini-image.ps1` can draw several pictures at the same time without mixing them up, and takes an absolute `-Out` and `-Reference`.
-- The team map says which jobs go to the Gemini app, how to hand them over, and what the Students tab offers.
+- The team map says which jobs go to the Gemini app, how to hand them over, how it runs without its window (added on the user's request the same day), and what the Students tab offers.
 
 ## Write allowlist
 
@@ -14,9 +14,9 @@ User request, 22 Dec 2026: learn Google's immersive explorations and the Student
 
 ## Done when
 
-- [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-gemini-image.ps1` passes, and its parallel and absolute-path cases fail against the old script.
-- [ ] `node scripts/page-check.mjs` on the example (engine plus five pictures) has 0 failed.
-- [ ] `node .agents/lessons-hook.mjs --check` passes; AGENTS.md and CLAUDE.md change together.
+- [x] `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-gemini-image.ps1` passes, and its parallel and absolute-path cases fail against the old script.
+- [x] `node scripts/page-check.mjs` on the example (engine plus five pictures) has 0 failed.
+- [x] `node .agents/lessons-hook.mjs --check` passes; AGENTS.md and CLAUDE.md change together.
 - [ ] Codex reviews the change (Gemini and Claude may not review `.claude/skills/`).
 
 ## Stop

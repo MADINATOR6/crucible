@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [gemini-app] The Gemini app runs without a window from its own schedule: put the job on the AI Team Desk, let the schedule only say which job; it started within 7 seconds of the set time with all tabs closed (source: SHOWPIECE-4, Reference/Team map.md)
 - 2026-12-22 [claude] [testing] Drag a picture on a page with a real mouse, not only by script: Chrome carries the <img> away and ends the drag (pointercancel) until `dragstart` is prevented. And judge only fresh pictures: one judge got shots from before a repair (source: SHOWPIECE-4)
 - 2026-12-22 [claude] [images] Two pictures that must lie on top of each other: cut the piece out of the first, give it back as the reference and ask for "exactly the same framing, the only change is ..."; four of four fitted without any 3D (source: SHOWPIECE-4)
 - 2026-12-22 [claude] [gemini-app] One job at a time in the Gemini app: a second working tab made jobs hang. No chat address after 30 seconds: reload and look in the chat list, the answer may be finished there (source: SHOWPIECE-4)

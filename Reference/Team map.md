@@ -49,6 +49,16 @@ User request, 22 Dec 2026: use the Gemini app too, not only Antigravity. The two
 3. **One at a time.** With a second Gemini tab working, three of seven jobs hung without an address. No address after 30 seconds: wait a minute, reload, look in the chat list (one of the three was finished there), else send it again.
 4. **Afterwards** Claude checks the facts and builds; the app never sees our files and never approves anything. Each job costs Claude about four browser steps, so give it jobs worth that.
 
+### Gemini without its window
+
+User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity".
+
+- **Gemini's models already run that way:** Antigravity (`agy`) is Gemini without a window, for text, code, films and pictures, on its own allowance.
+- **The Gemini app starts by itself from a schedule** (tested 22 Dec 2026: set for 1:55, all tabs closed, started 1:55:07, result with two sources in the Google Doc two minutes later at most). It runs at Google, so the PC may be off. The job stands on the AI Team Desk, the schedule only says "open the Desk, do job N, write one line under Results". One-time or repeated; it runs at approximate times and not once the limit is reached.
+- **A mail can be the bell** (Google: a schedule may wait for "when an email arrives in your inbox"; not tried, it needs the user's yes for a standing rule and for the mails). The mail only rings; the job itself stands on the Desk, and only mail from the user's own address with a fixed subject counts. Writing directly to Gemini's own mail address is for US accounts only; the setting is missing in the user's account.
+- **Not a hidden browser on gemini.google.com:** Google's terms forbid automated access against a site's robots file, and that file closes `/app/`. The whole Google account would be at stake. Typing a job through the user's open Chrome is close to that line too, so prefer a schedule.
+- **Paid way:** the Gemini API with a key; AI Pro gives $10 of credit a month, but it needs a payment card and a first deposit of usually $5. The user's decision.
+
 ## Claude Ultra, feature by feature
 
 "By itself" means a script, schedule or mail can start it without anyone opening its window. One weekly allowance covers the app, Claude Code, Duet and all helpers.
