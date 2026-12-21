@@ -918,7 +918,10 @@ try {
       ('xo' + 'xb-' + ('a' * 16)),
       ('AI' + 'za' + ('a' * 35)),
       ('ey' + 'J' + ('a' * 12) + '.ey' + 'J' + ('b' * 12) + '.' + ('c' * 12)),
-      ('pass' + 'word=' + ('a' * 12))
+      ('pass' + 'word=' + ('a' * 12)),
+      ('ya' + '29.' + ('a' * 24)),
+      ('1' + '//0' + ('a' * 24)),
+      ('"access_' + 'token": "' + ('a' * 12) + '"')
     )
     for ($i = 0; $i -lt $samples.Count; $i++) {
       Assert ((Protect-CcxText $samples[$i]) -eq '[REDACTED]') "redaction pattern $i failed"

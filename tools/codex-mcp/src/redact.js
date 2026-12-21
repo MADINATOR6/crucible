@@ -16,6 +16,9 @@ const PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
   /\bxox[abprs]-[A-Za-z0-9-]{10,255}/g,
   /\bAIza[0-9A-Za-z_-]{35}\b/g,
+  // Google sign-in tokens: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//0).
+  /\bya29\.[0-9A-Za-z._-]{20,1024}/g,
+  /\b1\/\/0[0-9A-Za-z_-]{20,1024}/g,
   /\beyJ[A-Za-z0-9_-]{10,512}\.eyJ[A-Za-z0-9_-]{10,8192}\.[A-Za-z0-9_-]{10,1024}/g,
   /\b((?:Bearer|Basic)[ \t]{1,10})[A-Za-z0-9._~+/=-]{8,1024}/gi,
   /\b((?:Set-)?Cookie:[ \t]{0,10})[^\r\n]{1,4096}/gi,

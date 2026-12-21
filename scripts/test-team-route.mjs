@@ -69,6 +69,33 @@ test('redaction: ccx (?i) patterns, private e-mail and AU mobile; agent addresse
   assert.ok(!out.includes(mail) && !out.includes(phone));
   assert.ok(out.includes('noreply@anthropic.com'));
 });
+test('redaction: Google access and refresh tokens and quoted keys are caught; empty, short and redacted values are not', () => {
+  const root = fixture();
+  // Built at run time, so this file holds no token-shaped text of its own.
+  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/0'].join(''); const key = (a, b) => [a, b].join('_');
+  const q = (k, v, c = '"') => `${c}${k}${c}: ${c}${v}${c}`;
+  const caught = [
+    [ya + 'a0' + 'B'.repeat(30), '[REDACTED:secret]'],
+    [ya + 'c.' + 'C'.repeat(30), '[REDACTED:secret]'],
+    [rt + 'g' + 'D'.repeat(30), '[REDACTED:secret]'],
+    [q(key('access', 'token'), 'x'.repeat(12)), '[REDACTED:secret]'],
+    [q(key('client', 'secret'), 'y'.repeat(12), "'"), '[REDACTED:secret]'],
+    ['{' + q(key('refresh', 'token'), 'z'.repeat(12)) + '}', '{[REDACTED:secret]}'],
+    [`"${['pass', 'word'].join('')}" = "${'w'.repeat(9)}"`, '[REDACTED:secret]'],
+  ];
+  for (const [text, want] of caught) {
+    const out = core.redactText(`before ${text} after`, root);
+    assert.equal(out, `before ${want} after`, text.slice(0, 8));
+    assert.equal(core.redactText(out, root), out, 'a second pass changes nothing');
+    assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 8));
+  }
+  const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), '[REDACTED:secret]'),
+    `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`];
+  for (const text of clean) {
+    assert.ok(!guard.scanText(text, root).some((h) => h.kind === 'secret'), text);
+    assert.equal(core.redactText(text, root), text, text);
+  }
+});
 test('events: one file per event, idempotent once(), kill switch from the file', async () => {
   const root = fixture(); at('2026-12-20T10:00:00Z');
   const key = core.idempotencyKey('act', 1);
