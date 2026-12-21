@@ -50,11 +50,14 @@ export function cockpitPages(root = ROOT) {
   }
   for (const s of statuses) {
     const m = q.meters[s.id]; if (m.derived) continue;
-    if (s.tier === 'gate') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}** (95% gate: work on it queues): [approve continuing until the reset](${approvalLink(repo, `continue-${s.id}`, { meter: s.id, until: s.resetsAt || new Date(at.getTime() + 86400000).toISOString(), decision: 'approve' })})`);
-    else if (s.tier === 'stop') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}** (stop: rerouted to ${(m.fallback || []).join(', ') || 'nothing; queued'})${s.resetsAt ? `; resets ${day(s.resetsAt)}` : ''}. No approval overrides a provider's own limit.`);
-    else if (s.tier === 'warn') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}** (85% warn: routing prefers ${(m.fallback || []).join(', ') || 'a cheaper route'})`);
+    // A meter nobody reads live (manual_reconcile) says when and how its number was read, and gets no forecast.
+    const live = m.sourceOfTruth !== 'manual_reconcile';
+    const asRead = live ? '' : ` (the last reading, ${s.estimated || s.source === 'estimate' ? 'an estimate' : 'official'}, at ${day(s.officialAt)}; nobody reads it live)`;
+    if (s.tier === 'gate') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}**${asRead} (95% gate: work on it queues): [approve continuing until the reset](${approvalLink(repo, `continue-${s.id}`, { meter: s.id, until: s.resetsAt || new Date(at.getTime() + 86400000).toISOString(), decision: 'approve' })})`);
+    else if (s.tier === 'stop') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}**${asRead} (stop: rerouted to ${(m.fallback || []).join(', ') || 'nothing; queued'})${s.resetsAt ? `; resets ${day(s.resetsAt)}` : ''}. No approval overrides a provider's own limit.`);
+    else if (s.tier === 'warn') inbox.push(`- [ ] **${s.id} at ${pct(s.used)}**${asRead} (85% warn: routing prefers ${(m.fallback || []).join(', ') || 'a cheaper route'})`);
     const f = fc[s.id];
-    if (f && f.hoursToGate != null && f.hoursToGate <= 72) inbox.push(`- [ ] **${s.id} forecast past 95% in about ${Math.round(f.hoursToGate)} hours** (${f.basis}; a straight line through today's burn, not a promise)`);
+    if (live && f && f.hoursToGate != null && f.hoursToGate <= 72) inbox.push(`- [ ] **${s.id} forecast past 95% in about ${Math.round(f.hoursToGate)} hours** (${f.basis}; a straight line through today's burn, not a promise)`);
   }
   for (const j of Object.values(jobs).filter((x) => x.status === 'queued' && x.needs === 'full-access')) {
     if (approvals.some((a) => a.job === j.job && a.action === 'full-access')) continue;
@@ -90,10 +93,10 @@ export function cockpitPages(root = ROOT) {
       const logged = t && t.rows ? `${t.units} ${q.meters[s.id].unit} in ${t.rows} row(s)${t.estimatedRows ? `, ${t.estimatedRows} estimated` : ''}` : '–';
       if (q.meters[s.id].sourceOfTruth === 'manual_reconcile') {
         const d = dispatchState(s.id, rows, q, { at }); const unit = q.meters[s.id].unit;
-        const official = s.officialValue == null ? '; no official number yet' : `; last official ${unit === 'fraction' ? pct(s.officialValue) : `${s.officialValue} ${unit}`} at ${day(s.officialAt)}`;
-        return [s.id, '–', `unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${official}`, logged, s.tier, 'manual_reconcile' + (s.stale ? ' STALE' : ''), day(s.officialValue == null ? null : s.officialAt), day(s.resetsAt), '–', '–', '–'];
+        const official = s.officialValue == null ? '; no official number yet' : `; last official ${unit === 'fraction' ? pct(s.officialValue) : `${s.officialValue} ${unit}`} at ${day(s.officialValueAt)}`;
+        return [s.id, '–', `unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${official}`, logged, s.tier, 'manual_reconcile' + (s.stale ? ' STALE' : ''), day(s.officialValueAt), day(s.resetsAt), '–', '–', '–'];
       }
-      return [s.id + (q.meters[s.id].derived ? ' (worst of its parts)' : ''), bar(s.used), pct(s.used) + (s.estimated ? ' est.' : ''), logged, s.tier, (s.source || '–') + (s.stale ? ' STALE' : ''), day(s.officialValue == null ? null : s.officialAt), day(s.resetsAt), pct(f.at24h), pct(f.at72h), pct(f.at7d)];
+      return [s.id + (q.meters[s.id].derived ? ' (worst of its parts)' : ''), bar(s.used), pct(s.used) + (s.estimated ? ' est.' : ''), logged, s.tier, (s.source || '–') + (s.stale ? ' STALE' : ''), day(s.officialValueAt), day(s.resetsAt), pct(f.at24h), pct(f.at72h), pct(f.at7d)];
     })) + '\n');
   }
   const recs = rows.filter((r) => r.kind === 'reconciliation');

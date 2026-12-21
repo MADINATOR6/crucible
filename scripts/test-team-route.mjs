@@ -994,6 +994,8 @@ test('dispatch caps: check refuses a missing or broken cap and two capped meters
   assert.match(quotaErrors(), /gemini_app_usage needs a dispatchCap/);
   writeFileSync(file, base.replace('"sourceOfTruth": "dashboard", "collector": "claude.ai usage page', '"sourceOfTruth": "dashboard", "dispatchCap": { "perDay": 1, "perSession": 1 }, "collector": "claude.ai usage page'));
   assert.match(quotaErrors(), /task class duet_job names more than one meter with a dispatchCap/);
+  writeFileSync(file, base.replace('"codex_cli": { "meters": ["shared_chatgpt_codex_allowance"] }', '"codex_cli": { "meters": ["shared_chatgpt_codex_allowance", "gemini_app_usage"] }'));
+  assert.match(quotaErrors(), /gemini_app_usage has a dispatchCap and stands in 2 task classes/, 'Codex may not dispatch against the Gemini Agent\'s cap');
   writeFileSync(file, base);
   const q = usage.quotas(root); const row = { row_id: 'u-x', timestamp: '2026-12-21T01:00:00Z', kind: 'dispatch', source: 'estimate', estimated: true, correction: false, agent_id: 'dots', task_id: 'J1', session_id: 's1' };
   assert.deepEqual(usage.validateRow({ ...row, quota_meter: 'dots_separate_allowance' }, q), []);
@@ -1008,4 +1010,60 @@ test('dispatch caps: ten dispatchers released at the same moment hand out exactl
   const said = await Promise.all(Array.from({ length: 10 }, (_, i) => new Promise((r) => { const c = spawn(process.execPath, [join(root, 'dispatch.mjs'), `J${i}`], { env: { ...process.env, TEAM_ROOT: root, START: start } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', () => r(o.trim())); })));
   assert.equal(said.filter((x) => x === 'go').length, 3, said.join(' ')); assert.equal(said.filter((x) => x === 'capped').length, 7, said.join(' '));
   assert.equal(dispatchRows(root).length, 3);
+});
+test('dispatch caps: run never starts a capped agent or class; ids the ledger would change are refused; a retry in one session counts once; a kill switch set while waiting for the lock stops the claim', async () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  for (const args of [['--agent', 'dots', '--class', 'codex_cli'], ['--agent', 'codex-cli', '--class', 'dot_internal'], ['--agent', 'gemini-agent', '--class', 'agy_gemini']]) {
+    const r = cli(root, ['run', '--job', 'R1', ...args, '--', 'sh', '-c', 'echo started > started.txt']);
+    assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /whose jobs are handed out with dispatch/);
+  }
+  assert.ok(!existsSync(join(root, 'started.txt'))); assert.equal(usage.ledger(root).length, 0, 'no run counts against their meters');
+  // An id the redaction would change could never match its own row again; one too long would not fit an event.
+  for (const [job, session] of [['J1', fakeMail('owner', 'example.com')], ['J1', ['0412', '345', '678'].join('')], ['J'.repeat(81), 's1'], ['.J1', 's1']]) {
+    const r = dispatchCli(root, 'dots', job, session); assert.equal(r.code, 2, `${job} ${session}`); assert.match(r.text, /must be 1 to 80 letters/);
+  }
+  assert.throws(() => usage.claimDispatch({ meter: 'dots_separate_allowance', agent: 'dots', job: 'J1', session: fakeMail('a', 'example.com') }, root), /must be 1 to 80 letters/);
+  assert.equal(dispatchRows(root).length, 0); assert.equal(core.readEvents(root).filter((e) => e.type === 'dispatch').length, 0);
+  // A retry of the same job in the same session takes no second place, and the place it holds does not refuse it.
+  const first = dispatchCli(root, 'dots', 'J1', 's1'); assert.equal(first.code, 0, first.text);
+  const again = dispatchCli(root, 'dots', 'J1', 's1'); assert.equal(again.code, 0); assert.equal(again.json.action, 'already-counted'); assert.equal(again.json.correlation_id, first.json.correlation_id);
+  assert.equal(dispatchCli(root, 'dots', 'J2', 's1').code, 0); assert.equal(dispatchCli(root, 'dots', 'J1', 's1').code, 0, 'the session is full, but J1 is already in it');
+  assert.equal(dispatchCli(root, 'dots', 'J1', 's2').code, 0, 'the same job in a later session counts again');
+  assert.equal(dispatchRows(root).length, 3); assert.equal(dispatchCli(root, 'dots', 'J3', 's3').code, 4);
+  // The kill switch is read again under the lock.
+  cli(root, ['kill', 'stop', '--reason', 'test']);
+  const k = usage.claimDispatch({ meter: 'claude_duet_usage', agent: 'duet', job: 'J9', session: 's9' }, root);
+  assert.equal(k.go, false); assert.equal(k.killed, true);
+  cli(root, ['kill', 'clear']);
+  mkdirSync(join(root, 'team', 'locks', 'dispatch'), { recursive: true });
+  const waiting = new Promise((r) => { const c = spawn(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), 'dispatch', '--agent', 'duet', '--job', 'J8', '--session', 's8'], { cwd: root, env: { ...process.env, TEAM_ROOT: root } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', (code) => r({ code, o })); });
+  await new Promise((r) => setTimeout(r, 2000)); // past its first kill-switch check, it waits for the lock
+  cli(root, ['kill', 'stop', '--reason', 'set while it waited']); rmSync(join(root, 'team', 'locks', 'dispatch'), { recursive: true });
+  const w = await waiting; assert.equal(w.code, 3, w.o); assert.match(w.o, /not dispatched: kill switch \(stop\): set while it waited/);
+  assert.equal(dispatchRows(root).filter((r) => r.quota_meter === 'claude_duet_usage').length, 0);
+  assert.ok(core.readEvents(root).some((e) => e.type === 'dispatch' && e.action === 'killed' && e.job === 'J8'), 'a kill-switch stop is an event too');
+});
+test('dispatch caps: a newer estimate hides no official number, an estimated row is no official number, the reconcile is due at 7 days, and the Inbox says how a number was read', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '0.4', '--source', 'dashboard']).status, 0);
+  at('2026-12-22T01:00:00Z'); usage.manualReading({ meter: 'dots_separate_allowance', used: 0.9, source: 'estimate' }, root);
+  const json = JSON.parse(cli(root, ['usage', 'status', '--json']).stdout).find((m) => m.meter === 'dots_separate_allowance');
+  assert.equal(json.last_official_value, 0.4); assert.equal(json.last_official_at, '2026-12-21T01:00:00.000Z');
+  const p = cockpit.cockpitPages(root);
+  assert.match(p['Usage.md'], /\| dots_separate_allowance \| – \| unknown — capped at 3 dispatches\/day \(0 in the last 24 h\); last official 40% at 2026-12-21 01:00Z \|/);
+  const line = p['Inbox.md'].split('\n').find((l) => l.includes('**dots_separate_allowance at 90%**'));
+  assert.ok(line, p['Inbox.md']); assert.match(line, /\(the last reading, an estimate, at 2026-12-22 01:00Z; nobody reads it live\)/);
+  assert.doesNotMatch(p['Inbox.md'], /dots_separate_allowance forecast/);
+  const alerts = usage.usageAlerts(root).filter((a) => a.meter === 'dots_separate_allowance');
+  assert.ok(!alerts.some((a) => a.level === 'forecast')); assert.match(alerts.find((a) => a.level === 'warn').text, /the last reading said 90% \(warn\) at 2026-12-22T01:00:00.000Z, an estimate; nobody reads it live/);
+  // A row typed as dashboard but marked estimated is no official number; the reconcile is due at exactly 7 days.
+  usage.record({ kind: 'reading', quota_meter: 'gemini_app_usage', units: 2, used_fraction: null, buckets: [], source: 'dashboard', estimated: true, note: 'a guess' }, root);
+  const q = usage.quotas(root); const due = (iso) => usage.reconcileDue(usage.ledger(root), q, new Date(iso)).map((d) => d.meter);
+  assert.ok(due('2026-12-22T01:00:00Z').includes('gemini_app_usage'));
+  assert.ok(!due('2026-12-28T00:59:59Z').includes('dots_separate_allowance')); assert.ok(due('2026-12-28T01:00:00Z').includes('dots_separate_allowance'), 'due at exactly 7 days');
+  // A count of tasks is a whole number; a share of a limit is a number from 0 to 1.5.
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2.5']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', 'two']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', 'abc']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'claude_duet_usage', '--units', '12.5']).status, 0, 'minutes need not be whole');
 });

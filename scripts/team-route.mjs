@@ -234,6 +234,8 @@ async function check() {
     }
     if (Object.values(q.meters).some((m) => m.dispatchCap) && !(Number.isInteger(q.defaults.reconcileEveryDays) && q.defaults.reconcileEveryDays > 0)) errors.push('quotas: defaults.reconcileEveryDays must be a whole number of days above 0');
     for (const [id, c] of Object.entries(q.taskClasses)) if (c.meters.filter((m) => q.meters[m]?.dispatchCap).length > 1) errors.push(`quotas: task class ${id} names more than one meter with a dispatchCap`);
+    // A capped meter stands in one task class only, so no other agent's class can dispatch against it or run past it.
+    for (const id of Object.keys(q.meters).filter((m) => q.meters[m].dispatchCap)) { const n = Object.values(q.taskClasses).filter((c) => c.meters.includes(id)).length; if (n > 1) errors.push(`quotas: ${id} has a dispatchCap and stands in ${n} task classes; a capped meter belongs to one class only`); }
     for (const [id, c] of Object.entries(q.taskClasses)) for (const m of c.meters) if (!q.meters[m]) errors.push(`quotas: task class ${id} names unknown meter ${m}`);
     if (q.taskClasses.dot_internal?.meters.some((m) => ['shared_chatgpt_codex_allowance', 'codex_delegated_from_dots'].includes(m))) errors.push('quotas: dot_internal may never touch the shared Codex meter');
     ok.push(`quotas: ${Object.keys(q.meters).length} meters, ${Object.keys(q.taskClasses).length} task classes, ${Object.values(q.meters).filter((m) => m.dispatchCap).length} dispatch caps`);
@@ -271,25 +273,31 @@ async function check() {
 
 // ---- dispatch caps ----------------------------------------------------------------------------------------------------------
 // Run right before a job is handed to Dots (an email), Duet or the Gemini Agent (a Desk job). Nobody reads their use live,
-// so the number of jobs handed out is what is capped (usage.mjs, claimDispatch). Exit 0: hand it over (the job is counted);
-// 4: do not, try again at the next dispatch. A dispatch event records either answer; no job event is written, since
-// these agents send no heartbeats and the watcher would take a "running" job for a silent one.
+// so the number of jobs handed out is what is capped (usage.mjs, claimDispatch). Exit 0: hand it over (the job is counted,
+// once per job and session); 4: do not, try again at the next dispatch; 3: the kill switch is on. Every answer but a dry
+// run writes a dispatch event; no job event is written, since these agents send no heartbeats and the watcher would take
+// a "running" job for a silent one.
 async function dispatch(o) {
   const u = await import('./team/usage.mjs'); const { registry } = await import('./team/route.mjs');
   const agent = need(o.agent, '--agent'), job = need(o.job, '--job'), session = need(o.session, '--session');
   const q = u.quotas(); const workers = registry().workers;
   const meter = workers[agent] ? u.capMeterOf(workers[agent].taskClass, q) : null;
   if (!meter) throw new Usage(`dispatch is for ${Object.keys(workers).filter((id) => u.capMeterOf(workers[id].taskClass, q)).join(', ')}, whose use nobody reads live; ${agent} has no dispatchCap (start it with run)`);
-  const k = killState(); if (k.killed) { out(`not dispatched: kill switch (${k.mode}): ${k.reason}`); return 3; }
+  const bad = u.dispatchIdProblems({ job, session }); if (bad.length) throw new Usage(bad.join('; '));
   const dry = !!o['dry-run']; const cor = o.correlation || correlationId();
-  const answer = (go, action, reasons, st = null) => {
-    if (!dry) writeEvent({ type: 'dispatch', job, worker: agent, meter, session, go, action, reasons: reasons.join('; ').slice(0, 280) || null, correlation_id: go ? cor : null });
-    out({ go, dryRun: dry, action, meter, reasons, correlation_id: go && !dry ? cor : null, ...(st ? { day: st.day, perDay: st.perDay, inSession: st.inSession, perSession: st.perSession } : {}) });
+  const event = (go, action, reasons, corId) => { if (!dry) writeEvent({ type: 'dispatch', job, worker: agent, meter, session, go, action, reasons: reasons.join('; ').slice(0, 280) || null, correlation_id: corId }); };
+  const answer = (go, action, reasons, st = null, corId = go ? cor : null) => {
+    event(go, action, reasons, corId);
+    out({ go, dryRun: dry, action, meter, reasons, correlation_id: go && !dry ? corId : null, ...(st ? { day: st.day, perDay: st.perDay, inSession: st.inSession, perSession: st.perSession } : {}) });
     return go ? 0 : 4;
   };
+  const stopped = (reason) => { event(false, 'killed', [reason], null); out(`not dispatched: ${reason}`); return 3; };
+  const k = killState(); if (k.killed) return stopped(`kill switch (${k.mode}): ${k.reason}`);
   const pf = u.preflight({ taskClass: workers[agent].taskClass, priority: o.priority || 'P1' });
   if (!pf.go) return answer(false, pf.action, pf.reasons);
   const r = u.claimDispatch({ meter, agent, job, session, correlationId: cor, dryRun: dry });
+  if (r.killed) return stopped(r.reasons[0]);
+  if (r.already) return answer(true, 'already-counted', [], r.state, r.row.correlation_id || null);
   return r.go ? answer(true, 'go', [], r.state) : answer(false, 'capped', r.reasons, r.state);
 }
 
@@ -310,14 +318,14 @@ async function usage(o) {
       out(rows.map((s) => {
         const m = q.meters[s.id]; const t = { ...q.defaults.thresholds, ...(m.thresholds || {}) }; const d = capOf(s.id);
         return { meter: s.id, provider: m.provider, unit: m.unit, limit: m.limit ?? s.limit ?? null, window: m.window, soft: t.info, hard: t.warn, gate: t.gate, stop: t.stop,
-          current_estimate: d ? null : s.used, estimated: s.estimated, tier: s.tier, last_official_value: s.officialValue ?? null, last_official_at: s.officialValue != null ? s.officialAt || null : null, stale: s.stale,
+          current_estimate: d ? null : s.used, estimated: s.estimated, tier: s.tier, last_official_value: s.officialValue ?? null, last_official_at: s.officialValueAt || null, stale: s.stale,
           source_of_truth: m.sourceOfTruth || (m.derived ? 'derived' : null), fallback_routing: m.fallback || [], resets_at: s.resetsAt || null,
           ...(d ? { dispatch_cap: { per_day: d.perDay, per_session: d.perSession, last_24h: d.day } } : {}) };
       }));
       return 0;
     }
     const bar = (x) => (x == null ? '   ?      ' : '█'.repeat(Math.round(Math.min(1, x) * 10)).padEnd(10, '░'));
-    out(rows.map((s) => { const d = capOf(s.id); return d ? `${s.id.padEnd(34)} unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${s.officialValue != null ? `; last official ${s.unit === 'fraction' ? `${Math.round(s.officialValue * 100)}%` : `${s.officialValue} ${s.unit}`} at ${s.officialAt}` : '; no official number yet'}` : `${s.id.padEnd(34)} ${bar(s.used)} ${s.used == null ? (s.count != null ? `${s.count} ${s.unit}`.padStart(5) : '  n/a') : String(Math.round(s.used * 100)).padStart(4) + '%'} ${(s.used == null && s.count != null ? 'no limit' : s.tier).padEnd(7)} ${s.source || '-'}${s.estimated ? ' (estimated)' : ''}${s.stale ? ' STALE' : ''}`; }).join('\n')); return 0;
+    out(rows.map((s) => { const d = capOf(s.id); return d ? `${s.id.padEnd(34)} unknown — capped at ${d.perDay} dispatches/day (${d.day} in the last 24 h)${s.officialValue != null ? `; last official ${s.unit === 'fraction' ? `${Math.round(s.officialValue * 100)}%` : `${s.officialValue} ${s.unit}`} at ${s.officialValueAt}` : '; no official number yet'}` : `${s.id.padEnd(34)} ${bar(s.used)} ${s.used == null ? (s.count != null ? `${s.count} ${s.unit}`.padStart(5) : '  n/a') : String(Math.round(s.used * 100)).padStart(4) + '%'} ${(s.used == null && s.count != null ? 'no limit' : s.tier).padEnd(7)} ${s.source || '-'}${s.estimated ? ' (estimated)' : ''}${s.stale ? ' STALE' : ''}`; }).join('\n')); return 0;
   }
   if (sub === 'reading') {
     // A fraction meter takes --used (0 to 1 of its limit); a meter counted in its own unit (minutes, tasks) takes --units.
@@ -327,10 +335,15 @@ async function usage(o) {
     const source = o.source || 'dashboard';
     if (m.unit === 'fraction') {
       if (o.units != null) throw new Usage(`${meter} is a fraction of its limit: give --used <0 to 1>, not --units`);
-      out(u.manualReading({ meter, used: Number(need(o.used, '--used')), source, note: o.note || null })); return 0;
+      const used = Number(need(o.used, '--used'));
+      if (!Number.isFinite(used) || used < 0 || used > 1.5) throw new Usage(`--used is the share of the limit used: a number from 0 to 1 (up to 1.5 past the limit), not ${o.used}`);
+      out(u.manualReading({ meter, used, source, note: o.note || null })); return 0;
     }
     if (o.used != null) throw new Usage(`${meter} counts ${m.unit}, not a fraction of a limit: give --units <${m.unit}>`);
-    out(u.countReading(meter, Number(need(o.units, '--units')), source, o.note || `entered by hand (${source})`)); return 0;
+    // Tasks, calls, messages, requests, sessions and slots come in whole numbers; minutes, hours and credits need not.
+    const units = Number(need(o.units, '--units')); const whole = ['tasks', 'calls', 'messages', 'requests', 'sessions', 'slots'].includes(m.unit);
+    if (!Number.isFinite(units) || units < 0 || (whole && !Number.isInteger(units))) throw new Usage(`${meter} counts ${m.unit}: give ${whole ? 'a whole number' : 'a number'} of at least 0, not ${o.units}`);
+    out(u.countReading(meter, units, source, o.note || `entered by hand (${source})`)); return 0;
   }
   if (sub === 'record') { out(u.recordRun(JSON.parse(need(o.json, '--json')))); return 0; }
   if (sub === 'fix') { const fix = {}; for (const k of ['timestamp', 'task_id', 'phase', 'correlation_id']) if (o[k.replace('_', '-')] != null) fix[k] = o[k.replace('_', '-')]; if (!Object.keys(fix).length) throw new Usage('usage fix --row <id> --timestamp|--task-id|--phase|--correlation-id <value> --reason <text>'); out(u.fixRow(need(o.row, '--row'), fix, need(o.reason, '--reason'))); return 0; }
@@ -355,6 +368,10 @@ async function runHook(o) {
   if (!cmd.length) throw new Usage('give the command after --');
   const reg = registry(), pol = policy(); const w = reg.workers[agent] || reg.computeBackends[agent];
   if (!w) throw new Usage(`agent ${agent} is not in the registry`);
+  // Dots, Duet and the Gemini Agent are handed jobs with dispatch, which counts them against their cap; run never starts
+  // them, whatever class it is given, and no run counts against their meters.
+  const qc = u.quotas(); const capped = u.capMeterOf(w.taskClass, qc) || u.capMeterOf(taskClass, qc);
+  if (capped) throw new Usage(`run starts command-line agents; ${agent} with task class ${taskClass} would count against ${capped}, whose jobs are handed out with dispatch (Reference/Cloud device.md, Dispatch caps)`);
   const k = killState(); if (k.killed) { out(`not started: kill switch (${k.mode}): ${k.reason}`); return 3; }
   const { fullAccess } = await import('./team/guard.mjs'); const fa = fullAccess(cmd);
   // Full access waits for the owner's approval of this job, read again before each start (below): the usage poll runs a

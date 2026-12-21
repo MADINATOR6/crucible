@@ -14,9 +14,20 @@ CAPS-1 of PILOT-C: Dots, Duet and the Gemini Agent, whose use nobody can read li
 - A defect the new test found: an estimate reading's time was shown as the last official time. This was in the new `usage status` line, in `usage status --json`'s `last_official_at`, and in the Usage page's "Official at" column. The last two were already wrong for every meter before this slice. All three now show a time only when an official value exists.
 - Two concurrency tests: "ten dispatchers released at the same moment hand out exactly three Dots jobs" (new), and the older "ten Dots claiming at once" slot test. The slot test caught a removed lock in only 1 of 3 runs. Each process now loads the code first and waits for one shared moment, so the claims overlap.
 
+Fix round 1 (Codex's review 1, handoffs/CAPS-1-review.md on the integration branch; all eight findings read in the code first and held):
+
+1. `run` accepted the three capped agents and any task class: it now refuses an agent whose own class has a capped meter, and any given class that does, so `dispatch` is the only way the router hands them work and no run counts against their meters.
+2. Ids were compared as given but stored redacted, so an e-mail-shaped session never matched its own rows: job and session ids must be 1 to 80 letters, digits, `.`, `_`, `:` or `-` and come back unchanged from the redaction (an Australian mobile number written as ten digits passes the pattern and is refused by that second check).
+3. A retry took another place, and a job id too long for an event failed after the ledger row was written: the same job in the same session is counted once (the answer is `already-counted` with the first correlation id), and ids are checked before anything is written.
+4. The kill switch was read only before the lock: `claimDispatch` reads it again under the lock, and the command exits 3 with a `killed` dispatch event.
+5. A newer estimate hid an older official reading (in every meter's last official value), `reconcileDue` took a dashboard row marked estimated as official, and the reconcile came due only after more than 7 days: the official value and its time now come from the newest official reading, whatever estimate came after; the reconcile needs an official reading and is due at 7 days.
+6. The Inbox showed a capped meter "at 90%" with a forecast: its line now says "(the last reading, an estimate|official, at T; nobody reads it live)" and it gets no forecast. The same holds in `usageAlerts` (the Alerts log).
+7. `check` let a capped meter stand in a second task class (Codex's example: Gemini's meter in codex_cli would let Codex dispatch against it): a capped meter may stand in one class only. `usage reading` refused no fractional task count: tasks, calls, messages, requests, sessions and slots must be whole numbers, and `--used` must be a number from 0 to 1.5.
+8. The doc said every answer is an event, but a dry run and a kill-switch stop wrote none: a kill-switch stop now writes one, and the doc says "every answer but a dry run". The code comment said the same and is fixed.
+
 INTENT: an estimate's time is no longer shown as the last official time (`usage status`, its JSON `last_official_at`, the Usage page's Official at column), because the new dispatch-cap test showed `usage status` calling an estimate official.
 
-TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment.
+TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment. Fix round 1: "official" means the same in meterStatus and reconcileDue (one isOfficial test); the "at N%" wording and the forecast for a capped meter were fixed in both the Inbox and usageAlerts; `usage reading --used` now refuses a number that is not a share, as `--units` does.
 
 ## Evidence
 
@@ -24,7 +35,7 @@ TWINS: the official time on an estimate reading stood in three places (usage sta
 - `scripts/team/usage.mjs`
 - `scripts/team-route.mjs`
 - `scripts/team/cockpit.mjs`
-- `scripts/test-team-route.mjs`: four new tests (caps, rolling window, dry run, kill switch, unknown agent; Usage.md, Dashboard, Inbox reconcile, reading kinds, status text and JSON; check and ledger validation; ten dispatchers at once), and the start barrier in the slot test.
+- `scripts/test-team-route.mjs`: six new tests (caps, rolling window, dry run, kill switch, unknown agent; Usage.md, Dashboard, Inbox reconcile, reading kinds, status text and JSON; check and ledger validation; ten dispatchers at once; run refusals, ids, retries and the kill switch under the lock; official readings, estimated rows, the 7-day boundary, the Inbox wording and whole numbers), and the start barrier in the slot test.
 - `Reference/Cloud device.md`
 - `handoffs/CAPS-1-report.md`
 
@@ -33,14 +44,15 @@ Mutation checks, run by hand and then reverted (the code was restored and checke
 - Counting only rows stamped up to the current time fails the cap test (the clock-goes-back step).
 - Without the dispatch lock, the ten-dispatchers test failed 3 runs of 3 (it passed 3 of 3 with the lock).
 - Without the slot lock, the slot test failed 5 runs of 5 after the change (1 of 3 before it).
+- Fix round 1: each of ten fixes undone one at a time (run refusal, redaction check, retry dedupe, kill switch under the lock, official reading, the 7-day boundary, estimated rows, the Inbox forecast, the class count, whole task counts) made the dispatch-cap tests fail (`# fail 1` each); the files were restored and compared byte for byte.
 
 ## Checks
 
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 50
-# pass 50
+# tests 52
+# pass 52
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes, 3 dispatch caps
@@ -60,4 +72,4 @@ Status: done
 Worker: claude-code-cloud
 Branch: claude/dispatch-caps
 Commit: integrator
-Untested: the cloud desk task does not run `dispatch` yet; its prompt gets the step once this slice is joined (next owner: the integrator). Whether 3 jobs a day and 2 a session suit the owner, and what Dots, Duet and the Gemini Agent really allow, are ASSUMPTIONS until the owner's first weekly readings (next owner: the owner). Jobs the owner hands over directly, and Duet's and the Gemini Agent's own Desk checks, are not counted, by design (next owner: Codex, the reviewer).
+Untested: the kill switch set while a dispatcher waits for the lock is tested with a 2-second wait, so a slow start would take the first check instead (the direct call to claimDispatch tests the second check every time) (next owner: Codex, the reviewer). The lock holds within one checkout: two containers each with their own clone count separately until their ledgers are joined (next owner: the integrator). The cloud desk task does not run `dispatch` yet; its prompt gets the step once this slice is joined (next owner: the integrator). Whether 3 jobs a day and 2 a session suit the owner, and what Dots, Duet and the Gemini Agent really allow, are ASSUMPTIONS until the owner's first weekly readings (next owner: the owner). Jobs the owner hands over directly, and Duet's and the Gemini Agent's own Desk checks, are not counted, by design (next owner: Codex, the reviewer).

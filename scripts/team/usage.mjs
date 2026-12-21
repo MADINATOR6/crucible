@@ -4,7 +4,7 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock } from './core.mjs';
+import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock, redactText, killState } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
 const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot', 'dispatch']);
@@ -312,6 +312,9 @@ export function manualReading({ meter, used, source = 'dashboard', note = null }
 }
 const round = (x) => Math.round(x * 1e6) / 1e6;
 const obsTime = (r) => Date.parse(r.observed_at || r.timestamp);
+// An official reading is one not made by the dispatcher: read by a poller (api), or typed in from a product page or by
+// the owner (dashboard, manual).
+const isOfficial = (r) => r.kind === 'reading' && r.source !== 'estimate' && !r.estimated;
 
 // ---- meter status, tiers and the dispatch gate --------------------------------------------------------------------
 function thresholdsOf(meter, q) { return { ...q.defaults.thresholds, ...(meter.thresholds || {}) }; }
@@ -328,7 +331,7 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
     const kids = (use.length ? use : meter.children).map((c) => meterStatus(c, rows, q, at));
     const known = kids.filter((k) => k.used != null);
     const worst = known.reduce((a, b) => (!a || b.used > a.used ? b : a), null);
-    return { id: meterId, unit: meter.unit, used: worst ? worst.used : null, tier: worst ? worst.tier : 'unknown', source: worst?.source || null, officialAt: worst?.officialAt || null, officialValue: worst?.officialValue ?? null, stale: kids.some((k) => k.stale), estimated: kids.some((k) => k.estimated), derivedFrom: meter.children };
+    return { id: meterId, unit: meter.unit, used: worst ? worst.used : null, tier: worst ? worst.tier : 'unknown', source: worst?.source || null, officialAt: worst?.officialAt || null, officialValue: worst?.officialValue ?? null, officialValueAt: worst?.officialValueAt || null, stale: kids.some((k) => k.stale), estimated: kids.some((k) => k.estimated), derivedFrom: meter.children };
   }
   const mine = rows.filter((r) => r.quota_meter === meterId);
   if (meterId === 'dots_subagent_slots') {
@@ -361,10 +364,11 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
   const stale = !!(officialAt && source !== 'estimate' && at.getTime() - Date.parse(officialAt) > hours(staleHours));
   const totals = windowTotals(mine, at, winMs);
   const binding = buckets && buckets.length ? buckets.reduce((a, b) => (b.used > a.used ? b : a)) : null;
-  // The newest official value as read, before any estimate is added for runs after it.
-  const official = lastReading && lastReading.source !== 'estimate' && !lastReading.estimated ? lastReading : null;
+  // The newest official value as read, before any estimate is added for runs after it, and whatever estimate came later.
+  const official = mine.filter(isOfficial).sort((a, b) => obsTime(a) - obsTime(b)).pop() || null;
   const officialValue = !official ? null : (official.buckets || []).length ? round(Math.max(...official.buckets.map((b) => b.used))) : official.used_fraction ?? official.units ?? null;
-  return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
+  const officialValueAt = official ? official.observed_at || official.timestamp : null;
+  return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, officialValueAt, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
 }
 function windowTotals(rows, at, winMs) {
   const from = Number.isFinite(winMs) ? at.getTime() - winMs : 0;
@@ -480,8 +484,10 @@ export function usageAlerts(root = ROOT, at = now()) {
     const s = meterStatus(id, rows, q, at);
     const affected = [...new Set(rows.filter((r) => r.quota_meter === id && r.kind === 'usage' && r.task_id).map((r) => r.task_id))].slice(-5);
     const query = `node scripts/team-route.mjs usage query --meter ${id}`;
-    if (['info', 'warn', 'gate', 'stop'].includes(s.tier)) alerts.push({ key: `usage:${id}:${s.tier}:${s.resetsAt || 'window'}`, level: s.tier, meter: id, text: `${id} at ${pct(s.used)} (${s.tier})${s.stale ? ', reading stale' : ''}${s.estimated ? ', partly estimated' : ''}`, query, affected });
-    const f = forecast(id, rows, q, at);
+    // A meter nobody reads live (manual_reconcile) says when its number was read, and gets no forecast.
+    const live = q.meters[id].sourceOfTruth !== 'manual_reconcile';
+    if (['info', 'warn', 'gate', 'stop'].includes(s.tier)) alerts.push({ key: `usage:${id}:${s.tier}:${s.resetsAt || 'window'}`, level: s.tier, meter: id, text: live ? `${id} at ${pct(s.used)} (${s.tier})${s.stale ? ', reading stale' : ''}${s.estimated ? ', partly estimated' : ''}` : `${id}: the last reading said ${pct(s.used)} (${s.tier}) at ${s.officialAt}${s.estimated ? ', an estimate' : ''}; nobody reads it live`, query, affected });
+    const f = live ? forecast(id, rows, q, at) : {};
     if (f.hoursToGate != null && f.hoursToGate <= 72) alerts.push({ key: `forecast:${id}:${s.resetsAt || 'window'}`, level: 'forecast', meter: id, text: `${id} forecast to reach ${Math.round(thresholdsOf(q.meters[id], q).gate * 100)}% in about ${f.hoursToGate < 48 ? `${Math.round(f.hoursToGate)} hours` : `${Math.round(f.hoursToGate / 24)} days`}`, query, affected });
     if (s.stale) alerts.push({ key: `stale:${id}:${s.officialAt}`, level: 'stale', meter: id, text: `${id}: official source last read ${s.officialAt}`, query, affected });
   }
@@ -658,11 +664,25 @@ export function dispatchState(meterId, rows, q, { session = null, at = now() } =
   const within = (ms) => mine.filter((r) => Date.parse(r.timestamp) > at.getTime() - ms).length;
   return { perDay: cap.perDay, perSession: cap.perSession, day: within(days(1)), week: within(days(7)), inSession: session ? mine.filter((r) => r.session_id === session).length : 0 };
 }
+// Job and session ids are stored as given: an id the redaction would change (an e-mail address, a phone number) would
+// never match its own row again, and a long one would not fit an event, so both are refused before anything is written.
+const DISPATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+export function dispatchIdProblems(ids, root = ROOT) {
+  return Object.entries(ids).filter(([, v]) => typeof v !== 'string' || !DISPATCH_ID.test(v) || redactText(v, root) !== v)
+    .map(([k]) => `--${k} must be 1 to 80 letters, digits, '.', '_', ':' or '-', starting with a letter or digit, and nothing the redaction would hide (an e-mail address, a phone number)`);
+}
 // The check and the row it writes happen under one lock, so two dispatchers at once cannot both take the last place.
 // A dry run checks and writes nothing.
 export function claimDispatch({ meter, agent, job, session, correlationId = null, dryRun = false }, root = ROOT) {
+  const bad = dispatchIdProblems({ job, session }, root); if (bad.length) throw new Error(bad.join('; '));
   return withLock('dispatch', () => {
-    const q = quotas(root); const st = dispatchState(meter, ledger(root), q, { session, at: now() });
+    const q = quotas(root); const rows = ledger(root); const st = dispatchState(meter, rows, q, { session, at: now() });
+    // The kill switch is read again under the lock: one set while this dispatcher waited for the lock stops it.
+    const k = killState(root); if (k.killed) return { go: false, killed: true, reasons: [`kill switch (${k.mode}): ${k.reason}`], state: st };
+    // The same job in the same session is counted once, so a dispatcher that retries after a failed e-mail takes no
+    // second place; the same job in a later session counts again.
+    const counted = rows.find((r) => r.kind === 'dispatch' && r.quota_meter === meter && r.task_id === job && r.session_id === session);
+    if (counted) return { go: true, already: true, reasons: [], state: st, row: counted };
     const reasons = [];
     if (st.day >= st.perDay) reasons.push(`${meter}: ${st.day} job(s) handed out in the last 24 hours; the cap is ${st.perDay} a day`);
     if (st.inSession >= st.perSession) reasons.push(`${meter}: ${st.inSession} job(s) handed out in session ${session}; the cap is ${st.perSession} a session`);
@@ -676,8 +696,8 @@ export function claimDispatch({ meter, agent, job, session, correlationId = null
 export function reconcileDue(rows, q, at = now()) {
   const every = q.defaults.reconcileEveryDays;
   return Object.entries(q.meters).filter(([, m]) => m.sourceOfTruth === 'manual_reconcile').map(([id, m]) => {
-    const last = rows.filter((r) => r.quota_meter === id && r.kind === 'reading' && ['api', 'dashboard', 'manual'].includes(r.source)).sort((a, b) => obsTime(a) - obsTime(b)).pop();
+    const last = rows.filter((r) => r.quota_meter === id && isOfficial(r)).sort((a, b) => obsTime(a) - obsTime(b)).pop();
     const lastAt = last ? last.observed_at || last.timestamp : null;
-    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || at.getTime() - Date.parse(lastAt) > days(every) };
+    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || at.getTime() - Date.parse(lastAt) >= days(every) };
   }).filter((x) => x.due);
 }
