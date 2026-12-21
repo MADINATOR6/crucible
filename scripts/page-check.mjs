@@ -22,14 +22,15 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const usage = (msg, code = 2) => { console.error(`page-check: ${msg}`); process.exit(code); };
 
 const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', csv: 'text/csv', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', wasm: 'application/wasm', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', glb: 'model/gltf-binary' };
+const KEPT = /[\\/]\.|\.(pem|key)$/i;   // .env, .git, keys: a page gets its own pictures, never these
 function serve(root) {
-  root = fs.realpathSync(root);
+  root = fs.realpathSync.native(root);   // native: spells out a short Windows name such as ENV~1
   const server = http.createServer((req, res) => {
     const say = (code, data, type) => { res.writeHead(code, type && { 'content-type': type }); res.end(data); };
     if (req.headers.host !== `127.0.0.1:${server.address().port}`) return say(403);   // only our own browser asks by this name
     try {
       let file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      file = fs.realpathSync(file); if (!file.startsWith(root + path.sep)) return say(403);   // nothing outside the folder, not through a link either
+      file = fs.realpathSync.native(file); if (!file.startsWith(root + path.sep) || KEPT.test(file.slice(root.length))) return say(403);   // nothing outside the folder, not through a link either
       say(200, fs.readFileSync(file), TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream');
     } catch { say(404); }
   });
@@ -101,16 +102,22 @@ const MAIN = () => {   // the biggest harmless button in view
 };
 
 const start = chromium => chromium.launch({ executablePath: process.env.CRUCIBLE_CHROME_EXE || fs.existsSync(chromeExe) ? chromeExe : undefined, headless: true,
-  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
+  chromiumSandbox: process.getuid?.() !== 0,   // Playwright leaves Chrome's own walls down; only root in a cloud container cannot have them
+  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
 function known(target) {   // an address, or a page or folder that is there
   const web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
   if (web ? !URL.canParse(target) : !stat) usage(web ? `${target} is not an address` : `${target} does not exist`);
-  if (stat?.isDirectory() && !fs.existsSync(path.join(target, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
-  return { web, stat };
+  if (web) return { web };
+  const real = fs.realpathSync.native, dir = real(stat.isDirectory() ? target : path.dirname(target));
+  // the page can read its folder: so never your home, your OneDrive or what holds them, and no single page in Downloads or on the desktop
+  const loose = own => { const up = path.relative(dir, real(own)); return up === '..' ? !stat.isDirectory() : !up.startsWith('..') && !path.isAbsolute(up); };   // up: the way from the page's folder to your own
+  if (dir === path.parse(dir).root || [home, process.env.OneDrive].some(own => own && fs.existsSync(own) && loose(own))) usage(`${target} lies loose among your own files; put the page in a folder of its own`);
+  if (stat.isDirectory() && !fs.existsSync(path.join(dir, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
+  return { web, stat, dir };
 }
 async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
-  const t0 = Date.now(), { web, stat } = known(target);
-  const own = web ? null : await serve(stat.isDirectory() ? target : path.dirname(target)), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
+  const t0 = Date.now(), { web, stat, dir } = known(target);
+  const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
   const browser = shared || await start(chromium);
@@ -165,6 +172,14 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
     verdict('phone: controls fit a finger', p.under24.length ? true : p.under44.length ? 'look' : false, p.under24.length ? `under 24px: ${few(p.under24)}` : `under 44px: ${few(p.under44)}`);
     const all = k => [...new Set([...d[k], ...p[k]])]; verdict('words are big enough', all('tiny').length ? true : all('small').length ? 'look' : false, all('tiny').length ? `under 11px: ${few(all('tiny'))}` : `under 13px: ${few(all('small'))}`);
     verdict('words stand out', all('faint').length ? true : all('pale').length ? 'look' : false, all('faint').length ? `contrast under 3: ${few(all('faint'))}` : `contrast under 4.5: ${few(all('pale'))}`);
+    // a finger that starts on the scene: does the page still move?
+    let stuck = await v.page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return document.scrollingElement.scrollHeight - innerHeight > 200; });
+    if (stuck) {
+      const cdp = await v.page.context().newCDPSession(v.page), touch = (type, ...at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(y => ({ x: 180, y })) });
+      for (const from of [550, 300]) { await touch('touchStart', from); for (let i = 1; i < 9; i++) await touch('touchMove', from - i * 28); await touch('touchEnd'); await v.page.waitForTimeout(300); }
+      stuck = await v.page.evaluate(() => scrollY < 20);
+    }
+    verdict('phone: a finger scrolls the page', stuck && 'look', 'a swipe over the scene moves nothing, and there is more below: touch-action: pan-y on the scene lets it through');
     verdict('no script error on the phone', v.errors.length > 0, few([...new Set(v.errors)])); await v.close();
 
     // 3. a guest who asked for less motion
@@ -190,20 +205,21 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
 }
 
 // ---- one page with every fault, one without
-const GOOD = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Good page</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}main{padding:24px}button{font:inherit;min-height:48px;padding:0 20px;background:#123;color:#fff;border:0}@keyframes go{to{transform:translateX(100px)}}#b{width:200px;height:200px;background:#c33;animation:go 1s infinite alternate}@media(prefers-reduced-motion:reduce){#b{animation:none}}</style></head><body><main><h1>Good page</h1><p id="t">Words that can be read, on every screen.</p><button id="go">Start</button> <button id="s" aria-pressed="true">Sound on</button><div id="b"></div></main><script src="OTHER/lib.js"></script><script>let c;const hush=()=>c&&(document.hidden?c.suspend():c.resume());document.addEventListener('visibilitychange',hush);go.onclick=()=>{c??=new AudioContext();const o=c.createOscillator();o.connect(c.destination);o.start();t.textContent='Started, and the page changed its words for you.';document.body.style.background='#fed'};s.onclick=()=>{s.textContent=s.textContent==='Sound on'?'Sound off':'Sound on';document.body.style.background='#def';go.onclick()}</script></body></html>`;
-const BAD = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}@keyframes go{to{transform:translateX(600px)}}#b{width:400px;height:300px;background:#c33;animation:go .7s infinite alternate}</style></head><body><p id="t" style="width:1300px">Loading…</p><button id="go" style="width:300px;height:80px">Begin</button><button style="width:14px;height:14px;padding:0"></button><p style="font-size:9px">tiny words here</p><p style="color:#bbb;font-size:18px">faint words here</p><div id="b"></div><img src="gone.png" alt="a picture"><script src="OTHER/lib.js"></script><script>go.onclick=()=>{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start()};if(window.lib)t.textContent='The page has all its words now, because the library arrived in time for this guest.';addEventListener('load',()=>{throw new Error('planted')})</script></body></html>`;
+const GOOD = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Good page</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}main{padding:24px 24px 900px}button{font:inherit;min-height:48px;padding:0 20px;background:#123;color:#fff;border:0}@keyframes go{to{transform:translateX(100px)}}#b{width:200px;height:200px;background:#c33;animation:go 1s infinite alternate}@media(prefers-reduced-motion:reduce){#b{animation:none}}</style></head><body><main><h1>Good page</h1><p id="t">Words that can be read, on every screen.</p><button id="go">Start</button> <button id="s" aria-pressed="true">Sound on</button><div id="b"></div></main><script src="OTHER/lib.js"></script><script>let c;const hush=()=>c&&(document.hidden?c.suspend():c.resume());document.addEventListener('visibilitychange',hush);go.onclick=()=>{c??=new AudioContext();const o=c.createOscillator();o.connect(c.destination);o.start();t.textContent='Started, and the page changed its words for you.';document.body.style.background='#fed'};s.onclick=()=>{s.textContent=s.textContent==='Sound on'?'Sound off':'Sound on';document.body.style.background='#def';go.onclick()}</script></body></html>`;
+const BAD = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;touch-action:none}@keyframes go{to{transform:translateX(600px)}}#b{width:400px;height:300px;background:#c33;animation:go .7s infinite alternate}</style></head><body><p id="t" style="width:1300px">Loading…</p><button id="go" style="width:300px;height:80px">Begin</button><button style="width:14px;height:14px;padding:0"></button><p style="font-size:9px">tiny words here</p><p style="color:#bbb;font-size:18px">faint words here</p><div id="b"></div><img src="gone.png" alt="a picture"><div style="height:4000px"></div><script src="OTHER/lib.js"></script><script>go.onclick=()=>{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start()};if(window.lib)t.textContent='The page has all its words now, because the library arrived in time for this guest.';addEventListener('load',()=>{throw new Error('planted')})</script></body></html>`;
 const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Waits</title><style>body{margin:0;background:linear-gradient(#030308,#05060b);color:#ccc;font:13px sans-serif}p{position:fixed;top:50%;left:50%;margin:0}</style></head><body><p>Compiling</p></body></html>`;
 // The kit goes into every page we build, so its promises are tested here too, on a page without a canvas.
 const kitFile = path.join(repo, '.claude', 'skills', 'showpiece', 'template', 'kit.js');
-const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}</style></head><body><div id="it"></div><script src="kit.js"></script><script>
+const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}.scene{touch-action:pan-y}@layer page{:where(.late){touch-action:pan-y}}</style></head><body><div id="it"></div><div id="wide" class="scene"></div><script src="kit.js"></script><script>
 const at = spring(.1), it = document.getElementById('it'); let start = 0; window.log = { draws: 0, taps: 0 };
 loop(dt => { log.draws++; const moves = at.step(dt); it.style.transform = 'translateX(' + at.x * 700 + 'px)'; return moves; });
-it.addEventListener('pointerdown', () => { start = at.x; }, true); drag(it, (e, dx) => at.set(clamp(start + dx / 700), HAND), () => { log.taps++; at.set(.9, PRESS); });
+it.addEventListener('pointerdown', () => { start = at.x; }, true); drag(it, (e, dx) => at.set(clamp(start + dx / 700), HAND), () => { log.taps++; at.set(.9, PRESS); }); drag(wide); const late = document.createElement('div'); late.className = 'late'; drag(late); document.body.append(late);
 show([300, () => at.set(.8)], [900, () => at.set(.4)]);
 </script></body></html>`;
 async function kitTest(browser, url, say) {   // on a clock that only moves when told to: a busy PC must not decide the result
-  const open = async options => { const p = await (await browser.newContext({ viewport: { width: 800, height: 600 }, ...options })).newPage(); await p.clock.install({ time: 0 }); await p.clock.pauseAt(1000); await p.goto(url); return p; };
+  const open = async options => { const p = await (await browser.newContext({ viewport: { width: 800, height: 600 }, ...options })).newPage(); await p.clock.install({ time: 0 }); await p.clock.pauseAt(60000); await p.goto(url); return p; };
   const [a, b, c] = await Promise.all([open(), open(), open({ reducedMotion: 'reduce' })]), x = p => p.evaluate(() => at.x), log = () => a.evaluate(() => ({ ...log })), near = (n, to) => Math.abs(n - to) < .02;
+  const lets = await a.evaluate(() => [it, wide, late].map(e => getComputedStyle(e).touchAction).join(' ')); say('kit: a finger scrolls past a scene that allows it', lets === 'none pan-y pan-y', lets);
   await c.clock.runFor(50); say('kit: with less motion only the last step happens', near(await x(c), .4), await x(c)); await b.clock.runFor(450); await b.mouse.click(700, 500);
   await Promise.all([a, b].map(p => p.clock.runFor(3500))); say('kit: shows itself and rests', near(await x(a), .4), await x(a)); say('kit: the first touch ends the show', near(await x(b), .8), await x(b));
   const { draws } = await log(); await a.clock.runFor(500); say('kit: draws nothing at rest', (await log()).draws === draws, 'it kept drawing');
@@ -227,6 +243,12 @@ async function partsTest(browser, root, server, say) {
   say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing, a tone that repeats itself exactly', String(heard) === 'false,true,true,false,true', heard);
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
+  for (const f of ['.env', 'server.key']) fs.writeFileSync(path.join(root, 'other', f), 'x');
+  const kept = [await ask('.env'), await ask('server.key'), await ask('SERVER.key'), await ask('ENV~1'), await ask('./server.key::$DATA')]; say('its server keeps hidden files and keys from the page, by their other Windows names too', kept[0] === 403 && kept[1] === 403 && !kept.includes(200), kept.join(' '));
+  const { chromiumSandbox } = await start({ launch: async options => options }); say("Chrome's own sandbox is on, except for root in a cloud container", chromiumSandbox === (process.getuid?.() !== 0), chromiumSandbox);
+  const good = path.join(root, 'good'), link = path.join(root, 'link'); fs.symlinkSync(good, link, 'junction');   // a temporary folder plays the home folder; no link ever leads to the real one
+  const loose = [[good, good], [link, good], [path.join(good, 'index.html'), root], [path.join(good, 'index.html'), path.join(root, 'bad'), root]].map(([target, own, drive = '']) => { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), target], { encoding: 'utf8', env: { ...process.env, USERPROFILE: own, OneDrive: drive, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); return r.status === 2 && /folder of its own/.test(r.stderr); });
+  say('refuses the home folder, a link to it, and a page that lies loose among your files or in OneDrive', loose.every(Boolean), loose);
   const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://['], { env: { ...process.env, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); say('a broken address is a usage error', status === 2, `exit ${status}`);
 }
 async function selfTest(chromium) {
@@ -239,6 +261,7 @@ async function selfTest(chromium) {
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
+    say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);
   } finally { await shared.close().catch(() => {}); second.close(); fs.rmSync(dir, { recursive: true, force: true }); }
