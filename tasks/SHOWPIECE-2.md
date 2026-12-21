@@ -32,3 +32,12 @@ Owner: Claude. Type: implement. Class: normal. Risk: low. Reviewer: Gemini or Co
 TWINS: `scripts/flow.mjs` started Chrome the same way, on a signed-in profile: repaired here too. `tools/codex-mcp/src/http.js` and `tools/crucible-cockpit/server.js` serve no folder of files to a page under test.
 INTENT: no existing expectation was changed; three tests were added and one waiting time in the self-test was raised.
 Untested: `flow.mjs` with the signed-in profile (the user's one-time sign-in is still open); the repaired checker in a cloud container as root (the version before the repair ran there).
+
+## Question for the reviewer
+
+Read `git diff 6c49071..HEAD` and try to break it; report only what is really wrong, with file and line.
+
+1. Can the page under test still read `.env`, something in `.git`, or a key through `serve()` in `scripts/page-check.mjs` (letter case, encoded characters, a link, a short Windows name, an alternate data stream)?
+2. Does `known()` now refuse a target that people really use (a project folder under the home folder, a page on another drive, a relative path, a cloud session under `/home/user` whose home is `/root`)?
+3. Is the sandbox condition right on Windows, on Linux as root and as a normal user, and does `flow.mjs` still behave as before?
+4. Does every sentence added to `cloud/README.md` and `EXTERNAL-TOOLS.md` agree with the code and with the measurements above?
