@@ -206,6 +206,25 @@ test('swarm slots: ten Dots claiming at once leave one session active', async ()
 test('staleness: an unverified or old route counts as untested', () => {
   assert.equal(route.staleness({ routes: { launch: { status: 'verified' } }, lastVerifiedAt: '2026-10-01' }, new Date('2026-12-20T00:00:00Z')).stale, true);
 });
+test('registry: TEST-B verified the CPU backup and the compute route reads that line; an untested backup is named unproven', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  const gpu = route.route({ id: 'J', kind: 'compute', compute: 'gpu' }, root);
+  assert.equal(gpu.backend, 'local_cpu'); assert.equal(gpu.backendProven, true); assert.match(gpu.reason, /local_cpu verified 2026-12-20/);
+  assert.match(route.route({ id: 'J', kind: 'compute', compute: 'cpu' }, root).reason, /local_cpu verified 2026-12-20/);
+  // A job spec's own word for a large-memory job reaches the Colab chain, not the CPU-only answer.
+  assert.match(route.route({ id: 'J', kind: 'compute', compute: 'high-memory' }, root).reason, /^Colab is blocked/);
+  cockpit.renderCockpit(root);
+  assert.match(readFileSync(join(root, 'Cockpit', 'Registry.md'), 'utf8'), /\| local_cpu \|[^\n]*\| verified \| 2026-12-20 \| fresh \|/);
+  const reg = core.loadConfig('Reference/Agent_Registry.yaml', root);
+  assert.ok(!reg.workers.dots.blockers.some((b) => /until the owner replies once/.test(b)), 'the stale Dots blocker is gone');
+  assert.ok(reg.workers.dots.blockers.some((b) => /13:32:48Z/.test(b)), "the owner's reply to job 5 is recorded");
+  reg.computeBackends.local_cpu.routes.launch.status = 'untested'; reg.computeBackends.local_cpu.lastVerifiedAt = null;
+  writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2));
+  const unproven = route.route({ id: 'J', kind: 'compute', compute: 'gpu' }, root);
+  assert.equal(unproven.backendProven, false); assert.match(unproven.reason, /local_cpu unproven \(launch route untested\)/);
+  cockpit.renderCockpit(root);
+  assert.match(readFileSync(join(root, 'Cockpit', 'Registry.md'), 'utf8'), /\| local_cpu \|[^\n]*\| untested \| never \| stale: launch route untested \|/);
+});
 test('conflicts: two jobs owning one path, and a dependency cycle, are reported', () => {
   const c = route.conflicts([{ id: 'A', owns: ['x/a.js'], dependsOn: ['B'] }, { id: 'B', owns: ['x/a.js'], dependsOn: ['A'] }]);
   assert.equal(c.ok, false);

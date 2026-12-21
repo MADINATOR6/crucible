@@ -107,8 +107,8 @@ export function cockpitPages(root = ROOT) {
 
   // ---- Registry ----
   const wrows = Object.entries(reg.workers).map(([id, w]) => { const s = staleness(w, at); return [id, w.maker, w.automationLevel || w.automation_level || '–', w.routes?.launch?.status || '–', w.lastVerifiedAt || 'never', s.stale ? `stale: ${s.why}` : 'fresh']; });
-  const crows = Object.entries(reg.computeBackends || {}).map(([id, b]) => [id, b.provider || '–', b.status || b.routes?.launch?.status || '–', b.lastVerifiedAt || 'never']);
-  pages['Registry.md'] = [header('Registry'), 'From Reference/Agent_Registry.yaml. A stale or unverified route counts as untested and routes last.\n', table(['Worker', 'Maker', 'Automation', 'Launch route', 'Verified', 'Freshness'], wrows) + '\n', '## Compute backends\n', table(['Backend', 'Provider', 'Status', 'Verified'], crows) + '\n'].join('\n');
+  const crows = Object.entries(reg.computeBackends || {}).map(([id, b]) => { const s = staleness(b, at); return [id, b.provider || '–', b.status || b.routes?.launch?.status || '–', b.lastVerifiedAt || 'never', s.stale ? `stale: ${s.why}` : 'fresh']; });
+  pages['Registry.md'] = [header('Registry'), 'From Reference/Agent_Registry.yaml. A stale or unverified route counts as untested and routes last.\n', table(['Worker', 'Maker', 'Automation', 'Launch route', 'Verified', 'Freshness'], wrows) + '\n', '## Compute backends\n', table(['Backend', 'Provider', 'Status', 'Verified', 'Freshness'], crows) + '\n'].join('\n');
 
   // ---- Kanban (the Kanban plugin's format; plain Markdown without it) ----
   const lanes = ['queued', 'running', 'review', 'reopened', 'blocked', 'failed', 'dead-letter', 'done'];
