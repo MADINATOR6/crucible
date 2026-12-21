@@ -2,6 +2,7 @@
 # Format: JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
 # AUTH-1 and CAPS-1 change how dispatch is decided, so they declare risk high and wait for the owner's approval file whatever their paths.
 # AUTH-1 starts from claude/stale-records (STALE-1 owns three of its files), so its gate runs once STALE-1 is merged.
+# CAPS-1 is built on AUTH-1 (both change team-route.mjs, cockpit.mjs, the tests and Cloud device.md), so both say mergeExpected and CAPS-1 depends on AUTH-1: its gate runs once AUTH-1 is merged.
 {
   "id": "PILOT-C",
   "goal": "A sign-in check before every run with a re-auth item in the Inbox, a re-auth checklist, and capped dispatch to Dots, Duet and the Gemini Agent.",
@@ -12,6 +13,7 @@
       "worker": "claude-code-cloud",
       "branch": "claude/signin-preflight",
       "risk": "high",
+      "mergeExpected": true,
       "owns": ["scripts/team/signin.mjs", "scripts/team-route.mjs", "scripts/team/route.mjs", "scripts/team/cockpit.mjs", "scripts/team/colab.mjs", "scripts/test-team-route.mjs", "Reference/Cloud device.md", "handoffs/AUTH-1-report.md"],
       "task": "Probe Codex, Antigravity and Colab sign-ins before the run hook starts them; a missing one queues the job, writes an auth event, puts a re-auth item in the Inbox and makes route skip that agent in this container.",
       "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
@@ -27,6 +29,19 @@
       "verify": ["node scripts/team-route.mjs check-doc Reference/Re-auth.md && node scripts/team-route.mjs check-doc Reference/Setup.md"],
       "reviewer": "codex-cli",
       "report": "handoffs/DOCS-1-report.md"
+    },
+    {
+      "id": "CAPS-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/dispatch-caps",
+      "risk": "high",
+      "dependsOn": ["AUTH-1"],
+      "mergeExpected": true,
+      "owns": ["Reference/quotas.yaml", "scripts/team/usage.mjs", "scripts/team-route.mjs", "scripts/team/cockpit.mjs", "scripts/test-team-route.mjs", "Reference/Cloud device.md", "handoffs/CAPS-1-report.md"],
+      "task": "Mark the meters of Dots, Duet and the Gemini Agent manual_reconcile with a dispatch cap per day and per session, count each job handed to them (team-route dispatch), show them as unknown and capped in Usage.md, and ask for the official number in the Inbox every week.",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/CAPS-1-report.md"
     }
   ],
   "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; a slice touching a sensitive path or declaring risk high also waits for the owner's approval file; then the integrator merges with --no-ff"
