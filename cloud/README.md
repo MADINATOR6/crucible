@@ -9,9 +9,11 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 ## What a cloud session has
 
 - Claude Code (the session itself).
-- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; network access Full, checked 2026-12-20) or `CRUCIBLE LITE` (also unrestricted; a session cannot see its setup script, so its installs are not checked here).
+- Codex CLI and Antigravity (`agy`), installed by the environment's setup script: the account's default environment (named `Default`; network access Full, checked 2026-12-20; the account has more environments of that name, and the others have no setup script, so `codex --version` shows at once whether a session got the right one) or `CRUCIBLE LITE` (also unrestricted; a session cannot see its setup script, so its installs are not checked here).
 - `Default` also installs Gemini CLI (no personal sign-in, see below) and Blender 5 as a Python module. `bpy-python <script.py>` runs a script that imports `bpy`; Cycles renders on the CPU. There is no `blender` command.
-- From the container image (checked 2026-12-19): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg and ImageMagick.
+- From the container image (checked 2026-12-21): git, `gh`, Node 22, Python 3.13, `uv`, ffmpeg, ImageMagick, and Playwright 1.63 with a matching Chrome. Never install a second Playwright: it would not find that browser.
+- Pages that impress: the method and kit in `.claude/skills/showpiece/`, and the checker `node scripts/page-check.mjs <page>`, which runs here without any setup (2026-12-21: all 26 tests passed in 18 seconds). Its sheet `look.jpg` lies in gitignored `media-out/look/`, so ask Claude to send it.
+- Skills are listed only for the repository a session was started on. In a session started on another repository (the kept one was started on `crucible-os`), `/showpiece` and the other skills here do not show up: tell Claude to read `.claude/skills/<name>/SKILL.md` in this repository. The files are the same.
 - `cloud/cloud-agents.sh <codex|agy> <plan|research|review> "<prompt>" [base-ref]`: read-only runs that stop after 30 minutes (exit 124, or 137 if the agent had to be killed). Codex uses `-s read-only`; `agy` uses `--mode plan --sandbox`, so treat `agy` output as advisory. At a usage limit, either agent prints its limit message instead of an answer; Claude carries on without it and tells the user when it resets, or that the reset time is unknown.
 - Codex plans and reviews with Astra 6.3 at high effort and researches with Sol 6.2 at medium. These are the PC's two Codex models, but the PC picks by ccx class and the cloud by role. `CODEX_MODEL=<name>` changes the model, not the effort. Astra 6.3 needs Codex CLI 0.177.4 or later (`codex --version`). The cloud and the PC share one Codex allowance.
 - Dots (AGENTS.md, Roles) fits this session: it builds on `dot/` branches on GitHub, so Claude can write its brief and check the result here while the PC is off.
@@ -23,11 +25,13 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 - No Windows tools: no PowerShell, so none of the `scripts/*.ps1` launchers. Without `blender.ps1 audit`, open downloaded `.blend` files on the PC, not here. No Higgsfield CLI, no `yt-dlp` and no GPU.
 - No gitignored PC files: `Inbox/`, `nursing-a2/`, `media-out/`, spreadsheets and `.env` files stay on the PC.
 - No Gemini CLI sign-in: on 2026-12-19 Google refused the personal Google AI Pro sign-in ("This client is no longer supported for Gemini Code Assist for individuals"). Use `agy` for Gemini models.
-- No saved logins. Each new container starts signed out. So keep one session, the one where Codex and Antigravity are signed in, and archive the others. In the kept session, the sign-ins from 2026-12-19 still worked on 2026-12-20, but the platform reclaims a container after a period of inactivity, and then both sign-ins are needed again.
+- No saved logins. Each new container starts signed out. So keep one session, the one where Codex and Antigravity are signed in, and archive the others. In the kept session, the sign-ins from 2026-12-19 still worked on 2026-12-21, but the platform reclaims a container after a period of inactivity, and then both sign-ins are needed again.
 - No Skydive. It runs only in the ChatGPT app on the user's PC or Mac, and only the user can start it. For a step that needs that screen, end the report with `Say to Skydive: "..."` (EXTERNAL-TOOLS.md, Skydive). Skydive can also type a job into this session: `Reference/Skydive.md`.
 - Only what is pushed outlives the container. Files in the cloud `media-out/` are gitignored, so ask Claude to send finished renders as soon as they are done.
 
 ## Start of every phone session (about 3 minutes)
+
+First bring this repository up to date, or a kept session works with old rules (on 2026-12-21 it was 72 commits behind): with a clean working tree, `git fetch origin main`, then `git merge --ff-only origin/main`. If Git refuses, the branch has work of its own: tell the user and change nothing.
 
 1. Ask Claude: "sign in Codex and Antigravity". Claude starts one sign-in at a time, once the user is ready: the Codex code expires after 15 minutes, and `agy` waits about 5 minutes for its code.
 2. Codex: Claude runs `codex login --device-auth`; the user opens the link and enters the code.
@@ -36,7 +40,7 @@ The repo root is the Obsidian vault. A new session has only the repos picked whe
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
 
-`AGENTS.md` is about 53 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming. If it grows past 64 KiB, raise that value in the script.
+`AGENTS.md` is about 59 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming. If it grows past 64 KiB, raise that value in the script.
 
 ## Rules for cloud sessions
 

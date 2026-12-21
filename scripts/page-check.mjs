@@ -22,14 +22,15 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const usage = (msg, code = 2) => { console.error(`page-check: ${msg}`); process.exit(code); };
 
 const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', csv: 'text/csv', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', wasm: 'application/wasm', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', glb: 'model/gltf-binary' };
+const KEPT = /[\\/]\.|\.(pem|key)$/i;   // .env, .git, keys: a page gets its own pictures, never these
 function serve(root) {
-  root = fs.realpathSync(root);
+  root = fs.realpathSync.native(root);   // native: spells out a short Windows name such as ENV~1
   const server = http.createServer((req, res) => {
     const say = (code, data, type) => { res.writeHead(code, type && { 'content-type': type }); res.end(data); };
     if (req.headers.host !== `127.0.0.1:${server.address().port}`) return say(403);   // only our own browser asks by this name
     try {
       let file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      file = fs.realpathSync(file); if (!file.startsWith(root + path.sep)) return say(403);   // nothing outside the folder, not through a link either
+      file = fs.realpathSync.native(file); if (!file.startsWith(root + path.sep) || KEPT.test(file.slice(root.length))) return say(403);   // nothing outside the folder, not through a link either
       say(200, fs.readFileSync(file), TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream');
     } catch { say(404); }
   });
@@ -101,10 +102,13 @@ const MAIN = () => {   // the biggest harmless button in view
 };
 
 const start = chromium => chromium.launch({ executablePath: process.env.CRUCIBLE_CHROME_EXE || fs.existsSync(chromeExe) ? chromeExe : undefined, headless: true,
-  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
+  chromiumSandbox: process.getuid?.() !== 0,   // Playwright leaves Chrome's own walls down; only root in a cloud container cannot have them
+  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
 function known(target) {   // an address, or a page or folder that is there
   const web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
   if (web ? !URL.canParse(target) : !stat) usage(web ? `${target} is not an address` : `${target} does not exist`);
+  const up = stat && path.relative(stat.isDirectory() ? target : path.dirname(target), home);   // the page can read its folder: never the one that holds your home
+  if (stat && !up.startsWith('..') && !path.isAbsolute(up)) usage(`${target} lies loose among your own files; put the page in a folder of its own`);
   if (stat?.isDirectory() && !fs.existsSync(path.join(target, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
   return { web, stat };
 }
@@ -202,7 +206,7 @@ it.addEventListener('pointerdown', () => { start = at.x; }, true); drag(it, (e, 
 show([300, () => at.set(.8)], [900, () => at.set(.4)]);
 </script></body></html>`;
 async function kitTest(browser, url, say) {   // on a clock that only moves when told to: a busy PC must not decide the result
-  const open = async options => { const p = await (await browser.newContext({ viewport: { width: 800, height: 600 }, ...options })).newPage(); await p.clock.install({ time: 0 }); await p.clock.pauseAt(1000); await p.goto(url); return p; };
+  const open = async options => { const p = await (await browser.newContext({ viewport: { width: 800, height: 600 }, ...options })).newPage(); await p.clock.install({ time: 0 }); await p.clock.pauseAt(60000); await p.goto(url); return p; };
   const [a, b, c] = await Promise.all([open(), open(), open({ reducedMotion: 'reduce' })]), x = p => p.evaluate(() => at.x), log = () => a.evaluate(() => ({ ...log })), near = (n, to) => Math.abs(n - to) < .02;
   await c.clock.runFor(50); say('kit: with less motion only the last step happens', near(await x(c), .4), await x(c)); await b.clock.runFor(450); await b.mouse.click(700, 500);
   await Promise.all([a, b].map(p => p.clock.runFor(3500))); say('kit: shows itself and rests', near(await x(a), .4), await x(a)); say('kit: the first touch ends the show', near(await x(b), .8), await x(b));
@@ -227,6 +231,10 @@ async function partsTest(browser, root, server, say) {
   say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing, a tone that repeats itself exactly', String(heard) === 'false,true,true,false,true', heard);
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
+  for (const f of ['.env', 'server.key']) fs.writeFileSync(path.join(root, 'other', f), 'x');
+  const kept = [await ask('.env'), await ask('server.key'), await ask('ENV~1')]; say('its server keeps hidden files and keys from the page, by their short Windows name too', kept[0] === 403 && kept[1] === 403 && kept[2] !== 200, kept.join(' '));
+  const { chromiumSandbox } = await start({ launch: async options => options }); say("Chrome's own sandbox is on, except for root in a cloud container", chromiumSandbox === (process.getuid?.() !== 0), chromiumSandbox);
+  const loose = spawnSync(process.execPath, [fileURLToPath(import.meta.url), home], { encoding: 'utf8' }); say('refuses a page that lies loose in the home folder', loose.status === 2 && /folder of its own/.test(loose.stderr), loose.stderr);
   const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://['], { env: { ...process.env, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); say('a broken address is a usage error', status === 2, `exit ${status}`);
 }
 async function selfTest(chromium) {

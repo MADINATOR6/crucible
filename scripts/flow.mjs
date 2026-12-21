@@ -89,6 +89,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
   channel: fs.existsSync(chromeExe) ? undefined : 'chrome',
   executablePath: fs.existsSync(chromeExe) ? chromeExe : undefined,
   headless: !args.headed,
+  chromiumSandbox: true,   // Playwright leaves Chrome's own walls down, and this profile is signed in
   viewport: { width: 1600, height: 1000 },
   acceptDownloads: true,
 });
