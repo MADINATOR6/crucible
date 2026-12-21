@@ -10,6 +10,8 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [images] Two pictures that must lie on top of each other: cut the piece out of the first, give it back as the reference and ask for "exactly the same framing, the only change is ..."; four of four fitted without any 3D (source: SHOWPIECE-4)
+- 2026-12-22 [claude] [gemini-app] One job at a time in the Gemini app: a second working tab made jobs hang. No chat address after 30 seconds: reload and look in the chat list, the answer may be finished there (source: SHOWPIECE-4)
 - 2026-12-21 [claude] [security] Playwright starts Chrome without Chrome's own sandbox: pass `chromiumSandbox: true` for pages from outside and signed-in profiles (not as root in the cloud). A small web server for a test page must refuse hidden files: `.env` was readable (source: tasks/SHOWPIECE-2.md)
 - 2026-12-21 [claude] [review] Run a new test once on the old, faulty code: mine passed there too, because it heard the switching-on and not the tone. And when a repair needs a second condition to excuse the first, look for the root cause (source: tasks/SHOWPIECE-1.md)
 - 2026-12-21 [claude] [review] A judge who scores with the guide's own questions shows that the guide was followed, not that the result is good. Ask first without any list ("you pay for one of these two, which?"), then with the questions (source: tasks/SHOWPIECE-1.md)
