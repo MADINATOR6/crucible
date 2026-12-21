@@ -122,9 +122,9 @@ Method `.claude/skills/showpiece/SKILL.md`, kit `template/kit.js` with the examp
 
 - **Uses what is already here:** the installed Chrome and the Playwright copy in `%USERPROFILE%\mcp-stack`, the same two that `scripts/flow.mjs` uses. Other places: `CRUCIBLE_PLAYWRIGHT_DIR`, `CRUCIBLE_CHROME_EXE`. Where they are missing (a cloud session on Linux), it takes the installed `playwright` package and the browser that came with it; tried with that browser on this PC, not yet in the cloud. Every visit is an empty browser without the user's sign-ins.
 - **Use:** `node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled>]`. A folder or a file is served on this PC only. About half a minute for a page; one at a time, because memory is short. `look.jpg` and `look.json` go to gitignored `media-out/look/<name>/`.
-- **Exit codes:** 0 nothing failed, 1 something failed, 2 usage, or Chrome or Playwright is missing.
+- **Exit codes:** 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 Chrome or Playwright is missing.
 - **Limits:** it sees the first screens, one pointer move and one press. It cannot judge beauty, truth or use, measures no contrast over pictures, canvas and gradients, and an invisible Chrome with phone size is not a phone. Lettering inside a drawn mock-up counts as lettering unless the mock-up is marked `role="img"`. Pages on claude.ai refuse robots: check the local file before you publish it.
-- **Check:** `node scripts/page-check.mjs --test` (a good page, one with planted faults, one that keeps the guest waiting, and the kit's six promises; about 20 seconds), also part of `scripts/test-external-tools.ps1`, which prints SKIP where Chrome or Playwright is missing.
+- **Check:** `node scripts/page-check.mjs --test` (a good page, one with planted faults, one that keeps the guest waiting, the kit's promises, and what the checker hears and serves; 20 to 40 seconds), also part of `scripts/test-external-tools.ps1`, which prints SKIP where Chrome or Playwright is missing.
 - **Rights:** the model pages state no licence. The skill holds ideas, measured numbers and our own code, none of theirs.
 
 ## Gemini API (video, audio, PDF and image understanding)

@@ -36,12 +36,13 @@ const spring = x => ({ x, to: x, v: 0, how: SHOW, set(to, how = SHOW) { this.to 
   step(dt) { const [w, z] = this.how; for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); this.v += (w * w * (this.to - this.x) - 2 * z * w * this.v) * h; this.x += this.v * h; } return Math.abs(this.to - this.x) + Math.abs(this.v) > 1e-3; } });
 
 // THE HAND. drag(element, move, tap): move(event, dx, dy) while a finger or the mouse leads, tap(event) when it moved less than 6 pixels.
+// The first finger leads until it is lifted; a second one is not listened to.
 function drag(element, move, tap) {
-  let from = null; element.style.touchAction = 'none';
-  element.addEventListener('pointerdown', e => { if (e.button) return; from = { x: e.clientX, y: e.clientY, far: false }; element.setPointerCapture(e.pointerId); });
-  element.addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (from.far ||= Math.hypot(dx, dy) > 6) { move?.(e, dx, dy); wake(); } });
-  element.addEventListener('pointerup', e => { if (from && !from.far) tap?.(e); from = null; wake(); });
-  element.addEventListener('pointercancel', () => { from = null; });
+  let from = null; element.style.touchAction = 'none'; const on = (type, f) => element.addEventListener(type, e => { if (from?.id === e.pointerId) f(e); });
+  element.addEventListener('pointerdown', e => { if (e.button || from) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false }; element.setPointerCapture(e.pointerId); });
+  on('pointermove', e => { const dx = e.clientX - from.x, dy = e.clientY - from.y; if (from.far ||= Math.hypot(dx, dy) > 6) { move?.(e, dx, dy); wake(); } });
+  on('pointerup', e => { if (!from.far) tap?.(e); from = null; wake(); });
+  on('lostpointercapture', () => { from = null; });   // also after a cancelled touch
 }
 
 // THE SHOW. show([700, () => …], [3200, () => …]): the page shows itself once and stops for good at the first real touch, key or

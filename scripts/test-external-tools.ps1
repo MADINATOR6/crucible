@@ -222,8 +222,8 @@ try {
     }
     Check 'page checker and page kit: a good page passes, planted faults are found, the kit keeps its promises (needs Chrome and Playwright)' {
         $said = & node (Join-Path $PSScriptRoot 'page-check.mjs') --test 2>$null
-        if ($LASTEXITCODE -eq 2) { Write-Output 'SKIP: page checker, Chrome or Playwright is not installed here' }
-        else { Assert ($LASTEXITCODE -eq 0 -and @($said -like 'PASS: *').Count -ge 21) ('page-check self-test failed: ' + (@($said -like 'FAIL: *') -join '; ')) }
+        if ($LASTEXITCODE -eq 3) { Write-Output 'SKIP: page checker, Chrome or Playwright is not installed here' }
+        else { Assert ($LASTEXITCODE -eq 0 -and @($said -like 'PASS: *').Count -ge 26) ('page-check self-test failed: ' + (@($said -like 'FAIL: *') -join '; ')) }
     }
     Check 'LESSONS.md keeps its form, and the Antigravity start hook points at it without quoting it' {
         $answer = & node (Join-Path $root '.agents\lessons-hook.mjs') --check

@@ -62,7 +62,8 @@ const area = (fill, points) => { pen.fillStyle = fill; pen.beginPath(); for (con
 const fade = (y0, y1, [a, b]) => { const g = pen.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
 
 function draw(dt, s) {
-  const moves = tide.step(dt), m = metres(tide.x), y = level(tide.x), c = colours, wall = W * (W < 600 ? .8 : .72);
+  const moves = tide.step(dt), m = Math.round(metres(tide.x) * 10) / 10, y = level(tide.x),   // the number people read is the number that decides
+     c = colours, wall = W * (W < 600 ? .8 : .72);
   wet = Math.max(tide.x, wet - dt * .012);                                     // the touch leaves a mark: the wall stays wet for a while
   const quay = bed() - high() * 1.12; pen.fillStyle = fade(0, bed(), c.sky); pen.fillRect(0, 0, W, H);
   const hills = (base, tall, step, fill) => { const p = [[0, H]]; for (let x = 0; x <= W + 20; x += 20) p.push([x, base - tall * (.55 + .45 * Math.sin(x / W * step + step))]); area(fill, [...p, [W + 20, H]]); };

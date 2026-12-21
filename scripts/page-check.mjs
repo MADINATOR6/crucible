@@ -4,9 +4,10 @@
 // Four visits in an invisible Chrome, one after the other: a desk, a small phone, a guest who asked for less motion, and a
 // guest whose network blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out
 // (default media-out/look/<name>). FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
-// It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or no browser.
+// It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 no browser here.
 // Playwright and Chrome: CRUCIBLE_PLAYWRIGHT_DIR and CRUCIBLE_CHROME_EXE, with the same defaults as scripts/flow.mjs; where
 // those are missing (a cloud session on Linux), the installed `playwright` package and the browser it brings along.
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -18,28 +19,41 @@ const home = process.env.USERPROFILE || os.homedir();
 const pwDir = process.env.CRUCIBLE_PLAYWRIGHT_DIR || path.join(home, 'mcp-stack', 'node_modules', 'playwright');
 const chromeExe = process.env.CRUCIBLE_CHROME_EXE || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const usage = msg => { console.error(`page-check: ${msg}`); process.exit(2); };
+const usage = (msg, code = 2) => { console.error(`page-check: ${msg}`); process.exit(code); };
 
 const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', csv: 'text/csv', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', wasm: 'application/wasm', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', glb: 'model/gltf-binary' };
 function serve(root) {
-  root = path.resolve(root);
+  root = fs.realpathSync(root);
   const server = http.createServer((req, res) => {
-    if (req.headers.host !== `127.0.0.1:${server.address().port}`) { res.writeHead(403); return res.end(); }   // only our own browser asks by this name
-    let file; try { file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400); return res.end(); }
-    if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
-    if (file === root || file.endsWith(path.sep)) file = path.join(file, 'index.html');
-    fs.readFile(file, (e, data) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream' }); res.end(data); });
+    const say = (code, data, type) => { res.writeHead(code, type && { 'content-type': type }); res.end(data); };
+    if (req.headers.host !== `127.0.0.1:${server.address().port}`) return say(403);   // only our own browser asks by this name
+    try {
+      let file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+      file = fs.realpathSync(file); if (!file.startsWith(root + path.sep)) return say(403);   // nothing outside the folder, not through a link either
+      say(200, fs.readFileSync(file), TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream');
+    } catch { say(404); }
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } })));
 }
 
 // ---- runs inside the page
-const HEAR = () => {   // remembers what makes sound
-  const made = window.__sound = [], A = window.AudioContext;
-  if (A) window.AudioContext = window.webkitAudioContext = class extends A { constructor(...a) { super(...a); made.push(() => this.state === 'running'); } };
-  const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { made.push(() => !this.paused && !this.muted && this.volume > 0); return play.call(this); };
+const HEAR = () => {   // remembers what a guest can hear: a media element that plays, or a signal on its way to the loudspeaker
+  const media = new Set(), heard = window.__sound = [() => [...media].some(m => !m.paused && !m.muted && m.volume > 0)], play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { media.add(this); return play.call(this); };   // new Audio() never stands in the page
+  addEventListener('play', e => media.add(e.target), true);   // started by autoplay or by the browser's own controls
+  if (!window.AudioContext) return;
+  const { connect, disconnect } = AudioNode.prototype, ears = new WeakMap(), out = (node, to) => to === node.context.destination && node.context instanceof AudioContext;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (out(this, to)) {
+      const c = this.context; let ear = ears.get(c);
+      if (!ear) { ears.set(c, ear = c.createAnalyser()); const wave = new Float32Array(ear.fftSize); heard.push(() => { ear.getFloatTimeDomainData(wave); return c.state === 'running' && wave.some(v => Math.abs(v) > 5e-4); }); }
+      connect.call(this, ear, ...rest.slice(0, 1));
+    }
+    return connect.call(this, to, ...rest);
+  };
+  AudioNode.prototype.disconnect = function (...a) { if (out(this, a[0]) && ears.has(this.context)) try { disconnect.call(this, ears.get(this.context)); } catch {} return disconnect.apply(this, a); };
 };
+const hears = async page => { for (let i = 0; i < 8; i++) { if (await page.evaluate(() => window.__sound.some(f => f()))) return true; await page.waitForTimeout(90); } return false; };   // a chime or a cricket has pauses
 const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome zooms out to fit a page that sticks out
   const seen = e => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
   const says = s => (s || '').trim().replace(/\s+/g, ' ').slice(0, 40), name = e => says(e.getAttribute('aria-label') || e.innerText || e.labels?.[0]?.innerText || e.title || e.id || e.className || e.tagName);
@@ -83,10 +97,11 @@ const MAIN = () => {   // the biggest harmless button in view
 };
 
 const start = chromium => chromium.launch({ executablePath: process.env.CRUCIBLE_CHROME_EXE || fs.existsSync(chromeExe) ? chromeExe : undefined, headless: true,
-  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`));
+  args: ['--mute-audio', ...process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] : []] }).catch(e => usage(`no browser to look with (CRUCIBLE_CHROME_EXE): ${String(e.message).split('\n')[0]}`, 3));
 async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
   const t0 = Date.now(), web = /^https?:/i.test(target), stat = web ? null : fs.statSync(target, { throwIfNoEntry: false });
-  if (!web && !stat) usage(`${target} does not exist`);
+  if (web ? !URL.canParse(target) : !stat) usage(web ? `${target} is not an address` : `${target} does not exist`);
+  if (stat?.isDirectory() && !fs.existsSync(path.join(target, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
   const own = web ? null : await serve(stat.isDirectory() ? target : path.dirname(target)), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
@@ -104,7 +119,7 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
       page.on('response', r => { const u = new URL(r.url()); if (!/^http/.test(u.protocol)) return; if (u.host === inside) { if (r.status() >= 400 && !/favicon/.test(u.pathname)) missing.push(u.pathname); } else hosts.add(u.host); r.body().then(b => { bytes += b.length; }, () => {}); });
       if (block) await context.route(u => /^http/.test(u.protocol) && u.host !== inside, r => r.abort());
       const shot = async label => { const s = (await page.screenshot({ type: 'jpeg', quality: 80, timeout: 20000 })).toString('base64'); if (label) pictures.push([label, s]); return s; };
-      await page.goto(url, { waitUntil: 'commit', timeout: 30000 });
+      await page.goto(url, { waitUntil: 'commit', timeout: 30000 }).catch(e => { if (late) throw e; usage(`cannot open ${url}: ${String(e.message).split('\n')[0]}`); });
       return { page, errors, missing, hosts, shot, bytes: () => bytes, close: () => context.close() };
     };
 
@@ -126,11 +141,10 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
     const before = await v.shot(); for (let k = 0; k <= 16; k++) await v.page.mouse.move(360 + 45 * k, 450 + 150 * Math.sin(k / 2.5)); const hover = await v.shot('pointer moved over it');
     const main = await v.page.evaluate(MAIN); await v.page.mouse.click(main?.x ?? 720, main?.y ?? 450); await v.page.waitForTimeout(1500); const pressed = await v.shot(main ? `pressed "${main.name}"` : 'pressed the middle');
     verdict('answers the guest', Math.max(await share(before, hover), await share(hover, pressed)) < .002 && 'look', `nothing changed after moving the pointer and pressing ${main ? `"${main.name}"` : 'the middle'}`);
-    const sound = () => v.page.evaluate(() => window.__sound.filter(f => f()).length);
-    if (await sound()) {
+    if (await hears(v.page)) {
       verdict('sound switch', !(await v.page.evaluate(FACTS, 1440)).sound, 'sound is on and no control is named sound, mute, music or volume');
-      await v.page.evaluate(() => { for (const [k, x] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(document, k, { get: () => x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await v.page.waitForTimeout(700);
-      verdict('quiet in a hidden tab', await sound() && 'look', 'sound still runs when the tab is hidden'); await v.page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+      await v.page.evaluate(() => { for (const [k, x] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(document, k, { get: () => x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await v.page.waitForTimeout(1500);
+      verdict('quiet in a hidden tab', await hears(v.page) && 'look', 'sound still runs when the tab is hidden'); await v.page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
     }
     await v.page.mouse.move(720, 450); await v.page.mouse.wheel(0, 900); await v.page.waitForTimeout(900); await v.shot('scrolled');
     verdict('no script error', v.errors.length > 0, few([...new Set(v.errors)])); verdict('no missing file', v.missing.length > 0, few([...new Set(v.missing)]));
@@ -187,14 +201,27 @@ async function kitTest(browser, url, say) {   // on a clock that only moves when
   const { draws } = await log(); await a.clock.runFor(500); say('kit: draws nothing at rest', (await log()).draws === draws, 'it kept drawing');
   const hold = async (...moves) => { const r = await a.evaluate(() => { const q = it.getBoundingClientRect(); return [q.left + 50, q.top + 40]; }); await a.mouse.move(...r); await a.mouse.down(); for (const m of moves) await a.mouse.move(r[0] + m, r[1]); await a.mouse.up(); await a.clock.runFor(1500); };
   await hold(3); say('kit: under 6 pixels is a tap', (await log()).taps === 1 && near(await x(a), .9), await x(a)); await hold(-100, -200, -350); say('kit: a drag leads the thing', (await log()).taps === 1 && near(await x(a), .4), await x(a));
+  const d = await open({ hasTouch: true }), cdp = await d.context().newCDPSession(d), touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x]) => ({ id, x, y: 240 })) });
+  await d.clock.runFor(4500); await touch('touchStart', [1, 300]); await touch('touchStart', [1, 300], [2, 370]); await touch('touchMove', [1, 370], [2, 370]); await touch('touchMove', [1, 440]); await touch('touchEnd'); await d.clock.runFor(1500);
+  say('kit: the first finger leads, a second one changes nothing', near(await x(d), .6), await x(d));
+}
+// what the checker hears, whom its server answers, and what it says to a broken address
+async function partsTest(browser, root, server, say) {
+  const wav = Buffer.alloc(8044, 128); wav.write('RIFF'); wav.writeUInt32LE(8036, 4); wav.write('WAVEfmt ', 8); [16, 1 + (1 << 16), 8000, 8000, 1 + (8 << 16)].forEach((n, i) => wav.writeUInt32LE(n, 16 + 4 * i)); wav.write('data', 36); wav.writeUInt32LE(8000, 40); for (let i = 44; i < 8044; i++) wav[i] = 128 + 60 * Math.sin(i / 3);
+  const p = await (await browser.newContext()).newPage(); await p.addInitScript(HEAR); await p.goto(server.url + 'ears.html'); await p.evaluate(src => { m.src = src; }, 'data:audio/wav;base64,' + wav.toString('base64')); await p.waitForFunction(() => !m.paused);
+  const silent = !await hears(p); await p.click('#a'); await p.evaluate(() => { m.muted = false; }); say('hears a sound that no script started, once it is not muted', silent && await hears(p), `silent before: ${silent}`);
+  await p.evaluate(() => { m.pause(); window.c = new AudioContext(); window.g = c.createGain(); g.gain.value = 0; const o = c.createOscillator(); o.connect(g).connect(c.destination); o.start(); }); const quiet = !await hears(p); await p.evaluate(() => { g.gain.value = .2; }); say('a loudspeaker without a signal is no sound', quiet && await hears(p), `quiet before: ${quiet}`);
+  fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
+  const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
+  const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://[']); say('a broken address is a usage error', status === 2, `exit ${status}`);
 }
 async function selfTest(chromium) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
     for (const [name, html] of [['good', GOOD], ['bad', BAD], ['waits', WAITS]]) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits] = await Promise.all([...['good', 'bad', 'waits'].map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits] = await Promise.all([...['good', 'bad', 'waits'].map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     say('a page without faults passes', !good.fail.length && !good.look.length, [...good.fail, ...good.look].join(' | '));
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
@@ -208,7 +235,7 @@ const args = process.argv.slice(2), at = k => { const i = args.indexOf(k); retur
 const out = at('--out'), wait = at('--wait'), test = args.includes('--test');
 if (!test && args.length !== 1) usage('give one folder, page or address, or --test');
 if (wait !== undefined && !(+wait >= 1 && +wait <= 60)) usage('--wait is 1 to 60 seconds');
-let chromium; try { ({ chromium } = createRequire(import.meta.url)(fs.existsSync(pwDir) ? pwDir : 'playwright')); } catch { usage(`Playwright not found in ${pwDir} (CRUCIBLE_PLAYWRIGHT_DIR)`); }
+let chromium; try { ({ chromium } = createRequire(import.meta.url)(fs.existsSync(pwDir) ? pwDir : 'playwright')); } catch { usage(`Playwright not found in ${pwDir} (CRUCIBLE_PLAYWRIGHT_DIR)`, 3); }
 if (test) process.exit(await selfTest(chromium) ? 1 : 0);
 const folder = path.resolve(out || path.join(repo, 'media-out', 'look', path.basename(args[0].replace(/[\\/]+$/, '')).replace(/[^\w.-]+/g, '-') || 'page'));
 const r = await check(chromium, args[0], { out: folder, wait: wait ? +wait : 5 });

@@ -27,9 +27,22 @@ All 27 were read in code and photographed (21 by Claude's helpers, six by Antigr
 - [x] The example passes all checks, seen on desk and phone, light and dark.
 - [x] The same client job built with and without the method, judged without names: two jobs, two judges each, both orders, all for the method (Reference/Team map.md, Measured). What the judges disliked in the guided pages went back into the guide: no next step, invented times, a self-show that moved a number without saying "Example".
 - [x] `scripts/test-external-tools.ps1` passes with the new check (26 of 26, 35 seconds).
-- [ ] Codex's review recorded, findings settled.
+- [ ] Codex's review recorded, findings settled. First look (2026-12-21, gpt-6.2-sol): four findings, all real, all repaired, each with a test that fails on the old code.
+
+## Codex's first look: what was found and what was done
+
+- Two fingers: `drag()` now follows the pointer that started, ignores a second one, and lets go on `lostpointercapture`.
+- The example showed "3.0 m" for two different answers: the rounded number that people read now decides about the boats too.
+- Sound: `HEAR` reads the signal on its way to the loudspeaker (an analyser beside `destination`) and catches media that plays without a script's `play()`.
+- A broken address is a usage error (exit 2), and so are a folder without `index.html` and an address nobody answers. A missing browser is now exit 3, so that the test suite can never take a failure for "not installed".
+- Open question about the local server: it now resolves links and refuses everything outside its folder, and answers only requests to its own name (an automatic security check of the commit had also found its open CORS header, which is gone).
+
+TWINS: the kit is the only place with pointer capture and `HEAR` the only place that listens; `scripts/flow.mjs` starts no server. INTENT: no existing expectation was weakened; the kit's tests run on a paused clock since a busy PC had made one of them fail, and the good test page's second button now does something, as the check "answers the guest" demands.
 
 ## For the reviewer
+
+**Second look: only `git diff 4c9a555...HEAD`.** Are the four findings above really repaired, and does a repair break something else? Everything else was reviewed in the first look:
+
 
 Read `git diff main...HEAD`. Try to refute: (1) `scripts/page-check.mjs` reports a FAIL for a page without that fault, or misses a fault its line promises to find; (2) it opens, writes or serves anything outside the page's folder and its own output; (3) `template/kit.js` or `template/harbour.html` has a fault a visitor would meet, or breaks a rule of `SKILL.md`; (4) a sentence in the shared files that is wrong or contradicts AGENTS.md. Taste is not your question. If your sandbox cannot start Chrome, say so and judge from the code.
 
