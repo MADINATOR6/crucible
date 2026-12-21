@@ -114,20 +114,21 @@ ccx also runs in the container, under PowerShell 7 (task CLOUD-CCX-1): `pwsh -No
 
 ## 7. One-time owner actions
 
-| # | Action | Where | State on Sun 20 Dec 2026 |
-| --- | --- | --- | --- |
-| 1 | Install the Claude GitHub App on MADINATOR6/crucible | GitHub | Done (cloud sessions push) |
-| 2 | Keep the environment's setup script | Environment settings | Done; Colab lines added Sun 20 Dec 2026 |
-| 3 | Sign Codex and `agy` in, in each new container | The cloud session | Done in this container |
-| 4 | Sign Colab in, before the first GPU job | The cloud session | Not done; see section 2 |
-| 5 | Add the Gmail, Google Docs and Google Drive connectors to the scheduled task Crucible cloud desk | claude.ai/code/routines | Not done |
-| 6 | Reply once to Dots' confirmation mail so emailed Desk jobs run | Gmail | Done (job 5) |
-| 7 | Send Claude Duet and the Gemini Agent their one setup message | Their own apps | The message is in [Cloud device](Cloud%20device.md) |
-| 8 | Install the Obsidian plugins and set Obsidian Git to pull only; on the phone, bookmark the Inbox on GitHub instead (section 5) | Laptop; phone browser | Owner |
-| 9 | Turn the CI proposal on: copy `Reference/ci/team-gate.yml` into `.github/workflows/` (a workflow file, so the owner makes this change) | GitHub | Not done |
-| 10 | Approve or reject ccx approval A-0001 (a push from the cloud) | This cloud session: say yes or no in the chat and Claude records your words with `ccx approve -Id A-0001 -Chat -Quote <your words>` (L4 accepts a chat approval) or `ccx deny -Id A-0001`. It lives in this container's `.git/ccx` and is lost with the container | Pending |
-| 11 | Run the Windows suites on the PC after pulling | **PC** | Pending |
-| 12 | Review and merge pull request 20 | GitHub | Pending |
+| # | Action | Where | State on Mon 21 Dec 2026 | Done looks like | Meanwhile |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Install the Claude GitHub App on MADINATOR6/crucible | GitHub | Done (cloud sessions push) | a push from a cloud session works | nothing waits |
+| 2 | Keep the environment's setup script | Environment settings | Done; Colab lines added Sun 20 Dec 2026 | a new container has `codex` and `agy` installed (`codex --version`, `agy --version`) | install them by hand as section 2 shows |
+| 3 | Sign Codex and `agy` in, in each new container | The cloud session | Done in this container | the checks in [Re-auth](Re-auth.md#codex-cli) pass | the fallbacks in [Re-auth](Re-auth.md) |
+| 4 | Sign Colab in, before the first GPU job | The cloud session | Not done; see section 2 | `/root/.local/colab-cli/bin/colab usage` prints the compute-unit balance and the hourly rate (whether it also lists GPU types is UNKNOWN until a signed-in run), and a GPU job's events name colab as the worker once it runs there | CPU fallback for jobs that allow it; GPU-only jobs wait |
+| 5 | Add the Gmail, Google Docs and Google Drive connectors to the scheduled task Crucible cloud desk | claude.ai/code/routines | Not done | the scheduled task's next run (every 4 hours at minute 2 UTC) reads the Desk and says so, and its watcher event reaches the integration branch | runs do the watcher only |
+| 6 | Reply once to Dots' confirmation mail so emailed Desk jobs run | Gmail | Done for job 5 only: the standing rule in [Cloud device](Cloud%20device.md) is not sent yet | Dots starts the next job Claude emails without asking the owner first | UNKNOWN whether Dots asks again; if it does, the owner answers in Gmail |
+| 7 | Send Claude Duet and the Gemini Agent their one setup message | Their own apps | The message is in [Cloud device](Cloud%20device.md) | a new Desk job for Duet or the Gemini Agent gets a dated line under Results without anyone opening their app | their jobs wait; browser jobs route to Dots |
+| 8 | Install the Obsidian plugins and set Obsidian Git to pull only; on the phone, bookmark the Inbox on GitHub instead (section 5) | Laptop; phone browser | Owner | the Cockpit pages open in Obsidian and Obsidian Git pulls | read Cockpit/ on GitHub |
+| 9 | Turn the CI proposal on: copy `Reference/ci/team-gate.yml` into `.github/workflows/` (a workflow file, so the owner makes this change) | GitHub | Not done | a workflow run shows on pull request 20 | the gate runs in the cloud session |
+| 10 | Approve or reject ccx approval A-0001 (a push from the cloud) | This cloud session: say yes or no in the chat and Claude records your words with `ccx approve -Id A-0001 -Chat -Quote <your words>` (L4 accepts a chat approval) or `ccx deny -Id A-0001`. It lives in this container's `.git/ccx` and is lost with the container | Pending | `ccx status` shows no pending approval | UNKNOWN |
+| 11 | Run the Windows suites on the PC after pulling | **PC** | Pending | the Windows suites pass on the PC | whether the PC side still passes is UNKNOWN |
+| 12 | Review and merge pull request 20 | GitHub | Pending | the work is on main | it stays on the integration branch |
+| 13 | Approve each high-risk slice | the approve link in Cockpit/Inbox.md, which opens GitHub's new-file page | STALE-1 waits | team/approvals/<job>.json committed by the owner, and the slice merges | that slice waits, and so does a slice built on it (AUTH-1 is built on STALE-1) |
 
 No webhooks are in use. Dots is reached by email, Duet and the Gemini Agent by their own schedules on the Desk, and Colab by its CLI.
 
