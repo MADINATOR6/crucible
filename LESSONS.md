@@ -10,6 +10,10 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [gemini-app] The Gemini app runs without a window: job on the AI Team Desk, then a mail from the user to the user with the subject GEMINI BELL starts it (7 seconds), or its own schedule does. The mail only rings, it never holds the job (source: Reference/Team map.md, Gemini without its window)
+- 2026-12-22 [claude] [testing] Drag a picture on a page with a real mouse, not only by script: Chrome carries the <img> away and ends the drag (pointercancel) until `dragstart` is prevented. And judge only fresh pictures: one judge got shots from before a repair (source: SHOWPIECE-4)
+- 2026-12-22 [claude] [images] Two pictures that must lie on top of each other: cut the piece out of the first, give it back as the reference and ask for "exactly the same framing, the only change is ..."; four of four fitted without any 3D (source: SHOWPIECE-4)
+- 2026-12-22 [claude] [gemini-app] One job at a time in the Gemini app: a second working tab made jobs hang. No chat address after 30 seconds: reload and look in the chat list, the answer may be finished there (source: SHOWPIECE-4)
 - 2026-12-21 [claude] [3d] Baked room light leaked through walls as pale corner columns. Store per grid point which neighbours it can see, from walls, floor and roof only: links that counted furniture drew square patches beside sofas and plants (source: Caravel Street site, third round)
 - 2026-12-21 [claude] [3d] Set the exposure from the average light of the room you stand in, not at the eye: beside a glass door the room went dark. Outdoors, measure what the viewer looks at, or a shaded porch turns black (source: Caravel Street site, third round)
 - 2026-12-21 [claude] [review] After the last look change, picture the first thing a visitor sees at several times of day. All tests and page-check were green while the first stop of the walk was nearly black (source: Caravel Street site, third round)

@@ -14,6 +14,7 @@ Who does what in the team, and what each feature we found in the three subscript
 | Natural voices from a script | Google AI Studio, Speech Playground | Google Vids | Two speakers in one go; not tried yet |
 | Pictures, character sheets | Gemini (Nano Banana) | ChatGPT Images when text must be in the picture | No Flow credits for pictures |
 | Building with care, cutting, sound, joining, tests on the PC | Claude Code | Codex | Has the files and the tools, and the largest paid plan |
+| First plan of a page, a film or a text; three versions of something; a second opinion | Gemini app | Antigravity | Its allowance is its own and was almost unused (1% of the week on 22 Dec) |
 | Short, hard check or a plan | Codex | Antigravity | Strongest checker, small allowance |
 | Many files or many parts at once | Antigravity | Claude's own helpers, Dots | Cheapest first; all three run in parallel |
 | Research on live websites | Gemini Agent | ChatGPT Deep research | Writes its result into the shared page |
@@ -38,6 +39,25 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 - **On the PC:** Claude Code, Codex and Antigravity share this repository, ccx and [LESSONS.md](../LESSONS.md).
 - **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. A line there is a suggestion; only the user starts a job. Claude Code copies reusable lessons between the Desk and LESSONS.md.
 - **Status:** Dots and Duet also read the team's status through the Crucible connector. For the Gemini app Google's page lists own connectors in the US only, although the button shows in the user's account; not tried.
+
+## Handing a job to the Gemini app
+
+User request, 22 Dec 2026: use the Gemini app too, not only Antigravity. The two have separate allowances, so a job for the app costs Antigravity nothing. Antigravity keeps everything with files, code, tests or many parts.
+
+1. **Good jobs:** the first plan of a page or film (rooms, scenes, picture prompts, words), three versions of a text, "what did we miss?", a long public document, Deep Research. Not: private files, course text, code in our folders.
+2. **How:** Claude in Chrome opens gemini.google.com/app and types the job as one paragraph (a line break sends it). Say the role, the rules and the exact form of the answer (JSON in one code block is easy to read back). The app loads our skill `crucible-team` by itself. Without Claude, the user pastes the same job into the desktop app.
+3. **One at a time.** With a second Gemini tab working, three of seven jobs hung without an address. No address after 30 seconds: wait a minute, reload, look in the chat list (one of the three was finished there), else send it again.
+4. **Afterwards** Claude checks the facts and builds; the app never sees our files and never approves anything. Each job costs Claude about four browser steps, so give it jobs worth that.
+
+### Gemini without its window
+
+User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity".
+
+- **Gemini's models already run that way:** Antigravity (`agy`) is Gemini without a window, for text, code, films and pictures, on its own allowance.
+- **The Gemini app starts by itself from a schedule** (tested 22 Dec 2026: set for 1:55, all tabs closed, started 1:55:07, result with two sources in the Google Doc two minutes later at most). It runs at Google, so the PC may be off. The job stands on the AI Team Desk, the schedule only says "open the Desk, do job N, write one line under Results". One-time or repeated; it runs at approximate times and not once the limit is reached.
+- **A mail is the bell** (user's yes and test, 22 Dec 2026: mail in at 8:58:08, Gemini started 8:58:15). In the Gemini app stands the schedule "Run AI Team Desk jobs". It waits for a mail from the user's own address to the same address with the subject exactly `GEMINI BELL`, ignores what the mail says, and does every job on the Desk marked "from Claude Code, for the Gemini app" that has no result yet. To use it: write the job on the Desk, read it back, send that mail with the Gmail connector, read the Desk after about two minutes. The user allowed these mails to their own address and nothing else. Off switch: Gemini app, Scheduled, More options, Pause. Writing directly to Gemini's own mail address is for US accounts only.
+- **Not a hidden browser on gemini.google.com:** Google's terms forbid automated access against a site's robots file, and that file closes `/app/`. The whole Google account would be at stake. Typing a job through the user's open Chrome is close to that line too, so prefer a schedule.
+- **Paid way:** the Gemini API with a key; AI Pro gives $10 of credit a month, but it needs a payment card and a first deposit of usually $5. The user's decision.
 
 ## Claude Ultra, feature by feature
 
@@ -88,8 +108,13 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 | Video and music in the Gemini app | Quick tries; they use up the app's allowance, so prefer Flow | No | Spare |
 | Avatar | Films with the user's own face and voice | No | Only if the user wants it |
 | Pomelli | Posts and short promo clips that match a website's look; free | No | Ready |
-| Stitch | Screen designs from words, then Dots or Codex builds them | No | Ready |
-| Gemini app | Second opinion, judging one film, long documents | No | In use |
+| Stitch (stitch.google.com) | App and dashboard screens that belong together, from words, a sketch or a screenshot; gives HTML, Figma and a `DESIGN.md` (colours, letters, spacing and why, in one text file every AI can read). For a page that must impress, `/showpiece` leads. Free, daily credits, reset at midnight UTC | Yes, once the user makes a key: remote MCP `https://stitch.googleapis.com/mcp`, header `X-Goog-Api-Key`, for Claude, Codex and Antigravity. A screen can take minutes: wait, do not send it twice | Needs the user's key; quality not measured. Claude in Chrome cannot see its window (22 Dec 2026) |
+| Project Genie (labs.google/fx/projectgenie) | Worlds you walk through, made from words or a photo | No | Closed on AI Pro (22 Dec 2026): visiting and creating need AI Ultra; Pro has a waitlist |
+| Playground (labs.google/playground) | Small games from words | No | Not available in the user's region (22 Dec 2026); Claude or Dots builds games meanwhile |
+| Gemini app | First plans, versions, second opinion, judging one film, long documents (below: Handing a job to the Gemini app) | Claude in Chrome types it in, or the user pastes it | In use |
+| Students tab: immersive explorations | Topics that open picture behind picture (54 in the city water system; history, nature, space, body, how things work), free, can be shared by link; a fixed library, nobody can add a topic | No | For the user's own learning; our own version is `/showpiece`, section 9 |
+| Students tab: study notebook | Takes a syllabus, asks a first quiz, builds short lessons on the gaps, shows strengths and gaps | No | For the user: only they decide what course text goes in; `/nursing-notes` stays the way that keeps it on the PC |
+| Students tab: quiz, flashcards, Guided Learning | Quiz by letters in the chat (tried); flashcards with hints, shuffle and sound (Google's help page, not tried: the page hung twice); Guided Learning asks step by step instead of answering (not tried) | No | For the user |
 | Gemini Agent | Research, Gmail, Calendar, Drive, writes results to the Desk | Up to 10 schedules inside the app | In use |
 | Tasks | Up to 15 jobs at once in the background | Schedules inside the app | Ready |
 | Skills in the app (Gems are gone) | Our team rules as one skill, `crucible-team` | Loads by itself when a job fits, or with "/" | In use |
@@ -163,6 +188,7 @@ A film somebody recorded (a talk, a screen, a voice-over) starts differently: it
 
 Newest first. Add a line when a job shows how well an AI does something; the table at the top follows these lines.
 
+- 2026-12-22 Gemini app (Neon) as planner of an explorable page: one overview, four rooms, prompts, words and closing question as clean JSON in about a minute; the prompts worked, one of four facts was wrong (a paper filter holds oils back). Antigravity's picture model then drew four cutaways that lie on top of the overview, all at once in 110 seconds; one of four needed a second try. The page: 1,000 KB, 0 failed in `page-check` at the first run; no blind judge yet.
 - 2026-12-21 Antigravity (Neon high) as light and colour pass on a finished 3D page, edit-only, no shell, judged from 8 rendered pictures: round 1 in about 7 minutes made the noon rooms clearly better but turned an evening room salmon; round 2 (its own after pictures and one note) fixed that in under 2 minutes. Astra 6.3 (medium, read-only, 16,000 tokens, about 2 minutes) then found one real fault (an 8.9° hue drift on a listed finish), one already there (sun patches clip) and one harmless. Both ran signed in inside a cloud session (Caravel Street combined page)
 - 2026-12-21 Dots built the Caravel Street 3D inspection site in about 10 to 15 minutes (the user's observation). Of its 132 KB, Claude kept the data and geometry (35%), fixed the renderer (31%) and rewrote the interface (34%). A Claude helper's furniture pass took 53 minutes (1,373 to 2,217 boxes). A blind Claude judge scored the polished version 6.4 against Dots' 4.6 on average over eight screenshot pairs (the phone plan 8 against 2).
 - 2026-12-21 Claude (Opus helper) as page builder with a browser, no guide: 93 minutes and 230,000 tokens for one listing page with a 3D flat and the real sun, 18 checks fine, 0 failed; dark theme, no 3D graphics and every control held when tried. So time and a strong builder reach the level too; `/showpiece` lifts the quick five-minute builds most.

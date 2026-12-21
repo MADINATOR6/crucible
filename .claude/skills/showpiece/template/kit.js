@@ -45,6 +45,7 @@ function drag(element, move, tap) {
   on('pointermove', e => { const dx = e.clientX - from.x, dy = e.clientY - from.y; if (from.far ||= Math.hypot(dx, dy) > 6) { move?.(e, dx, dy); wake(); } });
   on('pointerup', e => { if (!from.far) tap?.(e); from = null; wake(); });
   on('lostpointercapture', () => { from = null; });   // also after a cancelled touch
+  element.addEventListener('dragstart', e => e.preventDefault());   // else a mouse carries the picture away and the browser ends the drag
 }
 
 // THE SHOW. show([700, () => …], [3200, () => …]): the page shows itself once and stops for good at the first real touch, key or
