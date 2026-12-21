@@ -37,6 +37,8 @@ export function validateRow(row, q) {
     else for (const [k, v] of Object.entries(row.fix)) {
       if (!FIXABLE.has(k)) errors.push(`fix may change only ${[...FIXABLE].join(', ')}, not ${k}`);
       if (k === 'timestamp' && Number.isNaN(Date.parse(v))) errors.push('fix.timestamp must be an ISO time');
+      // A dispatch retry answers with the stored correlation id, so a fix may not store one that no event can hold.
+      if (k === 'correlation_id' && !(typeof v === 'string' && DISPATCH_ID.test(v))) errors.push("fix.correlation_id must be 1 to 80 letters, digits, '.', '_', ':' or '-', starting with a letter or digit");
     }
   }
   if (row.kind === 'usage' && !['success', 'fail', 'dead-letter', 'running'].includes(row.status)) errors.push('usage status is success, fail, dead-letter or running');
@@ -364,10 +366,7 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
   const official = mine.filter(isOfficial).sort((a, b) => obsTime(a) - obsTime(b)).pop() || null;
   const officialValue = !official ? null : (official.buckets || []).length ? round(Math.max(...official.buckets.map((b) => b.used))) : official.used_fraction ?? official.units ?? null;
   const officialValueAt = official ? official.observed_at || official.timestamp : null;
-  // Stale: the newest official reading is old. A meter nobody reads live (manual_reconcile) is read by hand once a week,
-  // so it is stale only once its reconcile is due.
-  const staleHours = meter.sourceOfTruth === 'manual_reconcile' ? q.defaults.reconcileEveryDays * 24 : q.defaults.officialStaleAfterHours;
-  const stale = !!(officialValueAt && at.getTime() - Date.parse(officialValueAt) > hours(staleHours));
+  const stale = !!(officialValueAt && officialIsOld(meter, officialValueAt, q, at));
   const totals = windowTotals(mine, at, winMs);
   const binding = buckets && buckets.length ? buckets.reduce((a, b) => (b.used > a.used ? b : a)) : null;
   return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, officialValueAt, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
@@ -616,8 +615,8 @@ export function reconcile(root = ROOT, at = now(), { since = days(7) } = {}) {
       }
       out.buckets[bucket] = r;
     }
-    const lastReading = rows.filter((r) => r.quota_meter === meterId && r.kind === 'reading').sort((x, y) => obsTime(x) - obsTime(y)).pop();
-    out.stale = !!(lastReading && at.getTime() - obsTime(lastReading) > hours(q.defaults.officialStaleAfterHours));
+    const lastOfficial = rows.filter((r) => r.quota_meter === meterId && isOfficial(r)).sort((x, y) => obsTime(x) - obsTime(y)).pop();
+    out.stale = !!(lastOfficial && officialIsOld(meter, lastOfficial.observed_at || lastOfficial.timestamp, q, at));
     if (!Object.keys(out.buckets).length) out.note = readings.length < 2 ? 'fewer than two official readings in the period' : 'no new comparable reading pair with runs in between';
     results.push(out);
   }
@@ -694,13 +693,20 @@ export function claimDispatch({ meter, agent, job, session, correlationId = null
     return { go: true, reasons, state: { ...st, day: st.day + 1, week: st.week + 1, inSession: st.inSession + 1 }, row };
   }, root);
 }
+// When a meter's newest official number is old. A meter nobody reads live (manual_reconcile) is read by hand once a week,
+// so its number is old from the moment its reconcile is due (defaults.reconcileEveryDays or more); any other meter's after
+// defaults.officialStaleAfterHours. meterStatus, reconcile and reconcileDue all ask this, so they agree at every boundary.
+function officialIsOld(meter, officialAt, q, at) {
+  const age = at.getTime() - Date.parse(officialAt);
+  return meter.sourceOfTruth === 'manual_reconcile' ? age >= days(q.defaults.reconcileEveryDays) : age > hours(q.defaults.officialStaleAfterHours);
+}
 // The manual_reconcile meters whose newest official number (a reading typed from a product page, or the owner's own) is
-// older than defaults.reconcileEveryDays, or missing: the Inbox asks the owner for it.
+// old (officialIsOld) or missing: the Inbox asks the owner for it.
 export function reconcileDue(rows, q, at = now()) {
   const every = q.defaults.reconcileEveryDays;
   return Object.entries(q.meters).filter(([, m]) => m.sourceOfTruth === 'manual_reconcile').map(([id, m]) => {
     const last = rows.filter((r) => r.quota_meter === id && isOfficial(r)).sort((a, b) => obsTime(a) - obsTime(b)).pop();
     const lastAt = last ? last.observed_at || last.timestamp : null;
-    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || at.getTime() - Date.parse(lastAt) >= days(every) };
+    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || officialIsOld(m, lastAt, q, at) };
   }).filter((x) => x.due);
 }

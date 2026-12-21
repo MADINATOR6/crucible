@@ -33,9 +33,15 @@ Fix round 2 (Codex's review 2, handoffs/CAPS-1-review-2.md on the integration br
 4. `--used` allowed up to 1.5, but a reading above 1 fails the ledger's headroom check: `--used` is now 0 to 1.
 5. This report still said "each answer writes a dispatch event": it now says every answer but a dry run.
 
-INTENT: an estimate's time is no longer shown as the last official time (`usage status`, its JSON `last_official_at`, the Usage page's Official at column), because the new dispatch-cap test showed `usage status` calling an estimate official.
+Fix round 3 (Codex's review 3, handoffs/CAPS-1-review-3.md on the integration branch, a third cycle past the cap of two, disclosed there; all three findings read in the code and held):
 
-TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment. Fix round 1: "official" means the same in meterStatus and reconcileDue (one isOfficial test); the "at N%" wording and the forecast for a capped meter were fixed in both the Inbox and usageAlerts; `usage reading --used` now refuses a number that is not a share, as `--units` does. Fix round 2: the time of the newest official reading now drives the display, staleness, the preflight's stale reason and the stale alert alike; every id the dispatcher stores is checked the same way.
+1. `usage reconcile` still called a meter stale from its newest reading of any kind after 24 hours, so it called Dots' two-day-old weekly number stale and let a fresh estimate hide an eight-day-old official number. This is the twin that round 2's TWINS line missed: reconcile now asks the same rule as the status.
+2. At exactly 7 days the Inbox asked for the number (`>=`) while the status did not yet say STALE (`>`): one function, `officialIsOld`, now decides for meterStatus, reconcile and reconcileDue, so all three turn at the same moment.
+3. A retry answered with the correlation id its first claim stored, unchecked, so an id set later by `usage fix` that no event can hold (9,000 characters) made the retry fail: `usage fix` now refuses such an id, and a retry answers without a stored id that is not valid (still counted once, exit 0).
+
+INTENT: an estimate's time is no longer shown as the last official time (`usage status`, its JSON `last_official_at`, the Usage page's Official at column), because the new dispatch-cap test showed `usage status` calling an estimate official. Fix round 3: `usage reconcile`'s stale flag now follows the newest official reading on every meter, not only the capped ones, because Codex's review 3 showed a fresh estimate hiding an old official number there; it is the rule the status has used since fix round 2.
+
+TWINS: the official time on an estimate reading stood in three places (usage status's text, its JSON, the Usage page's column), and all three are fixed. The lock tests had the same timing gap in two places (the new dispatch test and the older slot test), and both now use the shared start moment. Fix round 1: "official" means the same in meterStatus and reconcileDue (one isOfficial test); the "at N%" wording and the forecast for a capped meter were fixed in both the Inbox and usageAlerts; `usage reading --used` now refuses a number that is not a share, as `--units` does. Fix round 2: the time of the newest official reading now drives the display, staleness, the preflight's stale reason and the stale alert alike; every id the dispatcher stores is checked the same way. Fix round 3: the twin in `usage reconcile`, which round 2's search missed; every stale and due decision now goes through one function, `officialIsOld`, and the one place that reuses a stored correlation id checks it, as `usage fix`, the one place that changes one, now does.
 
 ## Evidence
 
@@ -43,7 +49,7 @@ TWINS: the official time on an estimate reading stood in three places (usage sta
 - `scripts/team/usage.mjs`
 - `scripts/team-route.mjs`
 - `scripts/team/cockpit.mjs`
-- `scripts/test-team-route.mjs`: six new tests (caps, rolling window, dry run, kill switch, unknown agent; Usage.md, Dashboard, Inbox reconcile, reading kinds, status text and JSON; check and ledger validation; ten dispatchers at once; run refusals, ids, retries and the kill switch under the lock; official readings, estimated rows, the 7-day boundary, the Inbox wording and whole numbers), and the start barrier in the slot test.
+- `scripts/test-team-route.mjs`: seven new tests (caps, rolling window, dry run, kill switch, unknown agent; Usage.md, Dashboard, Inbox reconcile, reading kinds, status text and JSON; check and ledger validation; ten dispatchers at once; run refusals, ids, retries and the kill switch under the lock; official readings, estimated rows, the 7-day boundary, the Inbox wording and whole numbers; the status, the Inbox list and reconcile turning stale at the same moment, and a retry whose stored id no event can hold), and the start barrier in the slot test.
 - `Reference/Cloud device.md`
 - `handoffs/CAPS-1-report.md`
 
@@ -54,14 +60,15 @@ Mutation checks, run by hand and then reverted (the code was restored and checke
 - Without the slot lock, the slot test failed 5 runs of 5 after the change (1 of 3 before it).
 - Fix round 1: each of ten fixes undone one at a time (run refusal, redaction check, retry dedupe, kill switch under the lock, official reading, the 7-day boundary, estimated rows, the Inbox forecast, the class count, whole task counts) made the dispatch-cap tests fail (`# fail 1` each); the files were restored and compared byte for byte.
 - Fix round 2: the same for seven undone fixes (the retry window, the correlation check in the command and in claimDispatch, staleness from the official reading, the stale reason's time, weekly staleness, the 0 to 1 share). The staleness one at first passed, because the test checked only the reason's text; the test now adds a fresh estimate after an old official reading, and the undone fix fails it.
+- Fix round 3: the same for seven undone fixes (the old reconcile line; the status's boundary back to `>`; no check in `usage fix`; no check on reuse; reconcile with the official reading but the 24-hour rule; reconcile with the weekly rule but any reading; reconcileDue back to `>`): each made the new test fail (`# fail 1`), and the files were restored and compared with cmp.
 
 ## Checks
 
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 53
-# pass 53
+# tests 54
+# pass 54
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes, 3 dispatch caps

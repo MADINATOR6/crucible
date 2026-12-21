@@ -297,7 +297,11 @@ async function dispatch(o) {
   if (!pf.go) return answer(false, pf.action, pf.reasons);
   const r = u.claimDispatch({ meter, agent, job, session, correlationId: cor, dryRun: dry });
   if (r.killed) return stopped(r.reasons[0]);
-  if (r.already) return answer(true, 'already-counted', [], r.state, r.row.correlation_id || null);
+  if (r.already) {
+    // The retry answers with the id its first claim stored, while that is still a valid id (a fix made by hand may not be).
+    const prior = r.row.correlation_id; const ok = typeof prior === 'string' && !u.dispatchIdProblems({ correlation: prior }).length;
+    return answer(true, 'already-counted', ok || prior == null ? [] : ['the stored correlation id is no valid id, so this answer carries none (usage fix can set one)'], r.state, ok ? prior : null);
+  }
   return r.go ? answer(true, 'go', [], r.state) : answer(false, 'capped', r.reasons, r.state);
 }
 

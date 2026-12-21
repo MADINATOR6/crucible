@@ -1096,3 +1096,33 @@ test('dispatch caps: a retry is free only while its place still counts; a long c
   assert.equal(over.status, 2, over.stderr); assert.match(over.stderr, /a number from 0 to 1/);
   assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '1']).status, 0);
 });
+test('dispatch caps: reconcile, the status and the Inbox agree on when a number is old; a retry never reuses an id no event can hold', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  // A fix may not store a correlation id that no event can hold; one stored before that check costs a retry its id, not its answer.
+  assert.equal(dispatchCli(root, 'duet', 'J9', 's9').code, 0);
+  const row = dispatchRows(root).find((r) => r.task_id === 'J9');
+  const fix = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', 'c'.repeat(9000), '--reason', 'a test']);
+  assert.notEqual(fix.status, 0); assert.match(fix.stderr, /fix\.correlation_id must be 1 to 80/);
+  appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');
+  assert.equal(dispatchRows(root).find((r) => r.task_id === 'J9').correlation_id.length, 9000, 'the old fix is in the view');
+  const again = dispatchCli(root, 'duet', 'J9', 's9');
+  assert.equal(again.code, 0, again.text); assert.equal(again.json.action, 'already-counted'); assert.equal(again.json.correlation_id, null);
+  assert.equal(dispatchRows(root).filter((r) => r.task_id === 'J9').length, 1, 'still counted once');
+  // A weekly number is not stale two days on, and the status, the Inbox list and reconcile all turn at exactly 7 days.
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '0.4', '--source', 'dashboard']).status, 0);
+  const q = usage.quotas(root);
+  const views = (meter, iso) => {
+    const t = new Date(iso); const rows = usage.ledger(root);
+    return { status: usage.meterStatus(meter, rows, q, t).stale, due: usage.reconcileDue(rows, q, t).some((d) => d.meter === meter), reconcile: usage.reconcile(root, t).results.find((m) => m.meter === meter).stale };
+  };
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-23T01:00:00Z'), { status: false, due: false, reconcile: false });
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-28T00:59:59.999Z'), { status: false, due: false, reconcile: false });
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-28T01:00:00Z'), { status: true, due: true, reconcile: true });
+  // A fresh estimate keeps no old official number fresh, in reconcile too: on a weekly meter and on a 24-hour one.
+  at('2026-12-29T00:00:00Z'); usage.manualReading({ meter: 'dots_separate_allowance', used: 0.5, source: 'estimate' }, root);
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-29T01:00:00Z'), { status: true, due: true, reconcile: true });
+  at('2026-12-27T00:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.3, source: 'dashboard' }, root);
+  at('2026-12-28T23:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.4, source: 'estimate' }, root);
+  assert.deepEqual(views('claude_plan_limits', '2026-12-29T01:00:00Z'), { status: true, due: false, reconcile: true });
+  assert.deepEqual(views('claude_plan_limits', '2026-12-27T23:00:00Z'), { status: false, due: false, reconcile: false });
+});
