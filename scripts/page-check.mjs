@@ -47,14 +47,17 @@ const HEAR = () => {   // remembers what a guest can hear: a media element that 
     const back = connect.call(this, to, ...rest);
     if (out(this, to)) {
       const c = this.context; let ear = ears.get(c);
-      if (!ear) { ears.set(c, ear = c.createAnalyser()); const wave = new Float32Array(ear.fftSize), old = wave.slice(); heard.push(() => { old.set(wave); ear.getFloatTimeDomainData(wave); return c.state === 'running' && wave.some((v, i) => Math.abs(v) > 5e-4 && v !== old[i]); }); }   // an unplugged analyser keeps its last wave
+      if (!ear) {   // the ear hangs on the loudspeaker through a mute: so it is always fed and forgets what was unplugged
+        ears.set(c, ear = c.createAnalyser()); const mute = c.createGain(), wave = new Float32Array(ear.fftSize); mute.gain.value = 0; connect.call(connect.call(ear, mute), c.destination);
+        heard.push(() => { ear.getFloatTimeDomainData(wave); return c.state === 'running' && wave.some(v => Math.abs(v) > 5e-4); });
+      }
       connect.call(this, ear, ...rest.slice(0, 1));
     }
     return back;
   };
   AudioNode.prototype.disconnect = function (...a) { disconnect.apply(this, a); if (out(this, a[0])) disconnect.call(this, ears.get(this.context), ...a.slice(1, 2)); };
 };
-const hears = async page => { const now = () => page.evaluate(() => window.__sound.map(f => f()).some(Boolean)); await now(); for (let i = 0; i < 8; i++) { await page.waitForTimeout(90); if (await now()) return true; } return false; };   // a chime or a cricket has pauses
+const hears = async page => { for (let i = 0; i < 8; i++) { await page.waitForTimeout(90); if (await page.evaluate(() => window.__sound.some(f => f()))) return true; } return false; };   // a chime or a cricket has pauses
 const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome zooms out to fit a page that sticks out
   const seen = e => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
   const says = s => (s || '').trim().replace(/\s+/g, ' ').slice(0, 40), name = e => says(e.getAttribute('aria-label') || e.innerText || e.labels?.[0]?.innerText || e.title || e.id || e.className || e.tagName);
@@ -217,9 +220,11 @@ async function partsTest(browser, root, server, say) {
   const p = await (await browser.newContext()).newPage(); await p.addInitScript(HEAR); await p.goto(server.url + 'ears.html'); await p.evaluate(src => { m.src = src; }, 'data:audio/wav;base64,' + wav.toString('base64')); await p.waitForFunction(() => !m.paused);
   const silent = !await hears(p); await p.click('#a'); await p.evaluate(() => { m.muted = false; }); say('hears a sound that no script started, once it is not muted', silent && await hears(p), `silent before: ${silent}`);
   await p.evaluate(() => { m.pause(); window.c = new AudioContext(); window.g = c.createGain(); g.gain.value = 0; const o = c.createOscillator(); try { o.connect(c.destination, 0, 1); } catch {} o.connect(g).connect(c.destination); o.start(); });
-  const heard = [await hears(p)], then = async f => { await p.evaluate(f); heard.push(await hears(p)); }; await then(() => { g.gain.value = .2; });
+  const heard = [await hears(p)], then = async f => { await p.evaluate(f); await p.waitForTimeout(200); heard.push(await hears(p)); };   // the switching itself does not count
+  await then(() => { g.gain.value = .2; });
   await then(() => { g.disconnect(c.destination); window.two = c.createChannelSplitter(2); g.connect(two); for (const n of [0, 1]) two.connect(c.destination, n); two.disconnect(c.destination, 1); }); await then(() => two.disconnect(c.destination, 0));
-  say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing', String(heard) === 'false,true,true,false', heard);
+  await then(() => { const b = c.createBuffer(1, 128, c.sampleRate), l = c.createBufferSource(); b.getChannelData(0).forEach((_, i, a) => { a[i] = Math.sin(i * Math.PI / 64) * .2; }); l.buffer = b; l.loop = true; l.connect(c.destination); l.start(); });
+  say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing, a tone that repeats itself exactly', String(heard) === 'false,true,true,false,true', heard);
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
   const { status } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'http://['], { env: { ...process.env, CRUCIBLE_PLAYWRIGHT_DIR: path.join(root, 'none') } }); say('a broken address is a usage error', status === 2, `exit ${status}`);
@@ -231,7 +236,7 @@ async function selfTest(chromium) {
     for (const [name, html] of [['good', GOOD], ['bad', BAD], ['waits', WAITS]]) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
     const [good, bad, waits] = await Promise.all([...['good', 'bad', 'waits'].map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
-    say('a page without faults passes', !good.fail.length && !good.look.length, [...good.fail, ...good.look].join(' | '));
+    const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));

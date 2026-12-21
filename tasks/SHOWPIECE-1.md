@@ -27,7 +27,7 @@ All 27 were read in code and photographed (21 by Claude's helpers, six by Antigr
 - [x] The example passes all checks, seen on desk and phone, light and dark.
 - [x] The same client job built with and without the method, judged without names: two jobs, two judges each, both orders, all for the method (Reference/Team map.md, Measured). What the judges disliked in the guided pages went back into the guide: no next step, invented times, a self-show that moved a number without saying "Example".
 - [x] `scripts/test-external-tools.ps1` passes with the new check (26 of 26, 35 seconds).
-- [ ] Codex's review recorded, findings settled. First look (2026-12-21, gpt-6.2-sol): four findings, second look: three; all real, all repaired, each with a test that fails on the old code.
+- [ ] Codex's review recorded, findings settled. Three looks (2026-12-21, gpt-6.2-sol): four, three and one findings; all real, all repaired, each with a test that fails on the old code. Open: the user's acceptance.
 
 ## Codex's first look: what was found and what was done
 
@@ -46,9 +46,12 @@ TWINS: the kit is the only place with pointer capture and `HEAR` the only place 
 - Found while testing it: an analyser that is unplugged keeps its last wave, so a page that goes silent properly was still "heard". Only sound that moves between two readings counts now.
 - Two tests cover it; both fail on b70f0e5.
 
-## For the reviewer
+## Codex's third look (1704fa2): what was found and what was done
 
-Third and last look, short. Read only `git diff b70f0e5...HEAD` (one script, about 25 lines, and this file). Are the three findings of the second look repaired, and does the repair break something that worked? Verdict: VERIFIED, VERIFIED WITH CAVEATS or REFUTED. Your sandbox cannot start Chrome; what Claude ran: `page-check.mjs --test` 26 PASS, 0 FAIL; the example page 19 fine, 0 failed.
+- The three repairs held. One finding, real: "only sound that moves" (my patch for the unplugged analyser) took a tone that repeats itself exactly, such as 375 Hz at 48 kHz, for silence. Measured in Chrome: eight of eight readings equal.
+- The patch is gone. The listener now hangs on the loudspeaker through a mute, so the browser always feeds it and it forgets what was unplugged by itself. The test plays five steps (nothing, a tone, one of two wires, nothing, a repeating tone); on 1704fa2 the fifth fails.
+- INTENT: the self-test's good page may run slowly on a busy PC ("smooth" is a LOOK about the PC, not a fault of the checker); every other line about it still has to be clean.
+- Three rounds used, the cap is two: the repair after the third look is checked by its test, not by a fourth look. Acceptance is the user's (`task-accept`), as with FOOTAGE-1 and MPT-4.
 
 ## Verify
 
