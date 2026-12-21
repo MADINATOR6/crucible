@@ -938,7 +938,7 @@
         "launch": {
           "how": "node scripts/team-route.mjs colab run <job.yaml> --runtime local",
           "status": "verified",
-          "evidence": "TEST-B (Reference/tasks/pilot_gpu.yaml), 20 Dec 2026: Colab was not signed in, so the job ran on this CPU (event 20261220T152212Z-f1397e3e, correlation cor-e4266010c6bb), lost its runtime at step 120 on purpose, resumed from the step-100 checkpoint (event 20261220T152212Z-c0b27761) and passed (event 20261220T154023Z-000001-9c845409, which leaves the job blocked only on the Colab GPU path); the 400 steps come from the result file media-out/colab/TEST-B/out/result.json, which is gitignored and stayed in the container that ran it"
+          "evidence": "TEST-B (Reference/tasks/pilot_gpu.yaml), 20 Dec 2026: Colab was not signed in, so the job ran on this CPU (event 20261220T152212Z-f1397e3e, correlation cor-e4266010c6bb); its first attempt lost its runtime and resumed from the checkpoint (event 20261220T152212Z-c0b27761); its last event records the disconnect at step 120, the resume from step 100, an identical result and the pass of the CPU fallback, and leaves the job blocked only on the Colab GPU path (event 20261220T154023Z-000001-9c845409); the 400 steps come from the result file media-out/colab/TEST-B/out/result.json, which is gitignored and stayed in the container that ran it"
         }
       },
       "lastVerifiedAt": "2026-12-20",

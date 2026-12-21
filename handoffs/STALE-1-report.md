@@ -2,7 +2,7 @@
 
 The two registry lines the owner named as stale on Mon 21 Dec 2026 are corrected, and the router now reads the first one.
 
-1. The CPU backup (`computeBackends.local_cpu` in `Reference/Agent_Registry.yaml`) was "untested", with the evidence "PILOT Test B (pending)", although TEST-B had run on it. Its launch route is now `verified`, dated 2026-12-20, with TEST-B's three events as evidence: the run on the CPU because Colab was not signed in (`20261220T152212Z-f1397e3e`, correlation `cor-e4266010c6bb`), the resume from the step-100 checkpoint after the runtime was lost at step 120 on purpose (`20261220T152212Z-c0b27761`), and the end of the job (`20261220T154023Z-000001-9c845409`).
+1. The CPU backup (`computeBackends.local_cpu` in `Reference/Agent_Registry.yaml`) was "untested", with the evidence "PILOT Test B (pending)", although TEST-B had run on it. Its launch route is now `verified`, dated 2026-12-20, with TEST-B's three events as evidence: the run on the CPU because Colab was not signed in (`20261220T152212Z-f1397e3e`, correlation `cor-e4266010c6bb`), the lost runtime and the resume from the checkpoint (`20261220T152212Z-c0b27761`, a heartbeat that gives no step numbers), and the job's last event, which records the disconnect at step 120, the resume from step 100, an identical result and the pass (`20261220T154023Z-000001-9c845409`).
 2. Dots' blocker said every job Claude sends waits "until the owner replies once with the standing rule". The owner did reply to job 5, and Dots did the job. The line now says what the Gmail thread shows: the owner's one reply (13:32:48Z) approved job 5 and gave no rule for later jobs (it does not say "from now on", as the standing rule in `Reference/Cloud device.md` does), so whether Dots asks the owner again on the next job Claude sends stays unknown until that job. The launch route's evidence now gives the thread's four times.
 
 The compute route in `scripts/team/route.mjs` never read the CPU backup's line: it fell through to `local_cpu` whatever the line said. It now reads it, returns `backendProven`, and names the backup in its reason as "local_cpu verified 2026-12-20", or as "local_cpu unproven (...)" when the line is untested or older than its `verifyEveryDays`. The route still sends the job to the CPU in both cases: only the report changes, not the choice.
@@ -11,10 +11,12 @@ While reading that branch Claude found that the route took only `gpu` and `highm
 
 Fix round 1 answers Codex's review of `4fa8ca3` (`handoffs/STALE-1-review.md` on the integration branch, REQUEST_CHANGES, two findings), both taken:
 
-1. The CPU backup's evidence credited the 400 steps to the last TEST-B event, which says only that the CPU fallback passed and that the job waits on the Colab GPU path. The line now credits each fact to its source: the event for the pass, the gitignored result file for the 400 steps.
+1. The CPU backup's evidence credited the 400 steps to the last TEST-B event, which records the disconnect at step 120, the resume from step 100, an identical result and the pass, but not the 400 steps. The line now credits each fact to its source: the event for the pass, the gitignored result file for the 400 steps.
 2. The Dots line said the owner's reply "was not the standing rule" without evidence the report gave. The Evidence section below now describes the reply, and the line says only what that shows: it gave no rule for later jobs.
 
 Codex's Untested note also found that the cockpit's table of compute backends showed the raw status without checking its freshness, so a verified backup older than its `verifyEveryDays` would still read as verified. `scripts/team/cockpit.mjs` now adds a Freshness column read by the same `staleness` rule as the workers' table, and the TEST-B test checks both a fresh and an untested backup in the rendered `Cockpit/Registry.md` (the assertion fails without the change).
+
+Fix round 2 answers Codex's second review of `67022ba` (`handoffs/STALE-1-review-2.md`, REQUEST_CHANGES, one finding, taken): the step numbers 120 and 100 were credited to the heartbeat `c0b27761`, which gives none; they are now credited to the last event `9c845409`, which records them, in the registry line and in this report. The third review this needs is past the two-cycle cap in AGENTS.md, Caps: the gate merges nothing without a different maker's APPROVE, and the change is two sentences of evidence.
 
 ## Evidence
 
