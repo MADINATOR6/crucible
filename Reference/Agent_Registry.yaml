@@ -6,7 +6,7 @@
 # Check after any edit: node scripts/team-route.mjs check
 {
   "schema": "crucible-agent-registry/1",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "sources": {
     "ccxRouting": "ccx/policy.json",
     "rules": "AGENTS.md",
@@ -350,7 +350,7 @@
         "launch": {
           "how": "email the Dots inbox (its address stands on the AI Team Desk and in the owner's Gmail, never in this repository) naming a Desk job (standing approval, Desk jobs only)",
           "status": "verified",
-          "evidence": "Gmail thread Re: AI Team Desk: job 5: sent 13:01:32Z, reply 13:02:50Z (78 s); Dots asked the owner to confirm because Claude sent it"
+          "evidence": "Gmail thread Re: AI Team Desk: job 5, 20 Dec 2026 (UTC): sent 13:01:32Z; Dots replied 13:02:50Z (78 s) asking the owner to confirm because Claude sent it; the owner approved 13:32:48Z; Dots wrote its Desk line at 13:33:33Z (00:33:33 AEDT) and mailed at 13:34:10Z that it had added and checked it"
         },
         "returnWork": {
           "how": "dot/ branches and one draft PR (Reference/Dots.md)",
@@ -365,7 +365,7 @@
       },
       "blockers": [
         "no public API or developer key",
-        "until the owner replies once with the standing rule, every Claude-sent job waits for the owner",
+        "the owner's one reply (13:32:48Z) approved job 5 but was not the standing rule in Reference/Cloud device.md, so whether Dots asks the owner again on the next job Claude sends is unknown until that job",
         "never merges, publishes or approves (AGENTS.md Roles)"
       ],
       "automationLevel": "email_triggered",
@@ -937,11 +937,11 @@
       "routes": {
         "launch": {
           "how": "node scripts/team-route.mjs colab run <job.yaml> --runtime local",
-          "status": "untested",
-          "evidence": "PILOT Test B (pending)"
+          "status": "verified",
+          "evidence": "TEST-B (Reference/tasks/pilot_gpu.yaml), 20 Dec 2026: Colab was not signed in, so the job ran on this CPU (event 20261220T152212Z-f1397e3e, correlation cor-e4266010c6bb), lost its runtime at step 120 on purpose, resumed from the step-100 checkpoint (event 20261220T152212Z-c0b27761) and finished all 400 steps (event 20261220T154023Z-000001-9c845409)"
         }
       },
-      "lastVerifiedAt": null,
+      "lastVerifiedAt": "2026-12-20",
       "verifyEveryDays": 30,
       "taskClass": "local_cpu"
     }
