@@ -24,10 +24,11 @@ const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'te
 function serve(root) {
   root = path.resolve(root);
   const server = http.createServer((req, res) => {
+    if (req.headers.host !== `127.0.0.1:${server.address().port}`) { res.writeHead(403); return res.end(); }   // only our own browser asks by this name
     let file; try { file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400); return res.end(); }
     if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
     if (file === root || file.endsWith(path.sep)) file = path.join(file, 'index.html');
-    fs.readFile(file, (e, data) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream', 'access-control-allow-origin': '*' }); res.end(data); });
+    fs.readFile(file, (e, data) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPE[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream' }); res.end(data); });
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } })));
 }
