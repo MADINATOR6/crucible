@@ -133,6 +133,7 @@ scene.addEventListener('lostpointercapture', () => { grip = null; });           
 scene.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopImmediatePropagation(); }, true);
 
 new ResizeObserver(() => { W = scene.clientWidth || 1; H = scene.clientHeight || 1; const [x, y, w] = goal(here); [cx.x, cy.x, zoom.x] = [cx.to, cy.to, zoom.to] = [x, y, Math.log2(w)]; draw(0); wake(); }).observe(scene);
+for (const t of FIRST) addEventListener(t, () => here || fly(''), { capture: true, once: true });   // whoever interrupts the opening flight gets the overview the words speak of
 here = location.hash.slice(1); if (here) arrive(); else { tell(''); show([1100, () => here || fly('roast')], [4300, () => here || fly('')]); }
 loop(draw);
 </script>
