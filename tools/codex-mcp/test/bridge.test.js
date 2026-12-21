@@ -407,24 +407,33 @@ test('redact removes Google access and refresh tokens, bare or as a value', () =
   assert.equal(redact(`Authorization: Bearer ${ya}${'a'.repeat(24)}+suffix`), 'Authorization: Bearer [REDACTED]');
   assert.equal(redact(`tokens start with ${ya} and end`), `tokens start with ${ya} and end`);
 });
-test('redact takes a quoted value to the quote that opened it, and never into the next field (SCAN-1, Codex review 2)', () => {
+test('redact hides a quoted value to the end of its line (SCAN-1, Codex reviews 2 and 3)', () => {
   const pw = ['pass', 'word'].join(''); const sec = ['sec', 'ret'].join(''); const at = ['access', 'token'].join('_');
-  const ya = ['ya', '29.'].join('');
+  const ya = ['ya', '29.'].join(''); const bt = '`'; const tq = '"'.repeat(3);
+  // A value that opens with a quote, { or [ goes to the end of its line with whatever follows it there: reading where a
+  // quoted value ends kept missing cases, so the bridge hides too much rather than too little. An empty value stays.
   const cases = [
-    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", "${sec}": "[REDACTED]"}`], // review 2 saw the tail after the first pass
-    [`{'${pw}': '', '${sec}': 'say "hello" twice'}`, `{'${pw}': '', '${sec}': '[REDACTED]'}`], // from either kind of quote
-    [`'${pw}': 'it''s a long one'`, `'${pw}': '[REDACTED]'`], // PowerShell and YAML double an apostrophe
-    [`'${pw}': 'abcdefgh''s more'`, `'${pw}': '[REDACTED]'`],
-    [`{'${pw}': r'abcdefghij'}`, `{'${pw}': r'[REDACTED]'}`], // Python's string prefixes
-    [`"${pw}" = "abc""def ghi"`, `"${pw}" = "[REDACTED]"`], // PowerShell doubles a quote inside double quotes
-    [`"${pw}" = "abc\`"def ghi"`, `"${pw}" = "[REDACTED]"`], // or escapes it with a backtick
-    [`"${at}": "${ya}${'a'.repeat(30)}+tail"`, `"${at}": "[REDACTED]"`], // the key pattern runs before the bare tokens
+    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", "${sec}": [REDACTED]`], // review 2 saw the tail after the first pass
+    [`{'${pw}': '', '${sec}': 'say "hello" twice'}`, `{'${pw}': '', '${sec}': [REDACTED]`], // from either kind of quote
+    [`'${pw}': 'it''s a long one'`, `'${pw}': [REDACTED]`], // PowerShell and YAML double an apostrophe
+    [`{'${pw}': r'abcdefghij'}`, `{'${pw}': [REDACTED]`], // Python's string prefixes
+    [`"${pw}" = "abc""def ghi"`, `"${pw}" = [REDACTED]`], // PowerShell doubles a quote inside double quotes
+    [`"${pw}" = "abc${bt}"def ghi"`, `"${pw}" = [REDACTED]`], // or escapes it with a backtick
+    [`"${at}": "${ya}${'a'.repeat(30)}+tail"`, `"${at}": [REDACTED]`],
+    // Review 3: a lone value ending in a backtick, one over 1024 characters, one with no closing quote, Python's triple
+    // quotes with an inner quote, and a nested object.
+    [`"${pw}": "abcdefghij${bt}"`, `"${pw}": [REDACTED]`],
+    [`"${pw}": "${'a'.repeat(1025)}"`, `"${pw}": [REDACTED]`],
+    [`"${pw}": "abcdefghijklmnop`, `"${pw}": [REDACTED]`],
+    [`{"${pw}":${tq}abc"tail1234${tq}}`, `{"${pw}":[REDACTED]`],
+    [`{"${pw}":{"${sec}":"abcdefghij"}}`, `{"${pw}":[REDACTED]`],
+    [`${pw}: "abcdefghij"\nnext: line`, `${pw}: [REDACTED]\nnext: line`], // the line ends at its line break
   ];
   for (const [text, want] of cases) {
     assert.equal(redact(text), want, text.slice(0, 14));
     assert.equal(redact(want), want, 'a second pass changes nothing');
   }
-  assert.ok(!redact(`{"${pw}": \"\"\"abcdefghij\"\"\"}`).includes('abcdefghij'), 'triple quotes');
+  assert.equal(redact(`{"${pw}": "", "x": "y"}`), `{"${pw}": "", "x": "y"}`, 'an empty value and short fields stay');
 });
 test('redact handles JSON, YAML and env-file secrets through the final codex_job response', async () => {
   const secretJson = `{"${S.pw}":"synthetic-${S.pw}","${S.api}":"${'s'.repeat(40)}"}`;
@@ -433,7 +442,7 @@ test('redact handles JSON, YAML and env-file secrets through the final codex_job
   await textOf(mcp, 'codex_research', { question: 'q' });
   const text = await textOf(mcp, 'codex_job', { job_id: 'job1', wait_seconds: 2 });
   for (const leak of [`synthetic-${S.pw}`, 'ssssssss', 'abcdefgh12345', 'abcdefghijklmnop', 'p4ssw0rd-long']) assert.ok(!text.includes(leak), leak);
-  assert.ok(text.includes(`"${S.pw}":"[REDACTED]`));
+  assert.ok(text.includes(`"${S.pw}":[REDACTED]`));
 });
 
 test('redact catches the round-2 shapes: name suffixes, pwd/passphrase, spaced keys, quoted values, URL, Basic, Cookie, YAML blocks', () => {

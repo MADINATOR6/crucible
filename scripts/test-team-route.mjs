@@ -73,53 +73,65 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   const root = fixture();
   // Built at run time, so this file holds no token-shaped text of its own.
   const ya = ['ya', '29.'].join(''); const rt = ['1/', '/'].join(''); const key = (a, b) => [a, b].join('_');
-  const pw = ['pass', 'word'].join(''); const sec = ['sec', 'ret'].join('');
+  const pw = ['pass', 'word'].join(''); const sec = ['sec', 'ret'].join(''); const bt = '`'; const tq = '"'.repeat(3);
   const q = (k, v, c = '"') => `${c}${k}${c}: ${c}${v}${c}`;
   const S = '[REDACTED:secret]';
-  const caught = [
-    [ya + 'a0' + 'B'.repeat(30), S],
-    [ya + 'c.' + 'C'.repeat(30), S],
-    [rt + '0g' + 'D'.repeat(30), S],
-    [rt + 'xE' + 'D'.repeat(30), S], // Google's documented example starts 1//x
-    ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
+  // After a quoted key, a value that opens with a quote, { or [ is hidden to the end of its line with whatever follows
+  // it there (the owner's choice after Codex's review 3: reading where a quoted value ends kept missing cases), so the
+  // text after these on their line goes too.
+  const toEnd = [
     [q(key('access', 'token'), 'x'.repeat(12)), S],
     [q(key('client', sec), 'y'.repeat(12), "'"), S],
-    ['{' + q(key('refresh', 'token'), 'z'.repeat(12)) + '}', `{${S}}`],
+    ['{' + q(key('refresh', 'token'), 'z'.repeat(12)) + '}', `{${S}`],
     [`"${pw}" = "${'w'.repeat(9)}"`, S],
-    [q(pw, 'four blue birds'), S], // a quoted value runs to its closing quote, spaces included
-    [q(pw, "it's a long one"), S], // and apostrophes
-    [`{"${pw}":12345678,"${sec}":"abcdefghijk"}`, `{${S},${S}}`], // an unquoted value stops at the comma
+    [q(pw, 'four blue birds'), S],
+    [q(pw, "it's a long one"), S],
     [q(pw, '[REDACTED]extra'), S], // a value that only starts with a marker is not exempt
-    [`"${['API', 'KEY'].join('_')}": "${'v'.repeat(10)}"`, S], // capitals: .NET under Turkish culture needs [iI] for them
-    // Fix round 2 (Codex's review 2):
-    [`'${pw}': 'it''s a long one'`, S], // a doubled apostrophe in a PowerShell or YAML single-quoted value
-    [`'${pw}': 'abcdefgh''s more'`, S], // and after eight characters, so no tail is left
-    [`{'${pw}': r'abcdefghij'}`, `{${S}}`], // Python's string prefixes
-    [`{"${pw}": """abcdefghij"""}`, `{${S}}`], // and triple quotes
-    [`"${pw}" = "abc""def ghi"`, S], // PowerShell doubles a quote inside double quotes
-    [`"${pw}" = "abc\`"def ghi"`, S], // or escapes it with a backtick
-    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", ${S}}`], // a value never runs on into the next field
-    [`{'${pw}': '', '${sec}': 'say "hello" twice'}`, `{'${pw}': '', ${S}}`], // from either kind of quote
+    [`"${['API', 'KEY'].join('_')}": "${'v'.repeat(10)}"`, S], // capitals, with no case-blind flag for .NET's culture to change
+    [`'${pw}': 'it''s a long one'`, S], [`{'${pw}': r'abcdefghij'}`, `{${S}`], [`{"${pw}": ${tq}abcdefghij${tq}}`, `{${S}`],
+    [`"${pw}" = "abc""def ghi"`, S], [`"${pw}" = "abc${bt}"def ghi"`, S],
+    [`{"${pw}": "", "${sec}": "it's a long one"}`, `{"${pw}": "", ${S}`], // an empty value is left alone; the next key is caught
     [q('pwd', '[REDACTED:fiction]'), S], // only the markers the code writes are exempt
-    [`"${pw}":\u0085"abcdefghij"`, S], // .NET's \s takes U+0085 and JavaScript's takes U+FEFF; both engines now take both
-    [`"${pw}":\ufeff"abcdefghij"`, S],
-    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30)), S], // the quoted key runs before the bare tokens, so the key goes with its token
-    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30) + '+tail'), S], // and a tail glued to the token goes too
-    [`"${pw}": "abcdefghij\\\u2028x"`, S], // an escape is [^\r\n], not '.', which .NET and JavaScript read differently at U+2028
+    [`"${pw}":\u0085"abcdefghij"`, S], [`"${pw}":\ufeff"abcdefghij"`, S], // the union of .NET's and JavaScript's white space
+    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30) + '+tail'), S],
+    // Codex's review 3: a backtick before the closing quote, a value over 1024 characters or with no closing quote, an
+    // inner quote in Python's triple quotes, a marker followed by more, a culture-folded marker and a nested object.
+    [`{"${pw}":"abcdefgh${bt}","${sec}":"zzzzzzzzzz"}`, `{${S}`],
+    [q(pw, 'a'.repeat(1025)), S], [`"${pw}": "abcdefghijklmnop`, S],
+    [`{"${pw}":${tq}abc"tail1234${tq}}`, `{${S}`],
+    [`'${pw}': '[REDACTED]''tail1234'`, S], [q(pw, '[REDACTED:ema\u0130l]'), S],
+    [`{"${pw}":{"${sec}":"abcdefghij"}}`, `{${S}`],
+    [`{"${pw}": "[REDACTED]", "${key('access', 'token')}": "${'r'.repeat(12)}"}`, `{${S}`], // a marker with more after it on the line
+    [`{"${pw}":12345678,"${sec}":"abcdefghijk"}`, `{${S},${S}`], // an unquoted value stops at the comma; the quoted one runs on
   ];
-  for (const [text, want] of caught) {
-    const out = core.redactText(`before ${text} after`, root);
-    assert.equal(out, `before ${want} after`, text.slice(0, 12));
+  // Bare tokens end at a character they cannot hold, so the text after them stays.
+  const inLine = [
+    [ya + 'a0' + 'B'.repeat(30), S], [ya + 'c.' + 'C'.repeat(30), S], [rt + '0g' + 'D'.repeat(30), S],
+    [rt + 'xE' + 'D'.repeat(30), S], // Google's documented example starts 1//x
+    ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
+    [`"${pw}": ${'n'.repeat(10)}`, S], // an unquoted value runs to the next white space
+  ];
+  const cases = [...toEnd.map(([t, w]) => [`before ${t} after`, `before ${w}`]), ...inLine.map(([t, w]) => [`before ${t} after`, `before ${w} after`])];
+  for (const [text, want] of cases) {
+    const out = core.redactText(text, root);
+    assert.equal(out, want, text.slice(0, 20));
     assert.equal(core.redactText(out, root), out, 'a second pass changes nothing');
-    assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 12));
+    assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 20));
   }
+  // The end of the line is a line break: the next line is untouched.
+  assert.equal(core.redactText(`${q(pw, 'abcdefghij')}\nnext line`, root), `${S}\nnext line`);
   const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
     `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
-    q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "short"}`];
+    q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "a longer value"}`,
+    `"${pw}": [REDACTED:secret],`,
+    // A quoted value needs 8 characters before its quote ends, so a placeholder in prose is no secret.
+    `as JSON ${q(key('access', 'token'), '\u2026')}, pass the scan; a longer sentence follows`, `such as ${q(key('access', 'token'), '...')}; a fix changes the policy`];
   for (const text of clean) {
     assert.ok(!guard.scanText(text, root).some((h) => h.kind === 'secret'), text);
     assert.equal(core.redactText(text, root), text, text);
   }
+  // The cost of hiding too much, accepted: code that compares with a quoted key and then has a colon reads as a secret.
+  assert.ok(guard.scanText(`if field == "${pw}": continue`, root).some((h) => h.kind === 'secret'));
 });
 test('events: one file per event, idempotent once(), kill switch from the file', async () => {
   const root = fixture(); at('2026-12-20T10:00:00Z');

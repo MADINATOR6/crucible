@@ -4,7 +4,9 @@
 // Every pattern starts at a literal or keyword (no leading wildcard) and every repeat is bounded,
 // so a failed attempt costs at most a few hundred steps and long hostile text stays near-linear
 // (CMCP-SEC-1, Codex round 3: unbounded patterns stalled the event loop on 60 kB of 'a').
-// ponytail: values are capped at 1024 characters; a longer unseparated secret keeps its tail.
+// The two ends of a line are the exception: the key pattern's values run to the end of their line or the next
+// separator with no cap, which stays linear because nothing follows the repeat that it could backtrack into.
+// ponytail: the token patterns are still capped at 1024 characters; a longer token keeps its tail.
 
 const KEY = '(?:api[_ -]?key|secret|password|passwd|pwd|passphrase|token|access[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|client[_-]?key|credential)';
 
@@ -26,12 +28,16 @@ const PATTERNS = [
   // so a failed match backtracks linearly (Codex round 3b: '[ \t]+[^\r\n]*' went quadratic).
   new RegExp(`(${KEY}[\\w-]{0,40}["']?[ \\t]{0,10}:[ \\t]{0,10}[|>][-+]?[ \\t]{0,10}\\r?\\n)(?:[ \\t][^\\r\\n]*(?:\\r\\n|\\n|\\r|$)){1,200}`, 'gi'),
   // key = value, key: value, "key": "value", KEY_NAME=value, "api key": "..." (JSON, YAML, env files, prose).
-  // A quoted value runs to the quote that opened it, so it never runs on into the next field: escaped and doubled
-  // quotes (so Python's triple quotes too), PowerShell's backtick escape and Python's r, b, u and f prefixes are part of it.
+  // A value that opens with a quote, { or [ is hidden to the end of its line, with whatever follows it there (SCAN-1,
+  // the owner's choice after Codex's review 3): reading where a quoted value ends kept missing escapes, triple quotes
+  // and doubled quotes, so the redaction hides too much rather than too little. A quoted value needs 8 characters
+  // before its quote ends (an escape or a doubled quote counts as one), so an empty value or a placeholder such as
+  // "..." is left alone, as a short value always was.
   // An unquoted value runs to the next separator.
-  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(?:[rbuf]{1,2}(?=["']))?(["']?))(?:(?<=")(?:[^"\\\\\`\\r\\n]|\\\\[^\\r\\n]|\`[^\\r\\n]|""){8,1024}(?=")|(?<=')(?:[^'\\\\\\r\\n]|\\\\[^\\r\\n]|''){8,1024}(?=')|(?<!["'])[^\\s"',;}&]{8,1024})`, 'gi'),
+  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10})(?:[rbuf]{0,2}(?:"""[^\\r\\n]{8,}|'''[^\\r\\n]{8,}|"(?:[^"\\\\\`\\r\\n]|\\\\[^\\r\\n]|\`[^\\r\\n]|""){8}[^\\r\\n]*|'(?:[^'\\\\\\r\\n]|\\\\[^\\r\\n]|''){8}[^\\r\\n]*)|[{\\[][^\\r\\n]{8,}|[^\\s"',;}&]{8,})`, 'gi'),
   // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
-  // They come last, so a token after Bearer or a key is taken whole by those patterns first, with anything glued to it.
+  // They come after Bearer, so a token after Bearer is taken whole with anything glued to it. Their place against the key
+  // pattern does not change a result: either order hides the key's whole value (Codex's review 3, finding 6).
   /(?<![0-9A-Za-z_])ya29\.[0-9A-Za-z._-]{20,1024}/g,
   /(?<![0-9A-Za-z_])1\/\/[0-9A-Za-z_-]{20,1024}/g
 ];

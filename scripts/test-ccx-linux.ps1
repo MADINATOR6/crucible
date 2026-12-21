@@ -326,6 +326,14 @@ try {
             Assert ([Threading.Thread]::CurrentThread.CurrentCulture.Name -eq 'tr-TR') 'the culture did not change'
             Assert ((Protect-CcxText ('"API_' + 'KEY": "' + ('a' * 12) + '"')) -ceq '[REDACTED]') 'capital key missed under tr-TR'
             Assert (@(Find-CcxSecrets -Text ('"CLIENT_' + 'SECRET' + '": "' + ('b' * 12) + '"')).Count -eq 1) 'capital key not found under tr-TR'
+            # Codex's review 3: under en-AU a case-blind .NET match folded a dotted capital I into i, so a value shaped like
+            # [REDACTED:emaIl] with that letter passed as a marker. The keys are now spelled letter by letter with no
+            # case-blind flag, so only the exact markers pass, under every culture.
+            [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('en-AU')
+            $dotted = '"pass' + 'word": "[REDACTED:ema' + [string][char]0x130 + 'l]"'
+            Assert ((Protect-CcxText $dotted) -ceq '[REDACTED]') 'a culture-folded marker passed as a marker under en-AU'
+            $exact = '{"p' + 'wd": "[REDACTED:email]"}'
+            Assert ((Protect-CcxText $exact) -ceq $exact) 'the exact marker was changed'
         } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $old }
     }
 } finally {
