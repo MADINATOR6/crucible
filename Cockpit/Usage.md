@@ -1,6 +1,6 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 03:08Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 03:18Z.
 
 One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation. n/a means no reading and no known limit (UNKNOWN), never zero.
 
@@ -19,7 +19,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| shared_chatgpt_codex_allowance | `█████████░` | 89% | 1.076719 fraction in 35 row(s), 35 estimated | warn | api | 2026-12-21 03:00Z | 2026-12-21 03:29Z | 126% | 383% | 896% |
+| shared_chatgpt_codex_allowance | `█████████░` | 89% | 1.076719 fraction in 35 row(s), 35 estimated | warn | api | 2026-12-21 03:00Z | 2026-12-21 03:29Z | 127% | 384% | 897% |
 | codex_cloud_tasks | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | codex_delegated_from_dots | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | dots_separate_allowance | `··········` | n/a | 0 fraction in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
@@ -32,7 +32,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | google_ai_pro_quota (worst of its parts) | `██████████` | 100% | – | stop | api | 2026-12-21 02:03Z | – | n/a | n/a | n/a |
-| antigravity_gemini_models | `████░░░░░░` | 41% | 0.192198 fraction in 22 row(s), 22 estimated | ok | api | 2026-12-21 02:03Z | 2026-12-27 05:28Z | 150% | 150% | 1362% |
+| antigravity_gemini_models | `████░░░░░░` | 41% | 0.192198 fraction in 22 row(s), 22 estimated | ok | api | 2026-12-21 02:03Z | 2026-12-27 05:28Z | 150% | 150% | 1372% |
 | antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api | 2026-12-21 02:03Z | 2026-12-23 16:14Z | 100% | 0% | 0% |
 | antigravity_remote_sessions | `··········` | n/a | 3 sessions in 3 row(s), 3 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | antigravity_sandbox_resources | `··········` | n/a | 1.774222 vcpu-hours in 19 row(s), 19 estimated | unknown | – | – | – | n/a | n/a | n/a |
