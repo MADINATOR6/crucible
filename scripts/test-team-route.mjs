@@ -14,7 +14,10 @@ process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here');
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
 const BIN = mkdtempSync(join(tmpdir(), 'team-bin-'));
-const fakeCli = (name, text, code) => { const p = join(BIN, name); writeFileSync(p, `#!/bin/sh\necho '${text}'\nexit ${code}\n`, { mode: 0o755 }); return p; };
+// A stand-in CLI that prints one fixed answer (any text: a quoted heredoc) and exits with the given code.
+const fakeCli = (name, text, code) => { const p = join(BIN, name); writeFileSync(p, `#!/bin/sh\ncat <<'TEAM_EOF'\n${text}\nTEAM_EOF\nexit ${code}\n`, { mode: 0o755 }); return p; };
+// An empty home for runs that poll usage, so no test reads this machine's own Codex or agy records.
+const HOME0 = mkdtempSync(join(tmpdir(), 'team-home-'));
 process.env.CODEX_BIN = fakeCli('codex-in', 'Logged in using ChatGPT', 0);
 const core = await import('../scripts/team/core.mjs');
 const usage = await import('../scripts/team/usage.mjs');
@@ -780,7 +783,7 @@ test('chaos: the meta-watcher alerts once when the watcher goes quiet, and is qu
 test('sign-in: a missing sign-in queues the run without failing it, shows once in the Inbox, and route skips the agent here until it is back', async () => {
   const root = fixture(); const flag = join(root, 'started');
   const out = fakeCli('codex-out', 'Not logged in', 1); const inn = fakeCli('codex-back', 'Logged in using ChatGPT', 0);
-  const runIt = (job, bin) => cli(root, ['run', '--job', job, '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `echo ran > '${flag}'`], { CODEX_BIN: bin });
+  const runIt = (job, bin) => cli(root, ['run', '--job', job, '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `echo ran > '${flag}'`], { CODEX_BIN: bin, HOME: HOME0 });
   at('2026-12-21T02:00:00Z');
   const r = runIt('AU-1', out);
   assert.equal(r.status, 4, r.stdout + r.stderr); assert.match(r.stdout, /"action": "reauth"/); assert.ok(!existsSync(flag), 'the agent never started');
@@ -788,7 +791,9 @@ test('sign-in: a missing sign-in queues the run without failing it, shows once i
   const auth = () => core.readEvents(root).filter((e) => e.type === 'auth');
   assert.equal(auth().length, 1, 'the same answer is recorded once'); assert.equal(auth()[0].host, signin.hostKey()); assert.equal(auth()[0].state, 'missing');
   const jobs = ops.jobStates(core.readEvents(root));
-  assert.equal(jobs['AU-1'].status, 'queued'); assert.equal(jobs['AU-1'].needs, 'reauth'); assert.notEqual(jobs['AU-1'].status, 'failed');
+  assert.equal(jobs['AU-1'].status, 'queued'); assert.equal(jobs['AU-1'].needs, 'reauth'); assert.equal(jobs['AU-1'].host, signin.hostKey());
+  // A job that waits for Codex in another container is not listed as waiting here.
+  core.writeEvent({ type: 'job', job: 'AU-9', status: 'queued', needs: 'reauth', worker: 'codex-cli', host: 'bbbbbbbbbbbb', reason: 're-auth needed: codex-cli is not signed in in that container' }, root);
   const rv = route.route({ id: 'R', step: 'reviewer', builderMaker: 'anthropic' }, root, new Date('2026-12-21T02:05:00Z'));
   assert.notEqual(rv.worker, 'codex-cli'); assert.match(rv.reason, /codex-cli: not signed in in this container since 2026-12-21T02:00/);
   const inbox = () => cockpit.cockpitPages(root)['Inbox.md'];
@@ -796,7 +801,8 @@ test('sign-in: a missing sign-in queues the run without failing it, shows once i
   // Another container's record says nothing here; signing in again here clears it, and the next run starts.
   core.writeEvent({ type: 'auth', worker: 'antigravity-cli', host: 'aaaaaaaaaaaa', state: 'missing', reason: 'test' }, root);
   assert.equal(signin.signinState('antigravity-cli', core.readEvents(root)).state, 'unknown');
-  const back = cli(root, ['signin', '--worker', 'codex-cli'], { CODEX_BIN: inn });
+  at('2026-12-21T02:06:00Z'); // later than the sign-out: records written in the same second would sort at random
+  const back = cli(root, ['signin', '--worker', 'codex-cli'], { CODEX_BIN: inn, HOME: HOME0 });
   assert.equal(back.status, 0, back.stdout + back.stderr); assert.deepEqual(auth().map((e) => e.state).filter((x, i) => auth()[i].worker === 'codex-cli'), ['missing', 'ok']);
   assert.equal(route.route({ id: 'R', step: 'reviewer', builderMaker: 'anthropic' }, root, new Date('2026-12-21T02:10:00Z')).worker, 'codex-cli');
   assert.doesNotMatch(inbox(), /re-auth needed: codex-cli/); assert.match(inbox(), /re-auth needed: antigravity-cli\*\* \(container aaaaaaaaaaaa/);
@@ -820,10 +826,60 @@ test('sign-in: a GPU job runs on the CPU while Colab is not signed in, and the I
   assert.ok(ev.some((e) => e.type === 'auth' && e.worker === 'colab' && e.state === 'missing'));
   assert.ok(ev.some((e) => e.type === 'job' && e.job === 'AU-GPU' && e.worker === 'local_cpu' && /not signed in/.test(e.reason || '')));
   assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*re-auth needed: colab\*\*.*\(\.\.\/Reference\/Re-auth\.md#colab\)/);
+  // A GPU-only job waits for the sign-in instead, and the Inbox lists it under re-auth needed: colab.
+  writeFileSync(join(root, 'job2.yaml'), JSON.stringify({ id: 'AU-GPU2', compute: 'gpu', allowCpuFallback: false, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU2/ck', outDir: 'media-out/colab/AU2/out', checkpointEvery: 1, maxAttempts: 2 }));
+  const q = cli(root, ['colab', 'run', 'job2.yaml'], { COLAB_CLI: colabOut });
+  assert.equal(q.status, 4, q.stdout + q.stderr);
+  const j2 = ops.jobStates(core.readEvents(root))['AU-GPU2'];
+  assert.deepEqual([j2.status, j2.needs, j2.worker, j2.host], ['queued', 'reauth', 'colab', signin.hostKey()]);
+  assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*re-auth needed: colab\*\* \(container [0-9a-f]{12}, since [^;)]+; waiting: AU-GPU2\)/);
   // With Colab's launch route unblocked, the compute route still sends a GPU job to the CPU here, and says why.
   const regPath = join(root, 'Reference', 'Agent_Registry.yaml'); const text = readFileSync(regPath, 'utf8');
   const reg = core.loadConfig('Reference/Agent_Registry.yaml', root); reg.computeBackends.colab.routes.launch.status = 'verified';
   writeFileSync(regPath, text.split('\n').filter((l) => l.startsWith('#')).join('\n') + '\n' + JSON.stringify(reg, null, 2) + '\n');
   const cr = route.route({ id: 'C', kind: 'compute', compute: 'gpu' }, root);
   assert.equal(cr.backend, 'local_cpu'); assert.match(cr.reason, /^Colab is not signed in in this container since /); assert.equal(cr.reauth, 'Reference/Re-auth.md#colab');
+});
+
+test('sign-in: a sign-out message wins over exit 0, and a check with no usable answer queues the run instead of starting it', async () => {
+  const ask = async (worker, env) => {
+    const keep = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]])); Object.assign(process.env, env);
+    try { return (await signin.probe(worker)).state; } finally { for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  };
+  const agyOut = "Error: not signed in; run 'agy login' to sign in"; // the real answer, read by hand in an empty home
+  assert.deepEqual([
+    await ask('codex-cli', { CODEX_BIN: fakeCli('cx-1', 'Not logged in', 1) }),
+    await ask('codex-cli', { CODEX_BIN: fakeCli('cx-2', 'Not logged in', 0) }),
+    await ask('codex-cli', { CODEX_BIN: fakeCli('cx-3', 'Logged in using ChatGPT', 0) }),
+    await ask('codex-cli', { CODEX_BIN: fakeCli('cx-4', 'A new version is available', 0) }),
+    await ask('codex-cli', { CODEX_BIN: join(BIN, 'no-such-codex') }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-1', agyOut, 1) }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-2', agyOut, 0) }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-3', 'Signed in as a test account', 0) }),
+    await ask('antigravity-cli', { AGY_BIN: fakeCli('ag-4', 'boom', 2) }),
+  ], ['missing', 'missing', 'ok', 'error', 'error', 'missing', 'missing', 'ok', 'error']);
+  const root = fixture(); const flag = join(root, 'started');
+  at('2026-12-21T03:00:00Z');
+  const r = cli(root, ['run', '--job', 'AU-E', '--agent', 'codex-cli', '--class', 'codex_cli', '--', 'bash', '-c', `echo ran > '${flag}'`], { CODEX_BIN: join(BIN, 'no-such-codex'), HOME: HOME0 });
+  assert.equal(r.status, 4, r.stdout + r.stderr); assert.ok(!existsSync(flag), 'the agent never started');
+  assert.match(r.stdout, /sign-in check failed: codex-cli gave no usable answer in this container \(codex login status: the CLI is not installed here\)/);
+  const jobs = ops.jobStates(core.readEvents(root)); assert.deepEqual([jobs['AU-E'].status, jobs['AU-E'].needs], ['queued', 'reauth']);
+  assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*sign-in check failed: codex-cli\*\* \(container [0-9a-f]{12}, since 2026-12-21 03:00Z: codex login status: the CLI is not installed here; waiting: AU-E\)/);
+  const rv = route.route({ id: 'R', step: 'reviewer', builderMaker: 'anthropic' }, root, new Date('2026-12-21T03:05:00Z'));
+  assert.notEqual(rv.worker, 'codex-cli'); assert.match(rv.reason, /codex-cli: its sign-in check failed \(codex login status: the CLI is not installed here\) in this container since 2026-12-21T03:00/);
+  assert.equal(cli(root, ['signin', '--worker', 'codex-cli'], { CODEX_BIN: join(BIN, 'no-such-codex') }).status, 4);
+});
+
+test('sign-in: a retry asks again, and a sign-in lost during the wait queues the job instead of failing it', async () => {
+  const root = fixture(); const gone = join(root, 'signed-out');
+  const codex = join(BIN, 'codex-flaky'); writeFileSync(codex, `#!/bin/sh\nif [ -f '${gone}' ]; then echo 'Not logged in'; exit 1; fi\necho 'Logged in using ChatGPT'\n`, { mode: 0o755 });
+  at('2026-12-21T04:00:00Z');
+  // The first attempt ends with a 503, which earns a retry, and the sign-in is lost meanwhile.
+  const r = cli(root, ['run', '--job', 'AU-R', '--agent', 'codex-cli', '--class', 'codex_cli', '--attempts', '2', '--', 'bash', '-c', `touch '${gone}'; echo 'HTTP 503 Service Unavailable' >&2; exit 1`], { CODEX_BIN: codex, HOME: HOME0, TEAM_RETRY_BACKOFF_MS: '10' });
+  assert.equal(r.status, 4, r.stdout + r.stderr); assert.match(r.stdout, /"outcome": "reauth"/);
+  const ev = core.readEvents(root).filter((e) => e.job === 'AU-R');
+  assert.equal(ev.filter((e) => e.status === 'running').length, 1, 'the second attempt never started');
+  assert.equal(ev.find((e) => e.type === 'result').outcome, 'transient');
+  assert.ok(!ev.some((e) => e.status === 'failed'), 'the job never failed');
+  const j = ops.jobStates(core.readEvents(root))['AU-R']; assert.deepEqual([j.status, j.needs, j.host], ['queued', 'reauth', signin.hostKey()]);
 });

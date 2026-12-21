@@ -122,7 +122,7 @@ export function route(job, root = ROOT, at = now()) {
     const dr = driftState(id, events);
     if (dr.drifted) { why.push(`${id}: drifted (${dr.why}); rerun node scripts/team-route.mjs golden`); continue; }
     const si = signinState(id, events, { at });
-    if (si.state === 'missing') { why.push(`${id}: not signed in in this container since ${si.since} (re-auth: ${REAUTH_DOC}#${id})`); continue; }
+    if (si.state === 'missing' || si.state === 'error') { why.push(`${id}: ${si.state === 'missing' ? 'not signed in' : `its sign-in check failed (${si.reason})`} in this container since ${si.since} (re-auth: ${REAUTH_DOC}#${id})`); continue; }
     const pf = preflight({ taskClass: w.taskClass, priority: job.priority }, root, at);
     if (!pf.go) { why.push(`${id}: ${pf.reasons.filter((r) => /stop|gate|budget/.test(r)).join('; ')}`); continue; }
     const st = staleness(w, at);
