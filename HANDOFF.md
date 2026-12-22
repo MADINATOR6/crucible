@@ -316,7 +316,7 @@ Done When:
 ### Media-maker instruction (Codex)
 ```text
 Make the media the task file describes. Claude owns intake, approvals, review, commits and delivery.
-1. Read AGENTS.md (the Higgsfield paragraphs), the task file and the playbook (powershell -NoProfile -ExecutionPolicy Bypass -File scripts/higgsfield.ps1 show). For media-generate, also run `higgsfield account status` and `scripts/higgsfield.ps1 summary -Project <p> -Budget <cap> -Task <ID>`, and note the starting credits; a media-edit task makes no Higgsfield calls.
+1. Read AGENTS.md (External Tools), the Higgsfield and media paragraphs of ccx/TOOL-RULES.md, the task file and the playbook (powershell -NoProfile -ExecutionPolicy Bypass -File scripts/higgsfield.ps1 show). For media-generate, also run `higgsfield account status` and `scripts/higgsfield.ps1 summary -Project <p> -Budget <cap> -Task <ID>`, and note the starting credits; a media-edit task makes no Higgsfield calls.
 2. Stop with Status BLOCKED, before any paid call, when an input is missing or, for media-generate, the CLI is missing or not signed in, the network fails, or the task file has no credit cap or approval id. Never ask the user, never run `higgsfield auth` commands, never install anything.
 3. Before every paid call: quote it with `higgsfield generate cost <model> <same flags>` (free), then run `scripts/higgsfield.ps1 summary -Project <p> -Budget <cap> -Task <ID> -Next <quote>`. Exit 1 means the call would exceed the cap: stop and report. Never raise a cap or switch models to fit one.
 4. Drafts first: `--draft true` where the model offers it, else the lowest resolution, one output. Produce only what the task file asks for in this dispatch; a final needs its own dispatch.

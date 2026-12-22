@@ -42,7 +42,7 @@ After signing in, run `bash cloud/check.sh`: nine OK/FAIL lines (tools, logins, 
 
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
 
-`AGENTS.md` is about 59 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming. If it grows past 64 KiB, raise that value in the script.
+`AGENTS.md` stays under 24,000 bytes (`scripts/test-external-tools.ps1` checks), so it fits Codex's 32 KiB default too. The script still passes `-c project_doc_max_bytes=65536`, as `.codex/config.toml` does on the PC. The details are in `ccx/TOOL-RULES.md` and `ccx/TEAM-RULES.md`; neither Codex nor Antigravity opens them by itself, so name the section a question needs in the prompt.
 
 ## Rules for cloud sessions
 
