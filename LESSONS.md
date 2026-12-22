@@ -10,7 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
-- 2026-12-22 [claude] [web] Test a page's weak moments on purpose, in every state: WebGL off, worker blocked, scripts 5 seconds late. Late scripts showed phones the desk layout, missing WebGL hid a whole house, and every test was green each time (source: Caravel Street site, third round; gym model)
+- 2026-12-22 [claude] [web] Test a page's weak moments on purpose: WebGL off, worker blocked, scripts 5 seconds late, phone held sideways. Late scripts gave phones the desk layout, sideways a card covered the sign, missing WebGL hid a house, and every test was green each time (source: Caravel Street site; gym model)
 - 2026-12-22 [claude] [web] A drawing loop that ends with `raf = requestAnimationFrame(tick)` starts a second one when that frame already asked for the next picture. After one walk three ran at once and 52 green tests missed it. Ask only if none is waiting, and count the calls in a test (source: gym model, stage.js)
 - 2026-12-22 [claude] [3d] To rebuild a place from design pictures: solve every camera, measure each item in two pictures, ask first who made the products, and compare the same small window at 3 to 6 times (source: Reference/Dots draft, team polish.md, A real place from design pictures)
 - 2026-12-22 [claude] [review] A judge's finding is a claim: one called two correct chess positions wrong, another was wrong on half the figures it named. Look close up, then measure all alike things at once; that found a dozen real faults nobody had named (source: Reference/Team map.md; gym model)

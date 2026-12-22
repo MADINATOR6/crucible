@@ -97,7 +97,7 @@ A gym rebuilt as a walk-through from 23 design pictures, Tue 22 Dec 2026: Claude
 ```text
 Quality bar:
 - Nothing on screen smaller than 13 px; buttons and links at least 44 px tall on a phone.
-- Test at 390, 720 and 1440 px wide and put those screenshots in the pull request.
+- Test at 390, 720 and 1440 px wide and at 844 x 390 (a phone held sideways), and put those screenshots in the pull request.
 - Readable code: one statement per line, short comments, no minified source.
 - Keep data (facts, measurements, lists) in its own files, apart from the interface.
 - Mark every invented value as an assumption in a comment, and say on screen what is illustrative.
