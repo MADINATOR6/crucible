@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pull a peg, the fence follows · Lomandra Fence &amp; Gate</title>
+<style>
+@font-face{font-family:"Big Shoulders Display";src:url(big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Instrument Sans";src:url(instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--ink:#13251c;--green:#1c4334;--string:#ff6b16;--wood:#d3bd98;--paper:#fbf8ee;--edge:#6b5637}
+*{box-sizing:border-box}
+html{background:#1c4334;color:var(--ink);font:400 16px/1.45 "Instrument Sans",sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0}
+h1,h2,h3,p{margin:0}
+h1,h2,.big{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:850;line-height:.95;letter-spacing:-.005em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px var(--ink)}
+.off{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* the yard */
+#scene{position:relative;height:100svh;min-height:640px;max-height:1100px;overflow:hidden;background:#cfe0dc linear-gradient(#93bfd6,#d3e3df 24%,#ffe6bf 40%,#8a9a5a 41%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#c.add{cursor:crosshair}
+#yard{position:absolute;left:14%;right:17%;top:27%;bottom:22.500%;pointer-events:none}
+.head{position:absolute;left:0;right:0;top:0;padding:18px 24px 0;text-align:center;pointer-events:none}
+.brand{font-weight:650;font-size:16px}
+.brand span{font-weight:450}
+h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
+.lead{font-size:clamp(16px,1.35vw,19px);font-weight:500}
+#over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#over>*{position:absolute;left:0;top:0;pointer-events:auto;will-change:transform}
+.peg{width:48px;height:48px;padding:0;border-radius:50%;touch-action:none;cursor:grab;display:grid;place-items:center}
+.peg i{width:22px;height:20px;border-radius:11px 11px 4px 4px;background:var(--string);border:3px solid #fff;box-shadow:0 2px 6px #0007;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.peg:hover i,.peg[aria-pressed=true] i{transform:scale(1.32)}
+.peg:active{cursor:grabbing}
+.peg.hint i{animation:hint 1.5s ease-out infinite}
+@keyframes hint{0%{box-shadow:0 2px 6px #0007,0 0 0 0 #ff6b16cc}80%,100%{box-shadow:0 2px 6px #0007,0 0 0 24px #ff6b1600}}
+.tape{height:44px;min-width:44px;padding:0;display:grid;place-items:center}
+.tape b{display:block;padding:1px 9px 5px 8px;font:800 20px/1.1 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:.01em;white-space:nowrap;background:#fff8dc repeating-linear-gradient(90deg,#13251c 0 1.5px,#0000 1.5px 6px) 0 100%/100% 4px no-repeat;border-right:4px solid #8b9396;border-radius:2px;box-shadow:0 2px 5px #0005}
+.tape[aria-pressed=true] b{background-color:var(--string)}
+.eg b::before{content:"Example ";font:650 13px/1 "Instrument Sans",sans-serif;letter-spacing:0;vertical-align:2px}
+
+/* one weathered paling carries the choices */
+#dock{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);display:flex;gap:7px 14px;align-items:flex-end;justify-content:center;padding:6px 24px 8px;background-color:var(--wood);background-size:100% 100%;border-radius:3px;box-shadow:0 1px 0 #fff6 inset,0 -3px 0 #0003 inset,0 10px 22px #0006}
+#dock .set{display:flex;gap:4px;position:relative}
+#dock .set:has(.name){padding-top:17px}
+.name{position:absolute;left:12px;top:0;font-size:14px;line-height:17px;font-weight:500;pointer-events:none}
+.pick{min-height:46px;padding:4px 12px;border-radius:3px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s,transform .09s}
+.pick:hover{background:#13251c22}
+.pick:active{transform:translateY(2px)}
+.pick[aria-pressed=true]{background:var(--green);color:#fff}
+.flip{padding:4px 8px;gap:7px}
+.flip i{position:relative;flex:none;width:36px;height:21px;border-radius:11px;background:#fff9;box-shadow:0 0 0 2px var(--ink) inset;transition:background .2s}
+.flip i::after{content:"";position:absolute;left:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--ink);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.flip[aria-checked=true] i{background:var(--green)}.flip[aria-checked=true] i::after{transform:translateX(15px);background:#fff}
+.pick:disabled{opacity:.45;cursor:default}
+.pick svg{width:26px;height:22px;flex:none}
+#peek{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(660px,calc(100% - 24px));height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border-radius:4px 4px 0 0;box-shadow:0 -2px 16px #0005;font-weight:600;text-align:left}
+#peek::before{content:"";position:absolute;left:50%;top:-9px;width:92px;height:17px;margin-left:-46px;border-radius:5px 5px 2px 2px;background:linear-gradient(#dfe4e4,#8d9798 60%,#6d7779);box-shadow:0 2px 3px #0005}
+#peek em{font-style:normal;background:var(--string);padding:9px 13px;border-radius:3px;white-space:nowrap}
+#ctx{position:absolute;left:0;top:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 6px 5px 12px;background:var(--paper);border-radius:4px;box-shadow:0 8px 24px #0007;font-weight:600;font-size:15px;max-width:calc(100% - 16px)}
+#ctx button{min-height:44px;min-width:44px;padding:0 11px;border-radius:3px;font-weight:600;background:#13251c12}
+#ctx button:hover{background:#13251c26}
+#ctx .br{display:none}
+#ctx input{width:78px;height:44px;border:2px solid var(--ink);border-radius:3px;background:#fff;text-align:center;font-weight:650;font-size:17px}
+#say{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:#fff;border-radius:3px;font-weight:550;font-size:15px;max-width:calc(100% - 24px);text-align:center}
+.snaps canvas{width:100%;aspect-ratio:4/3;display:block;background:#9fb98a}
+#none{position:absolute;left:50%;bottom:172px;width:min(640px,72%);transform:translateX(-50%);text-align:center;font-weight:600}
+/* the verandah boards below */
+#docket{position:relative;padding:56px max(24px,calc(50vw - 560px)) 52px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start;background:#6e5138 center/cover;color:#fff}
+.board{background:linear-gradient(100deg,#a8733f,#8a5a2e);padding:44px 20px 20px;border-radius:9px;position:relative;box-shadow:0 2px 0 #c99559 inset,0 22px 38px #0008;color:var(--ink);transform:rotate(-1.1deg)}
+.board::before{content:"";position:absolute;left:50%;top:-14px;width:170px;height:46px;margin-left:-85px;border-radius:12px 12px 4px 4px;background:linear-gradient(#f2f5f4,#aab3b3 45%,#7b8586 88%,#5c6566);box-shadow:0 5px 8px #0006}
+.board::after{content:"";position:absolute;left:50%;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#7a4f29;box-shadow:0 1px 2px #0008 inset}
+.sheet{background:var(--paper);padding:28px 24px 20px;box-shadow:0 1px 5px #0005}
+.sheet h2{font-size:38px;margin-bottom:10px}
+textarea{width:100%;height:452px;border:0;padding:0;resize:vertical;background:repeating-linear-gradient(#0000 0 27px,#1c433426 27px 28px) local;font-size:16px;line-height:28px;font-weight:500}
+.go{display:flex;align-items:center;gap:14px;margin-top:14px;font-weight:600}
+#copy,.fine button{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
+#copy:hover{background:#ff8437}
+#copy:active{transform:translateY(2px)}
+#changed{background:#ffe3c9;padding:10px 12px;margin-bottom:10px;font-weight:550}
+.fine button{min-height:44px;padding:0 12px;margin:6px 6px 0 0}#stay{background:#13251c1a}
+.side{display:grid;gap:12px}
+.side .big,.side legend{font-size:34px;padding:0;color:#fff;font-weight:800}
+fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
+#rock{display:flex;gap:6px;margin-top:10px}
+#rock label{position:relative;cursor:pointer}
+#rock input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+#rock span{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:3px;background:var(--wood);color:var(--ink);font-weight:650}
+#rock input:checked+span{background:var(--string)}
+#rock input:focus-visible+span{outline:3px solid #fff;outline-offset:3px}
+.on{font-weight:500;font-size:17px;max-width:34em}
+.snaps{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+.snap{background:#fdfcf7;color:var(--ink);padding:9px 9px 8px;box-shadow:0 6px 16px #0007;cursor:pointer;display:block}
+.snap:nth-child(odd){transform:rotate(-1.3deg)}.snap:nth-child(even){transform:rotate(1deg)}
+.snap div{display:flex;gap:9px;align-items:center;min-height:52px;padding-top:7px;font-weight:600;font-size:15px;line-height:1.25}
+.snap input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--green)}
+.sure{grid-column:1/-1;font-weight:650;font-size:18px;text-align:center}
+/* the owner's sign hangs on the steel fence */
+#owner{padding:54px max(24px,calc(50vw - 560px)) 26px;color:#fff;background:#1c4334 repeating-linear-gradient(90deg,#1c4334 0 44px,#2d6a51 52px,#23543f 60px 104px,#0f2a1f 112px,#1c4334 118px 120px);box-shadow:0 14px 0 #2a6049 inset,0 18px 12px #0005 inset}
+#owner h2{font-size:clamp(34px,4.6vw,58px);max-width:18em}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:24px 0}
+.three p{font-size:18px}.three b{display:block;font:800 30px/1.1 "Big Shoulders Display","Arial Narrow",sans-serif;color:#ffb27f}
+footer{margin-top:22px;font-weight:600}
+@media(max-width:1260px){#dock{flex-wrap:wrap;width:min(740px,calc(100% - 16px));padding:7px 12px 8px}#yard{bottom:26%}#say{bottom:216px}#none{bottom:216px}}
+@media(max-width:759px){
+  .head{padding:12px 14px 0}.brand{font-size:15px}h1{margin:5px 0 5px;font-size:min(13.4vw,60px)}h1 span{display:block}.lead{font-size:15px;line-height:1.35}
+  #yard{left:5%;right:10%;top:246px;bottom:250px}#none{bottom:262px}
+  #dock{left:0;right:0;bottom:56px;width:auto;transform:none;border-radius:0;padding:7px 6px 8px;gap:4px;justify-content:space-between}
+  #dock .set{gap:2px;flex:1 1 auto}.pick{flex:1 1 auto;justify-content:center;padding:4px 8px;min-height:44px;font-size:15px}
+  #dock .set:first-child{flex-basis:100%}
+  #peek{width:100%;height:56px;border-radius:0;padding:0 8px 0 12px;font-size:15px;line-height:1.25}#peek::before{display:none}
+  #say{bottom:246px;width:max-content}
+  #dock .set:has(.flip) .pick,#draw,#undo{font-size:14px;padding:4px}.flip{gap:5px}.flip i{width:29px;height:18px}.flip i::after{left:4px;top:4px;width:10px;height:10px}.flip[aria-checked=true] i::after{transform:translateX(11px)}.name{left:8px}#dock [aria-label=Slope]{margin-left:10px}
+  #dock{background-size:1000px 51px}
+  #ctx{z-index:2;width:100%;max-width:none;border-radius:0;align-content:center;justify-content:center;gap:6px;padding:6px 4px;box-shadow:0 -4px 16px #0005}#ctx .br{display:block;flex-basis:100%}
+  .tape b{font-size:18px;padding:1px 6px 5px}
+  #docket{grid-template-columns:minmax(0,1fr);padding:44px 14px 36px;gap:30px}.board{padding:38px 10px 10px}.sheet{padding:20px 14px 14px}.sheet h2{font-size:33px}textarea{height:592px}.snaps{gap:10px}
+  .three{grid-template-columns:1fr;gap:18px}#owner{padding:44px 18px 22px}
+}
+@media(prefers-reduced-motion:reduce){.peg.hint i{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="scene" aria-label="Your yard and your fence line">
+  <canvas id="c" tabindex="0" role="img" aria-label="A backyard by a lake. Left and right arrow keys turn the view."></canvas>
+  <div id="yard" aria-hidden="true"></div>
+  <header class="head">
+    <p class="brand" id="brand"></p>
+    <h1>Pull a peg. <span>The fence follows.</span></h1>
+    <p class="lead">A guide for the first call. The price comes after the site check.</p>
+  </header>
+  <div id="over"></div>
+  <p id="none" hidden>This browser can't draw the yard. The string line, the choices and the docket still work.</p>
+  <p id="say" hidden></p>
+  <div id="ctx" role="group" aria-label="Change this part" hidden></div>
+  <div id="dock" role="group" aria-label="Your fence">
+    <div class="set" role="group" aria-label="Material"><span class="name" aria-hidden="true">Material</span>
+      <button class="pick" data-set="material" data-v="Timber palings"><svg viewBox="0 0 26 22" aria-hidden="true"><path fill="#e3b77f" stroke="#5e3d1c" d="M1.5 3.5h5v18h-5zM7.5 2.5h5v19h-5zM13.500 4h5v17.500h-5zM19.500 3h5v18.500h-5z"/></svg>Timber palings</button>
+      <button class="pick" data-set="material" data-v="Steel sheets"><svg viewBox="0 0 26 22" aria-hidden="true"><path fill="#2f7a5c" stroke="#0c2a1f" d="M1.500 2.500h23v19h-23z"/><path stroke="#8fc7ae" stroke-width="2" d="M6 4v16M12 4v16M18 4v16"/><path stroke="#0c2a1f" stroke-width="1.500" d="M8.500 4v16M14.500 4v16M20.500 4v16"/></svg>Steel sheets</button>
+    </div>
+    <div class="set" role="group" aria-label="Height"><span class="name" aria-hidden="true">Height</span><button class="pick" data-set="height" data-v="1.5">1.5 m</button><button class="pick" data-set="height" data-v="1.8">1.8 m</button></div>
+    <div class="set" role="group" aria-label="Slope"><span class="name" aria-hidden="true">Slope</span><button class="pick" data-set="slope" data-v="Flat">Flat</button><button class="pick" data-set="slope" data-v="Gentle">Gentle</button><button class="pick" data-set="slope" data-v="Steep">Steep</button></div>
+    <div class="set" role="group" aria-label="Extras"><button class="pick flip" role="switch" data-flip="gate"><i></i>Gate</button><button class="pick flip" role="switch" data-flip="old"><i></i>Old fence out</button></div>
+    <div class="set" role="group" aria-label="Draw"><button class="pick" id="draw">Draw mine</button><button class="pick" id="undo">Undo</button></div>
+  </div>
+  <button id="peek"><span id="sum"></span><em>Get the docket</em></button>
+  <p class="off" role="status" id="live"></p>
+</section>
+
+<section id="docket">
+  <div class="board">
+    <div class="sheet">
+      <h2>Docket for the first call</h2>
+      <p class="fine" id="changed" hidden>The fence has changed since you wrote here. <button id="renew">Put the new numbers in</button> <button id="stay">Keep my words</button></p>
+      <textarea id="text" aria-label="Your docket, you can edit it" spellcheck="false"></textarea>
+      <div class="go"><button id="copy">Copy the docket</button><span role="status" id="copied"></span></div>
+    </div>
+  </div>
+  <div class="side">
+    <fieldset><legend class="big">Rock in the ground?</legend><div class="set" id="rock"><label><input type="radio" name="rock" value="yes"><span>Yes</span></label><label><input type="radio" name="rock" value="no"><span>No</span></label><label><input type="radio" name="rock" value="not sure" checked><span>Not sure</span></label></div></fieldset>
+    <h2 class="big">Four photos say the rest</h2>
+    <p class="on">Stand where these were taken, in your own yard. Tick what you have.</p>
+    <div class="snaps" id="snaps"></div>
+    <p class="on" id="fibro" hidden>Is the old fence fibro (cement sheet)? It may contain asbestos.</p>
+  </div>
+  <p class="sure">This is a sketch, not a survey. The boundary and underground services must be checked before digging.</p>
+</section>
+
+<section id="owner">
+  <h2>For the fencing business: know the job before you start the ute</h2>
+  <div class="three">
+    <p><b>You get</b> metres, panels, gate, slope, rock and photos in one message, so you can rule a job in or out from your desk.</p>
+    <p><b>You give</b> your panel widths, gate size, heights and the photos you want to see. Until then every number here is an example.</p>
+    <p><b>You keep</b> the price. The page sends, books and stores nothing, and every docket says that the price comes after your site check.</p>
+  </div>
+  <p class="fine" id="rules"></p>
+  <footer>Example business, invented for this demo.</footer>
+</section>
+</main>
+<script src="kit.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/stage.js"></script>
+<script>
+const SAMPLE = {                       // every number here is an example; the fencing business puts in its own
+  business: 'Lomandra Fence & Gate', place: 'Central Coast NSW',
+  gateWidth: .9, spans: { 'Timber palings': 2.4, 'Steel sheets': 2.35 }, heights: [1.5, 1.8],
+  fall: { Flat: 0, Gentle: 1 / 13, Steep: 1 / 6.5 },                     // metres down per metre towards the house
+  maxStraight: 100, showOwnerPrice: false, pricePerM: [85, 155],
+  start: [[-8.4, 4.3], [-8.4, -6.7], [.5, -8], [8.4, -6.8], [8.4, -1]], gateAt: 1 / 3   // the example yard: 33.8 m
+};
+const $ = id => document.getElementById(id), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], m1 = v => v.toFixed(1);
+let s = { p: SAMPLE.start.map(a => [...a]), material: 'Timber palings', height: 1.8, slope: 'Flat', old: false, gate: true, seg: 1, pos: SAMPLE.gateAt };
+
+// ---- the calculation: one line in, every number out
+function quantities(st) {
+  const runs = st.p.slice(1).map((b, i) => len(st.p[i], b)), total = runs.reduce((a, b) => a + +m1(b), 0) /* the sum of the sides as they are shown */, span = SAMPLE.spans[st.material], w = SAMPLE.gateWidth, n = st.p.length;
+  const closed = n > 3 && len(st.p[0], st.p[n - 1]) < .01, g = st.gate && runs[st.seg] >= w;
+  let gate = null; if (g) { const L = runs[st.seg], rest = L - w; let lo = rest * st.pos; if (rest < .3) gate = { i: st.seg, lo: 0, hi: L }; else { if (lo < .3) lo = 0; else if (rest - lo < .3) lo = rest; gate = { i: st.seg, lo, hi: lo + w }; } }   // no panel narrower than .3 m beside a gate: the gate moves to the post
+  const posts = new Map(), frame = [], at = (i, d) => lerp(st.p[i], st.p[i + 1], d / runs[i]); let far = 0;
+  const post = (i, d) => { const L = runs[i], k = d < 1e-5 ? i : L - d < 1e-5 ? i + 1 : i + ':' + d.toFixed(5), id = closed && k === n - 1 ? 0 : k; if (!posts.has(id)) posts.set(id, { id, at: at(i, d), far: far + d, ry: Math.atan2(st.p[i][1] - st.p[i + 1][1], st.p[i + 1][0] - st.p[i][0]) }); };   // a post that two panels share is counted once, the first and last of a closed line too
+  runs.forEach((L, i) => {
+    if (!L) return;
+    (gate?.i === i ? [[0, gate.lo], [gate.hi, L]] : [[0, L]]).forEach(([u, v], c) => {
+      if (v - u <= 1e-6) return; const n = Math.ceil((v - u) / span - 1e-10);
+      for (let j = 0; j <= n; j++) { const d = u + (v - u) * j / n; post(i, d); if (j < n) frame.push({ key: i + '.' + c + '.' + j, a: at(i, d), b: at(i, u + (v - u) * (j + 1) / n), far: far + d }); }
+    });
+    if (gate?.i === i) { post(i, gate.lo); post(i, gate.hi); }
+    far += L;
+  });
+  let corners = 0; for (let i = closed ? 0 : 1; i < n - 1; i++) { const a = st.p[i ? i - 1 : n - 2], b = st.p[i], c = st.p[i + 1], cos = ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / (len(a, b) * len(b, c)); if (cos < .999) corners++; }
+  return { runs, total, frame, gate, closed, posts: posts.size, postList: [...posts.values()], panels: frame.length, corners };
+}
+
+// ---- drawing helpers
+const dice = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return dice(h); };
+const paper = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+const rgba = (c, a) => `rgba(${c},${a})`;
+function boards(g, w, h, n, seed) {              // n boards side by side, grain from top to bottom, pale so that a tint can colour them
+  const r = dice(seed), bw = w / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = i * bw, tone = 214 + r() * 26; g.save(); g.beginPath(); g.rect(x0, 0, bw, h); g.clip(); g.fillStyle = `rgb(${tone + 8},${tone - 2},${tone - 16})`; g.fillRect(x0, 0, bw, h);
+    for (let k = 0; k < 16; k++) { const x = x0 + r() * bw; g.fillStyle = rgba(r() < .5 ? '110,72,40' : '255,240,214', .04 + r() * .08); g.fillRect(x, 0, 4 + r() * bw * .3, h); }
+    const knots = Array.from({ length: r() * 2.6 | 0 }, () => [x0 + bw * (.2 + r() * .6), h * r(), 5 + r() * 8]);
+    const bend = r() * 9, f = .5 + r() * 1.4;
+    for (let k = 0; k < 46; k++) {
+      const u = r(), dark = r(); g.beginPath(); g.lineWidth = .6 + r() * 1.7; g.strokeStyle = rgba(dark < .8 ? '88,54,28' : '255,244,226', .1 + r() * .3);
+      const a0 = r() * h, a1 = r() < .4 ? h : a0 + r() * h; for (let y = a0 * (r() < .5), q = 0; y <= Math.min(h, a1); y += 14, q++) { let x = x0 + u * bw + Math.sin(y / h * 6.3 * f + i) * bend * (u - .5) * 2; for (const [kx, ky, kr] of knots) { const dy = (y - ky) / (kr * 3.2), pull = Math.exp(-dy * dy) * kr * 1.5; x += (x < kx ? -1 : 1) * pull * Math.exp(-Math.abs(x - kx) / (kr * 2.4)); } q ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    }
+    for (const [kx, ky, kr] of knots) for (let q = 5; q; q--) { g.fillStyle = rgba('74,42,20', .2); g.beginPath(); g.ellipse(kx, ky, kr * .16 * q, kr * .24 * q, 0, 0, 7); g.fill(); }
+    let e = g.createLinearGradient(x0, 0, x0 + bw, 0); e.addColorStop(0, 'rgba(40,22,8,.5)'); e.addColorStop(.05, 'rgba(40,22,8,0)'); e.addColorStop(.95, 'rgba(40,22,8,0)'); e.addColorStop(1, 'rgba(40,22,8,.5)'); g.fillStyle = e; g.fillRect(x0, 0, bw, h);
+    g.restore();
+  }
+}
+const skyPicture = paper(1600, 520, (g, w, h) => {
+  const r = dice(5), e = g.createLinearGradient(0, 0, 0, h); for (const [o, c] of [[0, '#86b9d6'], [.38, '#b9d8df'], [.68, '#e6e8d6'], [.86, '#ffe8c0'], [1, '#ffd9a0']]) e.addColorStop(o, c); g.fillStyle = e; g.fillRect(0, 0, w, h);
+  let l = g.createRadialGradient(-60, h * .92, 0, -60, h * .92, 900); l.addColorStop(0, 'rgba(255,226,160,.95)'); l.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h);
+  for (let c = 0; c < 15; c++) { const cx = r() * w, cy = h * (.12 + r() * .7), wide = 110 + r() * 260, flat = .09 + r() * .07; for (let k = 0; k < 34; k++) { const x = cx + (r() + r() - 1) * wide, y = cy + (r() - .5) * wide * flat, q = 22 + r() * 60; g.save(); g.translate(x, y); g.scale(1.9, .42); const c2 = g.createRadialGradient(0, 0, 0, 0, 0, q); c2.addColorStop(0, `rgba(255,${246 + r() * 8 | 0},${226 + r() * 20 | 0},.16)`); c2.addColorStop(1, 'rgba(255,248,232,0)'); g.fillStyle = c2; g.fillRect(-q, -q, q * 2, q * 2); g.restore(); } }
+});
+</script>
+<script>
+// ---- the yard
+const C = $('c'), scene = $('scene');
+$('brand').innerHTML = `${SAMPLE.business.replace('&', '&amp;')} <span>· ${SAMPLE.place}</span>`;
+const S = window.THREE && window.stage ? stage(C, { fov: 30, sun: [-30, 23.5, 24], sunColor: '#ffdfae', sunPower: 4.2, sky: '#c4d9f0', ground: '#8a8c5c', fill: 1.25, env: 0, area: 21, shadow: 2048, exposure: 1 }) : null;
+let g = spring(0), W = null;                                             // g: how far the ground falls per metre
+const X0 = 7.9, LAKE = -3.7, groundY = x => g.x * (X0 - x);               // level with the verandah steps at X0, higher to the left
+if (S) W = world();
+function world() {
+  const { scene: sc, renderer: R } = S, V = (x, y, z) => new THREE.Vector3(x, y, z), D = new THREE.Object3D(), hue = new THREE.Color(); D.rotation.order = 'YXZ';
+  R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
+  const tex = (c, wrap = true) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  // the light that comes from everywhere: a painted sky
+  { const t = new THREE.CanvasTexture(paper(256, 128, (p, w, h) => { const e = p.createLinearGradient(0, 0, 0, h); for (const [o, c] of [[0, '#6fa6d0'], [.36, '#b9d5e2'], [.49, '#ffe9c4'], [.51, '#8f9860'], [1, '#5c6a37']]) e.addColorStop(o, c); p.fillStyle = e; p.fillRect(0, 0, w, h); })); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; const m = new THREE.PMREMGenerator(R); sc.environment = m.fromEquirectangular(t).texture; sc.environmentIntensity = .55; m.dispose(); }
+  sc.fog = new THREE.Fog('#f3dcb0', 60, 260);
+
+  const upright = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => 'upright'; return m; };   // leaves and blades are lit from their own normal on both sides
+  const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide }), atlas = tex(paper(1024, 1024, (p, w, h) => boards(p, w, h, 8, 11))), wood = new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, roughness: .86 });
+  class Pile { g = [];                                                    // many small parts, each with its own tint, one mesh at the end
+    put(q, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, plank) {
+      if (q.index) q = q.toNonIndexed(); for (const k in q.attributes) if (!/^(position|normal|uv)$/.test(k)) q.deleteAttribute(k);
+      if (plank !== undefined) { const u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * .92 + .04 + (plank % 8 | 0)) / 8, u.getY(i)); }
+      D.position.set(x, y, z); D.rotation.set(rx, ry, rz); D.scale.set(1, 1, 1); D.updateMatrix(); q.applyMatrix4(D.matrix);
+      hue.set(color); const n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) hue.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.g.push(q); return this; }
+    mesh(mat, cast = true, into = sc) { const m = new THREE.Mesh(THREE.mergeGeometries(this.g), mat); m.castShadow = cast; m.receiveShadow = true; into.add(m); this.g = []; return m; } }
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), soft = (w, h, d, r = .012) => new THREE.RoundedBoxGeometry(w, h, d, 1, r), rod = (r, h, n = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
+  const shade = (c, k) => hue.set(c).multiplyScalar(k).getStyle();
+
+  // --- ground: everything that lies on the slope hangs in one sheared group
+  const land = new THREE.Group(); land.matrixAutoUpdate = false; sc.add(land);
+  const tilt = () => land.matrix.set(1, 0, 0, 0, -g.x, 1, 0, g.x * X0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const wob = (x, z) => (Math.sin(x * .31 + 1) * Math.cos(z * .27) * .05 + Math.sin(x * .9 + z * .6) * .015);
+  const bank = z => z > -11.6 ? 0 : -Math.pow(Math.min(1, (-11.6 - z) / 5.4), 1.25) * 5;
+  const lawnMap = tex(paper(512, 512, (p, w, h) => { const r = dice(3); p.fillStyle = '#75874a'; p.fillRect(0, 0, w, h);
+    for (let i = 0; i < 15000; i++) { const x = r() * w, y = r() * h, l = 5 + r() * 13, a = -1.57 + (r() - .5) * 1.7, k = r(), q = i / 15000; p.strokeStyle = k < .06 ? `rgba(206,190,120,${.3 + r() * .4})` : `rgba(${70 + q * 74 + r() * 34 | 0},${90 + q * 76 + r() * 24 | 0},${44 + q * 44 | 0},${.35 + r() * .45})`; p.lineWidth = .8 + r() * 1.2; for (const ox of [0, x > w - 20 ? -w : x < 20 ? w : 0]) for (const oy of [0, y > h - 20 ? -h : y < 20 ? h : 0]) { p.beginPath(); p.moveTo(x + ox, y + oy); p.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); p.stroke(); if (!ox && !oy) break; } } }));
+  const paint = paper(1024, 420, () => {}), paintMap = new THREE.CanvasTexture(paint); paintMap.anisotropy = 8;
+  const lawnMat = new THREE.MeshStandardMaterial({ map: lawnMap, roughness: .95 }), pu = { uPaint: { value: paintMap }, uAt: { value: new THREE.Vector4(-.5, .4, 0, 0) }, uYard: { value: new THREE.Vector4(-8, 8, -9, 9) } };
+  lawnMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, pu);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vW; uniform sampler2D uPaint; uniform vec4 uAt;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
+      float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { float n = ns(vW * .35) * .6 + ns(vW * 1.3) * .28 + ns(vW * 5.) * .12, inside = smoothstep(17., 11., abs(vW.x + 1.)) * smoothstep(-11.4, -10.4, vW.y);
+        float grain = dot(diffuseColor.rgb, vec3(.35, .5, .15));
+        float stripe = smoothstep(-.22, .22, sin((vW.x + ns(vW * .5) * .12) * 3.14159 / 1.15));
+        diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.76, .86, .68), vec3(1.2, 1.16, 1.02), stripe), inside * .92);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.42, 1.12, .78), smoothstep(.6, .85, n) * .42);
+        diffuseColor.rgb *= .86 + n * .28;
+        float bare = smoothstep(-12.2, -14., vW.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .36, .22) * (.6 + grain * 2.), bare * .75);
+        vec2 q = vW - uAt.xy; q = vec2(q.x * cos(uAt.z) - q.y * sin(uAt.z), q.x * sin(uAt.z) + q.y * cos(uAt.z)) / vec2(9.6, 5.4) + .5;
+        if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { float a = texture2D(uPaint, vec2(q.x, 1. - q.y)).r; a *= smoothstep(.02, .26, grain + (ns(vW * 9.) - .5) * .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.96, .95, .9), a * .93); } }`); };
+  { const xs = [], zs = []; for (let i = 0; i <= 44; i++) { const t = i / 22 - 1; xs.push(Math.sign(t) * Math.pow(Math.abs(t), 1.7) * 110); } for (let i = 0; i <= 14; i++) zs.push(-17 + i * .5); for (let i = 1; i <= 26; i++) zs.push(-10 + Math.pow(i / 26, 1.5) * 90);
+    const q = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1), P = q.attributes.position, U = q.attributes.uv; for (let j = 0, k = 0; j < zs.length; j++) for (let i = 0; i < xs.length; i++, k++) { P.setXYZ(k, xs[i], wob(xs[i], zs[j]) + bank(zs[j]), zs[j]); U.setXY(k, xs[i] / 2.6, zs[j] / 2.6); } q.computeVertexNormals();
+    const m = new THREE.Mesh(q, lawnMat); m.receiveShadow = true; land.add(m); }
+  // grass that stands up
+  const blades = (n, h, w, lean, seed) => { const r = dice(seed), P = [], N = [], K = []; for (let i = 0; i < n; i++) { const a = r() * 6.28, l = lean * (.4 + r()), t = h * (.6 + r() * .6), x = (r() - .5) * h * .7, z = (r() - .5) * h * .7, cx = Math.cos(a), cz = Math.sin(a), k = .7 + r() * .5; P.push(x - cz * w, 0, z + cx * w, x + cz * w, 0, z - cx * w, x + cx * l * t, t, z + cz * l * t); for (let q = 0; q < 3; q++) N.push(cx * .3, 1, cz * .3); K.push(.5 * k, .5 * k, .5 * k, .5 * k, .5 * k, .5 * k, 1.25 * k, 1.2 * k, k); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); return q; };
+  const scatter = (q, n, seed, place, cast) => { const m = new THREE.InstancedMesh(q, upright(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })), n), r = dice(seed); let k = 0; for (let i = 0; i < n * 6 && k < n; i++) { const o = place(r); if (!o) continue; D.position.set(o.x, wob(o.x, o.z) + bank(o.z) - .01, o.z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(o.k); D.updateMatrix(); m.setMatrixAt(k, D.matrix); m.setColorAt(k++, hue.set(o.c)); } m.count = k; m.castShadow = !!cast; m.receiveShadow = true; m.frustumCulled = false; land.add(m); return m; };
+  const stripe = x => Math.sin((x + .06) * Math.PI / 1.15) > 0;
+  scatter(blades(6, .07, .005, .5, 1), 6000, 2, r => { const x = -14 + r() * 26, z = -11 + r() * 23; return { x, z, k: .7 + r() * .7, c: stripe(x) ? (r() < .5 ? '#98a65c' : '#a9ae68') : (r() < .5 ? '#6d8145' : '#788a4b') }; });
+  scatter(blades(18, .5, .012, .55, 4), 420, 5, r => { const x = (r() - .5) * 80, z = -12.6 + r() * 1.6 - (r() < .4 ? r() * 2.4 : 0); return { x, z, k: .6 + r() * .9, c: ['#8f9d4e', '#a9a65c', '#71873f', '#c0ad68'][r() * 4 | 0] }; }, true);
+
+  // --- water and the far shore, painted, placed so that the shoreline sits where the page wants it
+  const lakeMap = tex(paper(1024, 1024, (p, w, h) => { const r = dice(9), e = p.createLinearGradient(0, 0, 0, h); for (const [o, c] of [[0, '#6f8f78'], [.05, '#8fae9c'], [.14, '#d9d9b8'], [.34, '#bcd3cf'], [.65, '#8fb6bd'], [1, '#5f959f']]) e.addColorStop(o, c); p.fillStyle = e; p.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5200; i++) { const v = r(), y = v * v * h, l = 10 + r() * 90 * (.3 + v), x = r() * w; p.fillStyle = r() < .5 ? `rgba(255,244,214,${.05 + r() * .24})` : `rgba(48,98,108,${.04 + r() * .16})`; p.fillRect(x, y, l, .8 + v * 3.4 * r()); if (x + l > w) p.fillRect(x - w, y, l, 1); }
+    for (let i = 0; i < 900; i++) { const v = r(), x = w * (.5 + (r() + r() + r() - 1.5) * .34); p.fillStyle = `rgba(255,250,226,${.3 + r() * .6})`; p.fillRect(x, (.05 + v * .5) * h, 3 + r() * 16, .8 + r() * 1.6); } }));
+  lakeMap.wrapT = THREE.ClampToEdgeWrapping;
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: lakeMap, fog: false, toneMapped: false })); sc.add(lake);
+  const hillMap = tex(paper(2048, 256, (p, w, h) => { const r = dice(21), wave = (x, list) => list.reduce((a, [f, m, o]) => a + Math.sin(x / w * 6.2832 * f + o) * m, 0);
+    const ridge = (y, list, top, low) => { const e = p.createLinearGradient(0, y - 60, 0, h); e.addColorStop(0, top); e.addColorStop(1, low); p.fillStyle = e; p.beginPath(); p.moveTo(0, h); for (let x = 0; x <= w + 3; x += 3) p.lineTo(x, y + wave(x, list) + (r() - .5) * (x < 4 || x > w - 4 ? 0 : 2.4)); p.lineTo(w + 3, h); p.fill(); };
+    ridge(92, [[1, 30, .4], [2, 18, 2], [5, 6, 1]], '#a9bcb4', '#d8cfae'); ridge(134, [[1, 16, 3], [3, 17, .5], [7, 5, 2]], '#86a08c', '#b9bb92'); ridge(172, [[2, 13, 1], [3, 10, 4], [9, 3, 0]], '#668a68', '#93a270');
+    for (let q = 0; q < 1500; q++) { const x = r() * w, y = 196 + r() * 44, k = 5 + r() * 9; p.fillStyle = `rgb(${62 + r() * 26 + (y - 196) * .5 | 0},${92 + r() * 26 + (y - 196) * .5 | 0},${58 + r() * 18 | 0})`; for (const o of [0, -w, w]) { if (x + o < -20 || x + o > w + 20) continue; p.beginPath(); p.ellipse(x + o, y, k * 1.15, k, 0, 0, 7); p.fill(); p.save(); p.fillStyle = 'rgba(226,208,120,.32)'; p.beginPath(); p.ellipse(x + o - k * .3, y - k * .32, k * .6, k * .48, 0, 0, 7); p.fill(); p.restore(); } }
+    for (let q = 0; q < 15; q++) { const x = 40 + r() * (w - 80), y = 236 - r() * 26, b = 15 + r() * 10; p.fillStyle = ['#f6ecd8', '#efe0c4', '#e9e6da'][q % 3]; p.fillRect(x, y, b, 8); p.fillStyle = ['#b4664a', '#8a969a', '#a9b0ac'][q % 3]; p.beginPath(); p.moveTo(x - 2, y); p.lineTo(x + b * .3, y - 7); p.lineTo(x + b * .8, y - 7); p.lineTo(x + b + 2, y); p.fill(); p.fillStyle = '#5d6f70'; p.fillRect(x + 4, y + 2.5, 3, 3.5); p.fillRect(x + b - 7, y + 2.5, 3, 3.5); }
+    p.fillStyle = '#e2cf9f'; p.fillRect(0, h - 7, w, 4); p.fillStyle = '#5d7a64'; p.fillRect(0, h - 3, w, 3); }));
+  hillMap.wrapT = THREE.ClampToEdgeWrapping;
+  const hills = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ map: hillMap, transparent: true, fog: false, toneMapped: false })); sc.add(hills);
+  function shore(y, tall, other) {                                               // y: pixels from the top of the picture to the far waterline
+    if (other) { const e = other.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]), at = d => [other.position.x - Math.sin(yaw) * d, LAKE, other.position.z - Math.cos(yaw) * d]; hills.position.set(...at(190)); hills.rotation.y = yaw; hills.scale.set(420, 22, 1); hillMap.repeat.x = 2.4; lake.position.set(...at(103)); lake.rotation.y = yaw; lake.scale.set(420, 1, 176); lakeMap.repeat.x = 2; return; }
+    const r = C.getBoundingClientRect(), cam = S.camera, yaw = Math.atan2(cam.matrixWorld.elements[8], cam.matrixWorld.elements[10]), hit = S.ground({ clientX: r.left + r.width / 2, clientY: r.top + y }, LAKE) || V(cam.position.x - Math.sin(yaw) * 300, LAKE, cam.position.z - Math.cos(yaw) * 300);
+    const flat = shore.far = Math.min(320, Math.hypot(hit.x - cam.position.x, hit.z - cam.position.z)); hit.set(cam.position.x - Math.sin(yaw) * flat, LAKE, cam.position.z - Math.cos(yaw) * flat);
+    const e = cam.matrixWorld.elements, deep = -((hit.x - cam.position.x) * e[8] + (hit.y - cam.position.y) * e[9] + (hit.z - cam.position.z) * e[10]), wpp = 2 * deep * Math.tan(cam.fov * Math.PI / 360) / r.height, H = tall * wpp * 1.12, wide = r.width * wpp * 1.7;
+    hills.position.copy(hit); hills.rotation.y = yaw; hills.scale.set(wide, H, 1); hillMap.repeat.x = wide / (H * 8);
+    const near = flat * .72; lake.position.set(hit.x + Math.sin(yaw) * near / 2, LAKE, hit.z + Math.cos(yaw) * near / 2); lake.rotation.y = yaw; lake.scale.set(wide, 1, near); lakeMap.repeat.x = Math.max(1, wide / near * .8); }
+
+  // --- paperbarks
+  const bark = new THREE.MeshStandardMaterial({ roughness: .95, map: tex(paper(512, 1024, (p, w, h) => { const r = dice(31); p.fillStyle = '#d9cbb6'; p.fillRect(0, 0, w, h);
+    for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, bw = 14 + r() * 60, bh = 50 + r() * 200, c = ['#efe6d6', '#f7f1e6', '#d8c2a6', '#c3a585', '#e6d3bd', '#b7a28a', '#cfa98a', '#e9ddcc'][r() * 8 | 0]; for (const o of [0, -w]) { p.beginPath(); p.moveTo(x + o, y); for (let q = 1; q <= 6; q++) p.lineTo(x + o + bw * q / 6, y + (r() - .5) * 26); for (let q = 1; q <= 5; q++) p.lineTo(x + o + bw + (r() - .5) * 9, y + bh * q / 5); for (let q = 5; q >= 0; q--) p.lineTo(x + o + bw * q / 6, y + bh + (r() - .5) * 34); p.closePath(); p.fillStyle = 'rgba(72,48,32,.42)'; p.save(); p.translate(3, 5); p.fill(); p.restore(); p.fillStyle = c; p.fill(); } }
+    for (let i = 0; i < 260; i++) { p.strokeStyle = `rgba(90,62,44,${.1 + r() * .3})`; p.lineWidth = .7 + r() * 1.6; const x = r() * w, y = r() * h; p.beginPath(); p.moveTo(x, y); p.bezierCurveTo(x + 5, y + 30, x - 6, y + 60, x + (r() - .5) * 14, y + 60 + r() * 120); p.stroke(); } })) });
+  const leafMap = tex(paper(256, 256, (p, w) => { const r = dice(41); for (let i = 0; i < 74; i++) { const a = r() * 6.28, d = 10 + r() * 106, x = w / 2 + Math.cos(a) * d * .88, y = w / 2 + Math.sin(a) * d * .88, k = r(); p.save(); p.translate(x, y); p.rotate(a + (r() - .5) * 1.5); p.fillStyle = `rgb(${150 + k * 90 | 0},${165 + k * 80 | 0},${120 + k * 70 | 0})`; p.beginPath(); p.ellipse(0, 0, 17 + r() * 10, 3.4 + r() * 1.8, 0, 0, 7); p.fill(); p.fillStyle = 'rgba(70,84,44,.3)'; p.fillRect(-17, -.5, 34, 1); p.restore(); } }), false);
+  const leaf = upright(new THREE.MeshStandardMaterial({ map: leafMap, vertexColors: true, alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .75 }));
+  function cards(list, seed) {                                            // clumps of leaf pictures, lit as if each clump were round
+    const r = dice(seed), P = [], N = [], U = [], K = [], I = [], a = V(0, 0, 0), b = V(0, 0, 0), n = V(0, 0, 0), c1 = new THREE.Color();
+    for (const { x, y, z, R: rad, n: count, k, c } of list) for (let i = 0; i < count; i++) {
+      n.set(r() * 2 - 1, r() * 2 - .8, r() * 2 - 1).normalize(); const d = rad * (.3 + Math.sqrt(r()) * .75), o = P.length / 3, half = k * (.7 + r() * .6) / 2; a.set(r() - .5, r() - .5, r() - .5).cross(n).normalize(); b.copy(n).cross(a).addScaledVector(n, (r() - .5) * .9).normalize();
+      c1.set(c[r() * c.length | 0]).multiplyScalar(.6 + .55 * clamp(n.y * .6 + .5) + r() * .16);
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + n.x * d + (a.x * u + b.x * v) * half, y + n.y * d * .78 + (a.y * u + b.y * v) * half, z + n.z * d + (a.z * u + b.z * v) * half); N.push(n.x, n.y + .25, n.z); U.push((u + 1) / 2, (v + 1) / 2); K.push(c1.r, c1.g, c1.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); return q; }
+  function limb(points, r0, r1, seed, rough = .14, n = 11, m = 14) { const curve = new THREE.CatmullRomCurve3(points), f = curve.computeFrenetFrames(m), r = dice(seed), P = [], U = [], I = [], L = curve.getLength(), o = Array.from({ length: n }, () => 1 + (r() - .5) * rough * 2);
+    for (let j = 0; j <= m; j++) { const c = curve.getPointAt(j / m), rad = mix(r0, r1, Math.pow(j / m, .8)) * (1 + (j ? 0 : .35)) * (1 + (r() - .5) * rough * .6); for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, k = rad * o[i % n] * (1 + Math.sin(j * 1.3 + i) * rough * .25); c.clone().addScaledVector(f.normals[j], Math.cos(a) * k).addScaledVector(f.binormals[j], Math.sin(a) * k).toArray(P, P.length); U.push(i / n * Math.max(1, Math.round(r0 * 5)), j / m * L / 2.6); } }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); return q; }
+  const TREE = ['#a9b886', '#94a876', '#bcc48c', '#82976a', '#cfca94', '#a3b28c'];
+  function paperbark(x, z, tall, seed, into, wide = 1) { const r = dice(seed), limbs = [], heads = [], stems = 2 + (r() * 1.6 | 0); let turn = r() * 6;
+    const puff = (x, y, z, k) => heads.push({ x, y, z, R: (.38 + r() * .42) * k, n: 26 + r() * 22 | 0, k: .62, c: TREE });
+    for (let k = 0; k < stems; k++) { const a = turn + k * 6.28 / stems, out = (.6 + r() * .8) * wide, h = tall * (.5 + r() * .16), top = V(Math.cos(a) * out, h, Math.sin(a) * out); limbs.push(limb([V(Math.cos(a) * .12, -.3, Math.sin(a) * .12), V(Math.cos(a) * .34 + (r() - .5) * .3, h * .33, Math.sin(a) * .3), V(Math.cos(a + .4) * out * .75, h * .68, Math.sin(a + .4) * out * .75), top], .2 + r() * .07, .1, seed + k));
+      for (let b = 0; b < 4; b++) { const q = a + (b - 1.5) * .95 + r() * .5, l = (.9 + r() * 1.5) * wide, e = V(top.x + Math.cos(q) * l, h + tall * (.08 + r() * .34), top.z + Math.sin(q) * l), mid = top.clone().lerp(e, .5).add(V(0, .1, 0)); limbs.push(limb([top.clone().lerp(V(0, h * .7, 0), .1), mid, e], .075, .028, seed + 9 * b + k, .1, 7, 6));
+        for (let c = 0; c < 6; c++) { const v = r() * 6.28, d = r() * .95 * wide; puff(e.x + Math.cos(v) * d, e.y + (r() - .35) * .9, e.z + Math.sin(v) * d, wide); } puff(mid.x, mid.y + .45, mid.z, wide * .8); } }
+    for (let c = 0; c < 8; c++) puff((r() - .5) * 1.8 * wide, tall * (.84 + r() * .14), (r() - .5) * 1.8 * wide, wide);
+    const t = new THREE.Group(), T = new THREE.Mesh(THREE.mergeGeometries(limbs), bark), L = new THREE.Mesh(cards(heads, seed), leaf); for (const m of [T, L]) { m.castShadow = m.receiveShadow = true; t.add(m); } t.position.set(x, 0, z); into.add(t); return t; }
+  const left = new THREE.Group(); land.add(left);                         // the trees on the left make room when the line needs it
+  paperbark(-16.6, -3.2, 7.2, 51, left, 1.05); paperbark(-14.2, -10.5, 4.7, 57, left, .75); paperbark(-22, 6, 8, 63, left, 1.2); paperbark(-20.5, -8.5, 7.4, 71, left, 1.1);
+  paperbark(18.4, -9.6, 3.4, 83, land, .8);
+
+  // --- the house on its stumps
+  const home = new THREE.Group(); sc.add(home);
+  { const P = new Pile(), Wd = new Pile(), r = dice(7), X0 = 9.9, X1 = 20, A = -.9, B = 9, F = .62, H = 2.75, wall = '#f3eee0', trim = '#ffffff', E = X0 - 1.95;
+    const lap = (l, x, y, z, ry) => P.put(box(.034, .185, l), shade(wall, .95 + r() * .07), x, y, z, 0, ry, 0);
+    for (let y = F + .08; y < F + H; y += .165) { const q = box(.034, .19, B - A); P.put(q, shade(wall, .95 + r() * .07), X0, y, (A + B) / 2, 0, 0, -.12); P.put(box(X1 - X0, .19, .034), shade(wall, .95 + r() * .07), (X0 + X1) / 2, y, B, -.12); }
+    const xm = (X0 + X1) / 2, rise = 2.35; for (let y = 0; y < rise - .1; y += .165) { const half = (X1 - X0) / 2 * (1 - y / rise); P.put(box(half * 2, .19, .034), shade(wall, .95 + r() * .07), xm, F + H + y + .08, B, -.12); }
+    P.put(box(X1 - X0 - .1, H, B - A - .1), '#b8ad97', xm, F + H / 2, (A + B) / 2);
+    for (const [x, z] of [[X0, B], [X0, A]]) P.put(soft(.13, H, .13), trim, x, F + H / 2, z);
+    P.put(box(X1 - X0 - 1.6, 3.4, B - A - 1.6), '#2f2a24', xm, F - 1.75, (A + B) / 2);
+    P.put(box(X1 - X0, .22, .09), trim, xm, F - .1, B - .02); for (let x = X0 + .1; x < X1; x += 1.93) P.put(box(.2, 3.2, .2), '#8d8069', x, F - 1.8, B - .2);
+    for (let x = X0 + .28; x < X1; x += .2) P.put(box(.085, 3.1, .025), shade('#d9cfb8', .84 + r() * .2), x, F - 1.75, B - .1);
+    const win = (x, y, z, w, h, side) => { const q = side ? [.09, h + .2, w + .2] : [w + .2, h + .2, .09]; P.put(soft(...q), trim, x, y, z); P.put(side ? box(.16, .06, w + .36) : box(w + .36, .06, .16), trim, x - (side ? .03 : 0), y - h / 2 - .1, z + (side ? 0 : .03)); glass.put(side ? box(.03, h, w) : box(w, h, .03), '#ffffff', x - (side ? .045 : 0), y, z + (side ? 0 : .045)); for (const o of [-1, 1]) P.put(side ? box(.04, h, .045) : box(.045, h, .04), trim, x - (side ? .055 : -o * w / 6), y, z + (side ? o * w / 6 : .055)); P.put(side ? box(.04, .045, w) : box(w, .045, .04), trim, x - (side ? .055 : 0), y + h * .12, z + (side ? 0 : .055)); };
+    const glass = new Pile(); win(X0, F + 1.55, 1.1, 1.6, 1.35, true); win(X0, F + 1.55, 7.2, 1.7, 1.35, true); win(12.6, F + 1.55, B, 1.7, 1.35, false); win(16.8, F + 1.55, B, 1.7, 1.35, false);
+    P.put(soft(.1, 2.2, 1.06), trim, X0, F + 1.1, 4); P.put(soft(.08, 2.06, .9), '#2f5a4a', X0 - .03, F + 1.05, 4); glass.put(box(.03, .95, .56), '#ffffff', X0 - .075, F + 1.45, 4); P.put(new THREE.SphereGeometry(.035, 8, 6), '#c9a35a', X0 - .1, F + 1, 4.34);
+    for (let z = A + .07; z < B; z += .142) Wd.put(box(.13, 1.96, .035).rotateZ(Math.PI / 2), shade('#b98d62', .82 + r() * .3), X0 - .98, F - .02, z, Math.PI / 2 * 0, 0, 0, r() * 8);
+    P.put(box(.05, .2, B - A), trim, E - .01, F - .13, (A + B) / 2); P.put(box(1.96, .2, .05), trim, X0 - .98, F - .13, B);
+    const posts = [A + .06, A + 3.3, B - 3.3, B - .06]; for (const z of posts) { P.put(soft(.115, 2.18, .115), trim, E + .08, F + 1.09, z); P.put(box(.12, 3, .12), '#6d6152', E + .1, F - 1.7, z); P.put(soft(.17, .06, .17), trim, E + .08, F + 2.05, z); }
+    P.put(soft(.1, .17, B - A + .1), trim, E + .08, F + 2.24, (A + B) / 2);
+    for (const [a, b] of [[posts[0], posts[1]], [posts[2], posts[3]]]) { P.put(soft(.075, .06, b - a), trim, E + .08, F + .95, (a + b) / 2); P.put(box(.05, .05, b - a), trim, E + .08, F + .14, (a + b) / 2); for (let z = a + .16; z < b - .05; z += .15) P.put(box(.028, .8, .028), trim, E + .08, F + .55, z); }
+    for (let k = 0; k < 3; k++) { Wd.put(box(.3, 1.5, .045).rotateX(Math.PI / 2), '#a98058', E - .14 - k * .3, F - .16 - k * .18, 4, 0, 0, 0, k + 2); P.put(box(.03, .16, 1.46), trim, E - .02 - k * .3, F - .26 - k * .18, 4); }
+    // a chair, boots and two pots by the steps
+    { const cz = 6.6, cx = X0 - .75, w = '#8b5a36'; for (const [a, b] of [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]]) Wd.put(box(.05, .42, .05), w, cx + a, F + .21, cz + b, 0, 0, 0, 1); for (let k = 0; k < 5; k++) Wd.put(box(.09, .56, .025).rotateX(Math.PI / 2), w, cx - .22 + k * .11, F + .43, cz, 0, 0, 0, k); for (let k = 0; k < 5; k++) Wd.put(box(.025, .62, .09), w, cx + .27, F + .72, cz - .22 + k * .11, 0, 0, -.16, k); P.put(soft(.4, .09, .42, .04), '#d9642f', cx, F + .49, cz); }
+    for (const [x, z, k] of [[E - .35, 2.7, 1], [E - .5, 5.35, .8]]) P.put(rod(.17 * k, .36 * k, 14, .24 * k), '#b5603c', x, .18 * k, z);
+    P.mesh(matte, true, home); Wd.mesh(wood, true, home);
+    const G = glass.mesh(new THREE.MeshStandardMaterial({ color: '#5e7a80', vertexColors: true, roughness: .08, metalness: .55, envMapIntensity: 2.2 }), false, home);
+    // corrugated iron
+    const iron = (x0, y0, x1, y1, za, zb) => { const n = Math.round((zb - za) / .19) * 4, P = [], N = [], K = [], I = [], l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / l, ny = (x1 - x0) / l, sg = ny < 0 ? -1 : 1, c = new THREE.Color(), rr = dice(77); let sheet = 1; for (let i = 0; i <= n; i++) { const z = mix(za, zb, i / n), a = i / 4 * 6.2832, o = Math.cos(a) * .03, sl = -Math.sin(a) * .03 * 33; if (i % 20 === 0) sheet = .9 + rr() * .18; for (const [t, x, y] of [[0, x0, y0], [1, x1, y1]]) { P.push(x + nx * sg * o, y + ny * sg * o, z); const v = V(nx * sg, ny * sg, -sl).normalize(); N.push(v.x, v.y, v.z); c.set('#c3cac8').multiplyScalar(sheet * (t ? 1 : .93)); K.push(c.r, c.g, c.b * .98); } if (i < n) { const q = i * 2; I.push(...(x1 > x0 ? [q, q + 2, q + 1, q + 2, q + 3, q + 1] : [q, q + 1, q + 2, q + 2, q + 1, q + 3])); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); return q; };
+    const roof = new THREE.Mesh(THREE.mergeGeometries([iron(E - .28, F + 2.22, X0 + .05, F + 2.78, A - .25, B + .25), iron(X0 - .38, F + H + .06, xm, F + H + rise + .12, A - .4, B + .45), iron(X1 + .38, F + H + .06, xm, F + H + rise + .12, A - .4, B + .45)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .35, side: THREE.DoubleSide })); roof.castShadow = roof.receiveShadow = true; home.add(roof);
+    const T = new Pile(); T.put(rod(.09, B - A + .9, 10).rotateX(Math.PI / 2), '#cfd5d2', xm, F + H + rise + .12, (A + B) / 2); T.put(soft(.12, .12, B - A + .9, .03), trim, X0 - .42, F + H + .02, (A + B) / 2); T.put(soft(.1, .1, B - A + .5, .03), trim, E - .33, F + 2.18, (A + B) / 2); T.put(rod(.045, 2.6), trim, X0 - .1, F + 1.3, B - .12);
+    const sl = Math.atan2(rise, (X1 - X0) / 2 + .38), ll = Math.hypot(rise, (X1 - X0) / 2 + .38); for (const q of [-1, 1]) T.put(soft(ll, .2, .05), trim, xm + q * ((X1 - X0) / 4 + .19), F + H + rise / 2 + .04, B + .44, 0, 0, -q * sl); T.mesh(matte, true, home); }
+
+  // --- garden bed along the verandah
+  { const r = dice(14), L = []; for (let i = 0; i < 9; i++) { const z = -.5 + i * 1.03 + (i > 2 && i < 6 ? 99 : 0); if (z < 20) L.push({ x: 7.2 + r() * .35, y: .26 + r() * .1, z, R: .34 + r() * .2, n: 40, k: .3, c: ['#6f8a46', '#86984f', '#5b7a3f'] }); } L.push({ x: 7.45, y: .62, z: 2.7, R: .3, n: 40, k: .26, c: ['#7f9b4d', '#95a75b'] }, { x: 7.42, y: .52, z: 5.35, R: .26, n: 34, k: .24, c: ['#7f9b4d', '#5f8147'] }); const m = new THREE.Mesh(cards(L, 15), leaf); m.castShadow = m.receiveShadow = true; home.add(m);
+    const F = new Pile(); for (let i = 0; i < 46; i++) { const o = L[r() * 7 | 0], a = r() * 6.28; F.put(new THREE.SphereGeometry(.035 + r() * .02, 5, 4), r() < .6 ? '#e2503a' : '#f6c9bd', o.x + Math.cos(a) * o.R * .8, o.y + .12 + r() * o.R * .8, o.z + Math.sin(a) * o.R * .8); } F.mesh(matte, false, home); }
+
+  // --- the clothes line turns slowly in the lake breeze
+  const hoist = new THREE.Group(), arms = new THREE.Group(); hoist.position.set(3, 0, -3.6); sc.add(hoist); hoist.add(arms);
+  { const P = new Pile(), M = '#c9d0cf'; P.put(rod(.035, 2.05), M, 0, 1.02, 0).put(rod(.14, .1, 12), '#9d9a90', 0, .04, 0).put(rod(.05, .5), '#9aa3a3', 0, 1.6, 0); P.put(rod(.016, .34).rotateZ(1.57), '#9aa3a3', .18, 1.35, 0); P.mesh(matte, true, hoist);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; P.put(rod(.022, 2.05, 7, .016).rotateZ(-1.5).translate(1.0, 0, 0), M, 0, 1.98, 0, 0, a); P.put(rod(.012, .95, 6).rotateZ(-1.02).translate(.42, 0, 0), M, 0, 1.76, 0, 0, a); }
+    for (const d of [.85, 1.25, 1.65, 2]) for (let k = 0; k < 4; k++) P.put(rod(.006, d * 1.414, 4).rotateX(Math.PI / 2), '#e9ece8', d / 2 * Math.cos(k * 1.5708) - d / 2 * Math.sin(k * 1.5708) * -1, 1.96 + d * .036, 0, 0, 0, 0);
+    P.g.length -= 16; for (const d of [.85, 1.25, 1.65, 2]) for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .7854; P.put(rod(.007, d * 1.414, 4).rotateX(Math.PI / 2), '#eef0ea', Math.cos(a) * d * .7071, 1.97 + d * .036, -Math.sin(a) * d * .7071, 0, a); }
+    P.mesh(matte, true, arms);
+    const cloth = (shape, w, h, c, k, d, off, seed) => { const r = dice(seed), q = shape || new THREE.PlaneGeometry(w, h, 14, 8).translate(0, -h / 2, 0), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), t = -y / h; p.setZ(i, Math.sin(x * 9 / w + seed) * .05 * t + Math.sin(x * 3 / w + 1 + seed) * .16 * t + t * .1); p.setY(i, y - Math.cos(x / w * 3.14) * .035 * (1 - t)); } q.computeVertexNormals(); const a = k * 1.5708 + .7854; q.translate(0, 0, 0).rotateY(Math.PI / 2); q.translate(0, 0, off); P.put(q, c, Math.cos(a) * d * .7071, 1.97 + d * .036, -Math.sin(a) * d * .7071, 0, a); };
+    const shirt = (w, h) => { const q = new THREE.Shape(); q.moveTo(-w * .32, 0); q.lineTo(-w * .5, -h * .26); q.lineTo(-w * .38, -h * .36); q.lineTo(-w * .3, -h * .26); q.lineTo(-w * .31, -h); q.lineTo(w * .31, -h); q.lineTo(w * .3, -h * .26); q.lineTo(w * .38, -h * .36); q.lineTo(w * .5, -h * .26); q.lineTo(w * .32, 0); q.lineTo(w * .1, 0); q.lineTo(0, -h * .07); q.lineTo(-w * .1, 0); return new THREE.ShapeGeometry(q); };
+    cloth(null, 1.9, 1.35, '#fffdf4', 0, 2, 0, 1); cloth(null, .62, 1, '#2f7f8d', 1, 2, -.8, 2); cloth(null, .62, 1, '#f1b63c', 1, 2, -.05, 3); cloth(shirt(.86, .74), .86, .74, '#e8583a', 1, 2, .75, 4); cloth(shirt(.9, .8), .9, .8, '#7fa8c4', 2, 2, -.7, 5); cloth(shirt(.9, .78), .9, .78, '#fdf6e6', 2, 2, .25, 6); cloth(null, .5, .7, '#cf4f6b', 2, 2, 1, 7); cloth(null, 1.5, 1.1, '#cfe0dc', 3, 1.65, 0, 8);
+    P.mesh(matte, true, arms); }
+
+  // --- the fence: pools of posts, rails, palings and sheets that find their place one after the other
+  const steel = new THREE.MeshStandardMaterial({ roughness: .36, metalness: .12, side: THREE.DoubleSide, envMapIntensity: 1.7 }), steelV = steel.clone(); steelV.vertexColors = true;
+  const own = new THREE.MeshStandardMaterial({ map: atlas, roughness: .84 }); own.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aU;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2((vMapUv.x * .92 + .04 + floor(aU * 8.)) / 8., vMapUv.y * .7 + fract(aU * 37.) * .3);'); };
+  const flip = q => { const u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); return q; };
+  const RIB = [[0, 0], [.07, 0], [.095, 1], [.2, 1], [.225, 0], [.32, 0], [.345, 1], [.45, 1], [.475, 0], [.57, 0], [.595, 1], [.7, 1], [.725, 0], [.82, 0], [.845, 1], [.95, 1], [.975, 0], [1, 0]];
+  const sheetGeo = (() => { const P = [], N = [], U = []; for (let i = 1; i < RIB.length; i++) { const [a, p] = RIB[i - 1], [b, q] = RIB[i], z0 = (p - .5) * .075, z1 = (q - .5) * .075, n = V(-(z1 - z0), 0, (b - a) * .78).normalize(); for (const [x, y, z] of [[a, 0, z0], [b, 0, z1], [b, 1, z1], [a, 0, z0], [b, 1, z1], [a, 1, z0]]) { P.push(x, y, z); N.push(n.x, 0, n.z); U.push(x, y); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return q; })();
+  const pool = (q, mat, n) => { const m = new THREE.InstancedMesh(q, mat, n); if (mat === own) q.setAttribute('aU', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); m.setColorAt(0, hue.set('#fff')); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sc.add(m); return m; };
+  const up = q => q.translate(0, .5, 0), along = q => q.translate(.5, 0, 0);
+  const pools = { post: pool(up(box(1, 1, 1)), own, 140), rail: pool(flip(along(box(1, 1, 1))), own, 420), paling: pool(up(box(1, 1, 1)), own, 2400), sPost: pool(up(new THREE.RoundedBoxGeometry(1, 1, 1, 1, .06)), steel, 140), sRail: pool(along(box(1, 1, 1)), steel, 300), sheet: pool(sheetGeo, steel, 520), plinth: pool(flip(along(box(1, 1, 1))), own, 140), stake: pool(up(box(1, 1, 1)), own, 20), cap: pool(up(new THREE.RoundedBoxGeometry(1, 1, 1, 1, .12)), new THREE.MeshStandardMaterial({ color: '#ff6b16', roughness: .5, emissive: '#ff4a00', emissiveIntensity: .3 }), 20), string: pool(rod(1, 1, 6).rotateZ(-Math.PI / 2).translate(.5, 0, 0), new THREE.MeshStandardMaterial({ color: '#ff6b16', roughness: .6, emissive: '#ff5200', emissiveIntensity: .55 }), 200) };
+  const HONEY = ['#e3bd8d', '#d8ae7c', '#eccb9c', '#dcb485', '#cfa679', '#e6c190'], IRON = '#4a7360', CAPS = '#3a6150';
+  let parts = [], born = new Map(), pegTops = [], strung = [], busyUntil = 0;
+  function build(q, st, now, wave) {                                      // wave: the whole line goes up again, else only what is new
+    const H = st.height, tim = st.material === 'Timber palings', out = [], next = new Map(), total = Math.max(1, q.total), pace = Math.min(1.5, .5 + total * .03), tops = new Map();
+    const add = (id, kind, o) => { const k = kind + id; let t = wave ? undefined : born.get(k); if (t === undefined) { t = now + (wave ? o.s / total * pace : 0) + o.late; busyUntil = Math.max(busyUntil, t + .5); } next.set(k, t); out.push({ kind, t, rx: 0, rz: 0, ...o }); };
+    for (const f of q.frame) {
+      const { a, b, key } = f, L = len(a, b), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, ry = Math.atan2(-dz, dx), nx = Math.sin(ry), nz = Math.cos(ry), base = Math.max(groundY(a[0]), groundY(b[0])) + .03, low = Math.min(groundY(a[0]), groundY(b[0])), R = hash(key + st.material);
+      const put = (kind, id, u, y, off, sx, sy, sz, late, c, rz = 0, rx = 0) => add(key + ':' + id, kind, { x: a[0] + dx * u + nx * off, y, z: a[1] + dz * u + nz * off, ry, sx, sy, sz, rz, rx, s: f.far + u, late, c, u: R() });
+      for (const p of [a, b]) { const k = p[0].toFixed(3) + p[1].toFixed(3); tops.set(k, Math.max(tops.get(k) ?? -99, base + H)); }
+      if (tim) {
+        const rails = H > 1.6 ? [.28, H * .52, H - .28] : [.28, H - .28]; rails.forEach((y, i) => put('rail', 'r' + i, 0, base + y, .005, L, .085, .045, .14 + i * .05, HONEY[R() * 6 | 0]));
+        const n = Math.max(1, Math.round(L / .122)), w = L / n; for (let i = 0; i < n; i++) { const u = (i + .5) * w, g0 = groundY(a[0] + dx * u) - .03, top = base + H + (R() - .5) * .028; put('paling', i, u, g0, -.03 - (i & 1) * .014, w * .9, top - g0, .017, .3 + i * .016, hueOf(HONEY, R), (R() - .5) * .012); }
+      } else {
+        put('sRail', 'b', 0, base + .05, 0, L, .075, .085, .14, CAPS); put('sRail', 't', 0, base + H - .035, 0, L, .075, .085, .2, CAPS);
+        const n = Math.max(1, Math.round(L / .78)); for (let i = 0; i < n; i++) put('sheet', i, i * L / n, base + .04, 0, L / n, H - .07, 1, .32 + i * .07, '#' + hue.set(IRON).multiplyScalar(.96 + R() * .1).getHexString());
+      }
+      if (base - low > .06) put('plinth', 'p', 0, (base + .06 + low - .12) / 2, 0, L, base - low + .18, .05, .1, '#8f7a60');
+    }
+    const gp = q.gate && [lerp(st.p[q.gate.i], st.p[q.gate.i + 1], q.gate.lo / q.runs[q.gate.i]), lerp(st.p[q.gate.i], st.p[q.gate.i + 1], q.gate.hi / q.runs[q.gate.i])], gateBase = gp ? Math.max(groundY(gp[0][0]), groundY(gp[1][0])) + .05 : 0;
+    const rests = new Map(); strung = [];
+    for (const o of q.postList) { const [x, z] = o.at, k = x.toFixed(3) + z.toFixed(3), byGate = gp && gp.some(p => len(p, o.at) < 1e-3), y = groundY(x) - .1, top = Math.max(tops.get(k) ?? -99, byGate ? gateBase + H + (tim ? .1 : .02) : -99) + (tim ? (byGate ? .02 : -.05) : .03), nx = Math.sin(o.ry), nz = Math.cos(o.ry), off = tim ? .07 : 0, R = hash('post' + o.id), w = tim ? .115 : .1; add(String(o.id), tim ? 'post' : 'sPost', { x: x + nx * off, y, z: z + nz * off, ry: o.ry, sx: w, sy: top - y, sz: w, s: o.far, late: 0, c: tim ? hueOf(['#c9a475', '#bd9869', '#d2ae80'], R) : CAPS, u: R(), rz: tim ? (R() - .5) * .012 : 0 }); const on = { x, z, far: o.far, y: Math.max(tops.get(k) ?? -99, byGate ? gateBase + H + .1 : -99) + .045 }; rests.set(k, on); strung.push(on); }
+    // the string lies on the posts, and every peg is the cap of its corner post; a peg without a fence yet is a short stake
+    strung.sort((a, b) => a.far - b.far); if (q.closed && strung.length) strung.push(strung[0]);
+    pegTops = st.p.map(p => { const on = rests.get(p[0].toFixed(3) + p[1].toFixed(3)); return { x: p[0], z: p[1], y: on ? on.y : groundY(p[0]) + .7, bare: !on }; });
+    pegTops.forEach((p, i) => { if (p.bare) out.push({ kind: 'stake', t: -9, x: p.x, y: groundY(p.x) - .1, z: p.z, ry: .3, rx: 0, rz: 0, sx: .085, sy: .8, sz: .085, c: '#c9a679', u: .3 }); out.push({ kind: 'cap', t: -9, x: p.x, y: p.y - .3, z: p.z + (p.bare || !tim ? 0 : .05), ry: 0, rx: 0, rz: 0, sx: .2, sy: .33, sz: .2, c: '#ffffff', u: .3 + i * .07 }); });
+    parts = out; born = next; place(now);
+    // the gate leaf
+    leafs.visible = !!gp; if (gp) { const w = len(...gp), ry = Math.atan2(gp[0][1] - gp[1][1], gp[1][0] - gp[0][0]), k = st.material + H + w.toFixed(3); leafs.position.set(gp[0][0], gateBase, gp[0][1]); leafs.rotation.y = ry; if (k !== leafs.key) { leafs.key = k; gateLeaf(tim, w, H); } }
+    return { gp, gateBase };
+  }
+  const hueOf = (list, R) => '#' + hue.set(list[R() * list.length | 0]).multiplyScalar(.86 + R() * .26).getHexString();
+  const leafs = new THREE.Group(), hinge = new THREE.Group(); leafs.add(hinge); sc.add(leafs);
+  function gateLeaf(tim, w, H) { for (const m of [...hinge.children]) { m.geometry.dispose(); hinge.remove(m); } const P = new Pile(), M = new Pile(), r = dice(8), a = .06, b = w - .06, l = b - a;
+    if (tim) { const F = '#f7e6c6', n = Math.round(l / .11); for (let i = 0; i < n; i++) P.put(box(l / n * .8, H - .06 + (r() - .5) * .02, .018), hueOf(HONEY, r), a + (i + .5) * l / n, H / 2, -.02, 0, 0, 0, i + 2); for (const y of [.26, H - .3]) P.put(box(.12, l, .05).rotateZ(Math.PI / 2), F, w / 2, y, .014, 0, 0, 0, 3); for (const x of [a + .045, b - .045]) P.put(box(.09, H - .1, .045), F, x, H / 2, .012, 0, 0, 0, 1); const d = Math.hypot(l - .1, H - .56); P.put(box(.1, d, .04).rotateZ(-Math.atan2(l - .1, H - .56)), F, w / 2, H / 2, .014, 0, 0, 0, 5); P.mesh(wood, true, hinge); }
+    else { for (const y of [.06, H * .5, H - .06]) P.put(box(l, .09, .13), IRON, w / 2, y, 0); for (const x of [a + .03, b - .03]) P.put(box(.085, H - .04, .13), IRON, x, H / 2, 0); const q = sheetGeo.clone(); q.scale(l - .08, H - .16, .8); P.put(q, IRON, a + .04, .08, 0); P.mesh(steelV, true, hinge); }
+    for (const y of [.26, H - .3]) M.put(box(.44, .07, .014), '#20292a', a + .2, y, .07).put(rod(.018, .1), '#39423f', a - .02, y, .03); M.put(soft(.13, .05, .05, .01), '#39423f', b - .06, H * .58, .08).put(soft(.05, .16, .03, .01), '#c9a35a', b - .05, H * .58 + .02, .1); M.mesh(matte, true, hinge); }
+  const drop = { post: e => [0, 2.1 * (1 - e * e), 0], sPost: e => [0, 2.1 * (1 - e * e), 0], paling: e => [0, 1.1 * (1 - e) * (1 - e), (1 - e) * .5], sheet: e => [0, 1.9 * (1 - e) * (1 - e), 0] };
+  let pluck = 0, pluckAt = -9;
+  function place(now) {                                                   // writes every part where it is at this moment; true while something still falls
+    const n = {}; for (const k in pools) n[k] = 0; let moving = false;
+    for (const o of parts) {
+      const P = pools[o.kind], e = clamp((now - o.t) / .4), i = n[o.kind]; if (e <= 0) { moving = true; continue; } if (i >= P.instanceMatrix.count) continue; if (e < 1) moving = true;
+      const [, dy, dr] = e < 1 && drop[o.kind] ? drop[o.kind](e) : [0, 0, 0]; D.position.set(o.x, o.y + dy, o.z); D.rotation.set(o.rx, o.ry, o.rz + dr); D.scale.set(drop[o.kind] || o.sx < .2 ? o.sx : o.sx * (1 - Math.pow(1 - e, 3)), o.sy, o.sz); D.updateMatrix(); P.setMatrixAt(i, D.matrix); P.setColorAt(i, hue.set(o.c)); if (P.geometry.attributes.aU) P.geometry.attributes.aU.setX(i, o.u); n[o.kind]++; }
+    const age = now - pluckAt, amp = age < 1.4 && !calm.matches ? pluck * Math.exp(-age * 3.4) * Math.sin(age * 34) : 0; if (amp) moving = true; let i = 0;
+    for (let k = 1; k < strung.length; k++) { const a = strung[k - 1], b = strung[k], m = strung.length < 90 ? 2 : 1, at = t => V(mix(a.x, b.x, t), mix(a.y, b.y, t) + Math.abs(Math.sin(t * Math.PI) * amp), mix(a.z, b.z, t)); for (let j = 0; j < m && i < 200; j++) { const u = at(j / m), v = at((j + 1) / m), d = v.clone().sub(u), l = d.length(); D.position.copy(u); D.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y / (l || 1), -1, 1))); D.scale.set(l * 1.01, .03, .03); D.updateMatrix(); pools.string.setMatrixAt(i, D.matrix); pools.string.setColorAt(i++, hue.set('#fff')); } } n.string = i;
+    for (const k in pools) { const P = pools[k]; P.count = n[k]; P.instanceMatrix.needsUpdate = P.instanceColor.needsUpdate = true; if (P.geometry.attributes.aU) P.geometry.attributes.aU.needsUpdate = true; }
+    return moving; }
+
+  // --- the old fence: grey, thirsty, leaning; it falls when it is to be taken away
+  const oldies = [];
+  { const r = dice(91), GREY = ['#d3d3ce', '#c0c1be', '#dedbd2', '#b4b6b4', '#cdc6ba']; for (let k = 0; k < 3; k++) { const P = new Pile(), G = new THREE.Group(); G.position.set(6.1 - k * 2.12, 0, 6.5 + (r() - .5) * .1); for (const y of [.3, 1.02]) P.put(box(.075, 2.1, .04).rotateZ(Math.PI / 2 + (r() - .5) * .04), shade('#b9b9b4', .8 + r() * .3), -1.05, y, 0, 0, 0, 0, r() * 8); P.put(box(.11, 1.45, .1), '#a9a8a2', 0, .62, -.06, 0, 0, (r() - .5) * .08, 2); if (k === 2) P.put(box(.11, 1.4, .1), '#a9a8a2', -2.1, .6, -.06, 0, 0, .1, 5);
+    for (let i = 0; i < 16; i++) { if (r() < .16) continue; const h = 1.22 + (r() - .5) * .16 - (r() < .12 ? .4 : 0); P.put(box(.112, h, .015), shade(GREY[r() * 5 | 0], .8 + r() * .34), -.07 - i * .131, h / 2 - .02, .03, 0, 0, (r() - .5) * (r() < .2 ? .3 : .05), r() * 8); } P.mesh(wood, true, G); land.add(G); oldies.push({ G, lean: [-.2, .07, -.27][k], tw: [.02, -.05, .04][k], x: spring([-.2, .07, -.27][k]) }); } }
+
+  // --- two magpies
+  { const P = new Pile(), K = '#15181a', Wt = '#f4f4ef', ball = (a, b, c) => new THREE.SphereGeometry(1, 12, 9).scale(a, b, c); for (const [x, z, a, dip] of [[5.1, 1.2, 2.5, .1], [5.9, 2.3, -.7, -.5]]) { const put = (q, c, u, y, v = 0, rx = 0, rz = 0) => { q = q.toNonIndexed().rotateZ(rz).translate(u, y, v).rotateY(a); P.put(q, c, x, 0, z); }; put(ball(.17, .1, .095), K, 0, .25, 0, 0, .3); put(ball(.075, .07, .065), K, .17 + (dip < 0 ? .06 : 0), .38 + dip * .3 * (dip < 0), 0); put(ball(.06, .055, .062), Wt, .105, .345 + (dip < 0 ? -.03 : 0), 0); put(ball(.1, .03, .1), Wt, -.04, .285, 0, 0, .3); put(box(.2, .02, .07), K, -.22, .19, 0, 0, .35); put(new THREE.ConeGeometry(.02, .09, 6).rotateZ(-1.57 - (dip < 0 ? .7 : 0)), '#aebfc8', dip < 0 ? .295 : .27, dip < 0 ? .2 : .375, 0); for (const v of [-.035, .035]) put(rod(.008, .17, 5), K, .01, .085, v); } P.mesh(matte, true, land); }
+
+  // --- strappy lomandra, the plant the business is named after
+  { const straps = (seed) => { const r = dice(seed), P = [], N = [], K = []; for (let i = 0; i < 54; i++) { const a = r() * 6.28, l = .5 + r() * .45, out = .25 + r() * .55, w = .013, cx = Math.cos(a), cz = Math.sin(a), pt = t => [cx * out * l * t * t * 1.3 + cx * .05, l * (t * 1.25 - t * t * .62), cz * out * l * t * t * 1.3 + cz * .05], k = .75 + r() * .4; for (let j = 0; j < 4; j++) { const u = pt(j / 4), v = pt((j + 1) / 4), w0 = w * (1 - j / 4.4), w1 = w * (1 - (j + 1) / 4.4), q = [[u, -w0], [u, w0], [v, w1], [u, -w0], [v, w1], [v, -w1]]; for (const [p, s] of q) { P.push(p[0] - cz * s, p[1], p[2] + cx * s); N.push(cx * .4, .9, cz * .4); const c = k * (.55 + p[1] * .8); K.push(c, c, c); } } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); return q; };
+    const spots = [[-9.9, 4.6], [-10.3, 3.7], [-9.6, 5.5], [6.8, 6.9], [-.8, 6.8], [-13.8, -2.4], [-15.2, -4.1], [-13.9, -4.4], [-12.4, -9.8], [-11, -10.4], [9.6, -7.9], [10.3, -8.4], [11.4, -7.2], [12.6, -8.8], [14.6, -9], [16.4, -9.2], [-16.6, 3.4], [-18.4, 3.6]]; let i = 0; scatter(straps(3), spots.length, 17, r => { const [x, z] = spots[i++ % spots.length]; return { x, z, k: .85 + r() * .5, c: ['#86a04e', '#97ac58', '#769245'][r() * 3 | 0] }; }, true); }
+
+  // --- a low jetty: boards a hand above the water, posts that end just over them; z = 0 is its far end
+  const pier = new THREE.Group(); sc.add(pier);
+  { const P = new Pile(), r = dice(19), Y = LAKE + .4, plank = (l, x, z) => P.put(box(.2, l, .05).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), shade('#d9c8a8', .84 + r() * .28), x, Y, z, 0, 0, 0, r() * 8);
+    for (let z = 1.8; z < 15; z += .215) plank(1.5, 0, z); for (let z = 0; z < 1.75; z += .215) plank(3.9, 1.2, z);
+    for (const x of [-.7, .7]) P.put(box(.09, .2, 13), '#7d6b54', x, Y - .13, 8.3); P.put(box(3.9, .2, .09), '#7d6b54', 1.2, Y - .13, 1.7);
+    for (const [x, z] of [[-.82, 4.6], [.82, 4.6], [-.82, 8.4], [.82, 8.4], [-.82, 1.75], [3.2, 1.8], [3.2, 0], [-.82, 0]]) P.put(rod(.085, 1, 8), '#8f7c62', x, Y - .32, z, 0, 0, 0, 3);
+    const m = P.mesh(wood, false, pier); m.receiveShadow = false;
+    const wet = new THREE.MeshBasicMaterial({ color: '#2f5f68', transparent: true, opacity: .42, depthWrite: false, fog: false }); for (const [w, d, x, z] of [[1.6, 13, .35, 8.4], [4, 1.9, 1.55, .75]]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), wet); s.position.set(x, LAKE + .03, z); s.renderOrder = 1; pier.add(s); } }
+
+  return { build, place, hinge, leafs, oldies, pools, twang(a, now) { pluck = a; pluckAt = now; }, get pegTops() { return pegTops; }, sc, land, tilt, shore, left, home, pier, hoist, arms, paint, paintMap, pu, Pile, box, soft, rod, shade, wood, matte, atlas, tex, D, hue, V, lawnMat };
+}
+</script>
+<script>
+// ---- the hand, the choices, the docket
+const phone = () => innerWidth < 760, now = () => performance.now() / 1000, FALLS = SAMPLE.fall;
+let q = quantities(s), past = [], sel = null, touched = false, demoing = false, dirty = true, photosOld = true, seen = true, gateAt = null, gateY = 0, adding = false;
+const yaw = spring(phone() ? .05 : -.1), swing = spring(-.5), room = spring(0), shrub = spring(0), mark = { x: spring(-.6), z: spring(.4) }, frameBox = { x0: spring(-8.6), x1: spring(8.6), z0: spring(-8.2), z1: spring(6) };
+const say = (text, loud) => { $('live').textContent = text; clearTimeout(say.t); $('say').hidden = !loud; if (loud) { $('say').textContent = text; say.t = setTimeout(() => { $('say').hidden = true; }, 5200); } };
+const top3 = i => W ? W.pegTops[i] : { x: s.p[i][0], y: 0, z: s.p[i][1] };
+// without WebGL the same pegs lie on a flat plan
+const flat = () => { const b = $('yard').getBoundingClientRect(), o = scene.getBoundingClientRect(), xs = s.p.map(p => p[0]).concat(-9, 9), zs = s.p.map(p => p[1]).concat(-8, 6), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = Math.min((b.width - 76) / (x1 - x0), (b.height - 84) / (z1 - z0)); return { k, x: b.left - o.left + b.width / 2 - (x0 + x1) / 2 * k, y: b.top - o.top + b.height / 2 - 34 - (z0 + z1) / 2 * k }; };
+const where = (x, y, z) => { if (S) return S.where(x, y, z); const f = flat(); return { x: f.x + x * f.k, y: f.y + z * f.k }; };
+const under = (e, y) => { if (S) { const h = S.ground(e, y); return h && [h.x, h.z]; } const f = flat(), o = scene.getBoundingClientRect(); return [(e.clientX - o.left - f.x) / f.k, (e.clientY - o.top - f.y) / f.k]; };
+const onYard = (e, up = 0) => { let a = [0, 0]; for (let k = 0; k < 6; k++) { a = under(e, groundY(a[0]) + up); if (!a) return null; } return a; };   // the same finger on the slope, `up` metres above the grass
+
+function lay() {
+  if (!S) return; const head = document.querySelector('.head').getBoundingClientRect(), t0 = scene.getBoundingClientRect().top, small = phone(), water = head.bottom - t0 + (small ? 50 : 76);
+  const b = frameBox; W.tilt(); S.aim({ box: [[b.x0.x, 0, b.z0.x], [b.x1.x, 2 + Math.max(0, groundY(b.x0.x)) * .8, b.z1.x]], yaw: yaw.x, pitch: small ? .64 : .43, zoom: small ? 1.03 : 1.08, slot: $('yard') });
+  const far = Math.hypot(S.camera.position.x, S.camera.position.y, S.camera.position.z); S.scene.fog.near = far * 1.25; S.scene.fog.far = far * 1.25 + 190; W.shore(water, small ? 42 : 72); { const z = S.camera.position.z - W.shore.far; W.pier.position.set(-.6, 0, z + (-13 - z) * (small ? .32 : .13)); W.pier.visible = S.where(-.6, groundY(-.6) + 2, -8).y - S.where(-.6, LAKE + .4, W.pier.position.z + 1.8).y > 14; }   // no jetty when the fence hides all but its posts
+  const size = `100% ${Math.round(water + 60)}px`; if (lay.size !== size) { lay.size = size; scene.style.backgroundImage = `url(${lay.sky ||= skyPicture.toDataURL('image/jpeg', .9)})`; scene.style.backgroundSize = size; scene.style.backgroundRepeat = 'no-repeat'; }
+}
+let lettered = '';
+function letters(text) { const id = text + touched; if (id === lettered) return; lettered = id; const c = W.paint, p = c.getContext('2d'); p.fillStyle = '#000'; p.fillRect(0, 0, c.width, c.height); p.fillStyle = '#fff'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = '850 356px "Big Shoulders Display"'; p.fillText(text, c.width / 2, 182, c.width * .96); if (!touched) { p.font = '800 92px "Big Shoulders Display"'; p.fillText('example yard', c.width / 2, 372); } W.paintMap.needsUpdate = true; }
+
+// everything follows the line
+function follow(wave) {
+  s.seg = clamp(s.seg, 0, Math.max(0, s.p.length - 2)); q = quantities(s); photosOld = true;
+  if (W) { const g = W.build(q, s, now(), wave && !calm.matches); if (calm.matches) W.place(now() + 99); gateAt = g.gp ? lerp(...g.gp, .5) : null; gateY = g.gateBase; letters(m1(q.total) + ' m');
+    const xs = [], hit = { r: 0, l: 0 }; for (let i = 1; i < s.p.length; i++) for (let t = 0; t <= 1; t += .05) { const [x, z] = lerp(s.p[i - 1], s.p[i], t); if (z > -1.4 && z < 9.6 && x > 0) hit.r = Math.max(hit.r, x - 7.85); if (z > -12) hit.l = Math.min(hit.l, x + 11.4); xs.push([x, z]); }
+    room.set(hit.r + (phone() ? .9 : 0)); shrub.set(hit.l);   // on the phone the roof stands clear of the last peg
+    settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - W.hoist.position.x, z + 3.6) < 2.2); }
+  else gateAt = q.gate ? lerp(s.p[s.seg], s.p[s.seg + 1], (q.gate.lo + q.gate.hi) / 2 / q.runs[s.seg]) : null;
+  $('sum').textContent = q.total ? `${touched ? 'Your line' : 'Example'}: ${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${q.corners}\u00a0${q.corners === 1 ? 'corner' : 'corners'}${q.gate ? ', 1\u00a0gate' : ''}` : 'Tap the grass to set a peg';
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v); for (const b of document.querySelectorAll('[data-flip]')) b.setAttribute('aria-checked', !!s[b.dataset.flip]);
+  $('undo').disabled = !past.length; $('draw').setAttribute('aria-pressed', adding); C.classList.toggle('add', adding); $('fibro').hidden = !s.old; tags(); write(); dirty = true; wake();
+}
+// the painted number lies where the grass is free
+function settle(line) { let best = null; const c = Math.cos(yaw.to), k = Math.sin(yaw.to), b = frameBox, wide = (Math.max(9, b.x1.to - b.x0.to - 17) - 9) * .5; for (const z of [.4, 1.6, 2.8, 4, 5.4, 7, -1.2, -2.6]) for (const x of [-.6, -2.4, 1.2, 2.8, -4.4]) { let hit = 0; for (const [px, pz] of line) { const u = (px - x) * c - (pz - z) * k, v = (px - x) * k + (pz - z) * c; if (Math.abs(u) < 4.7 && v > -2.1 && v < 5.6) hit += v < 2.1 ? 3 : 1.6 - (v - 2.1) * .4; } const cost = hit + Math.abs(z - .4) * .5 + Math.abs(x + .6) * .45 + (x > 2 ? 2 : 0); if (!best || cost < best.cost) best = { cost, x, z }; } mark.x.set(best.x, [5, .9]); mark.z.set(best.z, [5, .9]); }
+const frame = () => { const xs = s.p.map(p => p[0]), zs = s.p.map(p => p[1]), b = frameBox; if (!xs.length) return; b.x0.set(Math.min(-8.2, ...xs) - .4); b.x1.set(Math.max(8.2, ...xs) + .4); b.z0.set(Math.min(-7.6, ...zs) - .4); b.z1.set(Math.max(5.4, ...zs) + .6); };
+const remember = () => { past.push(JSON.stringify(s)); if (past.length > 80) past.shift(); };
+const change = (f, wave) => { remember(); f(); follow(wave); frame(); };
+
+// tags: pegs, tapes and the gate are ordinary buttons that hang in the picture
+const over = $('over'), el = { peg: [], run: [], gate: null };
+const make = (cls, inner) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = inner; over.append(b); return b; };
+function tags() {
+  while (el.peg.length > s.p.length) el.peg.pop().remove(); while (el.run.length > q.runs.length) el.run.pop().remove();
+  while (el.run.length < q.runs.length) { const i = el.run.length, b = make('tape', '<b></b>'); b.onclick = () => pick({ kind: 'run', i }); el.run.push(b); }
+  if (!el.gate) { el.gate = make('tape', '<b>Gate</b>'); el.gate.style.touchAction = 'none'; holdGate(el.gate); }
+  while (el.peg.length < s.p.length) { const i = el.peg.length, b = make('peg', '<i></i>'); hold(b, i); el.peg.push(b); }
+  el.run.forEach((b, i) => { b.firstChild.textContent = m1(q.runs[i]) + ' m'; b.setAttribute('aria-label', `Side ${i + 1}, ${m1(q.runs[i])} metres. Press to type the length.`); b.setAttribute('aria-pressed', sel?.kind === 'run' && sel.i === i); });
+  el.peg.forEach((b, i) => { b.setAttribute('aria-label', `Peg ${i + 1} of ${s.p.length}. Arrow keys move it by half a metre, Enter shows more.`); b.setAttribute('aria-pressed', sel?.kind === 'peg' && sel.i === i); });
+  el.gate.hidden = !gateAt; if (q.gate) el.gate.setAttribute('aria-label', `Gate in side ${q.gate.i + 1}, ${m1(q.gate.lo)} metres from peg ${q.gate.i + 1}. Left and right arrow keys move it, Enter swings it open.`);
+}
+const SPOTS = [[.5, -15], [.36, -15], [.64, -15], [.24, -15], [.76, -15], [.5, 20], [.36, 20], [.64, 20], [.5, -34], [.5, 40]];                          // a side that runs across the picture: above it, then below it
+const BESIDE = [[.5, 0], [.5, 0, -35], [.5, 0, 35], [.38, 0], [.62, 0], [.38, 0, -35], [.62, 0, -35], [.38, 0, 35], [.62, 0, 35], [.5, -30]];   // a side that runs up the picture: on it, then touching it
+function hang() {
+  const put = (b, p, dy = 0) => { b.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + dy).toFixed(1)}px) translate(-50%,-50%)`; };
+  el.peg.forEach((b, i) => { const p = top3(i); if (p) put(b, where(p.x, p.y, p.z)); });
+  const taken = el.peg.map((b, i) => { const p = top3(i); if (!p) return [0, 0, 0, 0]; const w = where(p.x, p.y, p.z); return [w.x, w.y, 17, 17]; });
+  const cost = (x, y, w, h) => taken.reduce((m, [X, Y, W2, H2]) => m + Math.max(0, W2 + w - Math.abs(X - x)) * Math.max(0, H2 + h - Math.abs(Y - y)), 0) + Math.max(0, w + 2 - x) * 40 + Math.max(0, x + w + 2 - scene.clientWidth) * 40;
+  if (S) { const m = (x, y, z) => where(x + room.x, y + groundY(X0 + room.x), z), roof = m(7.6, 2.8, -1.15); taken.push([roof.x + 300, roof.y + 170, 300, 200]); if (W.hoist.visible) { const o = W.hoist.position.x, y = groundY(o), h = where(o, y + 2, -3.6), f = where(o, y, -3.6), w = where(o + 1.7, y + 2, -3.6).x - h.x; taken.push([h.x, (h.y + f.y) / 2 - 4, w, (f.y - h.y) / 2]); } }   // the house and the clothes line stay free
+  if (gateAt) { const p = where(gateAt[0], gateY, gateAt[1]), top = where(gateAt[0], gateY + s.height, gateAt[1]), tall = (p.y - top.y) / 2; let best = null; for (const [n, [dx, dy]] of [[0, 19], [34, 22], [-34, 22], [44, 2], [-44, 2], [0, 40]].entries()) { const hit = cost(p.x + dx, p.y + dy, 29, 18) + n; if (!best || hit < best.hit) best = { hit, dx, dy }; } el.gate.off = [best.dx, best.dy]; put(el.gate, { x: p.x + best.dx, y: p.y }, best.dy); taken.push([p.x + best.dx, p.y + best.dy, 27, 17], [p.x, p.y - tall, 12, tall]); }
+  el.run.forEach((b, i) => { const a = top3(i), c = top3(i + 1); if (!a || !c) return; let best = null; b.spot ??= 0; const A = where(a.x, a.y, a.z), B = where(c.x, c.y, c.z), spots = Math.abs(B.y - A.y) > Math.abs(B.x - A.x) * .8 ? BESIDE : SPOTS;   // a tape looks for a free place along its side, its last one first
+    for (let k = 0; k < spots.length; k++) { const n = k ? (k <= b.spot ? k - 1 : k) : b.spot, [t, dy, dx = 0] = spots[n], p = where(mix(a.x, c.x, t), mix(a.y, c.y, t), mix(a.z, c.z, t)); p.x += dx; const hit = cost(p.x, p.y + dy, 33, 14); if (!best || hit < best.hit - 1) best = { hit, n, p, dy }; if (!hit) break; }
+    b.spot = best.n; put(b, best.p, best.dy); taken.push([best.p.x, best.p.y + best.dy, 33, 14]); });
+  if (sel && !$('ctx').hidden) park();
+}
+// ---- pulling
+const LIMIT = -10.6, fits = (a, i) => (!s.p[i - 1] || len(a, s.p[i - 1]) >= .5) && (!s.p[i + 1] || len(a, s.p[i + 1]) >= .5);
+function snap(a, i) { const n = s.p.length; a = [Math.round(a[0] * 10) / 10, Math.round(clamp(a[1], LIMIT, 60) * 10) / 10]; const o = i === 0 ? n - 1 : i === n - 1 ? 0 : -1; if (n > 3 && o >= 0 && len(a, s.p[o]) < .7) return [...s.p[o]]; return a; }   // first and last peg meet: the line closes
+function hold(b, i) {
+  let off = [0, 0], live = false; const up = () => s.height + .075;
+  b.addEventListener('pointerdown', e => { const g = onYard(e, up()); off = g ? [s.p[i][0] - g[0], s.p[i][1] - g[1]] : [0, 0]; live = false; });
+  drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; follow(); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : pick({ kind: 'peg', i }));
+  b.addEventListener('lostpointercapture', () => { if (!live) return; live = false; frame(); W?.twang(.16, now()); wake(); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); });
+  b.addEventListener('click', e => { if (!e.detail) pick({ kind: 'peg', i }); });
+  b.addEventListener('keydown', e => { const d = { ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, -.5], ArrowDown: [0, .5] }[e.key]; if (d) { e.preventDefault(); nudge(i, d); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); takeOut(i); } });
+}
+function nudge(i, d) { const a = snap([s.p[i][0] + d[0], s.p[i][1] + d[1]], i); if (!fits(a, i)) return say('Too close to the next peg.', true); touched = true; change(() => { s.p[i] = a; }); W?.twang(.08, now()); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); }
+function takeOut(i) { if (!s.p.length) return; touched = true; pick(null); change(() => { s.p.splice(i, 1); if (s.seg >= i && s.seg) s.seg--; }); say('Peg taken out. Undo brings it back.', true); }
+const fitsGate = i => q.runs[i] >= SAMPLE.gateWidth;
+function holdGate(b) {
+  let live = false; const slide = e => { const [ox, oy] = b.off || [0, 17], g = onYard({ clientX: e.clientX - ox, clientY: e.clientY - oy }); if (!g) return; let best = null; q.runs.forEach((L, i) => { if (!fitsGate(i)) return; const a = s.p[i], c = s.p[i + 1], t = clamp(((g[0] - a[0]) * (c[0] - a[0]) + (g[1] - a[1]) * (c[1] - a[1])) / (L * L)), d = len(g, lerp(a, c, t)); if (!best || d < best.d) best = { d, i, pos: clamp((t * L - SAMPLE.gateWidth / 2) / Math.max(.01, L - SAMPLE.gateWidth)) }; }); if (!best) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.seg = best.i; s.pos = best.pos; follow(); };
+  const open = () => { swing.set(swing.to < -1 ? 0 : -1.25, PRESS); say(swing.to < -1 ? 'The gate swings open.' : 'The gate closes.'); };
+  drag(b, slide, open); b.addEventListener('lostpointercapture', () => { if (live) { live = false; say(b.getAttribute('aria-label')); } }); b.addEventListener('click', e => { if (!e.detail) open(); });
+  b.addEventListener('keydown', e => { const d = { ArrowLeft: -.5, ArrowRight: .5 }[e.key]; if (!d) return; e.preventDefault(); touched = true; const L = q.runs[s.seg] - SAMPLE.gateWidth, at = s.pos * L + d; change(() => { if (at > L + .01 && s.seg < q.runs.length - 1 && fitsGate(s.seg + 1)) { s.seg++; s.pos = 0; } else if (at < -.01 && s.seg && fitsGate(s.seg - 1)) { s.seg--; s.pos = 1; } else s.pos = L > .01 ? clamp(at / L) : 0; }); say(b.getAttribute('aria-label')); });
+}
+// ---- the small slip beside the thing you touched
+function pick(what) {
+  sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
+  const br = '<i class="br"></i>', done = '<button data-do="shut">Done</button>';
+  if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${m1(q.runs[what.i])}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
+    : what.kind === 'peg' ? `<span>Peg ${what.i + 1}</span><button data-do="-.5,0" aria-label="Left">←</button><button data-do="0,-.5" aria-label="Towards the lake">↑</button><button data-do="0,.5" aria-label="Towards you">↓</button><button data-do=".5,0" aria-label="Right">→</button>${br}<button data-do="out">Take out</button>${done}`
+    : `<span>Tap the grass, peg by peg.</span>${br}<button data-do="on">Peg 3 m on</button><button data-do="clear">Clear the yard</button>${done}${br}<label for="metres">Or one straight side:</label><input id="metres" type="number" inputmode="decimal" min="1" max="${SAMPLE.maxStraight}" step=".1" value="20"><span>m</span><button data-do="straight">Lay it</button>`;
+  follow(); if (what) park();
+}
+function park() { const c = $('ctx'), dock = $('dock'), wide = scene.clientWidth; if (phone()) { c.style.minHeight = dock.offsetHeight + 'px'; c.style.transform = `translate(0,${dock.offsetTop + dock.offsetHeight - c.offsetHeight}px)`; return; }   // on the phone the slip takes the place of the choices, so the yard stays free
+  c.style.minHeight = ''; const w = c.offsetWidth, h = c.offsetHeight; let x = (wide - w) / 2, y = dock.offsetTop - h - 8; const b = sel.kind === 'draw' ? null : (sel.kind === 'run' ? el.run : el.peg)[sel.i], m = b?.style.transform.match(/translate\(([-\d.]+)px, ?([-\d.]+)px/); if (m) { x = +m[1] - w / 2; y = +m[2] - h - 26; if (y < $('yard').offsetTop - 60) y = +m[2] + 30; }
+  c.style.transform = `translate(${clamp(x, 8, Math.max(8, wide - w - 8))}px,${clamp(y, 60, dock.offsetTop - h - 6)}px)`; }
+function setRun(i, L) { L = Math.round(L * 10) / 10; if (!(L >= .5 && L <= SAMPLE.maxStraight)) return say(`A side can be 0.5 to ${SAMPLE.maxStraight} metres.`, true); touched = true; const a = s.p[i], b = s.p[i + 1], k = L / q.runs[i], d = [(b[0] - a[0]) * (k - 1), (b[1] - a[1]) * (k - 1)], open = q.closed;
+  change(() => { for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); const f = $('metres'); if (f && document.activeElement !== f) f.value = m1(q.runs[i]); say(`Side ${i + 1} is ${m1(q.runs[i])} metres. The line is ${m1(q.total)} metres.`); }
+function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
+$('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do, i = sel?.i;
+  if (d === 'shut') { const back = sel.kind === 'draw' ? $('draw') : (sel.kind === 'run' ? el.run : el.peg)[i]; pick(null); back?.focus(); }
+  else if (d === 'less' || d === 'more') setRun(i, q.runs[i] + (d === 'more' ? .5 : -.5));
+  else if (d === 'split') { if (q.runs[i] < 1) return say('This side is too short for another peg.', true); touched = true; change(() => { s.p.splice(i + 1, 0, lerp(s.p[i], s.p[i + 1], .5)); if (s.seg > i) s.seg++; else if (s.seg === i) { if (s.pos > .5) s.seg++; s.pos = .5; } }); pick({ kind: 'peg', i: i + 1 }); el.peg[i + 1].focus(); say('A new peg. Pull it.', true); }
+  else if (d === 'gate') { if (!fitsGate(i)) return say('This side is too short for the gate.', true); touched = true; change(() => { s.seg = i; s.pos = .5; }); pick(sel); }
+  else if (d === 'out') takeOut(i);
+  else if (d === 'clear') { touched = true; change(() => { s.p = []; s.seg = 0; }); say('The yard is clear. Tap the grass to set your first peg.', true); }
+  else if (d === 'on') { const n = s.p.length, a = s.p[n - 1], z = s.p[n - 2]; if (!n) return plant([-6, 3]); const l = z ? len(z, a) : 1, v = z ? [(a[0] - z[0]) / l, (a[1] - z[1]) / l] : [1, 0]; let to = [a[0] + v[0] * 3, a[1] + v[1] * 3]; if (to[1] < LIMIT) to = [a[0] + 3, a[1]]; plant(to); }
+  else if (d === 'straight') { const L = +$('metres').value; if (!(L >= 1 && L <= SAMPLE.maxStraight)) return say(`Type 1 to ${SAMPLE.maxStraight} metres.`, true); touched = true; change(() => { s.p = [[-L / 2, -6.5], [L / 2, -6.5]]; s.seg = 0; s.pos = .5; }, true); pick(null); say(`One straight side of ${m1(q.total)} metres.`, true); }
+  else { const v = d.split(',').map(Number); nudge(i, v); } });
+$('ctx').addEventListener('change', e => { if (e.target.id === 'metres' && sel?.kind === 'run') setRun(sel.i, +e.target.value); });
+$('ctx').addEventListener('keydown', e => { if (e.key === 'Escape') pick(null); if (e.key === 'Enter' && e.target.id === 'metres' && sel?.kind === 'draw') $('ctx').querySelector('[data-do=straight]').click(); });
+// ---- the paling with the choices
+$('dock').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.set, f = b.dataset.flip;
+  if (k) { const v = k === 'height' ? +b.dataset.v : b.dataset.v; if (s[k] === v) return; touched = true; change(() => { s[k] = v; }, k !== 'slope'); g.set(FALLS[s.slope], SHOW); if (k === 'slope') say(v === 'Flat' ? 'Flat ground.' : 'Sloping ground: the installer decides on site whether panels are stepped or raked.', v !== 'Flat'); else say(`${s.material}, ${s.height} metres high.`); }
+  if (f) { touched = true; change(() => { s[f] = !s[f]; }); if (f === 'gate' && s.gate && !q.gate) { const i = q.runs.findIndex((L, i) => fitsGate(i)); if (i < 0) say('No side is long enough for the gate yet.', true); else { s.seg = i; s.pos = .5; follow(); } } if (f === 'old') { fell(); say(s.old ? 'The old fence goes.' : 'No old fence to take away.'); } }
+  if (b.id === 'draw') { if (adding) pick(null); else { adding = true; pick({ kind: 'draw' }); } }
+  if (b.id === 'undo' && past.length) { const was = s; s = JSON.parse(past.pop()); g.set(FALLS[s.slope], SHOW); if (!adding) { sel = null; $('ctx').hidden = true; } follow(was.material !== s.material || was.height !== s.height); fell(); frame(); say('Last change undone.'); } });
+const fell = () => W?.oldies.forEach((o, i) => setTimeout(() => o.x.set(s.old ? -1.52 : o.lean, s.old ? [4.2, .42] : SHOW), calm.matches ? 0 : i * 130));
+// ---- the grass: tap sets a peg, a sideways pull turns the view
+let yaw0 = null; if (S) { drag(C, (e, dx) => { yaw0 ??= yaw.x; yaw.set(clamp(yaw0 - dx * .003, -.45, .25), HAND); }, e => { if (adding) { const a = onYard(e); if (a) plant(a); } else { const hit = S.pick(e, W.oldies.map(o => o.G)); if (hit) $('dock').querySelector('[data-flip=old]').click(); else if (S.pick(e, [W.leafs])) swing.set(swing.to < -1 ? 0 : -1.25, PRESS); else if (sel) pick(null); } }); C.addEventListener('lostpointercapture', () => { yaw0 = null; }); C.style.touchAction = 'pan-y'; }
+else C.addEventListener('click', e => { if (adding) plant(under(e)); });
+C.addEventListener('keydown', e => { const d = { ArrowLeft: -.12, ArrowRight: .12 }[e.key]; if (d) { e.preventDefault(); yaw.set(clamp(yaw.to + d, -.75, .12), PRESS); } });
+$('peek').onclick = () => $('docket').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+
+// ---- the docket: plain text, yours to change
+let wrote = '', kept = ''; const area = $('text');
+const SNAPS = [['The whole line from one end', 'whole line'], ['Where the gate goes', 'gate spot'], ['The ground up close: slope, rock, roots', 'ground'], ['The way in for a ute', 'way in']];
+function docket() {
+  const have = [...document.querySelectorAll('#snaps input')].map((b, i) => b.checked && SNAPS[i][1]).filter(Boolean), sides = q.runs.map(m1).join(' + ');
+  return [`${SAMPLE.business.toUpperCase()}`, `A guide for the first call, not a quote`, ``, `Fence: ${s.material.toLowerCase()}, ${s.height} m high`, `Line: ${m1(q.total)} m${q.runs.length > 1 ? ` in ${q.runs.length} sides (${sides})` : ''}${q.closed ? ', closed all round' : ''}`, `About ${q.posts} posts, ${q.panels} panels, ${q.corners} ${q.corners === 1 ? 'corner' : 'corners'}`,
+    `Gate: ${q.gate ? `one, ${SAMPLE.gateWidth} m wide, in side ${q.gate.i + 1}, ${m1(q.gate.lo)} m from its start` : s.gate ? 'wanted, but no side is long enough yet' : 'none'}`, `Ground: ${s.slope === 'Flat' ? 'flat' : (s.slope === 'Gentle' ? 'gentle' : 'steep') + ' slope. The installer decides on site whether panels are stepped or raked.'}`, `Rock: ${document.querySelector('[name=rock]:checked').value}`, `Old fence to take away: ${s.old ? 'yes. Fibro (cement sheet)? It may contain asbestos: ' : 'no'}`, `Photos I have: ${have.length ? have.join(', ') : 'none yet'}`, `My suburb and best time to call: `,
+    ...(SAMPLE.showOwnerPrice && q.total ? [`Example range: AUD ${Math.round(q.total * SAMPLE.pricePerM[0])} to ${Math.round(q.total * SAMPLE.pricePerM[1])}. Gate, old fence removal and slope not included. Not a quote.`] : []), ``, `This is a sketch, not a survey. The boundary and underground services must be checked before digging. The price comes after the site check.`].join('\n');
+}
+function write(force) { const text = docket(); if (text === wrote && !force) return; const mine = area.value !== wrote; if (mine && !force) { $('changed').hidden = kept === text; wrote2 = text; return; } wrote = text; area.value = text; grow(); $('changed').hidden = true; kept = ''; $('copied').textContent = ''; }
+let wrote2 = '';
+function grow() { area.style.height = 'auto'; area.style.height = area.scrollHeight + 4 + 'px'; }   // the sheet is as long as its text
+addEventListener('resize', grow); document.fonts.ready.then(grow);
+$('renew').onclick = () => { write(true); area.focus(); }; $('stay').onclick = () => { kept = wrote2; $('changed').hidden = true; area.focus(); };
+area.addEventListener('input', () => { grow(); $('copied').textContent = ''; });
+$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(area.value); ok = true; } catch { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.'; };
+$('snaps').innerHTML = SNAPS.map(([say]) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox"><span>${say}</span></div></label>`).join('');
+$('docket').addEventListener('change', e => { if (e.target !== area) write(); });
+$('rules').textContent = `Example settings on this page: panels up to ${SAMPLE.spans['Timber palings']} m (timber) and ${SAMPLE.spans['Steel sheets']} m (steel), one gate of ${SAMPLE.gateWidth} m, heights ${SAMPLE.heights.join(' and ')} m.`;
+
+// ---- photos: the yard you drew, seen from where you should stand
+function photos() {
+  if (!S || !photosOld || !s.p.length) return; photosOld = false; const cam = new THREE.PerspectiveCamera(56, 4 / 3, .1, 400), R = S.renderer, ratio = R.getPixelRatio(), w = Math.min(400, C.clientWidth), h = w * .75, P = s.p, B = P[1] || [P[0][0] + 3, P[0][1]], far = q.runs.indexOf(Math.max(...q.runs, 0)), eye = (x, z, y, tx, tz, ty) => { cam.position.set(x, groundY(x) + y, z); cam.lookAt(tx, groundY(tx) + ty, tz); };
+  const unit = (a, b) => { const l = len(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, u = unit(P[0], B), gate = gateAt || lerp(P[0], B, .5), ga = P[q.gate ? q.gate.i : 0], gd = unit(ga, P[(q.gate ? q.gate.i : 0) + 1] || B), low = lerp(P[far] || P[0], P[far + 1] || B, .3), ld = unit(P[far] || P[0], P[far + 1] || B);
+  const views = [() => eye(P[0][0] - u[0] * 3 - u[1] * 1.5, P[0][1] - u[1] * 3 + u[0] * 1.5, 1.75, B[0], B[1], .7), () => eye(gate[0] - gd[1] * 4.4 - gd[0] * 1.5, gate[1] + gd[0] * 4.4 - gd[1] * 1.5, 1.6, gate[0], gate[1], .85), () => eye(low[0] - ld[1] * 1.3, low[1] + ld[0] * 1.3, .75, low[0] + ld[0] * 3, low[1] + ld[1] * 3, .05), () => eye(1.5 + room.x, 13.5, 2, 6.4 + room.x, 3, .9)];
+  R.shadowMap.needsUpdate = true; W.pools.string.visible = W.pools.stake.visible = W.pools.cap.visible = true; const paintWas = W.pu.uAt.value.x; W.pu.uAt.value.x = 9999;
+  document.querySelectorAll('#snaps canvas').forEach((c, i) => { views[i](); cam.updateMatrixWorld(); W.shore(0, 0, cam); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.clear(); R.render(S.scene, cam); const p = c.getContext('2d'); p.drawImage(skyPicture, 300, 0, 900, 520, 0, 0, 480, 250); p.fillStyle = '#8a9a5a'; p.fillRect(0, 250, 480, 110); p.drawImage(C, 0, C.height - Math.round(h * ratio), Math.round(w * ratio), Math.round(h * ratio), 0, 0, 480, 360); });
+  R.setScissorTest(false); R.setViewport(0, 0, C.clientWidth, C.clientHeight); W.pu.uAt.value.x = paintWas; dirty = true; S.scene.fog.near = 60; lay(); S.render();
+}
+// ---- drawing
+let still = 0;
+function draw(dt) {
+  let moves = false; const step = (...list) => list.map(v => v.step(dt)).some(Boolean);
+  if (step(g)) { moves = dirty = true; q = quantities(s); const b = W.build(q, s, now(), false); gateAt = b.gp ? lerp(...b.gp, .5) : null; gateY = b.gateBase; }
+  if (step(yaw, ...Object.values(frameBox))) moves = dirty = true;
+  if (step(mark.x, mark.z, swing, room, shrub, ...W.oldies.map(o => o.x))) moves = dirty = true;
+  if (W.place(now())) moves = dirty = true;
+  W.hinge.rotation.y = swing.x; W.home.position.x = room.x; W.left.position.x = shrub.x; W.pu.uAt.value.set(mark.x.x, mark.z.x, yaw.x, 0); W.hoist.position.y = groundY(W.hoist.position.x); W.home.position.y = groundY(X0 + room.x);
+  for (const o of W.oldies) { if (o.x.x < -1.52) { o.x.x = -1.52; o.x.v *= -.25; } o.G.rotation.set(o.x.x, o.tw, 0); }
+  const air = !calm.matches && seen; if (air) W.arms.rotation.y += dt * .16;
+  if (dirty) { lay(); hang(); } if (dirty || air) S.renderer.shadowMap.needsUpdate = true; dirty = moves; S.render(); return moves || air;
+}
+if (S) {
+  surface(C, (w, h, r) => { S.size(w, h, r); dirty = true; if (lettered) { lay(); hang(); } });
+  document.fonts.load('850 40px "Big Shoulders Display"').finally(() => { lettered = ''; follow(); W.place(now() + 99); lay(); loop(draw); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { threshold: .08 }).observe(scene);
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) photos(); photos.on = e.isIntersecting; }, { rootMargin: '120px' }).observe($('snaps'));
+} else { $('none').hidden = false; const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; over.before(svg); const plain = tags; tags = () => { plain(); requestAnimationFrame(() => { hang(); svg.innerHTML = `<polyline fill="none" stroke="#ff6b16" stroke-width="4" points="${s.p.map(p => { const o = where(p[0], 0, p[1]); return o.x + ',' + o.y; })}"/>`; }); }; follow(); addEventListener('resize', () => tags()); }
+// the boards of the dock and the verandah
+{ const plank = paper(1300, 84, (p, w, h) => { p.translate(0, h); p.rotate(-Math.PI / 2); boards(p, h, w, 1, 23); p.globalCompositeOperation = 'multiply'; p.fillStyle = '#ecd9b6'; p.fillRect(0, 0, h, w); p.globalCompositeOperation = 'source-over'; p.fillStyle = 'rgba(226,205,168,.42)'; p.fillRect(0, 0, h, w); }); $('dock').style.backgroundImage = `url(${plank.toDataURL('image/jpeg', .85)})`;
+  const deck = paper(1500, 1100, (p, w, h) => { p.save(); p.translate(0, h); p.rotate(-Math.PI / 2); boards(p, h, w, 9, 29); p.restore(); p.globalCompositeOperation = 'multiply'; p.fillStyle = '#93694a'; p.fillRect(0, 0, w, h); const e = p.createLinearGradient(0, 0, w, h); e.addColorStop(0, '#fff'); e.addColorStop(1, '#8f7a78'); p.fillStyle = e; p.fillRect(0, 0, w, h); }); $('docket').style.backgroundImage = `url(${deck.toDataURL('image/jpeg', .82)})`; }
+// ---- the first five seconds: peg 3 is pulled, the fence follows, and all is as it was
+{ let raf = 0, over = false; const home = [...SAMPLE.start[2]], tag = on => { demoing = on; el.run.forEach((b, i) => b.classList.toggle('eg', on && (i === 1))); }, pull = (to, ms) => { const from = [...s.p[2]], t0 = performance.now(); const go = t => { if (touched || !demoing) return; const k = clamp((t - t0) / ms), e = k * k * (3 - 2 * k); s.p[2] = [mix(from[0], to[0], e), mix(from[1], to[1], e)].map(v => Math.round(v * 20) / 20); follow(); if (k < 1) raf = requestAnimationFrame(go); else { s.p[2] = to; follow(); W?.twang(.14, now()); } }; raf = requestAnimationFrame(go); };
+  const rest = () => { tag(false); if (!touched) { s.p[2] = [...home]; follow(); } }; const ENDS = [...FIRST, 'click'], stop = e => { if (!e.isTrusted && e.type !== 'click') return; for (const t of ENDS) removeEventListener(t, stop, true); over = true; el.peg[2]?.classList.remove('hint'); if (demoing) { cancelAnimationFrame(raf); rest(); } }; for (const t of ENDS) addEventListener(t, stop, { capture: true, passive: true });
+  const hint = () => el.peg[2]?.classList.add('hint');
+  show([900, () => { if (over) return; hint(); tag(true); pull([-1.6, -4.6], 1300); }], [2900, () => { if (!over) pull(home, 1100); }], [4300, () => { if (!over) { rest(); hint(); } }]); }
+</script>
+</body>
+</html>

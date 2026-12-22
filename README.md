@@ -6,6 +6,7 @@ A lightweight workflow template for running coding agents on the same repository
 |---|---|
 | [AGENTS.md](AGENTS.md) | Shared rules for both agents: roles, modes, routing, Git safety and unattended sessions. Codex reads it natively. |
 | [CLAUDE.md](CLAUDE.md) | Imports AGENTS.md and adds Claude's handoff duties. |
+| [ccx/TEAM-RULES.md](ccx/TEAM-RULES.md), [ccx/TOOL-RULES.md](ccx/TOOL-RULES.md) | The details AGENTS.md only names: roles, models, limits and commands; one part per external tool. Read by section, on demand. |
 | [HANDOFF.md](HANDOFF.md) | Handoff contract: planning, dispatch, verification, report format and parallel-mode rules. |
 | [TASK.md](TASK.md) | Fallback task spec when the launcher has neither an explicit `-TaskFile` nor a registered task file. |
 | `scripts/codex-dispatch.ps1` | One-command Dispatch launcher: roles, closed stdin, timeout, single-writer lock, usage-limit detection, token usage, report. |

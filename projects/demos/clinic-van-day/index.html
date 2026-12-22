@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
+<title>Staff check-up day · Bayside Mobile Checks</title>
+<meta name="description" content="Pull the queue to your headcount and see when the last person is done. Take the request with you.">
+<style>
+@font-face{font-family:Onest;src:url(onest-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:block}
+:root{--wall:#0c6f6d;--deep:#063f43;--ink:#0b2f33;--coral:#ff7259;--red:#b93722;--floor:#dcd6cc;--paper:#fffdf8;--leaf:#2f7d4f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:500 17px/1.5 Onest,system-ui,sans-serif;color:var(--ink);background:var(--floor)}
+h1,h2,h3,p,ul,fieldset{margin:0;padding:0;border:0}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the scene is the page */
+.yard{position:relative;height:100svh;min-height:600px;max-height:1200px;overflow:hidden;background:linear-gradient(var(--wall) 0 52%,var(--floor) 52%)}
+.yard canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.top{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,3.2vw,48px);color:#fff;z-index:3;pointer-events:none}
+.top a{pointer-events:auto}
+.name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;line-height:1.15}
+.name svg{width:30px;height:30px;flex:none}
+.say{position:absolute;z-index:3;left:clamp(16px,3.2vw,48px);top:74px;color:#fff;pointer-events:none}
+.say>*{pointer-events:auto}
+h1{font-weight:640;font-size:min(3.95vw,7.4vh);line-height:1.09;letter-spacing:-.028em;pointer-events:none}
+h1>*{pointer-events:auto}
+h1 b,h1 input,h1 button{font-weight:860}
+h1 .row{display:block;white-space:nowrap}
+h1 input{width:2.2ch;background:none;border:0;border-radius:0;padding:0;line-height:1;height:1.12em;text-align:left;border-bottom:.075em solid var(--coral);-moz-appearance:textfield;appearance:textfield;caret-color:var(--coral)}
+h1 input::-webkit-inner-spin-button,h1 input::-webkit-outer-spin-button{appearance:none;margin:0}
+h1 button{line-height:1;height:1.12em;border-bottom:.075em solid var(--coral)}
+.eg{display:inline-block;vertical-align:.42em;margin-left:.5em;font-size:15px;line-height:1;font-weight:700;letter-spacing:0;background:var(--coral);color:#2b0d06;padding:6px 9px;border-radius:4px;opacity:0;transition:opacity .25s}
+.eg.on{opacity:1}
+.set{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:10px;font-size:15px;font-weight:600}
+.set label{position:relative;display:block}
+.set select{appearance:none;field-sizing:content;background:none;border:0;border-bottom:2px solid rgba(255,255,255,.55);border-radius:0;height:44px;padding:0 24px 0 0;color:#fff;cursor:pointer;font-weight:600}
+.set select option{color:#0b2f33;background:#fff}
+.set label::after{content:"";position:absolute;right:4px;top:17px;width:8px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.over{font-size:15px;line-height:1.35;font-weight:600;margin-top:8px;max-width:30em}.over:empty{display:none}
+.sample{font-size:14px;line-height:1.3;font-weight:560;margin:0 auto;text-align:center}
+
+/* what hangs on the scene */
+.tag{position:absolute;left:0;top:0;z-index:2;min-width:44px;min-height:44px;display:grid;align-content:end;justify-items:center;line-height:1.12;font-size:14px;font-weight:700;text-align:center;will-change:transform}
+.tag span{display:block;text-wrap:balance;background:#fff;color:var(--ink);padding:6px 9px 7px;border-radius:5px;box-shadow:0 2px 0 rgba(6,63,67,.28);transition:background .25s}
+.tag i{display:block;font-style:normal;font-weight:560;font-size:13px}
+.tag:hover span{background:#fff3e2}
+.tag.slow span{background:var(--coral);color:#2b0d06}
+.tag[aria-expanded=true] span{box-shadow:0 0 0 3px #ffd34d}
+.tag.off{visibility:hidden}
+.crew{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:center;background:var(--deep);color:#fff;border-radius:26px;height:52px;padding:4px;font-size:15px;font-weight:700;white-space:nowrap}
+.crew[hidden]{display:none}
+.crew button{width:44px;height:44px;border-radius:22px;background:#fff;color:var(--deep);font-size:24px;font-weight:700;line-height:1;display:grid;place-items:center}
+.crew button:active,.go:active,.pull:active u{transform:scale(.96)}
+.crew button[disabled]{background:#3c6b6d;color:#c4d8d6;cursor:default}
+.crew output{min-width:92px;text-align:center;padding:0 8px}
+.pull{position:absolute;left:0;top:0;z-index:3;width:84px;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.pull:active{cursor:grabbing}
+.pull u{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--coral);color:#2b0d06;box-shadow:0 3px 0 #a8351f,0 6px 14px rgba(20,30,30,.3);text-decoration:none;transition:transform .09s}
+.pull svg{width:28px;height:28px}
+.pull em{position:absolute;bottom:4px;left:72px;font-style:normal;font-weight:700;font-size:15px;line-height:1.2;background:var(--ink);color:#fff;padding:8px 11px;border-radius:5px;white-space:nowrap;transition:opacity .3s}
+.pull.left em{left:auto;right:72px;bottom:-5px}
+.pull.used em{opacity:0;pointer-events:none}
+.bar{position:absolute;inset:auto 0 0;z-index:3;display:flex;align-items:center;gap:12px 20px;padding:0 clamp(16px,3.2vw,48px) 18px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:26px;font-weight:700;font-size:16px;line-height:1.2;text-decoration:none;white-space:nowrap;transition:transform .09s,background .2s}
+.go.day{background:var(--deep);color:#fff}.go.day:hover{background:#0a5559}
+.go.day svg{width:16px;height:16px;fill:currentColor}
+.go.ask{background:var(--coral);color:#2b0d06;margin-left:auto}.go.ask:hover{background:#ff8a72}
+.clock{flex:1;max-width:560px;display:grid;font-size:15px;font-weight:650;line-height:1.3}
+.clock[hidden]{display:none}
+.clock output{font-variant-numeric:tabular-nums;background:var(--floor);justify-self:start;padding:2px 8px;border-radius:4px}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--deep)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--deep)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--coral);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--coral);border:3px solid #fff}
+.nogl{display:none}
+.flat .nogl{display:block;margin-top:14px;font-size:15px}
+.flat #tags{position:absolute;z-index:2;left:clamp(16px,3.2vw,48px);right:clamp(16px,3.2vw,48px);bottom:172px;display:flex;flex-wrap:wrap;gap:8px}
+.flat .tag{position:static}.flat .tag.off,.flat .pull{display:none}.flat .tag i{display:block}
+.flat .crew{top:auto;left:clamp(16px,3.2vw,48px);bottom:106px}
+
+@supports(field-sizing:content){.sheet textarea{height:auto!important;min-height:420px}}
+/* below the yard: the clipboard on the check-in table */
+.kerb{height:22px;background:repeating-linear-gradient(90deg,#fffdf8 0 84px,var(--coral) 84px 168px);box-shadow:inset 0 -6px 0 rgba(11,47,51,.16)}
+.table{background:var(--wall);color:#fff;padding:clamp(40px,6vw,84px) clamp(16px,3.2vw,48px) clamp(44px,6vw,90px)}
+.table>div{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px clamp(32px,6vw,96px);align-items:start}
+h2{font-weight:840;font-size:clamp(30px,3.7vw,50px);line-height:1.06;letter-spacing:-.028em}
+.table p.lead{margin-top:14px;max-width:36ch;font-size:18px}
+.asks{display:grid;gap:24px;margin-top:28px}
+.asks label.date{display:grid;gap:4px;font-weight:700}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dates input{height:52px;width:100%;min-width:0;background:#fff;color:var(--ink);border:0;border-radius:6px;padding:0 12px;font-weight:600}
+.dates p{grid-column:1/-1;font-weight:650}.dates p:empty{display:none}
+.asks legend{font-weight:700;margin-bottom:8px}
+.needs{display:flex;flex-wrap:wrap;gap:10px}
+.needs label{position:relative;display:flex;align-items:center;min-height:48px;padding:0 18px 0 46px;border-radius:24px;background:var(--deep);font-weight:650;font-size:16px;cursor:pointer}
+.needs input{position:absolute;left:14px;top:13px;width:22px;height:22px;margin:0;accent-color:var(--coral);cursor:pointer}
+.needs label:has(:checked){background:#fff;color:var(--ink)}
+.needs label:has(:focus-visible){outline:3px solid #ffd34d;outline-offset:3px}
+.groups b{font-weight:760;font-size:18px}
+.groups li.one{display:grid;grid-template-columns:3.1em auto 1fr;gap:10px;align-items:center;min-height:34px}.groups li b{font-size:17px}.groups li span{white-space:nowrap}
+.groups i{--d:min(13px,var(--room,234px)/var(--n));width:calc(var(--n)*var(--d));height:22px;background:radial-gradient(circle at 50% 6px,#fff 0 calc(var(--d)*.27),transparent calc(var(--d)*.27 + .6px)) 0 0/var(--d) 100% repeat-x,radial-gradient(ellipse calc(var(--d)*.42) 11px at 50% 100%,var(--coral) 0 94%,transparent) 0 0/var(--d) 100% repeat-x}
+.groups ol{list-style:none;margin:6px 0 0;padding:0;font-variant-numeric:tabular-nums;line-height:1.65}
+.board{position:relative;background:#b98a5e;background-image:linear-gradient(100deg,rgba(255,255,255,.12),rgba(80,40,10,.12)),repeating-linear-gradient(92deg,rgba(90,50,20,.07) 0 2px,transparent 2px 7px);border-radius:14px;padding:46px 16px 16px;box-shadow:0 22px 34px -14px rgba(2,30,32,.7),0 3px 0 #8d6640;transform:rotate(-.6deg)}
+.board::before{content:"";position:absolute;left:50%;top:-13px;width:150px;height:44px;margin-left:-75px;border-radius:9px 9px 5px 5px;background:linear-gradient(#f4f6f6,#a9b5b6 55%,#dfe6e6);box-shadow:0 4px 7px rgba(40,20,5,.45)}
+.sheet{background:var(--paper);color:var(--ink);border-radius:3px;padding:22px clamp(16px,2.4vw,30px) 20px;box-shadow:0 2px 5px rgba(60,30,10,.4)}
+.sheet label{display:block;font-weight:760;font-size:18px}
+.sheet textarea{display:block;width:100%;height:532px;resize:vertical;field-sizing:content;border:0;background:repeating-linear-gradient(transparent 0 27px,#d5e4e1 27px 28px) local;line-height:28px;font-size:16px;font-weight:500;padding:0;margin:10px 0 16px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.acts button{min-height:50px;border-radius:25px;padding:0 24px;font-weight:720;background:var(--ink);color:#fff}
+.acts button.soft{background:#dcebe7;color:var(--ink)}
+.acts button[hidden]{display:none}
+.sheet p{margin-top:12px;font-size:15px;line-height:1.45}
+.owner{background:var(--deep);color:#fff;padding:clamp(40px,5.4vw,76px) clamp(16px,3.2vw,48px)}
+.owner>div{max-width:1180px;margin:auto}
+.owner ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:24px clamp(24px,4.4vw,64px);margin-top:26px}
+.owner li b{display:block;color:#ffb3a3;font-weight:760;font-size:18px;margin-bottom:4px}
+.owner details{margin-top:30px;max-width:74ch}
+.owner summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700}
+.owner summary::before{content:"+";font-size:24px;line-height:1;width:18px;color:#ffb3a3}
+.owner details[open] summary::before{content:"\2212"}
+footer{background:var(--deep);color:#d4e6e3;padding:0 clamp(16px,3.2vw,48px) 30px;font-size:15px}
+footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:18px}
+@media(max-width:899px){
+ h1 input,h1 button{--more:max(0px,44px - 1.12em);height:calc(1.12em + var(--more))}h1 input{box-sizing:content-box;height:1.045em;border:0;padding:var(--more) 0 .075em 9px;margin:calc(-1*var(--more)) 0 0 -9px;background:linear-gradient(var(--coral),var(--coral)) 9px 100%/calc(100% - 9px) .075em no-repeat}
+ h1 button{border:0;padding-bottom:var(--more);margin-bottom:calc(-1*var(--more));background:linear-gradient(var(--coral),var(--coral)) 0 calc(100% - var(--more))/100% .075em no-repeat}
+ h1{font-size:min(8.1vw,46px)}h1 .row{display:inline;white-space:normal}h1 .row:first-child{display:block}
+ .say{top:56px;right:16px}.top{padding-top:12px}
+ .set{margin-top:2px;flex-direction:column;align-items:flex-start;font-size:15px}.set select{border-bottom-width:1px}
+ .sample{order:9;flex:0 0 100%;margin-top:7px;font-size:13px}
+ .name{font-size:16px}.name svg{width:26px;height:26px}
+ .tag{font-size:13px}.tag span{padding:4px 5px 5px}.tag:not(.slow) i{display:none}
+ .bar{flex-wrap:wrap;gap:0 10px;padding-bottom:12px}
+ .bar .go{flex:1;padding:0 12px;font-size:15px;min-height:50px}
+ .clock{flex:0 0 100%;max-width:none;order:-1;font-size:14px}
+ .table>div{grid-template-columns:minmax(0,1fr)}.owner ul{grid-template-columns:1fr}
+ .groups i{--room:158px}.board{padding:40px 10px 10px;margin:0 -6px}.sheet textarea{height:644px}
+}
+@media(max-width:420px){.dates{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<main>
+<section class="yard" id="yard" aria-label="The yard on the day: one group in line at the check-up van, the others waiting beside a board with their hour">
+ <canvas id="scene" aria-hidden="true"></canvas>
+ <div class="top"><div class="name"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#ff7259"/><path d="M4 18c3.7-4.6 7.3-4.6 11 0s7.3 4.6 11 0" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><circle cx="15" cy="8.6" r="2.8" fill="#fff"/></svg><span data-business></span></div></div>
+ <div class="say" id="say">
+  <h1><span class="row"><input id="count" type="number" inputmode="numeric" aria-label="Number of people, 20 to 600"> <b>people,</b><span class="eg" id="eg">Example</span></span> <span class="row"><button id="vans" type="button"></button>:</span> <span class="row">everyone is done</span> <span class="row" id="done"></span></h1>
+  <div class="set"><label><span class="sr">Check-up</span><select id="pkg"></select></label><label><span class="sr">Clinic sessions per day</span><select id="shifts"></select></label></div>
+  <p class="over" id="over"></p>
+  <p class="nogl">The picture needs a browser with WebGL. Everything else works here.</p>
+ </div>
+ <div id="tags"></div>
+ <div class="crew" id="crew" role="group"><button type="button" id="less">&minus;</button><output id="crewn"></output><button type="button" id="more">+</button></div>
+ <div class="pull" id="pull" role="slider" tabindex="0" aria-label="End of the queue: number of people"><u><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h22M8 8.5 2.5 14 8 19.5M20 8.5l5.5 5.5-5.5 5.5"/></svg></u><em aria-hidden="true">Pull the queue</em></div>
+ <div class="bar"><button class="go day" id="play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playicon" d="M2 0l13 8-13 8z"/></svg><span>Watch the day</span></button><div class="clock" id="clock" hidden><output id="now"></output><input id="scrub" type="range" min="0" step="1" aria-label="Time of day"></div><p class="sample">Sample minutes and staff; the clinic sets its own.</p><a class="go ask" href="#request">Get your request</a></div>
+ <p class="sr" role="status" id="live"></p>
+</section>
+<div class="kerb" aria-hidden="true"></div>
+<section class="table" id="request"><div>
+ <div><h2>Take it to the clinic</h2><p class="lead">Your plan is already written down. Add two dates and what your site has, then copy it into an email or chat.</p>
+  <div class="asks"><div class="dates"><label class="date">Best date<input id="dateA" type="date"></label><label class="date">Second choice<input id="dateB" type="date"></label><p id="dateNote" role="status"></p></div>
+  <fieldset><legend>What your site has</legend><div class="needs"><label><input type="checkbox" class="need" value="level parking for the van">Level parking</label><label><input type="checkbox" class="need" value="a power point outside">Power outside</label><label><input type="checkbox" class="need" value="a roof over the queue">Roof over the queue</label><label><input type="checkbox" class="need" value="a step-free way to the van">Step-free way</label></div></fieldset>
+  <div class="groups"><b>Give people arrival times, in groups.</b><ol id="groups"></ol></div></div></div>
+ <div class="board"><div class="sheet"><label for="draft">Your request, ready to edit</label><textarea id="draft" spellcheck="true"></textarea><div class="acts"><button id="copy" type="button">Copy request</button><button class="soft" id="renew" type="button" hidden>Write it again from the plan</button><button class="soft" id="undo" type="button" hidden>Bring my text back</button></div><p id="note" role="status">Nothing is sent from this page. Please leave out names and anything about health.</p></div></div>
+</div></section>
+<section class="owner"><div><h2>If you run the clinic</h2><ul>
+ <li><b>You get</b>One complete message: headcount, check-up, vans, sessions, two dates and what the site has.</li>
+ <li><b>You give us</b>Your real stations, minutes, staff and vans. They replace the samples, and the page counts with them.</li>
+ <li><b>It leaves to you</b>The booking, the price and everything medical. The page asks for no names and no health details.</li></ul>
+ <details><summary>How the time is counted</summary><p>People go in order to the next free staff member at each station. A visit that cannot finish before the session ends moves to the next session. The sum has no breaks and nobody comes late. Real days are less tidy, so the clinic sets the final plan.</p></details></div></section>
+</main>
+<footer><p>Example business, invented for this demo.</p></footer>
+<script src="kit.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/stage.js"></script>
+<script>
+(async () => {   // the letters first: they are painted on the van, the flags and the wall
+await Promise.race([document.fonts.load('850 40px Onest').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+// Every sample value of the page stands here. A clinic replaces them with its own.
+const SAMPLE = { business: 'Bayside Mobile Checks', min: 20, max: 600, count: 80, vans: 1, sessions: 2, pack: 0, sessionStart: [480, 780], sessionLength: 240, slightlyLonger: 30,
+  stops: [
+    { id: 'in', name: 'Check-in', tag: 'Check-in', time: 2, staff: 1, most: 3, one: 'at the desk', many: 'at the desk' },
+    { id: 'a', name: 'Height, weight and blood pressure', tag: 'Height, weight, blood pressure', time: 4, staff: 1, most: 3, one: 'nurse', many: 'nurses' },
+    { id: 'b', name: 'Blood sample', tag: 'Blood sample', time: 3, staff: 2, most: 3, one: 'nurse', many: 'nurses' },
+    { id: 'c', name: 'Chest X-ray', tag: 'Chest X-ray', time: 6, staff: 1, most: 2, one: 'X-ray set', many: 'X-ray sets' },
+    { id: 'out', name: 'Check-out', tag: 'Check-out', time: 2, staff: 1, most: 3, one: 'at the desk', many: 'at the desk' }],
+  packs: [{ name: 'Core check', ids: ['in', 'a', 'out'] }, { name: 'Extended check', ids: ['in', 'a', 'b', 'out'] }, { name: 'Full circuit', ids: ['in', 'a', 'b', 'c', 'out'] }] };
+
+// One sum gives every result on the page: the sentence, the queue, the day, the arrival groups and the request.
+// First come, first served: each person goes to the staff member who is free first; a visit must fit into the session.
+function calculate(head, vans, sessions, ids, staff) {
+  const stages = ids.map(id => { const s = SAMPLE.stops.find(s => s.id === id); return { ...s, lanes: staff[id] * vans }; }), last = stages.length - 1, batches = [];
+  const run = (most, limit) => {
+    const slots = stages.map(s => Array(s.lanes).fill(0)), people = [];
+    for (let k = 0; k < most; k++) {
+      let ready = 0; const visit = [];
+      for (let j = 0; j <= last; j++) { const lane = slots[j].indexOf(Math.min(...slots[j])), start = Math.max(ready, slots[j][lane]); ready = start + stages[j].time; slots[j][lane] = ready; visit.push(start); }
+      if (ready > limit) break; people.push(visit);
+    }
+    return people;
+  }, ends = people => people.at(-1)[last] + stages[last].time;
+  for (let left = head, first = 0; left > 0;) {
+    const people = run(left, SAMPLE.sessionLength); if (!people.length) throw new Error('No visit fits into a session');
+    // Same finish, less standing inside: everyone is called as late as the next free place allows, so people wait in the queue.
+    for (let j = last - 1; j >= 0; j--) for (let k = people.length - 1; k >= 0; k--) people[k][j] = Math.min(people[k][j + 1], people[k + stages[j].lanes]?.[j] ?? 1e9) - stages[j].time;
+    const n = batches.length; batches.push({ people, first, day: 1 + Math.floor(n / sessions), start: SAMPLE.sessionStart[n % sessions], end: ends(people) }); left -= people.length; first += people.length;
+  }
+  const end = batches.at(-1), load = s => s.time / s.lanes, most = Math.max(...stages.map(load)); let over = null;
+  if (end.day > 1 && batches.filter(b => b.day === end.day).length === 1) {   // a few people alone on the last day: how much longer would the session before have to be?
+    const extra = ends(run(batches.at(-2).people.length + end.people.length, 1e9)) - SAMPLE.sessionLength; if (extra <= SAMPLE.slightlyLonger) over = { people: end.people.length, minutes: extra, days: end.day - 1 };
+  }
+  return { head, vans, sessions, stages, batches, over, days: end.day, finish: end.start + end.end, slow: stages.filter(s => load(s) === most).map(s => s.id), minutes: batches.reduce((m, b) => m + b.end, 0) };
+}
+const clockText = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+// Where the day stands after m minutes of work (nights and lunch are skipped).
+function moment(plan, m) { let b = 0; while (b < plan.batches.length - 1 && m >= plan.batches[b].end) m -= plan.batches[b++].end; const batch = plan.batches[b]; return { b, batch, t: Math.min(m, batch.end), hour: batch.start + Math.min(m, batch.end) }; }
+// People asked to come at each full hour, so nobody stands for a whole session. The yard, the plan and the request all read this list.
+function hours(plan) { const out = []; for (const b of plan.batches) b.people.forEach((p, i) => { const at = b.start + Math.floor(p[0] / 60) * 60, g = out.at(-1); if (g?.at === at && g.day === b.day) g.n++; else out.push({ day: b.day, at, first: b.first + i, n: 1 }); }); return out; }
+function groups(plan) {
+  const days = []; for (const g of hours(plan)) (days[g.day - 1] ||= []).push([g.at, g.n]);
+  const lines = days.map(d => d.map(([h, n]) => n + (n === 1 ? ' person at ' : ' people at ') + clockText(h)).join(', ')), out = [];
+  lines.forEach((text, i) => { const o = out.at(-1); if (o?.text === text) o.to = i + 1; else out.push({ from: i + 1, to: i + 1, text }); });
+  return out.map(o => (days.length === 1 ? '' : o.from === o.to ? `Day ${o.from}: ` : `Days ${o.from} to ${o.to}, each: `) + o.text);
+}
+
+// ---------------------------------------------------------------- THE YARD
+const $ = id => document.getElementById(id), canvas = $('scene'), wide = () => innerWidth >= 900, PI = Math.PI;
+const S = stage(canvas, { fov: 27, sunPower: 3.3, sky: '#d3ebf5', ground: '#cbb497', fill: 1.05, env: .3, area: 13, shadow: 2048 });
+if (!S) document.body.classList.add('flat');
+let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed - 1) / 2147483646; }, pick = a => a[Math.floor(rnd(0, a.length - .001))];
+const V = (x, y, z) => new THREE.Vector3(x, y, z), rgb = h => new THREE.Color(h);
+const box = (w, h, d, r = .03, n = 2) => new THREE.RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), rod = (r, h, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n), ball = (r, n = 14, m = 10) => new THREE.SphereGeometry(r, n, m);
+const drawn = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); paint(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const extrude = (shape, depth, bevel = 0, curve = 10) => new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: curve }).translate(0, 0, bevel);
+
+// MATERIALS. Colours live in the corners of the shapes, so a whole van is a handful of draw calls.
+const MAT = S && {
+  matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }),
+  paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, clearcoat: .8, clearcoatRoughness: .18, envMapIntensity: 1.6 }),
+  metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .85, envMapIntensity: 2.6 }),
+  glass: new THREE.MeshStandardMaterial({ color: '#27464f', roughness: .06, metalness: .4, envMapIntensity: 2.6 }),
+  leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, side: THREE.DoubleSide }),
+  lamp: new THREE.MeshBasicMaterial({ color: '#fffaf0', toneMapped: false }) };
+function crate() {   // collects shapes and pours them into one mesh per material
+  const bags = {}; const me = {
+    add(geo, colour, at = [0, 0, 0], { turn = [0, 0, 0], size = [1, 1, 1], as = 'matte' } = {}) {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      g.applyMatrix4(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), V(...size)));
+      if (!(colour instanceof Float32Array)) { const c = rgb(colour), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); colour = a; }
+      g.setAttribute('color', new THREE.BufferAttribute(colour, 3)); (bags[as] ||= []).push(g); return me; },
+    pour(parent, { cast = true, receive = true } = {}) { for (const [k, list] of Object.entries(bags)) { const m = new THREE.Mesh(THREE.mergeGeometries(list), MAT[k]); m.castShadow = cast && k !== 'lamp' && k !== 'glass'; m.receiveShadow = receive; parent.add(m); } return parent; } };
+  return me;
+}
+const TEAL = '#0f8481', DEEP = '#0a5a5c', CORAL = '#ff6a50', WHITE = '#ffffff', CONCRETE = '#cfccc8', LEAF = '#3c9150';
+
+// PEOPLE. One figure is a single shape with bones in the vertex shader, so 600 of them walk, sit and wave at the price of a few draw calls.
+const HIP = .82, KNEE = .44, SHOULDER = 1.28, ELBOW = 1.04, SEAT = .5;
+const BONES = `attribute vec2 pb; attribute vec4 pose;
+vec3 turnX(vec3 p, float y, float a) { float c = cos(a), s = sin(a), q = p.y - y; return vec3(p.x, c * q - s * p.z + y, s * q + c * p.z); }
+vec3 bend(vec3 p, float w) {
+  float b = pb.y, side = mod(b, 2.) < .5 ? -1. : 1., sit = pose.w, step = pose.x * side;
+  if (b > .5 && b < 4.5) { if (b > 2.5) p = turnX(p, ${KNEE.toFixed(2)} * w, max(0., step) * 1.1 + abs(pose.x) * .25 + sit * 1.5708); p = turnX(p, ${HIP.toFixed(2)} * w, step * .75 - sit * 1.5708); }
+  else if (b > 4.5 && b < 8.5) { float up = b < 5.5 || (b > 6.5 && b < 7.5) ? pose.z : pose.y; if (b > 6.5) p = turnX(p, ${ELBOW.toFixed(2)} * w, -.18 - up * 1.75); p = turnX(p, ${SHOULDER.toFixed(2)} * w, -up * .5 - step * .5 * (1. - min(up, 1.))); }
+  else if (b > 8.5) p = turnX(p, ${HIP.toFixed(2)} * w, -sit * 1.35);
+  if (w > .5) p.y -= sit * ${(HIP - SEAT - .06).toFixed(2)};
+  return p;
+}`;
+const boned = (m, colours) => { m.onBeforeCompile = s => {
+  s.vertexShader = (colours ? 'attribute vec3 cA, cB, cC, cD; varying vec3 vFig;\n' : '') + BONES + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = bend(objectNormal, 0.);').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed = bend(transformed, 1.);${colours ? `
+    float q = pb.x; vFig = q < .5 ? cA : q < 1.5 ? cB : q < 2.5 ? cC : q < 3.5 ? cD : q < 4.5 ? vec3(.022, .018, .016) : q < 5.5 ? vec3(.86, .85, .82) : q < 6.5 ? vec3(1., .14, .08) : cC * .16 + .012; vFig *= mix(.8, 1., smoothstep(0., .8, position.y));` : ''}`);
+  if (colours) s.fragmentShader = 'varying vec3 vFig;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFig;'); }; return m; };
+function figure(type, fine) {
+  const list = [], n = fine ? 11 : 6, at = (g, part, bone, [x, y, z] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1], rx = 0, rz = 0) => {
+    g.deleteAttribute('uv'); g.scale(sx, sy, sz).rotateX(rx).rotateZ(rz).translate(x, y, z); const c = g.attributes.position.count, a = new Float32Array(c * 2); for (let i = 0; i < c; i++) { a[i * 2] = part; a[i * 2 + 1] = bone; } g.setAttribute('pb', new THREE.BufferAttribute(a, 2)); list.push(g); };
+  const lathe = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n), woman = 'long skirt bun veil'.includes(type), sleeve = 'veil coat cap'.includes(type);
+  // head, neck, face
+  at(ball(.135, fine ? 14 : 8, fine ? 10 : 6), 0, 0, [0, 1.51, .004], [.9, 1.08, .97]); at(rod(.055, .12, 7), 0, 0, [0, 1.36, 0]);
+  if (fine) { at(ball(.022, 5, 4), 0, 0, [0, 1.495, .134]); for (const x of [-1, 1]) { at(ball(.0145, 6, 4), 4, 0, [x * .046, 1.525, .121]); at(ball(.026, 5, 4), 0, 0, [x * .122, 1.505, 0], [.5, 1, .8]); } }
+  // hair or what covers it
+  const cap = (r, share, back, up) => at(new THREE.SphereGeometry(r, fine ? 14 : 8, fine ? 6 : 3, 0, PI * 2, 0, PI * share), 3, 0, [0, up, -.006], [.95, 1.08, 1.02], back);
+  if (type === 'veil') { at(ball(.158, fine ? 16 : 9, fine ? 12 : 7), 3, 0, [0, 1.51, -.03], [.95, 1.08, 1]); at(lathe([[.21, 1.2], [.185, 1.29], [.12, 1.4], [.09, 1.46]]), 3, 0, [0, 0, 0], [1, 1, .74]); }
+  else if (type === 'cap') { cap(.15, .47, -.08, 1.53); at(rod(.105, .014, 12), 3, 0, [0, 1.552, .13], [1, 1, .9], .12); at(ball(.139, 10, 7), 4, 0, [0, 1.5, -.018], [.93, .98, .95]); }
+  else { cap(.149, .5, -.42, 1.522);
+    if (type === 'long') at(ball(.13, 10, 8), 3, 0, [0, 1.36, -.075], [1, 1.75, .52]); if (type === 'skirt') at(ball(.15, 10, 8), 3, 0, [0, 1.455, -.045], [1.03, .92, .82]);
+    if (type === 'bun') at(ball(.062, 9, 7), 3, 0, [0, 1.625, -.115]); }
+  // body
+  at(lathe([[0, .7], [.1, .72], [.146, .77], [.152, .82], [.14, .86]]), 2, 0, [0, 0, 0], [1, 1, .64]);
+  at(woman ? lathe([[.168, .78], [.168, .84], [.136, 1], [.154, 1.13], [.165, 1.23], [.135, 1.315], [.062, 1.36], [0, 1.365]]) : type === 'coat' ? lathe([[.215, .5], [.19, .8], [.172, 1], [.186, 1.15], [.19, 1.24], [.155, 1.325], [.07, 1.37], [0, 1.375]]) : lathe([[.165, .77], [.17, .84], [.165, 1], [.182, 1.15], [.19, 1.24], [.155, 1.325], [.07, 1.37], [0, 1.375]]), 1, 0, [0, 0, 0], [1, 1, .68]);
+  if (type === 'skirt') at(lathe([[.2, .465], [.216, .47], [.182, .72], [.15, .88]]), 2, 9, [0, 0, 0], [1, 1, .82]);
+  if (type !== 'veil') { if (fine) for (const x of [-1, 1]) at(new THREE.BoxGeometry(.016, .27, .008), 6, 0, [x * .035, 1.205, .121], [1, 1, 1], -.05, x * -.2); at(new THREE.BoxGeometry(.075, .1, .012), 5, 0, [0, 1.045, .122]); }
+  for (const s of [-1, 1]) { const o = s < 0 ? 0 : 1;   // odd bones left, even bones right
+    const leg = type === 'skirt' ? 0 : 2; at(rod(.062, .4, n - 1, .08), leg, 2 - o, [s * .078, .635, 0]); at(rod(.045, .4, n - 1, .061), leg, 4 - o, [s * .078, .25, 0]); if (fine) at(ball(.06, 7, 5), leg, 4 - o, [s * .078, .44, 0]);
+    at(ball(.06, fine ? 8 : 5, fine ? 5 : 3), 7, 4 - o, [s * .08, .042, .04], [.95, .72, 1.9]);
+    at(ball(.062, fine ? 8 : 5, fine ? 6 : 3), 1, 6 - o, [s * .193, 1.26, 0]); at(rod(.05, .24, n - 2, .06), 1, 6 - o, [s * .207, 1.15, 0], [1, 1, 1], 0, s * .1);
+    at(rod(.036, .23, n - 2, .045), sleeve ? 1 : 0, 8 - o, [s * .224, .925, 0], [1, 1, 1], 0, s * .06); at(ball(.043, fine ? 6 : 4, fine ? 5 : 3), 0, 8 - o, [s * .232, .79, 0], [.8, 1.2, 1]); }
+  if (type === 'man' || type === 'long') at(new THREE.BoxGeometry(.075, .15, .014), 4, 8 - 1, [.226, .76, .035]);
+  return THREE.mergeGeometries(list);
+}
+const CROWD = [];   // one entry per figure: which mesh, which place in it, and how it moves
+const TOPS = ['#ff7a5f', '#0f8f8c', '#fbf6ea', '#2b5673', '#f0b04a', '#4f9d6a', '#f0a3a0', '#9ccbd8', '#c9513c', '#ffffff', '#3a5b63', '#f4dcb8', '#bcd9bb', '#e2664f', '#6d93bd', '#fdf3e6', '#7fb7ad', '#e9e4da'], BOTTOMS = ['#2c3b52', '#3a3f45', '#6d7d8d', '#8a7355', '#24292f', '#4a5c7a', '#c9b795'], SKINS = ['#a86f4a', '#c18a62', '#8d5a3a', '#d29f78', '#b57b54', '#75482e'], HAIRS = ['#2a1f1b', '#35261f', '#44312a', '#211917', '#8f8b86', '#30221c', '#5a3f30'], VEILS = ['#e8d9c4', '#2f6f73', '#c77b7b', '#5b6b8f'], CAPS = ['#f2b33d', '#ff6a50', '#f7f4ec', '#1f6f9c'];
+const PEOPLE = SAMPLE.max, crowd = S && new THREE.Group();
+if (S) {
+  const TYPES = ['man', 'long', 'skirt', 'bun', 'cap', 'veil', 'coat'], pools = {}, body = boned(new THREE.MeshStandardMaterial({ roughness: .78 }), true), dark = boned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
+  const enrol = (type, fine, c) => { const p = pools[type + fine] ||= { type, fine, list: [] }; const e = { p, i: 0, x: 0, y: 0, z: 0, f: 0, sit: 0, on: 0, walk: 0, step: rnd(0, 6), new: true, ...c }; p.list.push(e); CROWD.push(e); };
+  enrol('long', 1, { a: SKINS[1], b: '#fbf6ea', c: '#2c3b52', d: HAIRS[0], tall: 1.02, broad: 1, idle: .1, armR: 0, armL: 0 });   // the one with the sign
+  for (let k = 1; k <= PEOPLE; k++) { const r = rnd(), type = r < .36 ? 'man' : r < .54 ? 'long' : r < .68 ? 'skirt' : r < .83 ? 'bun' : r < .95 ? 'cap' : 'veil', man = type === 'man' || type === 'cap', q = rnd();
+    enrol(type, k < 130 ? 1 : 0, { a: pick(SKINS), b: pick(TOPS), c: pick(BOTTOMS), d: type === 'veil' ? pick(VEILS) : type === 'cap' ? pick(CAPS) : pick(HAIRS), tall: (man ? 1.03 : .965) * rnd(.95, 1.05), broad: rnd(.94, 1.16), idle: rnd() < .24 ? rnd(-1.5, 1.5) : rnd(-.4, .4), armR: q < .22 ? rnd(.95, 1.1) : q < .3 ? .62 : rnd(0, .12), armL: q > .22 && q < .3 ? .62 : rnd(0, .12) }); }
+  for (const v of [0, 1]) for (const s of SAMPLE.stops) for (let q = 0; q < s.most; q++) { const desk = s.id === 'in' || s.id === 'out', type = s.id === 'c' ? 'coat' : ['bun', 'man', 'long'][(q + v) % 3];
+    enrol(type, 1, { staff: s.id, van: v, q, a: SKINS[(q * 2 + v + s.name.length) % 5], b: s.id === 'c' ? '#ffffff' : desk ? CORAL : '#22a39b', c: desk ? '#24292f' : s.id === 'c' ? '#22a39b' : '#1c8f88', d: HAIRS[(q + v) % 3], tall: 1, broad: 1.02, idle: 0, armR: .5, armL: .42 }); }
+  for (const p of Object.values(pools)) {
+    p.list.sort((a, b) => !!b.staff - !!a.staff); p.list.forEach((c, i) => { c.i = i; });   // staff first: then only the first figures of a shape have to be drawn
+    const g = figure(p.type, p.fine), m = p.mesh = new THREE.InstancedMesh(g, body, p.list.length); m.customDepthMaterial = dark; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (const [k, key] of [['cA', 'a'], ['cB', 'b'], ['cC', 'c'], ['cD', 'd']]) { const a = new Float32Array(p.list.length * 3); p.list.forEach((c, i) => { const q = rgb(c[key]); if (key !== 'a') q.offsetHSL(rnd(-.012, .012), rnd(-.05, .03), rnd(-.03, .03)); a.set([q.r, q.g, q.b], i * 3); }); g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 3)); }
+    p.pose = new THREE.InstancedBufferAttribute(new Float32Array(p.list.length * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('pose', p.pose); crowd.add(m); p.near = p.far = g;
+    if (p.fine) { p.far = figure(p.type, 0); for (const k of ['cA', 'cB', 'cC', 'cD', 'pose']) p.far.setAttribute(k, g.attributes[k]); }
+  }
+  S.scene.add(crowd); crowd.pools = Object.values(pools);
+  const spot = drawn(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.5)'); r.addColorStop(.45, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  crowd.spots = new THREE.InstancedMesh(new THREE.PlaneGeometry(.86, .74).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#2b2a33', alphaMap: spot, map: spot, transparent: true, depthWrite: false }), CROWD.length); crowd.spots.frustumCulled = false; crowd.spots.renderOrder = 2; crowd.add(crowd.spots);
+}
+
+// THE VAN, cut open on the side of the yard. x runs along it, the open side is z = 0, the floor is low.
+const FLOOR = .42, BAYS = { a: [-3.05, -.85], b: [-.85, .65], c: [.65, 2.42] }, middle = id => (BAYS[id][0] + BAYS[id][1]) / 2, RAMP = { a: -2.2, c: 1.55 }, DESK = { in: -4.35, out: 3.55 };
+function van() {
+  const g = new THREE.Group(), c = crate(), at = (...a) => c.add(...a), P = { as: 'paint' };
+  const nose = (s, low) => { if (low) { s.moveTo(2.42, 1.3); s.lineTo(2.42, .19); s.lineTo(2.805, .19); s.absarc(3.3, .4, .54, PI + .4, -.4, true); s.lineTo(4.34, .19); s.quadraticCurveTo(4.46, .2, 4.46, .4); s.lineTo(4.42, 1.05); s.quadraticCurveTo(4.38, 1.26, 4.14, 1.3); s.closePath(); } else { s.moveTo(2.42, 1.3); s.lineTo(4.14, 1.3); s.quadraticCurveTo(4.02, 1.36, 3.94, 1.46); s.lineTo(3.3, 2.5); s.quadraticCurveTo(3.13, 2.74, 2.86, 2.74); s.lineTo(2.42, 2.74); s.closePath(); } return s; };
+  const tail = (s, low) => { if (low) { s.moveTo(-3.05, 1.3); s.lineTo(-4.3, 1.3); s.lineTo(-4.3, .32); s.quadraticCurveTo(-4.3, .19, -4.18, .19); s.lineTo(-4.08, .19); s.absarc(-3.6, .4, .52, PI + .41, -.41, true); s.lineTo(-3.05, .19); s.closePath(); } else { s.moveTo(-3.05, 1.3); s.lineTo(-3.05, 2.74); s.lineTo(-3.98, 2.74); s.quadraticCurveTo(-4.3, 2.74, -4.3, 2.42); s.lineTo(-4.3, 1.3); s.closePath(); } return s; };
+  for (const part of [nose, tail]) { at(extrude(part(new THREE.Shape(), 1), 2.3, .07), CORAL, [0, 0, -2.3], P); at(extrude(part(new THREE.Shape(), 0), 2.24, .09), WHITE, [0, 0, -2.27], P); }
+  at(box(1.86, .05, .03, .015), WHITE, [3.33, 1.3, .0], P); at(box(1.2, .05, .03, .015), WHITE, [-3.68, 1.3, 0], P);
+  // cab: door, window, handle, mirror, lamps, bumper
+  const w = new THREE.Shape(); w.moveTo(2.66, 1.44); w.lineTo(3.72, 1.44); w.lineTo(3.17, 2.36); w.quadraticCurveTo(3.08, 2.48, 2.92, 2.48); w.lineTo(2.74, 2.48); w.quadraticCurveTo(2.66, 2.48, 2.66, 2.4); w.closePath(); at(extrude(w, .03, .012), '#fff', [0, 0, -.022], { as: 'glass' });
+  const shine = new THREE.Shape(); shine.moveTo(2.74, 1.5); shine.lineTo(3.0, 1.5); shine.lineTo(3.0, 2.0); shine.lineTo(2.74, 2.3); shine.closePath(); at(extrude(shine, .01), '#4d7a84', [0, 0, -.001]); const shine2 = new THREE.Shape(); shine2.moveTo(3.24, 1.5); shine2.lineTo(3.5, 1.5); shine2.lineTo(3.24, 1.92); shine2.closePath(); at(extrude(shine2, .01), '#4d7a84', [0, 0, -.001]);
+  at(box(.035, 1.02, .02, .01), WHITE, [3.12, 1.96, 0], P); for (const x of [2.56, 3.84]) at(box(.014, .72, .012, .005), '#c8452e', [x, .92, .001]); at(box(1.28, .014, .012, .005), '#c8452e', [3.2, 1.27, .001]);
+  at(box(.2, .045, .05, .02), '#e9e4da', [2.76, 1.14, .02], P); at(box(.09, .3, .2, .04), '#33393c', [3.96, 1.72, .12]); at(rod(.018, .22, 6), '#33393c', [3.9, 1.56, .04], { turn: [1.2, 0, 0] });
+  at(ball(.13, 14, 10), '#fff6da', [4.32, .92, -.13], { size: [.62, .72, 1], as: 'paint' }); at(box(.34, .2, 2.2, .08), '#e8e3d8', [4.36, .42, -1.15]); at(box(.12, .22, .05, .02), '#c9402c', [-4.24, 1.5, .0], P);
+  for (let i = 0; i < 5; i++) at(box(.62, .035, .02, .01), '#dcd7cc', [-3.62, 1.68 + i * .11, .0]);
+  // floor, back wall, roof strip, the cut edges in coral
+  at(box(5.5, .1, 2.24, .02), '#8fcfc3', [-.315, FLOOR - .05, -1.13]); at(box(5.5, .19, .05, .015), CORAL, [-.315, .245, -.02], P); at(box(5.5, .045, .05, .015), WHITE, [-.315, FLOOR - .015, .012], P);
+  at(box(5.6, 2.36, .07, .02), WHITE, [-.315, 1.52, -2.26], P); at(box(5.5, .86, .02, .01), '#bfe3da', [-.315, .86, -2.215]); at(box(5.5, .04, .03, .01), TEAL, [-.315, 1.3, -2.205]);
+  at(box(5.6, .1, .96, .045, 3), WHITE, [-.315, 2.69, -1.81], P); at(box(5.52, .1, .05, .02), CORAL, [-.315, 2.69, -1.325], P);
+  at(box(.72, .24, .62, .08, 3), '#ece7dc', [-3.7, 2.84, -1.35]); at(box(.5, .02, .4, .01), '#b9b6ad', [-3.7, 2.965, -1.35]);
+  for (const x of [-2.4, -1.1, .2, 1.6]) c.add(box(.95, .03, .1, .012), '#fff', [x, 2.62, -1.55], { as: 'lamp' });
+  const cut = z => { const s = new THREE.Shape(); s.moveTo(2.23, .4); s.lineTo(2.23, 2.64); s.lineTo(1.34, 2.64); s.bezierCurveTo(1.3, 1.8, 1.16, 1.36, .72, 1.3); s.lineTo(.72, .4); s.closePath(); return s; };   // z in the picture is the x of this shape
+  class Edge extends THREE.Curve { getPoint(t) { const b = 1 - t, y = b * b * b * 2.64 + 3 * b * b * t * 1.8 + 3 * b * t * t * 1.36 + t * t * t * 1.3, z = b * b * b * 1.34 + 3 * b * b * t * 1.3 + 3 * b * t * t * 1.16 + t * t * t * .72; return V(0, y, -z); } }
+  for (const x of [BAYS.b[0], BAYS.c[0]]) { at(extrude(cut(), .05), '#f4f1e8', [x - .025, 0, 0], { turn: [0, PI / 2, 0] }); at(new THREE.TubeGeometry(new Edge(), 16, .032, 8), CORAL, [x, 0, 0], P); at(rod(.032, .9, 8), CORAL, [x, .87, -.72], P); }
+  // ramps in and out
+  for (const x of Object.values(RAMP)) { const L = 1.25, a = Math.atan2(FLOOR - .02, L); at(box(1, .045, Math.hypot(L, FLOOR), .015), '#c7c9c4', [x, FLOOR / 2 - .012, L / 2 + .02], { turn: [a, 0, 0] }); for (const s of [-1, 1]) at(box(.045, .09, Math.hypot(L, FLOOR), .02), CORAL, [x + s * .5, FLOOR / 2 + .02, L / 2 + .02], { turn: [a, 0, 0] }); }
+  // wheels
+  for (const [x, z] of [[-3.6, -.13], [3.3, -.13], [-3.6, -2.17], [3.3, -2.17]]) { at(new THREE.TorusGeometry(.3, .105, 10, 26), '#22262a', [x, .4, z], { size: [1, 1, 1.05] }); at(rod(.225, .16, 22), '#e7e3d9', [x, .4, z], { turn: [PI / 2, 0, 0], as: 'paint' }); at(rod(.07, .2, 12), '#8d9492', [x, .4, z], { turn: [PI / 2, 0, 0], as: 'metal' }); for (let i = 0; i < 6; i++) at(rod(.03, .172, 8), '#7f8886', [x + Math.cos(i * PI / 3) * .145, .4 + Math.sin(i * PI / 3) * .145, z], { turn: [PI / 2, 0, 0] }); }
+  // HEIGHT, WEIGHT, BLOOD PRESSURE: scale with a measuring rod, table with cuff and screen
+  const a0 = BAYS.a[0]; at(box(.46, .07, .46, .03), '#2f3b40', [a0 + .4, FLOOR + .035, -1.75]); at(box(.36, .012, .36, .01), '#cfd6d4', [a0 + .4, FLOOR + .076, -1.75]); at(box(.05, 1.72, .035, .01), '#eef0ec', [a0 + .4, FLOOR + .9, -2.0], { as: 'paint' }); at(box(.3, .03, .2, .01), CORAL, [a0 + .4, FLOOR + 1.6, -1.92]); at(box(.24, .15, .05, .02), '#1e2c31', [a0 + .4, FLOOR + 1.16, -1.95]);
+  for (let i = 0; i < 15; i++) at(box(i % 5 ? .03 : .05, .008, .01, .002), '#33464c', [a0 + .4, FLOOR + .3 + i * .085, -1.98]);
+  at(box(.72, .05, .42, .02), '#fff', [-1.32, FLOOR + .76, -1.96]); at(box(.66, .72, .36, .02), '#7cc7bc', [-1.32, FLOOR + .37, -1.98]); at(box(.27, .2, .09, .03), '#f6f4ee', [-1.42, FLOOR + .9, -1.98], { turn: [-.2, 0, 0] }); at(box(.2, .12, .01, .005), '#174e55', [-1.42, FLOOR + .91, -1.928], { turn: [-.2, 0, 0] }); at(new THREE.TorusGeometry(.075, .035, 8, 18), '#2b3f63', [-1.13, FLOOR + .83, -1.9], { turn: [PI / 2, 0, 0], size: [1, 1, 1.6] });
+  // BLOOD SAMPLE: trolley with drawers, rack with coloured caps, yellow bin
+  const b0 = BAYS.b[0]; at(box(.6, .8, .42, .03), '#fdfbf5', [b0 + .42, FLOOR + .44, -1.98]); for (let i = 0; i < 4; i++) { at(box(.52, .16, .02, .01), ['#ff8f7a', '#f7f3ea', '#8fd0c6', '#f7f3ea'][i], [b0 + .42, FLOOR + .17 + i * .19, -1.765]); at(box(.16, .02, .03, .008), '#6f7b7b', [b0 + .42, FLOOR + .2 + i * .19, -1.745]); }
+  at(box(.34, .06, .13, .015), '#e9f3f0', [b0 + .36, FLOOR + .88, -1.93]); for (let i = 0; i < 10; i++) at(rod(.014, .05, 7), ['#7b57b0', '#d84c3f', '#f0b93a', '#3e8fc4'][i % 4], [b0 + .23 + (i % 5) * .065, FLOOR + .93, -1.96 + Math.floor(i / 5) * .06]); at(box(.2, .24, .2, .04), '#f4c531', [b0 + 1.2, FLOOR + .92, -2.05]); at(box(.36, .8, .3, .03), '#d9ece7', [b0 + 1.2, FLOOR + .4, -2.05]);
+  // CHEST X-RAY: a light box with a chest picture, the plate on its column, the tube on its arm, a screen with a window for the operator
+  at(box(.62, .54, .05, .02), '#2a3a3f', [middle('c') - .32, 1.98, -2.2]); at(box(1.02, .98, .05, .02), '#5fb3ac', [middle('c') + .36, FLOOR + .49, -1.72], P); at(box(1.02, .05, .07, .02), '#f7f3ea', [middle('c') + .36, FLOOR + 1.0, -1.72], P); for (const x of [-.14, .86]) at(box(.04, .78, .05, .01), '#f7f3ea', [middle('c') + x, FLOOR + 1.4, -1.72], P); at(box(1.02, .04, .05, .01), '#f7f3ea', [middle('c') + .36, FLOOR + 1.78, -1.72], P);
+  c.pour(g);
+  const film = new THREE.Mesh(new THREE.PlaneGeometry(.54, .46), new THREE.MeshBasicMaterial({ toneMapped: false, map: drawn(216, 184, (p, W, H) => { p.fillStyle = '#17323c'; p.fillRect(0, 0, W, H); p.strokeStyle = '#d7f1f4'; p.lineCap = 'round'; p.lineWidth = 9; p.beginPath(); p.moveTo(W / 2, 18); p.lineTo(W / 2, H - 16); p.stroke(); for (const s of [-1, 1]) { p.lineWidth = 7; p.beginPath(); p.moveTo(W / 2, 30); p.quadraticCurveTo(W / 2 + s * 40, 14, W / 2 + s * 82, 34); p.stroke(); for (let i = 0; i < 5; i++) { p.lineWidth = 6; p.beginPath(); p.moveTo(W / 2 + s * 6, 48 + i * 22); p.bezierCurveTo(W / 2 + s * 40, 30 + i * 22, W / 2 + s * (74 + i * 2), 46 + i * 22, W / 2 + s * (66 + i * 3), 70 + i * 21); p.stroke(); } } }) })); film.position.set(middle('c') - .32, 1.98, -2.17); g.add(film);
+  const chart = new THREE.Mesh(new THREE.PlaneGeometry(.5, .66), new THREE.MeshStandardMaterial({ roughness: .8, map: drawn(150, 198, (p, W, H) => { p.fillStyle = '#fffdf7'; p.fillRect(0, 0, W, H); p.fillStyle = '#0f8481'; p.fillRect(0, 0, W, 14); p.fillStyle = '#ffd9cf'; p.beginPath(); p.arc(W / 2, 96, 44, 0, 7); p.fill(); p.strokeStyle = CORAL; p.lineWidth = 8; p.lineJoin = 'round'; p.beginPath(); p.moveTo(18, 100); p.lineTo(52, 100); p.lineTo(66, 70); p.lineTo(82, 126); p.lineTo(94, 100); p.lineTo(134, 100); p.stroke(); p.fillStyle = '#9fb9b6'; for (let i = 0; i < 3; i++) p.fillRect(24, 156 + i * 12, 102 - i * 22, 5); }) })); chart.position.set(-1.32, 1.92, -2.2); g.add(chart);
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(5.1, .74).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ roughness: .5, transparent: true, map: drawn(1530, 222, (p, W, H) => { p.fillStyle = CORAL; p.font = '850 168px Onest'; p.textAlign = 'center'; p.textBaseline = 'middle'; const w = p.measureText(SAMPLE.business).width; p.save(); p.translate(W / 2, H / 2 + 8); p.scale(Math.min(1, (W - 40) / w), 1); p.fillText(SAMPLE.business, 0, 0); p.restore(); }) })); roof.position.set(-.315, 2.746, -1.79); roof.receiveShadow = true; g.add(roof);
+  return g;
+}
+// What stands at each place of a station: a chair, a chair with an arm rest, an X-ray set, a desk. It comes and goes with the staff.
+const SPOT = { a: q => [middle('a') + [-.02, -.74, .7][q] - .14, -.92, .42], b: q => [middle('b') + [-.5, .36, -.07][q] - .06, -.86, .3], c: q => [middle('c') - .16, [-.72, -1.5][q], -PI / 2], in: q => [DESK.in + [0, -.52, .52][q], 2.32, PI], out: q => [DESK.out + [0, -.52, .52][q], 2.32, PI] };
+const CREW = { a: q => { const p = SPOT.a(q); return [p[0] + .42, p[1] - .5, -.5]; }, b: q => { const p = SPOT.b(q); return [p[0] + .3, p[1] - .52, -.35]; }, c: q => [middle('c') + [.14, .62][q], -1.98, -.3], in: q => [DESK.in + [0, -.52, .52][q], .98, 0], out: q => [DESK.out + [0, -.52, .52][q], .98, 0] };
+function fitting(id) {
+  const g = new THREE.Group(), c = crate(), at = (...a) => c.add(...a);
+  if (id === 'a' || id === 'b') {
+    const cloth = id === 'a' ? '#ff8f7a' : '#f3b64a'; at(box(.42, .07, .42, .03), cloth, [0, .47, 0]); at(box(.4, .4, .05, .025), cloth, [0, .74, -.2], { turn: [-.1, 0, 0] }); for (const x of [-.17, .17]) for (const z of [-.16, .16]) at(rod(.014, .45, 6), '#8b9694', [x, .225, z], { as: 'metal' });
+    if (id === 'b') for (const x of [-.27, .27]) { at(box(.13, .05, .38, .024), '#fff4dd', [x, .72, .06]); at(rod(.014, .26, 6), '#8b9694', [x, .59, .1], { as: 'metal' }); }
+  } else {
+    at(box(.07, 1.95, .09, .02), '#c9d2d1', [-.46, .98, -.12], { as: 'metal' }); at(box(.08, .64, .56, .02), '#fdfcf8', [-.37, 1.2, 0], { as: 'paint' }); at(box(.012, .5, .44, .005), '#2d6d78', [-.324, 1.2, 0]);
+    at(box(.08, 1.95, .1, .02), '#c9d2d1', [.94, .98, -.12], { as: 'metal' }); at(box(.32, .08, .09, .03), '#e8ebe8', [.78, 1.24, -.04], { as: 'paint' }); at(rod(.12, .32, 16), '#fdfcf8', [.62, 1.24, 0], { turn: [PI / 2, 0, 0], as: 'paint' }); at(box(.16, .2, .2, .03), TEAL, [.49, 1.24, 0], { as: 'paint' });
+  }
+  return c.pour(g);
+}
+function desk(id) {
+  const g = new THREE.Group(), c = crate(), at = (...a) => c.add(...a), cloth = id === 'in' ? '#13908c' : '#ff7b61';
+  at(box(1.72, .05, .68, .02), WHITE, [0, .78, 1.52]); at(box(1.76, .7, .62, .05), cloth, [0, .41, 1.5]); at(box(1.76, .05, .64, .02), '#fff', [0, .16, 1.5]);
+  if (id === 'in') { for (const x of [-.4, .36]) { at(box(.34, .02, .24, .008), '#cfd5d3', [x, .815, 1.42], { as: 'metal' }); at(box(.34, .23, .014, .008), '#39464a', [x, .93, 1.55], { turn: [.25, 0, 0] }); } at(box(.24, .015, .32, .005), '#c79763', [0, .815, 1.55], { turn: [0, .2, 0] }); at(box(.2, .006, .27, .002), '#fff', [0, .826, 1.55], { turn: [0, .2, 0] }); at(rod(.035, .13, 10), '#8fd6e0', [.72, .87, 1.6]); at(rod(.012, .06, 6), '#fff', [.72, .96, 1.6]); }
+  else { at(rod(.24, .13, 16, .27), '#b98a5e', [-.46, .87, 1.52]); for (let i = 0; i < 6; i++) at(new THREE.TorusGeometry(.1, .026, 7, 10, 2.1), i % 2 ? '#f5cf3f' : '#eec033', [-.5 + i * .02, .92 + i * .012, 1.46 + i * .025], { turn: [PI / 2 - .3, .1 * i, .5 + i * .1] }); for (let i = 0; i < 8; i++) { at(rod(.034, .17, 9), '#d5eff5', [.1 + (i % 4) * .13 + (i > 3 ? .05 : 0), .89, 1.42 + Math.floor(i / 4) * .16]); at(rod(.018, .03, 8), CORAL, [.1 + (i % 4) * .13 + (i > 3 ? .05 : 0), .99, 1.42 + Math.floor(i / 4) * .16]); } }
+  g.position.x = DESK[id]; return c.pour(g);
+}
+const glowMap = S && drawn(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+const glowing = (w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#ff5a36', map: glowMap, transparent: true, opacity: 0, depthWrite: false }));
+const curtainShape = S && (() => { const g = new THREE.PlaneGeometry(1, 1.72, 60, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + .5) * PI * 15) * .045); g.translate(.5, 0, 0); g.computeVertexNormals(); return g; })();
+const vans = [];
+if (S) for (const v of [0, 1]) {
+  const g = v ? new THREE.Group() : van(); if (v) for (const m of vans[0].hull) g.add(m.clone()); const hull = [...g.children], own = { g, hull, fit: {}, glow: {}, veil: {}, x: spring(v ? 26 : 0) };
+  for (const s of SAMPLE.stops) {
+    if (SPOT[s.id] && 'abc'.includes(s.id)) own.fit[s.id] = Array.from({ length: s.most }, (_, q) => { const f = fitting(s.id), [x, z, turn] = SPOT[s.id](q); f.position.set(x, FLOOR, z); f.rotation.y = s.id === 'c' ? 0 : turn; g.add(f); return f; }); else g.add(desk(s.id));
+    const floor = glowing(...('abc'.includes(s.id) ? [(BAYS[s.id][1] - BAYS[s.id][0]) * 1.25, 2.6] : [3.6, 3])); floor.rotation.x = -PI / 2; floor.position.set('abc'.includes(s.id) ? middle(s.id) : DESK[s.id], 'abc'.includes(s.id) ? FLOOR + .012 : .016, 'abc'.includes(s.id) ? -1 : 1.6); floor.renderOrder = 1; g.add(floor); own.glow[s.id] = [floor];
+    if ('abc'.includes(s.id)) { const back = glowing((BAYS[s.id][1] - BAYS[s.id][0]) * 1.2, 2.9); back.position.set(middle(s.id), 1.35, -2.19); g.add(back); own.glow[s.id].push(back); }
+    if ('bc'.includes(s.id)) { const m = new THREE.Mesh(curtainShape, new THREE.MeshStandardMaterial({ color: '#8fcdbf', roughness: .9, side: THREE.DoubleSide })); m.position.set(BAYS[s.id][0] + .04, FLOOR + .98, -.62); m.castShadow = m.receiveShadow = true; g.add(m); own.veil[s.id] = { m, open: spring(.14), w: BAYS[s.id][1] - BAYS[s.id][0] - .08 }; }
+  }
+  S.scene.add(g); vans.push(own);
+}
+
+// THE PLACE: painted walls, concrete, a bougainvillea, palms, and the hours painted on the wall.
+const BLOCK = -5.05, FACE = -.35, WALL = -3.05;   // the front building ends at x = BLOCK; its face and the wall behind the van
+if (S) {
+  const plaster = (base, w = 1024) => drawn(w, w, (g, W) => { g.fillStyle = base; g.fillRect(0, 0, W, W); for (let i = 0; i < 260; i++) { const r = rnd(30, 190), x = rnd(0, W), y = rnd(0, W), q = g.createRadialGradient(x, y, 0, x, y, r), d = rnd() < .5; q.addColorStop(0, d ? 'rgba(0,30,34,.05)' : 'rgba(210,255,240,.045)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { g.setTransform(1, 0, 0, 1, ox, oy); g.fillRect(x - r, y - r, r * 2, r * 2); } g.setTransform(1, 0, 0, 1, 0, 0); }
+    for (let i = 0; i < 5200; i++) { g.fillStyle = rnd() < .5 ? 'rgba(0,30,30,.07)' : 'rgba(255,255,255,.05)'; g.fillRect(rnd(0, W), rnd(0, W), rnd(1, 3), rnd(1, 9)); } });
+  const teal = plaster('#0f7f7b'); teal.wrapS = teal.wrapT = THREE.RepeatWrapping; teal.repeat.set(1 / 7, 1 / 7);
+  const wallMat = new THREE.MeshStandardMaterial({ map: teal, roughness: .9, bumpMap: teal, bumpScale: .6 }), face = (w, h) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) + 40, p.getY(i) + 20); return g; };
+  const back = new THREE.Mesh(face(90, 34), wallMat), front = new THREE.Mesh(face(60, 34), wallMat), side = new THREE.Mesh(face(FACE - WALL, 34), wallMat); back.position.set(30, 17, WALL); front.position.set(BLOCK - 30, 17, FACE); side.rotation.y = PI / 2; side.position.set(BLOCK, 17, (FACE + WALL) / 2);
+  for (const m of [back, front, side]) { m.receiveShadow = true; S.scene.add(m); } front.castShadow = true;
+  const solid = new THREE.Mesh(new THREE.BoxGeometry(60, 34, .3), wallMat); solid.position.set(BLOCK - 30, 17, FACE - .2); solid.castShadow = true; S.scene.add(solid);
+  const c = crate(), at = (...a) => c.add(...a);
+  for (const [x, w, z] of [[BLOCK - 30, 60, FACE], [30 + BLOCK, 60, WALL]]) { at(box(w, .72, .05, .01), '#0a5a5c', [x, .36, z + .02]); at(box(w, .07, .07, .02), '#f3efe4', [x, .75, z + .03]); }
+  at(box(.09, 34, .09, .03), '#0c6c6b', [BLOCK, 17, FACE]);
+  // ground
+  const slab = drawn(1024, 1024, (g, W) => { g.fillStyle = CONCRETE; g.fillRect(0, 0, W, W); for (let i = 0; i < 150; i++) { const r = rnd(40, 200), x = rnd(0, W), y = rnd(0, W), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rnd() < .55 ? 'rgba(120,96,80,.028)' : 'rgba(255,255,250,.05)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { g.setTransform(1, 0, 0, 1, ox, oy); g.fillRect(x - r, y - r, r * 2, r * 2); } g.setTransform(1, 0, 0, 1, 0, 0); }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < .5 ? 'rgba(90,72,60,.13)' : 'rgba(255,255,255,.16)'; const s = rnd(1, 2.6); g.fillRect(rnd(0, W), rnd(0, W), s, s); }
+    for (const q of [0, W / 2]) { g.fillStyle = 'rgba(80,62,54,.42)'; g.fillRect(q, 0, 4, W); g.fillRect(0, q, W, 4); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(q + 4, 0, 3, W); g.fillRect(0, q + 4, W, 3); }
+  });
+  slab.wrapS = slab.wrapT = THREE.RepeatWrapping; slab.repeat.set(12, 12);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(84, 84).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: slab, roughness: .95, bumpMap: slab, bumpScale: .5 })); floor.receiveShadow = true; floor.position.set(1.3, 0, 20); S.scene.add(floor);
+  // planter with bougainvillea at the foot of the front building
+  at(box(9.4, .46, .62, .05), '#efe9dc', [BLOCK - 4.95, .23, FACE + .42]); at(box(9.5, .08, .72, .03), CORAL, [BLOCK - 4.95, .47, FACE + .42]); at(box(9.2, .06, .5, .02), '#5a4232', [BLOCK - 4.95, .5, FACE + .42]);
+  // the pipe every such wall has
+  at(rod(.035, 34, 8), '#2a8d87', [BLOCK + .5, 17, WALL + .06]); for (const y of [1.6, 3.2, 4.8]) at(box(.14, .05, .07, .015), '#1f7b77', [BLOCK + .5, y, WALL + .06]);
+  c.pour(S.scene);
+  const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, .5, .06, .5, 0, 0, 1.15, 0, 0, 0, 0, 0, 1.15, -.5, .06, .5], 3)); leaf.computeVertexNormals();
+  const N = 1500, bush = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ roughness: .7, side: THREE.DoubleSide }), N), o = new THREE.Object3D(), cc = new THREE.Color();
+  for (let i = 0; i < N; i++) { const clump = Math.floor(rnd(0, 9)), a = rnd(0, 6.28), e = Math.acos(rnd(-.25, 1)), r = Math.pow(rnd(), .35), R = .27 + (clump * 37 % 10) * .014, x = BLOCK - .75 - clump * 1.03 + Math.sin(clump * 5) * .16; o.position.set(x + Math.sin(e) * Math.cos(a) * r * (R + .22), .56 + Math.cos(e) * r * R * 1.25 + .12, FACE + .44 + Math.sin(e) * Math.sin(a) * r * R * .9); o.rotation.set(rnd(-1.2, .4), rnd(0, 6.28), rnd(-.6, .6)); o.scale.setScalar(rnd(.09, .16)); o.updateMatrix(); bush.setMatrixAt(i, o.matrix); const bloom = r > .72 && Math.sin(clump * 2.3 + a * 1.5) > -.1 && rnd() < .72; bush.setColorAt(i, cc.set(bloom ? pick(['#ff5f7c', '#ff7a68', '#f0476f', '#ff9a83']) : pick(['#2f7d45', '#3f9450', '#256b3d', '#5aa856']))); }
+  bush.castShadow = bush.receiveShadow = true; S.scene.add(bush);
+}
+const crowns = [];
+function palm(x, z, h, lean, size = 1, leaves = 19) {
+  const g = new THREE.Group(), c = crate(), trunk = new THREE.CylinderGeometry(.115, .2, h, 10, 26), p = trunk.attributes.position, tone = [], a = rgb('#a48a6c'), b = rgb('#7f684f'); let top = 0;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + .5, ring = Math.round(y * 26) % 2; const k = 1 + ring * .09 + Math.max(0, .12 - y) * 3.2; top = lean * y * y * h * .3; p.setXYZ(i, p.getX(i) * k + top, y * h, p.getZ(i) * k); }
+  trunk.computeVertexNormals(); const flat = trunk.toNonIndexed(), q = flat.attributes.position; for (let i = 0; i < q.count; i++) { const k = a.clone().lerp(b, Math.round(q.getY(i) / h * 26) % 2 ? .1 : .85); tone.push(k.r, k.g, k.b); } c.add(trunk, new Float32Array(tone)); c.pour(g);
+  const pos = [], col = [], crown = new THREE.Group(), greens = [rgb('#2c7a41'), rgb('#4aa150'), rgb('#7dbb4f')], tri = (...v) => { for (const [k, u] of v) { pos.push(k.x, k.y, k.z); const m = greens[0].clone().lerp(greens[1], clamp(u * 1.6)).lerp(greens[2], clamp(u * 1.8 - .9)).multiplyScalar(tri.t); col.push(m.r, m.g, m.b); } };
+  for (let f = 0; f < leaves; f++) {
+    const turn = f * 2.39996 + rnd(-.15, .15), lift = 1.02 - f / leaves * 1.25 + rnd(-.1, .1), L = rnd(2.2, 2.7) * size, out = V(Math.cos(turn), 0, Math.sin(turn)), across = V(-out.z, 0, out.x); tri.t = rnd(.82, 1.12); let dir = lift, at = V(0, .05, 0), rib = [];
+    for (let i = 0; i <= 14; i++) { rib.push([at.clone(), dir]); const s = L / 14; at.addScaledVector(out, Math.cos(dir) * s); at.y += Math.sin(dir) * s; dir -= .075 + i * .0125; }
+    for (let i = 1; i <= 14; i++) { const u = i / 14, l = L * .3 * Math.pow(Math.sin(PI * (.1 + u * .84)), .7), [o, d] = rib[i], [o0] = rib[i - 1], along = out.clone().multiplyScalar(Math.cos(d)).setY(Math.sin(d));
+      tri([o0.clone().addScaledVector(across, .018), u], [o.clone(), u], [o0.clone().addScaledVector(across, -.018), u]);
+      for (const s of [-1, 1]) for (const k of [0, .5]) { const root = o0.clone().lerp(o, k), w = along.clone().multiplyScalar(L / 14 * .44), tip = root.clone().addScaledVector(across, s * l * .82).addScaledVector(along, l * .5); tip.y -= l * (.34 + u * .3); const mid = root.clone().lerp(tip, .5).addScaledVector(w, .6); mid.y += l * .07; tri([root, u * .6], [mid, u], [tip, 1]); tri([root, u * .6], [root.clone().addScaledVector(w, 1), u * .6], [mid, u]); } }
+  }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); G.computeVertexNormals(); const m = new THREE.Mesh(G, MAT.leaf); m.castShadow = m.receiveShadow = true; crown.add(m);
+  const nuts = crate(); for (let i = 0; i < 6; i++) nuts.add(ball(.12, 10, 8), pick(['#6f8f3a', '#8a7a3b', '#5d7f38']), [Math.cos(i * 1.1) * .17, -.12 - (i % 2) * .1, Math.sin(i * 1.1) * .17], { size: [1, 1.2, 1] }); nuts.pour(crown);
+  crown.position.set(lean * h * .3, h, 0); g.add(crown); g.position.set(x, 0, z); S.scene.add(g); crowns.push([crown, rnd(0, 6)]); return g;
+}
+
+// THE LINE AT THE VAN. Only the group whose turn it is stands here; it winds when the group is large. The more people, the closer they stand.
+const Q = { xL: -9.9, xR: 4.7, head: -3.2, z: 3.45 }, close = n => { const t = clamp((n - 90) / 420); return t * t * (3 - 2 * t); };
+const stepOf = n => mix(wide() ? .56 : .53, wide() ? .43 : .37, close(n)), rowOf = n => mix(wide() ? .98 : .95, wide() ? .74 : .61, close(n));
+function along(s, row, out) {   // the point s metres from the head of the queue; dx, dz: the way the line runs there
+  const r = row / 2, W = Q.xR - Q.xL - 2 * r, turn = PI * r, first = Q.xR - r - Q.head; let z = Q.z;
+  if (s <= first) { out.x = Q.head + s; out.z = z; out.dx = 1; out.dz = 0; return out; }
+  s -= first; for (let way = 1; ; way = -way) {   // way 1: we are at the right end
+    if (s <= turn) { const a = s / r; out.x = (way > 0 ? Q.xR - r : Q.xL + r) + way * Math.sin(a) * r; out.z = z + r - Math.cos(a) * r; out.dx = way * Math.cos(a); out.dz = Math.sin(a); return out; }
+    s -= turn; z += row; if (s <= W) { out.x = way > 0 ? Q.xR - r - s : Q.xL + r + s; out.z = z; out.dx = -way; out.dz = 0; return out; } s -= W;
+  }
+}
+const spotOut = { x: 0, z: 0, dx: 1, dz: 0 };
+// THE GROUPS. Everybody else waits with the people of the same hour, beside a board with that hour, exactly as the request asks them to come.
+const yard = { key: '', of: [], list: [], turn: 0 }, cell = { x: 0, z: 0 }, tight = (a, b, n) => mix(a, b, close(n));
+function arrange() {   // who belongs to which hour does not depend on the headcount, so the places are worked out once, for the longest queue
+  const w = wide(), key = JSON.stringify([w, state.vans, state.sessions, state.pack, state.staff]); if (key === yard.key) return; yard.key = key;
+  Q.head = w ? -3.2 : -2.2; Q.xL = Q.head - .1; Q.xR = w ? 4.7 : 5.2; Q.z = (w ? 3.45 : 4.15) + (state.vans - 1) * SITE[1][1]; SITE[1][0] = w ? 1.6 : .5;
+  yard.list = hours(calculate(SAMPLE.max, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff)); yard.of = yard.list.flatMap((g, i) => Array(g.n).fill(i)); const most = yard.most = Math.max(...yard.list.map(g => g.n));
+  yard.per = clamp(Math.round((w ? 80 : 75) / most), 1, w ? 4 : 5); yard.x = w ? -9.9 : -5.75; yard.w = (w ? 14.8 : 11.5) / yard.per; yard.board = w ? 1.38 : Math.min(2.5, yard.w - .06); yard.sx = w ? .4 : .38;   // wide: the board stands beside its group; phone: above it
+  yard.cols = Math.min(Math.max(2, Math.ceil(most / (w ? 2 : 3))), Math.floor((yard.w - (w ? yard.board + .5 : .9) - yard.sx / 2) / yard.sx) + 1); yard.rows = Math.ceil(most / yard.cols);
+  yard.left = w && yard.w <= 5 ? Math.max(0, Math.floor((backRow(20) - .95) / pitch(20))) : 0;   // on a wide screen some groups fit to the left of the line
+}
+const sz = n => tight(wide() ? .5 : .42, .36, n), sx = n => yard.sx * tight(1, .8, n), open = n => { const t = clamp((n - 95) / 260), k = t * t * (3 - 2 * t); return wide() ? mix(2.85, .7, k) : mix(5.2, 1.5, k); }, pitch = n => (yard.rows - 1) * sz(n) + open(n), inset = n => wide() ? yard.board + .4 : (yard.w - (yard.cols - .5) * sx(n)) / 2;   // open: clear ground between two groups, so that no head covers the people behind
+const lineDepth = n => { along((yard.most - 1) * stepOf(n), rowOf(n), spotOut); return spotOut.z - Q.z; }, backRow = n => Q.z + lineDepth(n) + Math.max(open(n), wide() ? 2.2 : 2.6);
+function cellOf(g, n) { const i = g - 1 - yard.left; cell.x = yard.x + (i < 0 ? 0 : i % yard.per) * yard.w; cell.z = backRow(n) + pitch(n) * (i < 0 ? i : Math.floor(i / yard.per)); return cell; }
+function seat(k, n, from, out) {   // where person k waits when n people come; from: how many the desk has called
+  const g = yard.of[k]; if (g <= yard.turn) { along(Math.max(0, k - from) * stepOf(n), rowOf(n), spotOut); out.x = spotOut.x; out.z = spotOut.z; out.f = Math.atan2(-spotOut.dx, -spotOut.dz); out.wait = spotOut.dx < 0 ? -1 : 1; return out; }
+  const c = cellOf(g, n), i = k - yard.list[g].first, row = i % yard.rows, a = sx(n), x0 = inset(n), x = x0 + (Math.floor(i / yard.rows) + (row % 2) / 2) * a + Math.sin(k * 7.3) * .05, z = row * sz(n) + Math.sin(k * 3.7) * .05;
+  out.x = c.x + x; out.z = c.z + z; out.wait = 1; out.f = Math.atan2(x0 + (yard.cols - .5) * a / 2 - x, (yard.rows - 1) * sz(n) / 2 + .15 - z); return out;   // they stand together and talk
+}
+const state = { count: SAMPLE.count, vans: SAMPLE.vans, sessions: SAMPLE.sessions, pack: SAMPLE.pack, staff: Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.staff])), chosen: null, day: null, playing: false };
+let plan, still = 0, admitted = 0;   // still: the minute at which the queue is shown while nobody watches the day
+const has = id => plan.stages.findIndex(s => s.id === id);
+function calmMinute() {   // the early moment with most people at the stations, half a minute after everybody has reached their place
+  const b = plan.batches[0]; let best = 0, at = 1; for (let t = 1; t < Math.min(40, b.end); t++) { let busy = 0, gone = 0; for (const p of b.people) { if (p[0] > t) break; const e = p.at(-1) + plan.stages.at(-1).time; if (t >= e) gone++; else if (plan.stages.some((s, j) => p[j] <= t && t < p[j] + s.time)) busy++; } if (busy - gone * .4 > best + .01) { best = busy - gone * .4; at = t; } } return at + .97;
+}
+const PLACE = { x: 0, y: 0, z: 0, f: 0, sit: 0, arm: 0, on: 1, wait: 0 }, way = [];
+const vanAt = (v, k) => k === 'x' ? 0 : v ? 0 : 0;
+function stopPlace(id, q, v, out) { const [x, z, f] = SPOT[id](Math.min(q, SPOT_MOST[id] - 1)), inside = 'abc'.includes(id); out.x = x + SITE[v][0]; out.z = z + SITE[v][1]; out.y = inside ? FLOOR : 0; out.f = f; out.sit = id === 'a' || id === 'b' ? 1 : 0; return out; }
+const SPOT_MOST = Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.most])), SITE = [[0, 0], [1.6, 7]];
+function route(from, a, to, b, v) {   // corner points of the walk from one place to the next
+  const [ox, oz] = SITE[v], van = id => id && 'abc'.includes(id); way.length = 0; way.push(a.x, a.y, a.z);
+  const go = (x, y, z) => way.push(x + ox, y, z + oz);
+  if (!from && !v && state.vans === 2) { go(-5.3, 0, 8.4); go(-5.3, 0, 3.2); }
+  if (!van(from) && van(to)) { go(RAMP.a, 0, 1.4); go(RAMP.a, FLOOR, -.05); go(b.x - ox, FLOOR, -.35); } else if (van(from) && van(to)) { go(a.x - ox, FLOOR, -.35); go(b.x - ox, FLOOR, -.35); } else if (van(from)) { go(a.x - ox, FLOOR, -.35); go(RAMP.c, FLOOR, -.05); go(RAMP.c, 0, 1.4); }
+  way.push(b.x, b.y, b.z);
+}
+function stroll(u, out) { let total = 0; for (let i = 3; i < way.length; i += 3) total += Math.hypot(way[i] - way[i - 3], way[i + 2] - way[i - 1]); let left = u * total; for (let i = 3; i < way.length; i += 3) { const l = Math.hypot(way[i] - way[i - 3], way[i + 2] - way[i - 1]) || 1e-6; if (left <= l || i === way.length - 3) { const t = Math.min(1, left / l); out.x = mix(way[i - 3], way[i], t); out.y = mix(way[i - 2], way[i + 1], t); out.z = mix(way[i - 1], way[i + 2], t); out.f = Math.atan2(way[i] - way[i - 3], way[i + 2] - way[i - 1]); return; } left -= l; } }
+const A = {}, B = {}, WALK = .9;
+function whereIs(k, now, out) {   // person k at this moment of the day
+  out.sit = 0; out.on = 1; out.y = 0; out.wait = 0; const b = now.batch, i = k - b.first;
+  if (i >= 0 && i < b.people.length && b.people[i][0] <= now.t) {
+    const p = b.people[i], n = plan.stages.length, v = k % plan.vans, lane = j => Math.floor((i % plan.stages[j].lanes) / plan.vans); let j = n - 1; while (j > 0 && p[j] > now.t) j--;
+    const stage = plan.stages[j], leave = p[j] + stage.time; if (j === n - 1 && now.t >= leave) { stopPlace('out', lane(j), v, A); way.length = 0; way.push(A.x, 0, A.z, A.x + 1.6, 0, A.z + .15, Q.xR + 9, 0, 2.6); const u = clamp((now.t - leave) / 5); stroll(u, out); out.on = u < 1 || k === plan.head - 1 ? 1 : 0; if (k === plan.head - 1 && now.t >= leave) { out.x = A.x - 1.5; out.z = SITE[v][1] + 3.3; out.f = 0; } return out; }
+    stopPlace(stage.id, lane(j), v, B); const since = now.t - p[j]; if (since >= WALK) { Object.assign(out, B); return out; }
+    if (j) stopPlace(plan.stages[j - 1].id, lane(j - 1), v, A); else { A.x = Q.head; A.y = 0; A.z = Q.z; } route(j ? plan.stages[j - 1].id : null, A, stage.id, B, v); const u = since / WALK; stroll(u * u * (3 - 2 * u), out); return out;
+  }
+  if (i < 0 || i < b.people.length && b.people[i][0] <= now.t) { out.on = 0; out.x = Q.xR + 9; out.z = 2.6; out.f = 1.57; return out; }
+  return seat(k, state.count, admitted, out);
+}
+function turnAt(now) { const p = now.batch.people; let i = 0; while (i < p.length - 1 && p[i][0] <= now.t) i++; return yard.of[now.batch.first + i]; }
+function admit(now) { const p = now.batch.people; let i = 0; while (i < p.length && p[i][0] <= now.t) i++; const from = i ? p[i - 1][0] : 0, to = i < p.length ? p[i][0] : from + 1; return now.batch.first + i - 1 + (i ? clamp((now.t - from) / Math.min(WALK, Math.max(.2, to - from))) : 0); }
+
+// The line on the ground, the places of the groups, their boards, and the sign of the last person.
+let line, mats, stands, legs, sign, signFace; const boards = [];
+const sunAt = h => { const x = clamp((h - 12) / 5, -1, 1.05), a = -Math.sign(x) * Math.pow(Math.abs(x), .72) * 1.32, e = 1.06 - .74 * x * x; return V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
+if (S) {
+  line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#ff6a50', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })); line.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2400 * 3), 3).setUsage(THREE.DynamicDrawUsage)); line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(2400 * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const ix = []; for (let i = 0; i < 1199; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); line.geometry.setIndex(ix); line.receiveShadow = true; line.frustumCulled = false; S.scene.add(line);
+  sign = new THREE.Group(); const c = crate(); for (const x of [-.58, .58]) c.add(rod(.02, 1.5, 8), '#c79a66', [x, 1.62, 0]); c.add(box(1.24, .84, .045, .05, 3), CORAL, [0, 2.62, 0]); c.pour(sign);
+  signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshStandardMaterial({ roughness: .8, map: drawn(330, 210, () => {}) })); signFace.position.set(0, 2.62, .026); sign.add(signFace); S.scene.add(sign);
+  const leg = crate(), post = crate(); for (const x of [-.44, .44]) { post.add(box(.045, 1, .045, .01), '#f6f3ea', [x, .5, -.03]); post.add(box(.05, .05, .42, .015), '#f6f3ea', [x, .025, -.03]); } leg.add(box(1.25, .58, .05, .05, 3), '#f6f3ea', [0, 0, 0]);
+  [stands, legs] = [leg, post].map(c => { const [m] = c.pour(new THREE.Group()).children, all = new THREE.InstancedMesh(m.geometry, m.material, 72); all.castShadow = all.receiveShadow = true; all.frustumCulled = false; S.scene.add(all); return all; });
+  mats = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#12918d', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 }), 72); mats.receiveShadow = true; mats.frustumCulled = false; S.scene.add(mats);
+}
+let lineKey = ''; const P0 = { x: 0, z: 0, dx: 1, dz: 0, f: 0 };
+function paintLine(n) {   // as long as the largest group
+  const len = Math.max(1, (yard.most - 1) * stepOf(n)), row = rowOf(n), key = [len.toFixed(2), row.toFixed(3), Q.xL, Q.z].join(); if (key === lineKey) return; lineKey = key;
+  const a = line.geometry.attributes.position.array; let i = 0; const put = s => { along(s, row, P0); const w = .06; a[i++] = P0.x + P0.dz * w; a[i++] = .012; a[i++] = P0.z - P0.dx * w; a[i++] = P0.x - P0.dz * w; a[i++] = .012; a[i++] = P0.z + P0.dx * w; };
+  const r = row / 2, W = Q.xR - Q.xL - 2 * r, first = Q.xR - r - Q.head; put(0); a[0] -= yard.board + .5; a[3] -= yard.board + .5; let s = first; for (let g = 0; g < 60 && s < len; g++) { for (let k = 0; k <= 18 && s + PI * r * k / 18 < len; k++) put(s + PI * r * k / 18); s += PI * r + W; } put(len); line.geometry.setDrawRange(0, (i / 6 - 1) * 6); line.geometry.attributes.position.needsUpdate = true;
+}
+const calledStill = () => { let i = 0; const p = plan.batches[0].people; while (i < p.length && p[i][0] <= still) i++; return i; };
+let signText = ''; function writeSign(text) { if (text === signText || !S) return; signText = text; const c = signFace.material.map.image, g = c.getContext('2d'); g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 330, 210); g.fillStyle = '#0b2f33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `860 ${text.length > 3 ? 104 : 158}px Onest`; g.fillText(text, 165, 114); signFace.material.map.needsUpdate = true; }
+function writeBoard(b, big, small, day) {   // the hour, and how many come
+  const text = big + small + day; if (b.text === text) return; b.text = text; const c = b.m.material.map.image, g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = day ? CORAL : '#0b5a5c'; g.fillRect(0, 0, W, H); g.fillStyle = day ? '#2b0d06' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `820 ${small ? 75 : 112}px Onest`; g.fillText(big, W / 2, small ? 40 : H / 2 + 5, W - 22); g.font = '680 67px Onest'; g.fillText(small, W / 2, 103, W - 14); b.m.material.map.needsUpdate = true;
+}
+let matKey = ''; const at4 = new THREE.Matrix4();
+function placeBoards(dt) {   // one board for each group; the board of the group whose turn it is stands at the head of the line
+  const n = state.count, list = hours(plan), few = hang.scale < (wide() ? 35 : 21), size = yard.board / 1.25 * (few && !wide() ? tight(.78, .62, n) : 1), half = size * .625, jump = calm.matches || !dt, ease = jump ? 1 : 1 - Math.exp(-9 * dt), w = (yard.cols - .5) * sx(n) + .66, d = (yard.rows - 1) * sz(n) + .62, key = [w.toFixed(3), d.toFixed(3)].join(); let busy = false;
+  if (key !== matKey) { matKey = key; const plate = (w, d, r) => { const s = new (w ? THREE.Shape : THREE.Path)(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, PI * 1.5); return s; }, s = plate(w, d, .22); s.holes.push(plate(w - .13, d - .13, .16)); mats.geometry.dispose(); mats.geometry = new THREE.ShapeGeometry(s, 6).rotateX(-PI / 2); }
+  let used = 0; for (let i = 0; i < 72; i++) {
+    const g = list[i]; let b = boards[i]; if (!g && !b) break;
+    if (!b) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .51), new THREE.MeshStandardMaterial({ roughness: .85, map: drawn(320, 138, () => {}) })); S.scene.add(m); b = boards[i] = { m, text: '', x: 0, y: 0, z: 0, s: 0 }; }
+    const on = g && i >= yard.turn ? 1 : 0; if (g) { const c = cellOf(i, n), here = i === yard.turn, low = here || wide(), x = here ? Q.head - .42 - half : wide() ? c.x + yard.board - half - (i <= yard.left ? .16 : 0) : c.x + yard.w / 2, y = low ? .47 * size : 1.82 + .29 * size, z = here ? Q.z + (wide() ? .12 : .45) : wide() ? c.z + d - .5 : c.z - .3; if (i) { at4.makeTranslation(c.x + inset(n) - .33 + w / 2, .012, c.z + (d - .62) / 2); mats.setMatrixAt(used++, at4); }
+      if (jump || b.s < .02) { b.x = x; b.y = y; b.z = z; } b.y += (y - b.y) * ease; b.x += (x - b.x) * ease; b.z += (z - b.z) * ease; if (!near(b.x, x, .004) || !near(b.z, z, .004) || !near(b.y, y, .004)) busy = true; const first = i && g.day !== list[i - 1].day; writeBoard(b, first ? 'Day ' + g.day : clockText(g.at), few ? '' : g.n + (g.n === 1 ? ' person' : ' people'), first ? 1 : 0); }
+    b.s += (on - b.s) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (near(b.s, on, .004)) b.s = on; else busy = true; const s = Math.max(.0001, b.s * size); b.m.visible = b.s > .01; b.m.scale.setScalar(s); const y = b.y * b.s; b.m.position.set(b.x, y, b.z + .029 * s); at4.makeScale(s, s, s).setPosition(b.x, b.m.visible ? y : -9, b.z); stands.setMatrixAt(i, at4); at4.makeScale(s, Math.max(.0001, y), s).setPosition(b.x, b.m.visible ? 0 : -9, b.z); legs.setMatrixAt(i, at4); stands.count = legs.count = i + 1;
+  }
+  mats.count = used; mats.visible = used > 0; mats.instanceMatrix.needsUpdate = stands.instanceMatrix.needsUpdate = legs.instanceMatrix.needsUpdate = true; return busy;
+}
+
+const setPalm = () => { if (!rightPalm) return; const o = S.where(0, 0, -2.2).x, one = S.where(1, 0, -2.2).x - o; rightPalm.position.x = wide() ? Math.max(8.2, (canvas.clientWidth - 52 - o) / one) : 6.7; };   // the palm keeps to the right edge
+
+// CAMERA. The van and the whole queue fit between the sentence and the buttons, on every screen.
+const cam = { front: 8, left: 0, right: 0, top: 0, bottom: 0, x1: 5, sx: 0, sy: 0, ready: false }, slot = { getBoundingClientRect: () => ({ left: cam.left + cam.sx, top: cam.top + cam.sy + cam.oy, width: cam.right - cam.left - cam.sx, height: cam.bottom - cam.top - cam.sy }) };
+function layout() {   // which part of the screen belongs to the picture
+  const W = canvas.clientWidth, H = canvas.clientHeight, bar = document.querySelector('.bar').offsetHeight, say = $('say').getBoundingClientRect(), page = $('yard').getBoundingClientRect(); cam.oy = canvas.getBoundingClientRect().top; cam.words = say.bottom - page.top; 
+  if (wide()) { cam.left = 28; cam.right = W - 28; cam.top = 176; cam.bottom = H - bar - 32; cam.edge = say.left - page.left + document.querySelector('h1').offsetWidth + 24; }
+  else { cam.left = 8; cam.right = W - 8; cam.top = cam.words + 132; cam.bottom = H - bar - 42; }
+  Q.z = 3.45 + (state.vans - 1) * SITE[1][1];
+}
+const boxNow = [[0, 0, 0], [0, 0, 0]];
+function goal() { const n = state.count, g = yard.of[n - 1]; let z = Q.z + Math.max(1.2, lineDepth(n)); if (g > yard.left) z = Math.max(z, cellOf(g, n).z + (yard.rows - 1) * sz(n)); return z + .55; }
+function look() { const w = wide(); boxNow[0][0] = w ? -10.3 : -5.75; boxNow[1][0] = cam.x1; boxNow[0][1] = 0; boxNow[1][1] = 2.8; boxNow[0][2] = -2.3; boxNow[1][2] = cam.front; cam.sx = cam.sy = 0; S.aim({ box: boxNow, yaw: 0, pitch: .56, slot });
+  if (w) for (let i = 0; i < 5; i++) { const e = S.where(BLOCK, 0, FACE), one = S.where(BLOCK + 1, 0, FACE).x - e.x, x = cam.edge - e.x, y = cam.words + 10 - (e.y - one * 1.06); if (x < 1 && y < 1) break; if (x > 1) cam.sx += x * 1.7; if (y > 1) cam.sy += y * 1.3; S.aim({ slot }); }   // the words stay on the front wall, however far the picture opens
+  else for (let i = 0; i < 4; i++) { const free = S.where(0, 2.8, -2.3).y - cam.top; if (free < 1) break; cam.sy -= free; S.aim({ slot }); } }   // the van reaches up to the words above it
+
+// ---------------------------------------------------------------- EVERY PICTURE
+const hour = { x: 14.5, to: 14.5 }, warm = rgb('#ffd3a0'), noon = rgb('#fff6e6'), early = rgb('#ffeccd'), sunTint = new THREE.Color(); let pulled = null, swayUntil = 0, moving = true;
+const near = (a, b, e) => Math.abs(a - b) < e;
+function light(h) {
+  const d = sunAt(h), mid = V(wide() ? -1.5 : 0, 0, cam.front * .42), far = Math.max(11, cam.front * .75 + (wide() ? 5 : 1)); S.light.target.position.copy(mid); S.light.position.copy(mid).addScaledVector(d, 34); const c = S.light.shadow.camera; if (!near(c.right, far, .2)) { c.left = -far; c.right = far; c.top = far; c.bottom = -far; c.near = 1; c.far = 80; c.updateProjectionMatrix(); }
+  sunTint.copy(h < 12 ? early : noon).lerp(h < 12 ? noon : warm, h < 12 ? (h - 8) / 4 : clamp((h - 13) / 4)); S.light.color.copy(sunTint); S.light.intensity = 3.5 - clamp((h - 15) / 2) * .5; S.hemi.intensity = 1.15 - clamp((h - 15) / 2) * .22;
+}
+const pressed = { x: 0, z: 0 };
+function people(dt, now) {
+  let busy = false; const n = state.count, ease = 1 - Math.exp(-(state.day === null ? 9 : 13) * dt), quick = 1 - Math.exp(-15 * dt), spots = crowd.spots; let shown = 0; for (const p of crowd.pools) p.top = 0;
+  for (let id = 0; id < CROWD.length; id++) {
+    const c = CROWD[id]; let on = 1;
+    if (c.staff) { const s = SPOT_MOST[c.staff], v = vans[c.van]; on = c.van < state.vans && has(c.staff) >= 0 && c.q < state.staff[c.staff] ? 1 : 0; const [x, z, f] = CREW[c.staff](c.q); PLACE.x = x + SITE[c.van][0] + v.x.x; PLACE.z = z + SITE[c.van][1]; PLACE.y = 'abc'.includes(c.staff) ? FLOOR : 0; PLACE.f = f; PLACE.sit = 0; if (c.new || c.on < .02) { c.x = PLACE.x; c.z = PLACE.z; c.y = PLACE.y; c.f = f; } }
+    else { const k = id === 0 ? n - 1 : id - 1; if (id && k >= n - 1) { on = 0; PLACE.x = c.x; PLACE.y = c.y; PLACE.z = c.z; PLACE.f = c.f; PLACE.sit = c.sit; } else { whereIs(k, now, PLACE); on = PLACE.on; if (c.new || c.on < .02 && on) { c.x = PLACE.x; c.y = PLACE.y; c.z = PLACE.z; c.f = PLACE.f; } } }
+    if (!on && c.on < .004 && !c.new) { if (c.on) { c.on = 0; c.p.mesh.instanceMatrix.array.fill(0, c.i * 16, c.i * 16 + 16); c.p.mesh.instanceMatrix.needsUpdate = true; } continue; }
+    if (c.i >= c.p.top) c.p.top = c.i + 1;
+    const jump = c.new || calm.matches || dt === 0, e = jump ? 1 : id === 0 && pulled ? quick : ease, gap = Math.hypot(PLACE.x - c.x, PLACE.z - c.z) * e, most = jump || id === 0 && pulled ? 1e9 : (state.day === null ? 11 : 17) * dt, pace = gap > most ? e * most / gap : e, dx = (PLACE.x - c.x) * pace, dz = (PLACE.z - c.z) * pace; c.x += dx; c.z += dz; c.y += (PLACE.y - c.y) * (jump ? 1 : 1 - Math.exp(-14 * dt)); c.on += (on - c.on) * (jump ? 1 : 1 - Math.exp(-(on ? 9 : 13) * dt)); c.new = false;
+    const speed = dt > 0 && !jump ? Math.hypot(dx, dz) / dt : 0, stride = clamp(speed * .8); c.walk += (stride - c.walk) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (c.walk < .004) c.walk = 0; c.step += Math.min(14, 3 + speed * 3.4) * dt * (c.walk > 0 ? 1 : 0);
+    let f = speed > .45 && !c.staff ? Math.atan2(dx, dz) : PLACE.f + c.idle * (PLACE.sit || c.staff ? .2 : 1); f = c.f + Math.atan2(Math.sin(f - c.f), Math.cos(f - c.f)) * (jump ? 1 : 1 - Math.exp(-11 * dt)); c.f = f; c.sit += ((PLACE.sit && speed < 1.4 ? 1 : 0) - c.sit) * (jump ? 1 : 1 - Math.exp(-12 * dt));
+    if (speed > .02 || c.walk || !near(c.on, on, .004) || !near(c.y, PLACE.y, .003) || Math.abs(c.sit - Math.round(c.sit)) > .01) busy = true;
+    const holds = id === 0, s = c.tall * c.on, w = s * c.broad, co = Math.cos(f), si = Math.sin(f), a = c.p.mesh.instanceMatrix.array, o = c.i * 16, hop = Math.abs(Math.sin(c.step)) * .035 * c.walk + (on ? (1 - c.on) * .35 : 0);
+    a[o] = co * w; a[o + 1] = 0; a[o + 2] = -si * w; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = s; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = si * w; a[o + 9] = 0; a[o + 10] = co * w; a[o + 11] = 0; a[o + 12] = c.x; a[o + 13] = c.y + hop; a[o + 14] = c.z; a[o + 15] = 1; c.p.mesh.instanceMatrix.needsUpdate = true;
+    const q = c.p.pose.array, r = c.i * 4; q[r] = Math.sin(c.step) * c.walk; q[r + 1] = holds ? 1.25 : c.armR * (1 - c.walk); q[r + 2] = holds ? 1.25 : c.armL * (1 - c.walk); q[r + 3] = c.sit; c.p.pose.needsUpdate = true;
+    const g = spots.instanceMatrix.array, u = shown++ * 16; g.fill(0, u, u + 16); g[u] = g[u + 10] = c.on * c.broad; g[u + 5] = 1; g[u + 12] = c.x; g[u + 13] = c.y + .017; g[u + 14] = c.z; g[u + 15] = 1;
+    if (holds) {   // while they wait, the sign stands on the free ground beside the last person; on the way through the van it is held up high
+      const side = PLACE.wait || 1, up = PLACE.wait ? 0 : 1, g = 1 - Math.exp(-9 * dt); sign.up = jump || sign.up === undefined ? up : sign.up + (up - sign.up) * g; sign.side = jump || !sign.side ? side : sign.side + (side - sign.side) * g; if (!near(sign.up, up, .004) || !near(sign.side, side, .004)) busy = true;
+      const u = sign.up; const far = c.x + .9 * sign.side, held = wide() ? far : Math.min(far, 5.5), g0 = yard.of[n - 1], ahead = far > held && g0 > yard.turn ? clamp((far - held) / .3) * (cellOf(g0, n).z + (yard.rows - 1) * sz(n) + .3 - c.z) : .1; sign.position.set(mix(held, c.x + si * .26, u), c.y + hop - (1.35 + Math.min(.4, (far - held) * .6)) * (1 - u), c.z + mix(ahead, co * .26, u)); sign.rotation.set(-.1, clamp(Math.sin(f) * .22, -.25, .25) * u, Math.sin(c.step) * .05 * c.walk);
+    }
+  }
+  for (const p of crowd.pools) { p.mesh.count = p.top; p.mesh.visible = p.top > 0; const g = n > 260 ? p.far : p.near; if (p.mesh.geometry !== g) p.mesh.geometry = g; }
+  spots.count = shown; spots.instanceMatrix.needsUpdate = true; return busy;
+}
+const label = {}, put = (e, x, y) => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
+function hang() {   // the words that belong to things in the picture
+  const W = canvas.clientWidth, w = wide(), slim = !w && S.where(BAYS.c[1], 1, 0).x - S.where(BAYS.a[0], 1, 0).x < 200;
+  const scale = S.where(1, 1, 0).x - S.where(0, 1, 0).x; if (!near(scale, hang.scale, .6)) { hang.scale = scale; for (const [id, [a, b]] of Object.entries(BAYS)) { label[id].style.width = Math.max((w ? { a: 122, b: 74, c: 104 } : { a: 109, b: 60, c: 62 })[id], (b - a) * scale * 1.04 - 6) + 'px'; label[id].box = null; } }
+  const order = [];
+  for (const s of SAMPLE.stops) { const e = label[s.id], out = has(s.id) < 0; e.classList.toggle('off', out); if (out) continue; const bay = 'abc'.includes(s.id), p = bay ? S.where(middle(s.id), 2.76, -2.3) : s.id === 'in' ? S.where(DESK.in, 1.86, .95) : S.where(DESK.out + (w ? .5 : .92), w ? .82 : 1, w ? .95 : 1.5), room = e.box ||= [e.offsetWidth, e.offsetHeight]; if (s.id === 'out') p.x += room[0] / 2; p.x = clamp(p.x, room[0] / 2 + 4, W - room[0] / 2 - 4); e.at = p; if (bay) order.push(e); else put(e, p.x - room[0] / 2, p.y - room[1]); }
+  for (let i = 1; i < order.length; i++) { const a = order[i - 1], b = order[i], gap = b.at.x - a.at.x - (a.box[0] + b.box[0]) / 2 - 3; if (gap < 0) { if (i === 1) { a.at.x += gap * .8; b.at.x -= gap * .2; } else b.at.x -= gap; } }
+  for (const e of order) put(e, e.at.x - e.box[0] / 2, e.at.y - e.box[1] - 8);
+  const e = label[state.chosen], c = $('crew'); if (e && has(state.chosen) >= 0) { c.hidden = false; const bay = 'abc'.includes(state.chosen), most = W - 8, x = clamp(e.at.x - c.offsetWidth / 2, 8, most - c.offsetWidth), y = (bay ? Math.min(...order.map(o => o.at.y - o.box[1])) : e.at.y - e.box[1]) - c.offsetHeight - (bay ? w ? 16 : 10 : 8); put(c, x, y); } else c.hidden = true;
+  const me = CROWD[0], g = yard.of[state.count - 1], front = g > yard.turn ? Math.max(me.z, cellOf(g, state.count).z + (yard.rows - 1) * sz(state.count)) : me.z, foot = S.where(me.x + .6 * (sign.side || 1), 0, front + .15), top = S.where(me.x, 1.9, me.z), h = $('pull'); h.style.height = Math.max(60, foot.y - top.y + 34) + 'px'; put(h, clamp(foot.x - 42, 0, W - 84), top.y); h.classList.toggle('left', foot.x > W - 172); h.style.visibility = state.day === null ? '' : 'hidden';
+}
+let crewPlace = 0;
+function draw(dt, t) {
+  if (!plan) return false; const day = state.day !== null; let busy = false;
+  if (state.playing) { const M = plan.minutes, m = state.day, most = Math.max(30, M / 7), rate = Math.min(most, 2.2 + .55 * Math.max(0, Math.min(m - state.from, M - m))); state.day = Math.min(M, m + rate * dt); if (state.day >= M) { state.playing = false; ended(); } showDay(); busy = true; }
+  const now = moment(plan, day ? state.day : still); admitted = admit(now); yard.turn = turnAt(now);
+  hour.to = (day ? now.hour : plan.finish) / 60; const hs = calm.matches || dt === 0 ? 1 : 1 - Math.exp(-(pulled ? 7 : day ? 10 : 4.2) * dt); hour.x += (hour.to - hour.x) * hs; if (near(hour.x, hour.to, .004)) hour.x = hour.to; else busy = true;
+  if (!S) return busy;
+  if (!pulled || pulled.edge) { const to = goal(), k = calm.matches || dt === 0 && !cam.ready ? 1 : 1 - Math.exp(-(pulled ? 1.6 : 4.4) * dt), side = wide() ? state.vans === 2 ? 6.5 : 5.1 : 6; if (!cam.ready) { cam.front = to; cam.x1 = side; cam.ready = true; } cam.front += (to - cam.front) * k; cam.x1 += (side - cam.x1) * k; if (near(cam.front, to, .01) && near(cam.x1, side, .01)) { cam.front = to; cam.x1 = side; } else busy = true; }
+  look(); setPalm(); light(hour.x);
+  for (const v of vans) { const i = vans.indexOf(v); if (v.x.step(dt)) busy = true; v.g.position.set(SITE[i][0] + v.x.x, 0, SITE[i][1]); v.g.visible = !i || v.x.x < 25;
+    for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id); for (const m of v.glow[s.id]) { const to = slow ? .8 : 0; m.material.opacity += (to - m.material.opacity) * (calm.matches || !dt ? 1 : 1 - Math.exp(-7 * dt)); if (!near(m.material.opacity, to, .01)) busy = true; m.visible = m.material.opacity > .01; }
+      v.fit[s.id]?.forEach((f, q) => { const to = q < state.staff[s.id] ? 1 : 0, x = f.scale.x + (to - f.scale.x) * (calm.matches || !dt ? 1 : 1 - Math.exp(-10 * dt)); f.scale.setScalar(Math.max(.001, near(x, to, .004) ? to : x)); f.visible = f.scale.x > .01; if (f.scale.x !== to && f.visible) busy = true; }); }
+    for (const [id, c] of Object.entries(v.veil)) { if (c.open.step(dt)) busy = true; c.m.scale.x = c.w * c.open.x; } }
+  paintLine(state.count); if (people(dt, now)) busy = true;
+  if (placeBoards(dt)) busy = true;
+  const breeze = !calm.matches && t < swayUntil; if (breeze) for (const [c, o] of crowns) { c.rotation.set(Math.sin(t * .8 + o) * .022, 0, Math.sin(t * .63 + o * 2) * .028); }
+  hang(); S.renderer.shadowMap.needsUpdate = true; S.render(); return busy || breeze;
+}
+const breathe = () => { swayUntil = performance.now() / 1000 + 25; wake(); };
+
+// ---------------------------------------------------------------- WORDS AND CONTROLS
+const count = $('count'), pull = $('pull'), draft = $('draft'), WORDS = ['no van', 'one van', 'two vans'], plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+for (const e of document.querySelectorAll('[data-business]')) e.textContent = SAMPLE.business;
+SAMPLE.packs.forEach((p, i) => $('pkg').add(new Option(`${p.name}, ${p.ids.length} stations`, i))); [['Morning only', 1], ['Morning and afternoon', 2]].forEach(([t, v]) => $('shifts').add(new Option(t, v)));
+count.min = SAMPLE.min; count.max = SAMPLE.max; $('pkg').value = state.pack; $('shifts').value = state.sessions; pull.setAttribute('aria-valuemin', SAMPLE.min); pull.setAttribute('aria-valuemax', SAMPLE.max);
+for (const s of SAMPLE.stops) { const b = label[s.id] = Object.assign(document.createElement('button'), { type: 'button', className: 'tag ' + s.id }); b.setAttribute('aria-controls', 'crew'); b.addEventListener('click', () => { state.chosen = state.chosen === s.id ? null : s.id; update(); }); $('tags').append(b); }
+const pen = document.createElement('canvas').getContext('2d'); pen.font = '860 100px Onest, system-ui, sans-serif';   // the number is as wide as its digits
+let rightPalm, dirty = false, kept = '', saidLast = '';
+const verdict = () => plan.days === 1 ? `by <b>${clockText(plan.finish)}.</b>` : `on <b>day ${plan.days}, ${clockText(plan.finish)}.</b>`;
+const overText = () => plan.over ? `${plural(plan.over.people, 'person', 'people')} left over. A slightly longer session, by ${plan.over.minutes} minutes, would finish in ${plan.over.days === 1 ? 'one day' : plan.over.days + ' days'}.` : '';
+function request() {
+  const day = v => v ? new Date(v + 'T12:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'to agree', site = [...document.querySelectorAll('.need:checked')].map(e => e.value).join(', ');
+  return [`Hello ${SAMPLE.business},`, '', 'we would like a check-up day for our staff at our workplace in Cebu.', '', `People: ${state.count}`, `Check-up: ${SAMPLE.packs[state.pack].name} (${plan.stages.map(s => s.name.toLowerCase().replace('x-ray', 'X-ray')).join('; ')})`, `Vans: ${state.vans}`, `Clinic sessions per day: ${state.sessions === 1 ? 'morning' : 'morning and afternoon'}`, `Best date: ${day($('dateA').value)}`, `Second choice: ${day($('dateB').value)}`, `Our site has: ${site || 'to agree'}`, '',
+    `Sample plan: everyone is done ${plan.days === 1 ? 'by ' + clockText(plan.finish) : 'on day ' + plan.days + ', ' + clockText(plan.finish)}. ${overText()}`.trim(), `Arrival times in groups: ${groups(plan).join('. ')}.`, `Staff in each van in this plan: ${plan.stages.map(s => `${s.name.toLowerCase().replace('x-ray', 'X-ray')} ${state.staff[s.id]}`).join('; ')}.`, '', 'These are sample minutes. Please tell us your own times and staff, and if the date works.', 'This is a request, not a booking.'].join('\n');
+}
+function write() { if (!dirty) { draft.value = request(); $('renew').hidden = true; } else { $('renew').hidden = false; $('note').textContent = 'The plan has changed. Your own text is still here.'; } }
+function update(quiet) {
+  plan = calculate(state.count, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff); plan.glow = plan.slow.length < plan.stages.length ? plan.slow : []; still = calmMinute(); arrange();
+  if (document.activeElement !== count || +count.value !== state.count) count.value = state.count; count.style.width = pen.measureText(String(state.count)).width / 100 - .02 * String(state.count).length + .03 + 'em';
+  $('vans').textContent = WORDS[state.vans]; $('vans').setAttribute('aria-label', `${WORDS[state.vans]}. Change to ${WORDS[3 - state.vans]}`); $('done').innerHTML = verdict(); $('over').textContent = overText();
+  for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id), n = state.staff[s.id], e = label[s.id], html = `<span>${s.tag}<i>${s.time} min${slow ? ', slowest' : ''}</i></span>`; if (e.html !== html) { e.innerHTML = e.html = html; e.box = null; } e.classList.toggle('slow', slow); e.setAttribute('aria-expanded', state.chosen === s.id); e.setAttribute('aria-label', `${s.name}: ${s.time} sample minutes, ${plural(n, s.one, s.many)}${slow ? ', the slowest station' : ''}. Change the staff`); }
+  const s = SAMPLE.stops.find(s => s.id === state.chosen); if (!S) { $('crew').hidden = !s; for (const x of SAMPLE.stops) label[x.id].classList.toggle('off', has(x.id) < 0); } if (s) { const n = state.staff[s.id]; $('crewn').textContent = plural(n, s.one, s.many); $('less').disabled = n < 2; $('more').disabled = n >= s.most; $('less').setAttribute('aria-label', `One fewer: ${s.name}`); $('more').setAttribute('aria-label', `One more: ${s.name}`); $('crew').setAttribute('aria-label', `Staff in each van, ${s.name}`); }
+  pull.setAttribute('aria-valuenow', state.count); pull.setAttribute('aria-valuetext', `${state.count} people, ${$('done').textContent}`);
+  if (S) { for (const v of vans) for (const [id, c] of Object.entries(v.veil)) { const to = has(id) >= 0 ? .13 : .46; if (quiet && !cam.ready) c.open.x = c.open.to = to; else c.open.set(to, SHOW); }; vans[1].x.set(state.vans === 2 ? 0 : 26, SHOW); if (state.day === null) writeSign(String(state.count)); }
+  $('groups').replaceChildren(...groups(plan).slice(0, 4).flatMap(g => plan.days === 1 ? g.split(', ') : [g]).map(t => { const li = document.createElement('li'), one = t.match(/^((\d+) \S+) at (\S+)$/); if (plan.days > 1 || !one) li.textContent = t; else { li.className = 'one'; li.innerHTML = `<b>${one[3]}</b><i aria-hidden="true" style="--n:${one[2]}"></i><span>${one[1]}</span>`; } return li; })); write(); if (S) layout();
+  if (!quiet) { clearTimeout(update.t); update.t = setTimeout(() => { const t = `${state.count} people, ${WORDS[state.vans]}: everyone is done ${$('done').textContent} ${plan.glow.length ? 'Slowest: ' + plan.stages.filter(s => plan.glow.includes(s.id)).map(s => s.name).join(' and ') + '.' : 'All stations keep the same pace.'} ${overText()}`; if (t !== saidLast) $('live').textContent = saidLast = t; }, 700); }
+  if (S) breathe(); else wake();
+}
+function setCount(n, quiet) { n = Math.round(clamp(n, SAMPLE.min, SAMPLE.max)); leaveDay(); if (n !== state.count || quiet === false) { state.count = n; update(quiet); } }
+const change = f => { leaveDay(); f(); update(); };
+count.addEventListener('input', () => { const n = +count.value; if (Number.isInteger(n) && n >= SAMPLE.min && n <= SAMPLE.max) setCount(n); }); count.addEventListener('change', () => { setCount(count.value === '' ? state.count : +count.value); count.value = state.count; }); count.addEventListener('focus', () => count.select());
+$('vans').addEventListener('click', () => change(() => { state.vans = 3 - state.vans; })); $('pkg').addEventListener('change', () => change(() => { state.pack = +$('pkg').value; if (!plan.stages.length) return; const ids = SAMPLE.packs[state.pack].ids; if (!ids.includes(state.chosen)) state.chosen = null; })); $('shifts').addEventListener('change', () => change(() => { state.sessions = +$('shifts').value; }));
+for (const [id, d] of [['less', -1], ['more', 1]]) $(id).addEventListener('click', () => change(() => { const s = SAMPLE.stops.find(s => s.id === state.chosen); if (s) state.staff[s.id] = clamp(state.staff[s.id] + d, 1, s.most); }));
+
+// Pull the end of the queue: the person with the sign walks to the finger, along the line.
+function under(p) { const from = calledStill(); let best = state.count, far = 1e9; for (let n = SAMPLE.min; n <= SAMPLE.max; n++) { seat(n - 1, n, from, P0); const d = (P0.x - p.x) ** 2 + ((P0.z - p.z) * 1.7) ** 2; if (d < far) { far = d; best = n; } } return best; }
+function lead() { const p = S.ground({ clientX: pulled.x, clientY: pulled.y }); if (p) setCount(under(p)); }
+if (S) {
+  drag(pull, (e, dx, dy) => { if (!pulled) { const me = CROWD[0], f = S.where(me.x, 0, me.z), r = canvas.getBoundingClientRect(); pulled = { ox: f.x + r.left - (e.clientX - dx), oy: f.y + r.top - (e.clientY - dy) }; pull.classList.add('used'); } pulled.x = e.clientX + pulled.ox; pulled.y = e.clientY + pulled.oy; pulled.edge = pulled.y - canvas.getBoundingClientRect().top > cam.bottom + 4; lead(); });
+  for (const t of ['pointerup', 'lostpointercapture', 'pointercancel']) pull.addEventListener(t, () => { pulled = null; wake(); });
+}
+pull.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[e.key], n = e.key === 'Home' ? SAMPLE.min : e.key === 'End' ? SAMPLE.max : by ? state.count + by * (e.shiftKey ? 10 : 1) : null; if (n === null) return; e.preventDefault(); pull.classList.add('used'); setCount(n); });
+
+// Watch the day: from the first person to the last one.
+const playText = $('play').querySelector('span'), ICON = { go: 'M2 0l13 8-13 8z', stop: 'M2 1h4v14H2zM10 1h4v14h-4z', back: 'M7 2L1 8l6 6V10h8V6H7z' };
+function showDay() {
+  const on = state.day !== null, end = on && state.day >= plan.minutes; $('clock').hidden = !on; playText.textContent = !on ? 'Watch the day' : end ? 'Go back' : state.playing ? 'Pause' : 'Go on'; $('playicon').setAttribute('d', ICON[!on ? 'go' : end ? 'back' : state.playing ? 'stop' : 'go']); if (!on) return writeSign(String(state.count));
+  const now = moment(plan, state.day), last = plan.stages.at(-1).time, done = now.batch.first + now.batch.people.filter(p => p.at(-1) + last <= now.t).length, started = now.batch.first + now.batch.people.filter(p => p[0] <= now.t).length, at = (plan.days > 1 ? `Day ${now.batch.day}, ` : '') + clockText(now.hour);
+  $('now').textContent = end ? `${at}: everyone is done` : `${at}: ${plan.head - started} waiting, ${started - done} at the stations, ${done} done`; $('scrub').max = plan.minutes; $('scrub').value = state.day; $('scrub').setAttribute('aria-valuetext', $('now').textContent); if (S) writeSign(end ? 'Done' : String(state.count));
+}
+const ended = () => { $('live').textContent = $('now').textContent || 'Everyone is done'; };
+function leaveDay() { if (state.day === null) return; state.day = null; state.playing = false; showDay(); if (S) layout(); wake(); }
+$('play').addEventListener('click', () => { if (state.day === null) { state.day = state.from = 0; state.playing = !calm.matches; } else if (state.day >= plan.minutes) return leaveDay(); else { state.playing = !state.playing; state.from = state.day; } showDay(); if (S) { layout(); breathe(); } wake(); });
+$('scrub').addEventListener('input', () => { state.day = +$('scrub').value; state.playing = false; showDay(); wake(); });
+
+// The request. Your own text is never written over unless you ask for it, and then you can have it back.
+const today = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+for (const id of ['dateA', 'dateB']) { const e = $(id); e.min = iso(today); e.addEventListener('change', () => { const past = e.value && e.value < e.min; if (past) e.value = ''; $('dateNote').textContent = past ? 'That day is in the past. Please choose a later one.' : ''; write(); }); }
+for (const e of document.querySelectorAll('.need')) e.addEventListener('change', write);
+draft.addEventListener('input', () => { dirty = true; $('undo').hidden = true; $('note').textContent = 'Your own text. The page will not write over it.'; });
+$('renew').addEventListener('click', () => { kept = draft.value; dirty = false; write(); $('undo').hidden = false; $('note').textContent = 'Written again from the plan.'; }); $('undo').addEventListener('click', () => { draft.value = kept; dirty = true; $('undo').hidden = true; $('renew').hidden = false; $('note').textContent = 'Your own text is back.'; });
+$('copy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(draft.value); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } $('note').textContent = ok ? 'Copied. Paste it into an email or chat. Nothing was sent from this page.' : 'Your browser did not allow copying. The text is marked: copy it with your device.'; });
+
+// ---------------------------------------------------------------- START
+state.chosen = 'a'; update(true); loop(draw);
+if (S) {
+  surface(canvas, (w, h, r) => { S.size(w, h, r); layout(); cam.ready = false; look(); }); addEventListener('resize', () => { for (const e of Object.values(label)) e.box = null; layout(); update(true); });
+  rightPalm = palm(8.2, -2.2, 5.6, -.35, 1.05); const ghost = palm(-3.2, 1.4, 9.4, .1, 1.3, 11); ghost.children[0].visible = false; ghost.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); o.receiveShadow = false; } });   // stands outside the picture: only its shadow plays on the wall
+}
+let showing = !calm.matches; const eg = $('eg'), rest = () => { showing = false; eg.classList.remove('on'); setCount(SAMPLE.count, true); };
+if (showing) { for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && showing) rest(); }, { capture: true, passive: true }); show([1100, () => { eg.classList.add('on'); setCount(126, true); }], [3000, () => setCount(SAMPLE.count, true)], [4300, rest]); }
+})();
+</script></body></html>

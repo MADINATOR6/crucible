@@ -34,6 +34,7 @@ A brief's `owner:` wins over these defaults. Completion still follows ccx: `ccx 
 The vault is local. Launching sends the brief and whatever the agent reads to that agent's provider (Google, OpenAI or Anthropic). `nursing-a2/` and the athlete workbook are never sent: ccx refuses them as task paths and Gemini ignores them (`.geminiignore`). Put only shareable material in a brief's Inputs.
 
 ## Reference
+- [[Reference/Playbooks]]: every guide by kind of job (pages, 3D, film, selling, study, checking, teamwork). Start here when you want to know how we do something.
 - [[Reference/Approved examples]]: work you approved and why, for agents to match.
 - [[Reference/Decisions]]: decisions worth revisiting, with the condition that reopens each.
 - [[Reference/Dots]]: give ChatGPT Dots the big building jobs, so your Codex allowance lasts. The lines to paste are in it.
