@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute } from 'node:path';
-import { ROOT, writeEvent, idempotencyKey, correlationId, killState, now } from './core.mjs';
+import { ROOT, writeEvent, correlationId, killState, now } from './core.mjs';
 import { registry, route } from './route.mjs';
 import { recordRun, parseColabUsage, preflight, pollColab, ownerApprovals, meterStatus, quotas } from './usage.mjs';
 import { noteSignin, colabAnswer, hostKey, REAUTH_DOC } from './signin.mjs';
@@ -60,7 +60,7 @@ function closeSession(session) {
   for (let n = 0; n < 2; n++) {
     if (colab(['stop', '-s', session], { timeoutSec: 120 }).ok) return true;
     const u = colab(['usage'], { timeoutSec: 60 });
-    if (u.ok && /^Active assignments: 0\s*$/m.test(u.out)) return true;
+    if (u.ok && parseColabUsage(u.out)?.active === 0) return true;
   }
   return false;
 }
@@ -89,7 +89,9 @@ function colabAttempt(spec, root, { gpu, session, failAt, timeoutSec, refusal })
     const ex = colab(['exec', '-s', session, '-f', tmp, '--timeout', String(Math.min(timeoutSec, 1800)), ...env], { timeoutSec: timeoutSec + 120 });
     const m = ex.out.match(/CRUCIBLE_EXIT=(\d+)/);
     colab(['download', '-s', session, '/content/ckpt/ckpt.json', ckLocal]);
-    if (m && m[1] === '0') colab(['download', '-s', session, '/content/out/result.json', join(root, spec.outDir, 'result.json')]);
+    // A finished job whose result cannot be fetched is no success: the session, and the result with it, is about to go.
+    const fetched = () => colab(['download', '-s', session, '/content/out/result.json', join(root, spec.outDir, 'result.json')]).ok;
+    if (m && m[1] === '0' && !fetched() && !fetched()) return { code: null, lostResult: true, seconds: (Date.now() - t0) / 1000, reason: 'the job finished, but its result could not be downloaded', accelerator: gpu };
     return m ? { code: Number(m[1]), seconds: (Date.now() - t0) / 1000, accelerator: gpu } : { code: null, dropped: true, seconds: (Date.now() - t0) / 1000, reason: 'the session dropped before the job ended', accelerator: gpu };
   };
   let r; try { r = work(); } catch (e) { r = { code: 1, seconds: (Date.now() - t0) / 1000, reason: `the attempt stopped on an error (${short(e)})`, accelerator: gpu }; }
@@ -100,7 +102,7 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   validateJob(spec, root);
   const k = killState(root); if (k.killed) { const reason = `kill switch (${k.mode})`; writeEvent({ type: 'job', job: spec.id, status: 'queued', reason }, root); return { ok: false, queued: true, reason }; }
   const reg = registry(root); const chain = reg.computeBackends.colab.fallbackChain.filter((x) => !['local_cpu', 'queue'].includes(x));
-  const cor = correlationId(); const key = idempotencyKey('colab-job', spec.id, spec.script, spec.args || []);
+  const cor = correlationId();
   let use = runtime, why = null, signedOut = false;
   // A job that waits because Colab is not signed in says so, so the Inbox lists it under re-auth needed: colab.
   const waits = (text) => (signedOut ? { needs: 'reauth', worker: 'colab', host: hostKey(), reason: `re-auth needed: colab is not signed in in this container; ${text}; steps: ${REAUTH_DOC}#colab` } : { reason: text });
@@ -112,11 +114,15 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   // sign-in, meters) and the kill switch, both after the slow CLI call. What cannot be read counts as a refusal.
   // kill: true is the kill switch, a decision the job keeps even if the switch clears before the next read.
   const colabRefusal = () => {
+    // Only the job's own file counts, so removing that file always closes Colab for the job again.
+    const approval = `team/approvals/${spec.id}-colab.json`;
+    const off = () => (ownerApprovals(root).some((a) => a.file === approval && a.job === spec.id && a.action === 'colab') ? null
+      : { reason: `Colab is off for this job until the owner approves it: ${approval} with {"job": "${spec.id}", "action": "colab", "decision": "approve"}, committed by the owner`, kill: false });
     const killed = () => { const k = killState(root); return k.killed ? { reason: `kill switch (${k.mode})`, kill: true } : null; };
     try {
       const k = killed(); if (k) return k;
       // The off switch: without the owner's approval of this one job, nothing below is asked, not even the CLI.
-      if (!ownerApprovals(root).some((a) => a.job === spec.id && a.action === 'colab')) return { reason: `Colab is off for this job until the owner approves it: team/approvals/${spec.id}-colab.json with {"job": "${spec.id}", "action": "colab", "decision": "approve"}, committed by the owner`, kill: false };
+      const closed = off(); if (closed) return closed;
       const avail = colabAvailable(); const ans = colabAnswer(avail); signedOut = ans.state === 'missing';
       noteSignin('colab', ans, root); // a missing sign-in shows in the Inbox as re-auth needed: colab
       if (!avail.ok) return { reason: avail.reason, kill: false };
@@ -130,7 +136,7 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
       if (['gate', 'stop'].includes(live.tier)) return { reason: `${live.id} is at ${Math.round(live.used * 100)}% by the live balance`, kill: false };
       const rt = route({ id: spec.id, kind: 'compute', compute: spec.compute }, root);
       if (rt.backend !== 'colab') return { reason: rt.reason, kill: rt.kill === true };
-      return killed();
+      return off() || killed(); // both read again, after the slow CLI call
     } catch (e) { return { reason: `the Colab check failed (${short(e)})`, kill: false }; }
   };
   if (runtime !== 'local' && spec.compute !== 'cpu') {
@@ -147,7 +153,8 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   // ponytail: an attempt already running (spawnSync, up to timeoutSec) is not interrupted; the upgrade runs `colab exec`
   // with spawn, watches team/KILL and stops the session at once.
   try { for (let n = 1; n <= (spec.maxAttempts || 4); n++) {
-    const session = `crucible-${key.slice(5, 15)}-${n}`;
+    // A name no other run has: the CLI keeps sessions by name, so a stop could otherwise end an older run's session.
+    const session = `crucible-${cor.slice(4)}-${n}`;
     const local = () => localAttempt(spec, root, { failAt, timeoutSec });
     let a = use === 'colab' ? colabAttempt(spec, root, { gpu: chain[gi] || 'T4', session, failAt, timeoutSec, refusal: colabRefusal }) : local();
     // Colab refused just before the session: the job resumes on the CPU like a job refused at the start, or waits.
@@ -164,7 +171,8 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
     if (a.left) left = session; // set before anything that can fail, so the end of the job always names it
     if (a.prepFailed) { result = a.reason; break; }
     recordRun({ task_class: use === 'colab' ? 'colab_compute' : 'local_cpu', agent_id: use === 'colab' ? 'colab' : 'local_cpu', task_id: spec.id, phase: 'build', correlation_id: cor, runtime_seconds: a.seconds || 0, gpu_type: use === 'colab' ? a.accelerator : null, gpu_minutes: use === 'colab' && a.accelerator !== 'CPU-highmem' ? (a.seconds || 0) / 60 : null, status: a.code === 0 ? 'success' : 'fail', note: a.reason || (a.code === RESUME ? 'lost runtime (exit 75): resume from the checkpoint' : short(a.stderr || '') || null) }, root);
-    if (left) break;
+    if (a.lostResult) result = a.reason;
+    if (left || a.lostResult) break;
     if (a.allocFailed) { gi++; if (gi >= chain.length) { use = spec.allowCpuFallback ? 'local' : 'queue'; if (use === 'queue') break; } continue; }
     if (a.code === 0) { result = 'success'; break; }
     if (a.code === RESUME || a.dropped) {
@@ -176,9 +184,10 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
     result = `failed with exit ${a.code}`; break;
   } } catch (e) { use = use === 'queue' ? 'local' : use; result = `the job stopped on an error (${short(e)})`; }
   // A session that may still run is the last word, also over a finished job: its result is kept, and somebody must look.
-  if (left) { use = 'colab'; result = `the Colab session ${left} may still be running and using units: run "colab sessions" and stop it by hand${attempts.at(-1)?.code === 0 ? ' (the job itself finished; its result is kept)' : ''}`; }
+  if (left) { use = 'colab'; result = `the Colab session ${left} may still be running and using units: run "colab sessions" and stop it by hand${attempts.at(-1)?.code === 0 ? ' (the job itself finished; its result is kept)' : result ? ` (${result})` : ''}`; }
   const ok = result === 'success';
-  let out = null; try { out = JSON.parse(readFileSync(join(root, spec.outDir, 'result.json'), 'utf8')); } catch { /* no result */ }
+  // Only a finished attempt has a result; a file from an earlier run of the job is not this run's.
+  let out = null; if (attempts.at(-1)?.code === 0) try { out = JSON.parse(readFileSync(join(root, spec.outDir, 'result.json'), 'utf8')); } catch { /* no result */ }
   writeEvent({ type: 'job', job: spec.id, status: ok ? 'review' : use === 'queue' ? 'queued' : 'failed', reason: ok ? null : result || 'attempts used up', correlation_id: cor }, root);
   return { ok, queued: use === 'queue', job: spec.id, correlation_id: cor, runtime: use, fallbackReason: why, reason: ok ? null : result || 'attempts used up', attempts: attempts.map(({ stderr, ...x }) => x), result: out };
 }

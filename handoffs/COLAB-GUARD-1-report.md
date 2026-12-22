@@ -22,6 +22,12 @@
    - Finding 4: a job id is 1 to 64 letters, digits, `.`, `_` or `-`.
    - Finding 5: the live task spec on the integration branch lists `scripts/team/route.mjs` under this slice; only this branch's older copy lacks it.
    - Limits: an approval holds until the owner removes it, so a second run of the same job is covered by it, and it names the job, not its script or arguments. There is no unit cap per job in the code; an attempt ends after 30 minutes and a job has at most `maxAttempts` attempts.
+11. Codex's review (cycle 7, which the owner approved; REQUEST_CHANGES) found two High and three Medium gaps for a job the owner has approved. On the owner's yes of Tue 22 Dec 2026 ("Fix and check both") all five are fixed; where item 10 differs, this item replaces it.
+   - Finding 1: the approval is read again after the CLI's answer, just before the last read of the kill switch.
+   - Finding 2: a session name carries the run's own random id (`crucible-<12 hex digits>-<attempt>`), so no two runs share one and a stop cannot end an older run's session in place of this one's.
+   - Finding 3: only the file `team/approvals/<job>-colab.json` itself counts, not one in a subfolder or under another name.
+   - Finding 4: `parseColabUsage` needs the CLI's three lines (balance, rate, active assignments), each exactly once; a missing or doubled one refuses the job. `closeSession` reads the active count through the same function.
+   - Finding 5: the download of the result is tried twice. If it fails, the job ends `failed` with that reason and no claim that the result was kept; the checkpoint stays, so a later run resumes from it. Beyond the finding: a result file left by an earlier run is no longer shown as this run's.
 
 INTENT: a signed-in Colab CLI no longer spends units while the registry blocks Colab, and a block, a full meter, an empty or unreadable live balance or the kill switch set before a session is asked for stops that session. Since cycle 6's round no Colab session starts at all without the owner's approval of that one job. A short gap remains between the check's last read and `colab new`. This changes behaviour on purpose: before, `auto` used Colab whenever the CLI was signed in and the meter had room at the start, and retries never asked again; the kill switch was read once, at the start of a job.
 
@@ -58,8 +64,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 63
-# pass 63
+# tests 64
+# pass 64
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes
@@ -82,6 +88,7 @@ Each review cycle's tests on the commit before its fix (that commit's code with 
 - bab53ce, the eleven `colab:` tests of cycle 4: 9 pass, 2 fail (the two new tests above); with `TEAM_KILL=drain` inherited, the cycle-3 test file failed at its drain test (Codex, review 4).
 - 7ba271d's rules put back one at a time in this round's code, with this round's tests: only the kill switch read before `colab new`, 6 tests fail; the live balance not read, 1; no kill check on the CPU, 1; a 301-character error, 6; an error that escapes, 1; and no stop after a failed `new`, 1.
 - 2fd451f's rules put back one at a time in this round's code, nine undo checks, each failing a test: no approval asked, an approval for any action, the meters read before the CLI call, the live balance not judged alone, the loose balance pattern, a further session after an uncertain stop, an uncertain stop not reported, the server's count not asked, and an id of any length.
+- 8752238's rules put back one at a time in this round's code, seven undo checks, each failing a test: the approval not read after the CLI's answer, session names that repeat, any approval path, the first balance line wins, a missing rate accepted, a lost result ignored, and an old result file shown.
 - ce01eea, the integration branch, the four tests of cycle 1: 0 pass, 4 fail; the first fails at its first `colab run`, which exited 1 because the job tried Colab.
 
 Status: done
