@@ -1137,7 +1137,7 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   const eleven = stack(11); assert.equal(eleven.status, 0, eleven.stderr);
   assert.equal(usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note, '[REDACTED:secret]');
   const rowsBefore = usage.ledger(root).length; const refused = (r, why) => { assert.notEqual(r.status, 0); assert.match(r.stderr, why); assert.equal(usage.ledger(root).length, rowsBefore, 'nothing stored'); };
-  refused(stack(12), /its redaction does not settle \(still changing after pass 13, /);
+  refused(stack(12), /its redaction does not settle \(still changing after pass 13\)/);
   // With patterns that match their own marker: one that grows once and then settles is stored; one that never settles, and
   // one where a shrinking part hides another part's growth, stop at the same fixed pass; one that multiplies stops earlier.
   const pol = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8'));
@@ -1146,11 +1146,18 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
     return cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', note]);
   };
   const mail = fakeMail('a', 'b.cd');
-  const once = withPattern('REDACTED', 'see ' + mail); refused(once, /still changing after pass 13, /);
-  refused(withPattern('REDACTED:secret', `${kw}abcdefgh ${kw.repeat(600)}${mail}`), /still changing after pass 13, /);
-  refused(withPattern('E', 'see ' + mail), /still changing after pass ([2-9]|1[0-2]), \d{5,} characters/);
+  const once = withPattern('REDACTED', 'see ' + mail); refused(once, /still changing after pass 13\)/);
+  refused(withPattern('REDACTED:secret', `${kw}abcdefgh ${kw.repeat(600)}${mail}`), /still changing after pass 13\)/);
+  refused(withPattern('E', 'see ' + mail), /ledger row refused: \d{5,} characters after redaction pass ([2-9]|1[0-2]) \(at most 20000\)/);
   const chain = withPattern('email', `${mail} ${kw.repeat(4)}${mail}`); assert.equal(chain.status, 0, chain.stderr);
   writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
+  // The size limit holds from the first pass on, also for a row that no later pass changes: 1,200 addresses grow to
+  // markers in one pass. Exactly 20,000 characters are stored and one more is refused.
+  assert.throws(() => usage.fixRow(row.row_id, { phase: `${mail} `.repeat(1200) }, 'a test', root), /characters after redaction pass 1 \(at most 20000\)/);
+  assert.equal(usage.ledger(root).length, rowsBefore + 1, 'only the chain was stored');
+  const sized = (n) => { usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', status: 'success', source: 'estimate', phase: 'n'.repeat(n) }, root); return readFileSync(join(root, usage.LEDGER), 'utf8').trim().split('\n').pop().length; };
+  const rest = sized(1) - 1; assert.equal(sized(20000 - rest), 20000);
+  assert.throws(() => sized(20001 - rest), /ledger row refused: 20001 characters after redaction pass 1 /);
   // The dispatch id rule binds a fixed task id only on a dispatch row; an ordinary usage row keeps its own rule.
   const plain = usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', provider: 'google', agent_id: 'gemini-app', task_id: 'team/job-1', status: 'success', source: 'estimate', units: 1 }, root);
   const moved = cli(root, ['usage', 'fix', '--row', plain.row_id, '--task-id', 'team/job-2', '--reason', 'a test']);

@@ -67,13 +67,13 @@ export function record(fields, root = ROOT) {
   // so is one that passes SETTLE_CHARS (a pattern that matches its own marker can multiply it with each pass). Both
   // limits are fixed, so the work is bounded whatever the patterns or the text do; no rule guesses whether it converges.
   // ponytail: a note that needs more passes (one per keyword stacked before one secret) is refused, with this reason.
-  let stored = redactValue(row, root);
+  let stored = redactValue(row, root), text = JSON.stringify(stored);
   for (let pass = 1; ; pass++) {
-    const again = redactValue(stored, root);
-    const text = JSON.stringify(again);
-    if (text === JSON.stringify(stored)) break;
-    if (pass >= SETTLE_PASSES || text.length > SETTLE_CHARS) throw new Error(`ledger row refused: its redaction does not settle (still changing after pass ${pass + 1}, ${text.length} characters)`);
-    stored = again;
+    if (text.length > SETTLE_CHARS) throw new Error(`ledger row refused: ${text.length} characters after redaction pass ${pass} (at most ${SETTLE_CHARS})`);
+    const again = redactValue(stored, root), next = JSON.stringify(again);
+    if (next === text) break;
+    if (pass >= SETTLE_PASSES) throw new Error(`ledger row refused: its redaction does not settle (still changing after pass ${pass + 1})`);
+    stored = again; text = next;
   }
   const errors = validateRow(stored, q);
   if (errors.length) throw new Error('ledger row refused: ' + errors.join('; '));
