@@ -18,14 +18,19 @@ Real business names, prices for them and messages stay in the user's Drive. This
 
 A tradesperson sees one wrong number and closes the page. Check in this order, because names stand on signs inside the scene:
 
-| What | How | What we found |
+| What | How | What we found in twelve pages |
 | --- | --- | --- |
-| The invented name | Search it with the trade and the region, then the business register | 2 of 12 names belonged to real businesses, a third came too close to one |
-| Every sentence that states something | True with a source, marked as a sample, or taken out | See the fact table of the run |
-| Sample numbers | Against what the trade publishes: sizes, minutes, people, weights | See the fact table of the run |
-| Sums | Two or three cases by hand, plus the edges: none, one, the largest, past midnight | See the fact table of the run |
-| Pictures | Drawn by code, or a licence on file. No brand, logo, map or photo of others | All twelve were drawn by code |
+| The invented name | Search it with the trade and the region, then the business register by hand (it refuses programs) | Four had to go: two belonged to real businesses, one came too close to one, and "Paperbark" is a registered fence colour that every fencer knows |
+| Every sentence that states something | True with a source, marked as a sample, or taken out | Bin lids of the wrong colour for the region; "the installer steps every 9 m", which no installer does |
+| Sample numbers | Against what the trade publishes: sizes, minutes, people, weights | A nail set in 51 minutes (salons take 2.5 to 3.5 hours), a 12 kg roast for 20 (sellers say 30 and more), a T-shirt 113 cm long, a "van" of 18 m³ |
+| Units and words of the trade | Say them aloud as the owner would | Kilos without "cooked" or "live", "front wing" where Australia says "guard", metres where print shops speak feet |
+| Rules that bind the trade | One search per trade: licence, opening hours, safety, food | Wooden tour boats in the Philippines sail from sunrise to sunset only; our day ended after dark. Fencing jobs over $5,000 in NSW need a licence number in every advertisement, websites included |
+| Allergy, privacy, body | Read the finished request text as the stranger who gets it | "Icing: Pistachio" was meant as a colour and reads as a nut. The customer's skin tone and a file name went out with the request |
+| Sums | Two or three cases by hand, plus the edges: none, one, the largest, past midnight, and one more than a limit | The adding was right nearly everywhere; the edges were not. 101 guests needed a fire three hours earlier than 100; the longest gap in a week forgot the weekend |
+| Pictures | Drawn by code, or a licence on file. No brand, logo, map or photo of others. Then left and right, sun and scale | All drawn by code. The car's left and right side were swapped; the sun set over an ocean where it rises |
 | Other languages | Side by side with the English in `words.md`, checked, then a native speaker | Still needs a person |
+
+**What this taught us:** a fast draft adds up correctly and invents the numbers it adds. So check the sample values and the edges, not the arithmetic. Give the check to somebody who did not write the page, one table per page: item, verdict, source with its link, what to change. Mark what was read on the page itself and what came only from a search extract. Start it together with the rebuild, so that the builder gets the answers while still working.
 
 Invented names keep one place in the code (`SAMPLE.business`), so changing one is a one-line job.
 
