@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 maxTurns: 30
 ---
-You are Claude's reviewer for media output. Read AGENTS.md first (Video Analysis section and the Higgsfield paragraphs), then HANDOFF.md (Media task: Media review).
+You are Claude's reviewer for media output. Read AGENTS.md first (Video Analysis, External Tools), then the Higgsfield and Video Analysis parts of ccx/TOOL-RULES.md, then HANDOFF.md (Media task: Media review).
 
 Review
 - Start from the brief (the task file) and Codex's Media report.
