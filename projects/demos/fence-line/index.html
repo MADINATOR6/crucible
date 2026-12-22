@@ -32,7 +32,7 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 #over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #over>*{position:absolute;left:0;top:0;pointer-events:auto;will-change:transform}
 .peg{width:48px;height:48px;padding:0;border-radius:50%;touch-action:none;cursor:grab;display:grid;place-items:center}
-.peg i{width:22px;height:22px;border-radius:50%;background:var(--string);border:3px solid #fff;box-shadow:0 2px 6px #0007;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.peg i{width:22px;height:20px;border-radius:11px 11px 4px 4px;background:var(--string);border:3px solid #fff;box-shadow:0 2px 6px #0007;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
 .peg:hover i,.peg[aria-pressed=true] i{transform:scale(1.32)}
 .peg:active{cursor:grabbing}
 .peg.hint i{animation:hint 1.5s ease-out infinite}
@@ -43,12 +43,18 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 .eg b::before{content:"Example ";font:650 13px/1 "Instrument Sans",sans-serif;letter-spacing:0;vertical-align:2px}
 
 /* one weathered paling carries the choices */
-#dock{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);display:flex;gap:7px 16px;align-items:center;justify-content:center;padding:9px 34px;background-color:var(--wood);background-size:100% 100%;border-radius:3px;box-shadow:0 1px 0 #fff6 inset,0 -3px 0 #0003 inset,0 10px 22px #0006}
-#dock .set{display:flex;gap:4px}
+#dock{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);display:flex;gap:7px 14px;align-items:flex-end;justify-content:center;padding:6px 24px 8px;background-color:var(--wood);background-size:100% 100%;border-radius:3px;box-shadow:0 1px 0 #fff6 inset,0 -3px 0 #0003 inset,0 10px 22px #0006}
+#dock .set{display:flex;gap:4px;position:relative}
+#dock .set:has(.name){padding-top:17px}
+.name{position:absolute;left:12px;top:0;font-size:14px;line-height:17px;font-weight:500;pointer-events:none}
 .pick{min-height:46px;padding:4px 12px;border-radius:3px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s,transform .09s}
 .pick:hover{background:#13251c22}
 .pick:active{transform:translateY(2px)}
-.pick[aria-pressed=true],.pick[aria-checked=true]{background:var(--green);color:#fff}
+.pick[aria-pressed=true]{background:var(--green);color:#fff}
+.flip{padding:4px 8px;gap:7px}
+.flip i{position:relative;flex:none;width:36px;height:21px;border-radius:11px;background:#fff9;box-shadow:0 0 0 2px var(--ink) inset;transition:background .2s}
+.flip i::after{content:"";position:absolute;left:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--ink);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.flip[aria-checked=true] i{background:var(--green)}.flip[aria-checked=true] i::after{transform:translateX(15px);background:#fff}
 .pick:disabled{opacity:.45;cursor:default}
 .pick svg{width:26px;height:22px;flex:none}
 #peek{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(660px,calc(100% - 24px));height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border-radius:4px 4px 0 0;box-shadow:0 -2px 16px #0005;font-weight:600;text-align:left}
@@ -59,9 +65,9 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 #ctx button:hover{background:#13251c26}
 #ctx .br{display:none}
 #ctx input{width:78px;height:44px;border:2px solid var(--ink);border-radius:3px;background:#fff;text-align:center;font-weight:650;font-size:17px}
-#say{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:#fff;border-radius:3px;font-weight:550;font-size:15px;max-width:calc(100% - 24px);text-align:center}
+#say{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:#fff;border-radius:3px;font-weight:550;font-size:15px;max-width:calc(100% - 24px);text-align:center}
 .snaps canvas{width:100%;aspect-ratio:4/3;display:block;background:#9fb98a}
-#none{position:absolute;left:50%;bottom:160px;width:min(640px,72%);transform:translateX(-50%);text-align:center;font-weight:600}
+#none{position:absolute;left:50%;bottom:172px;width:min(640px,72%);transform:translateX(-50%);text-align:center;font-weight:600}
 /* the verandah boards below */
 #docket{position:relative;padding:56px max(24px,calc(50vw - 560px)) 52px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start;background:#6e5138 center/cover;color:#fff}
 .board{background:linear-gradient(100deg,#a8733f,#8a5a2e);padding:44px 20px 20px;border-radius:9px;position:relative;box-shadow:0 2px 0 #c99559 inset,0 22px 38px #0008;color:var(--ink);transform:rotate(-1.1deg)}
@@ -98,15 +104,16 @@ fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:24px 0}
 .three p{font-size:18px}.three b{display:block;font:800 30px/1.1 "Big Shoulders Display","Arial Narrow",sans-serif;color:#ffb27f}
 footer{margin-top:22px;font-weight:600}
-@media(max-width:1180px){#dock{flex-wrap:wrap;width:min(720px,calc(100% - 16px));padding:8px 12px}#yard{bottom:25%}#say{bottom:198px}}
+@media(max-width:1260px){#dock{flex-wrap:wrap;width:min(740px,calc(100% - 16px));padding:7px 12px 8px}#yard{bottom:26%}#say{bottom:216px}#none{bottom:216px}}
 @media(max-width:759px){
   .head{padding:12px 14px 0}.brand{font-size:15px}h1{margin:5px 0 5px;font-size:min(13.4vw,60px)}h1 span{display:block}.lead{font-size:15px;line-height:1.35}
-  #yard{left:5%;right:1%;top:246px;bottom:228px}#none{bottom:236px}
+  #yard{left:5%;right:6.500%;top:246px;bottom:250px}#none{bottom:262px}
   #dock{left:0;right:0;bottom:56px;width:auto;transform:none;border-radius:0;padding:7px 6px 8px;gap:4px;justify-content:space-between}
   #dock .set{gap:2px;flex:1 1 auto}.pick{flex:1 1 auto;justify-content:center;padding:4px 8px;min-height:44px;font-size:15px}
   #dock .set:first-child{flex-basis:100%}
   #peek{width:100%;height:56px;border-radius:0;padding:0 8px 0 12px;font-size:15px;line-height:1.25}#peek::before{display:none}
-  #say{bottom:212px;width:max-content}
+  #say{bottom:246px;width:max-content}
+  #dock .set:has(.flip) .pick,#draw,#undo{font-size:14px;padding:4px}.flip{gap:5px}.flip i{width:29px;height:18px}.flip i::after{left:4px;top:4px;width:10px;height:10px}.flip[aria-checked=true] i::after{transform:translateX(11px)}.name{left:8px}#dock [aria-label=Slope]{margin-left:10px}
   #dock{background-size:1000px 51px}
   #ctx{z-index:2;width:100%;max-width:none;border-radius:0;align-content:center;justify-content:center;gap:6px;padding:6px 4px;box-shadow:0 -4px 16px #0005}#ctx .br{display:block;flex-basis:100%}
   .tape b{font-size:18px;padding:1px 6px 5px}
@@ -131,13 +138,13 @@ footer{margin-top:22px;font-weight:600}
   <p id="say" hidden></p>
   <div id="ctx" role="group" aria-label="Change this part" hidden></div>
   <div id="dock" role="group" aria-label="Your fence">
-    <div class="set" role="group" aria-label="Fence type">
+    <div class="set" role="group" aria-label="Material"><span class="name" aria-hidden="true">Material</span>
       <button class="pick" data-set="material" data-v="Timber palings"><svg viewBox="0 0 26 22" aria-hidden="true"><path fill="#e3b77f" stroke="#5e3d1c" d="M1.5 3.5h5v18h-5zM7.5 2.5h5v19h-5zM13.500 4h5v17.500h-5zM19.500 3h5v18.500h-5z"/></svg>Timber palings</button>
       <button class="pick" data-set="material" data-v="Steel sheets"><svg viewBox="0 0 26 22" aria-hidden="true"><path fill="#2f7a5c" stroke="#0c2a1f" d="M1.500 2.500h23v19h-23z"/><path stroke="#8fc7ae" stroke-width="2" d="M6 4v16M12 4v16M18 4v16"/><path stroke="#0c2a1f" stroke-width="1.500" d="M8.500 4v16M14.500 4v16M20.500 4v16"/></svg>Steel sheets</button>
     </div>
-    <div class="set" role="group" aria-label="Height"><button class="pick" data-set="height" data-v="1.5">1.5 m</button><button class="pick" data-set="height" data-v="1.8">1.8 m</button></div>
-    <div class="set" role="group" aria-label="Ground"><button class="pick" data-set="slope" data-v="Flat">Flat</button><button class="pick" data-set="slope" data-v="Gentle">Gentle</button><button class="pick" data-set="slope" data-v="Steep">Steep</button></div>
-    <div class="set" role="group" aria-label="Extras"><button class="pick" data-flip="gate">Gate</button><button class="pick" data-flip="old">Old fence out</button></div>
+    <div class="set" role="group" aria-label="Height"><span class="name" aria-hidden="true">Height</span><button class="pick" data-set="height" data-v="1.5">1.5 m</button><button class="pick" data-set="height" data-v="1.8">1.8 m</button></div>
+    <div class="set" role="group" aria-label="Slope"><span class="name" aria-hidden="true">Slope</span><button class="pick" data-set="slope" data-v="Flat">Flat</button><button class="pick" data-set="slope" data-v="Gentle">Gentle</button><button class="pick" data-set="slope" data-v="Steep">Steep</button></div>
+    <div class="set" role="group" aria-label="Extras"><button class="pick flip" role="switch" data-flip="gate"><i></i>Gate</button><button class="pick flip" role="switch" data-flip="old"><i></i>Old fence out</button></div>
     <div class="set" role="group" aria-label="Draw"><button class="pick" id="draw">Draw mine</button><button class="pick" id="undo">Undo</button></div>
   </div>
   <button id="peek"><span id="sum"></span><em>Get the docket</em></button>
@@ -384,7 +391,7 @@ function world() {
     const F = new Pile(); for (let i = 0; i < 46; i++) { const o = L[r() * 7 | 0], a = r() * 6.28; F.put(new THREE.SphereGeometry(.035 + r() * .02, 5, 4), r() < .6 ? '#e2503a' : '#f6c9bd', o.x + Math.cos(a) * o.R * .8, o.y + .12 + r() * o.R * .8, o.z + Math.sin(a) * o.R * .8); } F.mesh(matte, false, home); }
 
   // --- the clothes line turns slowly in the lake breeze
-  const hoist = new THREE.Group(), arms = new THREE.Group(); hoist.position.set(3.9, 0, -3.6); sc.add(hoist); hoist.add(arms);
+  const hoist = new THREE.Group(), arms = new THREE.Group(); hoist.position.set(3, 0, -3.6); sc.add(hoist); hoist.add(arms);
   { const P = new Pile(), M = '#c9d0cf'; P.put(rod(.035, 2.05), M, 0, 1.02, 0).put(rod(.14, .1, 12), '#9d9a90', 0, .04, 0).put(rod(.05, .5), '#9aa3a3', 0, 1.6, 0); P.put(rod(.016, .34).rotateZ(1.57), '#9aa3a3', .18, 1.35, 0); P.mesh(matte, true, hoist);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; P.put(rod(.022, 2.05, 7, .016).rotateZ(-1.5).translate(1.0, 0, 0), M, 0, 1.98, 0, 0, a); P.put(rod(.012, .95, 6).rotateZ(-1.02).translate(.42, 0, 0), M, 0, 1.76, 0, 0, a); }
     for (const d of [.85, 1.25, 1.65, 2]) for (let k = 0; k < 4; k++) P.put(rod(.006, d * 1.414, 4).rotateX(Math.PI / 2), '#e9ece8', d / 2 * Math.cos(k * 1.5708) - d / 2 * Math.sin(k * 1.5708) * -1, 1.96 + d * .036, 0, 0, 0, 0);
@@ -405,7 +412,7 @@ function world() {
   const up = q => q.translate(0, .5, 0), along = q => q.translate(.5, 0, 0);
   const pools = { post: pool(up(box(1, 1, 1)), own, 140), rail: pool(flip(along(box(1, 1, 1))), own, 420), paling: pool(up(box(1, 1, 1)), own, 2400), sPost: pool(up(new THREE.RoundedBoxGeometry(1, 1, 1, 1, .06)), steel, 140), sRail: pool(along(box(1, 1, 1)), steel, 300), sheet: pool(sheetGeo, steel, 520), plinth: pool(flip(along(box(1, 1, 1))), own, 140), stake: pool(up(box(1, 1, 1)), own, 20), cap: pool(up(new THREE.RoundedBoxGeometry(1, 1, 1, 1, .12)), new THREE.MeshStandardMaterial({ color: '#ff6b16', roughness: .5, emissive: '#ff4a00', emissiveIntensity: .3 }), 20), string: pool(rod(1, 1, 6).rotateZ(-Math.PI / 2).translate(.5, 0, 0), new THREE.MeshStandardMaterial({ color: '#ff6b16', roughness: .6, emissive: '#ff5200', emissiveIntensity: .55 }), 200) };
   const HONEY = ['#e3bd8d', '#d8ae7c', '#eccb9c', '#dcb485', '#cfa679', '#e6c190'], IRON = '#4a7360', CAPS = '#3a6150';
-  let parts = [], born = new Map(), pegTops = [], busyUntil = 0;
+  let parts = [], born = new Map(), pegTops = [], strung = [], busyUntil = 0;
   function build(q, st, now, wave) {                                      // wave: the whole line goes up again, else only what is new
     const H = st.height, tim = st.material === 'Timber palings', out = [], next = new Map(), total = Math.max(1, q.total), pace = Math.min(1.5, .5 + total * .03), tops = new Map();
     const add = (id, kind, o) => { const k = kind + id; let t = wave ? undefined : born.get(k); if (t === undefined) { t = now + (wave ? o.s / total * pace : 0) + o.late; busyUntil = Math.max(busyUntil, t + .5); } next.set(k, t); out.push({ kind, t, rx: 0, rz: 0, ...o }); };
@@ -423,10 +430,12 @@ function world() {
       if (base - low > .06) put('plinth', 'p', 0, (base + .06 + low - .12) / 2, 0, L, base - low + .18, .05, .1, '#8f7a60');
     }
     const gp = q.gate && [lerp(st.p[q.gate.i], st.p[q.gate.i + 1], q.gate.lo / q.runs[q.gate.i]), lerp(st.p[q.gate.i], st.p[q.gate.i + 1], q.gate.hi / q.runs[q.gate.i])], gateBase = gp ? Math.max(groundY(gp[0][0]), groundY(gp[1][0])) + .05 : 0;
-    for (const o of q.postList) { const [x, z] = o.at, k = x.toFixed(3) + z.toFixed(3), byGate = gp && gp.some(p => len(p, o.at) < 1e-3), y = groundY(x) - .1, top = Math.max(tops.get(k) ?? -99, byGate ? gateBase + H + (tim ? .1 : .02) : -99) + (tim ? (byGate ? .02 : -.05) : .03), nx = Math.sin(o.ry), nz = Math.cos(o.ry), off = tim ? .07 : 0, R = hash('post' + o.id), w = tim ? .115 : .1; add(String(o.id), tim ? 'post' : 'sPost', { x: x + nx * off, y, z: z + nz * off, ry: o.ry, sx: w, sy: top - y, sz: w, s: o.far, late: 0, c: tim ? hueOf(['#c9a475', '#bd9869', '#d2ae80'], R) : CAPS, u: R(), rz: tim ? (R() - .5) * .012 : 0 }); }
-    // pegs and string stand above it all
-    pegTops = st.p.map((p, i) => { const n = st.p.length, a = i ? st.p[i - 1] : q.closed ? st.p[n - 2] : null, b = i < n - 1 ? st.p[i + 1] : q.closed ? st.p[1] : null, dir = (u, v) => { const l = len(u, v) || 1; return [(v[0] - u[0]) / l, (v[1] - u[1]) / l]; }; let o = [0, .2]; if (a && b) { const d = dir(a, p), e = dir(p, b); o = [d[0] - e[0], d[1] - e[1]]; let l = Math.hypot(...o); if (l < .12) { o = [d[1], -d[0]]; l = 1; } o = [o[0] / l * .2, o[1] / l * .2]; } else if (a || b) { const d = a ? dir(a, p) : dir(b, p); o = [d[0] * .2, d[1] * .2]; } return { x: p[0] + o[0], z: p[1] + o[1], y: groundY(p[0] + o[0]) + H + .34 }; });
-    for (const f of ['stake', 'cap']) pegTops.forEach((p, i) => { const k = f === 'cap', y = k ? p.y - .06 : groundY(p.x) - .1; out.push({ kind: f, t: -9, x: p.x, y, z: p.z, ry: .3 + i, rx: 0, rz: 0, sx: k ? .125 : .085, sy: k ? .24 : p.y - y, sz: k ? .125 : .085, c: k ? '#ffffff' : '#c9a679', u: .3 + i * .07 }); });
+    const rests = new Map(); strung = [];
+    for (const o of q.postList) { const [x, z] = o.at, k = x.toFixed(3) + z.toFixed(3), byGate = gp && gp.some(p => len(p, o.at) < 1e-3), y = groundY(x) - .1, top = Math.max(tops.get(k) ?? -99, byGate ? gateBase + H + (tim ? .1 : .02) : -99) + (tim ? (byGate ? .02 : -.05) : .03), nx = Math.sin(o.ry), nz = Math.cos(o.ry), off = tim ? .07 : 0, R = hash('post' + o.id), w = tim ? .115 : .1; add(String(o.id), tim ? 'post' : 'sPost', { x: x + nx * off, y, z: z + nz * off, ry: o.ry, sx: w, sy: top - y, sz: w, s: o.far, late: 0, c: tim ? hueOf(['#c9a475', '#bd9869', '#d2ae80'], R) : CAPS, u: R(), rz: tim ? (R() - .5) * .012 : 0 }); const on = { x, z, far: o.far, y: Math.max(tops.get(k) ?? -99, byGate ? gateBase + H + .1 : -99) + .045 }; rests.set(k, on); strung.push(on); }
+    // the string lies on the posts, and every peg is the cap of its corner post; a peg without a fence yet is a short stake
+    strung.sort((a, b) => a.far - b.far); if (q.closed && strung.length) strung.push(strung[0]);
+    pegTops = st.p.map(p => { const on = rests.get(p[0].toFixed(3) + p[1].toFixed(3)); return { x: p[0], z: p[1], y: on ? on.y : groundY(p[0]) + .7, bare: !on }; });
+    pegTops.forEach((p, i) => { if (p.bare) out.push({ kind: 'stake', t: -9, x: p.x, y: groundY(p.x) - .1, z: p.z, ry: .3, rx: 0, rz: 0, sx: .085, sy: .8, sz: .085, c: '#c9a679', u: .3 }); out.push({ kind: 'cap', t: -9, x: p.x, y: p.y - .3, z: p.z + (p.bare || !tim ? 0 : .05), ry: 0, rx: 0, rz: 0, sx: .2, sy: .33, sz: .2, c: '#ffffff', u: .3 + i * .07 }); });
     parts = out; born = next; place(now);
     // the gate leaf
     leafs.visible = !!gp; if (gp) { const w = len(...gp), ry = Math.atan2(gp[0][1] - gp[1][1], gp[1][0] - gp[0][0]), k = st.material + H + w.toFixed(3); leafs.position.set(gp[0][0], gateBase, gp[0][1]); leafs.rotation.y = ry; if (k !== leafs.key) { leafs.key = k; gateLeaf(tim, w, H); } }
@@ -436,8 +445,8 @@ function world() {
   const leafs = new THREE.Group(), hinge = new THREE.Group(); leafs.add(hinge); sc.add(leafs);
   function gateLeaf(tim, w, H) { for (const m of [...hinge.children]) { m.geometry.dispose(); hinge.remove(m); } const P = new Pile(), M = new Pile(), r = dice(8), a = .06, b = w - .06, l = b - a;
     if (tim) { const F = '#f7e6c6', n = Math.round(l / .11); for (let i = 0; i < n; i++) P.put(box(l / n * .8, H - .06 + (r() - .5) * .02, .018), hueOf(HONEY, r), a + (i + .5) * l / n, H / 2, -.02, 0, 0, 0, i + 2); for (const y of [.26, H - .3]) P.put(box(.12, l, .05).rotateZ(Math.PI / 2), F, w / 2, y, .014, 0, 0, 0, 3); for (const x of [a + .045, b - .045]) P.put(box(.09, H - .1, .045), F, x, H / 2, .012, 0, 0, 0, 1); const d = Math.hypot(l - .1, H - .56); P.put(box(.1, d, .04).rotateZ(-Math.atan2(l - .1, H - .56)), F, w / 2, H / 2, .014, 0, 0, 0, 5); P.mesh(wood, true, hinge); }
-    else { for (const y of [.06, H * .5, H - .06]) P.put(box(l, .09, .09), '#a9c6b5', w / 2, y, 0); for (const x of [a + .03, b - .03]) P.put(box(.08, H - .06, .09), '#a9c6b5', x, H / 2, 0); const q = sheetGeo.clone(); q.scale(l - .08, H - .16, .8); P.put(q, IRON, a + .04, .08, 0); P.mesh(steelV, true, hinge); }
-    for (const y of [.26, H - .3]) M.put(box(.44, .07, .014), '#20292a', a + .2, y, .05).put(rod(.018, .1), '#39423f', a - .02, y, .03); M.put(soft(.13, .05, .05, .01), '#39423f', b - .06, H * .58, .05).put(soft(.05, .16, .03, .01), '#c9a35a', b - .05, H * .58 + .02, .08); M.mesh(matte, true, hinge); }
+    else { for (const y of [.06, H * .5, H - .06]) P.put(box(l, .09, .13), IRON, w / 2, y, 0); for (const x of [a + .03, b - .03]) P.put(box(.085, H - .04, .13), IRON, x, H / 2, 0); const q = sheetGeo.clone(); q.scale(l - .08, H - .16, .8); P.put(q, IRON, a + .04, .08, 0); P.mesh(steelV, true, hinge); }
+    for (const y of [.26, H - .3]) M.put(box(.44, .07, .014), '#20292a', a + .2, y, .07).put(rod(.018, .1), '#39423f', a - .02, y, .03); M.put(soft(.13, .05, .05, .01), '#39423f', b - .06, H * .58, .08).put(soft(.05, .16, .03, .01), '#c9a35a', b - .05, H * .58 + .02, .1); M.mesh(matte, true, hinge); }
   const drop = { post: e => [0, 2.1 * (1 - e * e), 0], sPost: e => [0, 2.1 * (1 - e * e), 0], paling: e => [0, 1.1 * (1 - e) * (1 - e), (1 - e) * .5], sheet: e => [0, 1.9 * (1 - e) * (1 - e), 0] };
   let pluck = 0, pluckAt = -9;
   function place(now) {                                                   // writes every part where it is at this moment; true while something still falls
@@ -446,7 +455,7 @@ function world() {
       const P = pools[o.kind], e = clamp((now - o.t) / .4), i = n[o.kind]; if (e <= 0) { moving = true; continue; } if (i >= P.instanceMatrix.count) continue; if (e < 1) moving = true;
       const [, dy, dr] = e < 1 && drop[o.kind] ? drop[o.kind](e) : [0, 0, 0]; D.position.set(o.x, o.y + dy, o.z); D.rotation.set(o.rx, o.ry, o.rz + dr); D.scale.set(drop[o.kind] || o.sx < .2 ? o.sx : o.sx * (1 - Math.pow(1 - e, 3)), o.sy, o.sz); D.updateMatrix(); P.setMatrixAt(i, D.matrix); P.setColorAt(i, hue.set(o.c)); if (P.geometry.attributes.aU) P.geometry.attributes.aU.setX(i, o.u); n[o.kind]++; }
     const age = now - pluckAt, amp = age < 1.4 && !calm.matches ? pluck * Math.exp(-age * 3.4) * Math.sin(age * 34) : 0; if (amp) moving = true; let i = 0;
-    for (let k = 1; k < pegTops.length; k++) { const a = pegTops[k - 1], b = pegTops[k], m = 8, at = t => V(mix(a.x, b.x, t), mix(a.y, b.y, t) - .03 + Math.sin(t * Math.PI) * amp - Math.sin(t * Math.PI) * .012 * len([a.x, a.z], [b.x, b.z]) * .3, mix(a.z, b.z, t)); for (let j = 0; j < m && i < 200; j++) { const u = at(j / m), v = at((j + 1) / m), d = v.clone().sub(u), l = d.length(); D.position.copy(u); D.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y / (l || 1), -1, 1))); D.scale.set(l * 1.01, .021, .021); D.updateMatrix(); pools.string.setMatrixAt(i, D.matrix); pools.string.setColorAt(i++, hue.set('#fff')); } } n.string = i;
+    for (let k = 1; k < strung.length; k++) { const a = strung[k - 1], b = strung[k], m = strung.length < 90 ? 2 : 1, at = t => V(mix(a.x, b.x, t), mix(a.y, b.y, t) + Math.abs(Math.sin(t * Math.PI) * amp), mix(a.z, b.z, t)); for (let j = 0; j < m && i < 200; j++) { const u = at(j / m), v = at((j + 1) / m), d = v.clone().sub(u), l = d.length(); D.position.copy(u); D.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(clamp(d.y / (l || 1), -1, 1))); D.scale.set(l * 1.01, .03, .03); D.updateMatrix(); pools.string.setMatrixAt(i, D.matrix); pools.string.setColorAt(i++, hue.set('#fff')); } } n.string = i;
     for (const k in pools) { const P = pools[k]; P.count = n[k]; P.instanceMatrix.needsUpdate = P.instanceColor.needsUpdate = true; if (P.geometry.attributes.aU) P.geometry.attributes.aU.needsUpdate = true; }
     return moving; }
 
@@ -501,10 +510,10 @@ function follow(wave) {
   s.seg = clamp(s.seg, 0, Math.max(0, s.p.length - 2)); q = quantities(s); photosOld = true;
   if (W) { const g = W.build(q, s, now(), wave && !calm.matches); if (calm.matches) W.place(now() + 99); gateAt = g.gp ? lerp(...g.gp, .5) : null; gateY = g.gateBase; letters(m1(q.total) + ' m');
     const xs = [], hit = { r: 0, l: 0 }; for (let i = 1; i < s.p.length; i++) for (let t = 0; t <= 1; t += .05) { const [x, z] = lerp(s.p[i - 1], s.p[i], t); if (z > -1.4 && z < 9.6 && x > 0) hit.r = Math.max(hit.r, x - 7.85); if (z > -12) hit.l = Math.min(hit.l, x + 11.4); xs.push([x, z]); }
-    room.set(hit.r); shrub.set(hit.l); settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - 3.9, z + 3.6) < 2.2); }
+    room.set(hit.r); shrub.set(hit.l); settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - W.hoist.position.x, z + 3.6) < 2.2); }
   else gateAt = q.gate ? lerp(s.p[s.seg], s.p[s.seg + 1], (q.gate.lo + q.gate.hi) / 2 / q.runs[s.seg]) : null;
   $('sum').textContent = q.total ? `${touched ? 'Your line' : 'Example'}: ${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${q.corners}\u00a0${q.corners === 1 ? 'corner' : 'corners'}${q.gate ? ', 1\u00a0gate' : ''}` : 'Tap the grass to set a peg';
-  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v); for (const b of document.querySelectorAll('[data-flip]')) b.setAttribute('aria-pressed', !!s[b.dataset.flip]);
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v); for (const b of document.querySelectorAll('[data-flip]')) b.setAttribute('aria-checked', !!s[b.dataset.flip]);
   $('undo').disabled = !past.length; $('draw').setAttribute('aria-pressed', adding); C.classList.toggle('add', adding); $('fibro').hidden = !s.old; tags(); write(); dirty = true; wake();
 }
 // the painted number lies where the grass is free
@@ -525,15 +534,17 @@ function tags() {
   el.peg.forEach((b, i) => { b.setAttribute('aria-label', `Peg ${i + 1} of ${s.p.length}. Arrow keys move it by half a metre, Enter shows more.`); b.setAttribute('aria-pressed', sel?.kind === 'peg' && sel.i === i); });
   el.gate.hidden = !gateAt; if (q.gate) el.gate.setAttribute('aria-label', `Gate in side ${q.gate.i + 1}, ${m1(q.gate.lo)} metres from peg ${q.gate.i + 1}. Left and right arrow keys move it, Enter swings it open.`);
 }
-const SPOTS = [[.5, -14], [.5, 20], [.36, -14], [.64, -14], [.36, 22], [.64, 22], [.24, -14], [.76, -14], [.5, 46], [.5, -40], [.5, 0, -46], [.5, 0, 46], [.2, 30], [.8, 30]];
+const SPOTS = [[.5, -15], [.36, -15], [.64, -15], [.24, -15], [.76, -15], [.5, 20], [.36, 20], [.64, 20], [.5, -34], [.5, 40]];                          // a side that runs across the picture: above it, then below it
+const BESIDE = [[.5, 0], [.5, 0, -35], [.5, 0, 35], [.38, 0], [.62, 0], [.38, 0, -35], [.62, 0, -35], [.38, 0, 35], [.62, 0, 35], [.5, -30]];   // a side that runs up the picture: on it, then touching it
 function hang() {
   const put = (b, p, dy = 0) => { b.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + dy).toFixed(1)}px) translate(-50%,-50%)`; };
-  el.peg.forEach((b, i) => { const p = top3(i); if (p) put(b, where(p.x, p.y + .1, p.z)); });
-  const taken = el.peg.map((b, i) => { const p = top3(i); if (!p) return [0, 0, 0, 0]; const w = where(p.x, p.y + .1, p.z); return [w.x, w.y, 17, 17]; });
+  el.peg.forEach((b, i) => { const p = top3(i); if (p) put(b, where(p.x, p.y, p.z)); });
+  const taken = el.peg.map((b, i) => { const p = top3(i); if (!p) return [0, 0, 0, 0]; const w = where(p.x, p.y, p.z); return [w.x, w.y, 17, 17]; });
   const cost = (x, y, w, h) => taken.reduce((m, [X, Y, W2, H2]) => m + Math.max(0, W2 + w - Math.abs(X - x)) * Math.max(0, H2 + h - Math.abs(Y - y)), 0) + Math.max(0, w + 2 - x) * 40 + Math.max(0, x + w + 2 - scene.clientWidth) * 40;
+  if (S) { const m = (x, y, z) => where(x + room.x, y + groundY(X0 + room.x), z), roof = m(7.6, 2.8, -1.15); taken.push([roof.x + 300, roof.y + 170, 300, 200]); if (W.hoist.visible) { const o = W.hoist.position.x, y = groundY(o), h = where(o, y + 2, -3.6), f = where(o, y, -3.6), w = where(o + 1.7, y + 2, -3.6).x - h.x; taken.push([h.x, (h.y + f.y) / 2 - 4, w, (f.y - h.y) / 2]); } }   // the house and the clothes line stay free
   if (gateAt) { const p = where(gateAt[0], gateY, gateAt[1]), top = where(gateAt[0], gateY + s.height, gateAt[1]), tall = (p.y - top.y) / 2; let best = null; for (const [n, [dx, dy]] of [[0, 19], [34, 22], [-34, 22], [44, 2], [-44, 2], [0, 40]].entries()) { const hit = cost(p.x + dx, p.y + dy, 29, 18) + n; if (!best || hit < best.hit) best = { hit, dx, dy }; } el.gate.off = [best.dx, best.dy]; put(el.gate, { x: p.x + best.dx, y: p.y }, best.dy); taken.push([p.x + best.dx, p.y + best.dy, 27, 17], [p.x, p.y - tall, 12, tall]); }
-  el.run.forEach((b, i) => { const a = top3(i), c = top3(i + 1); if (!a || !c) return; let best = null; b.spot ??= 0;   // a tape looks for a free place along its side, its last one first
-    for (let k = 0; k < SPOTS.length; k++) { const n = k ? (k <= b.spot ? k - 1 : k) : b.spot, [t, dy, dx = 0] = SPOTS[n], p = where(mix(a.x, c.x, t), mix(a.y, c.y, t), mix(a.z, c.z, t)); p.x += dx; const hit = cost(p.x, p.y + dy, 33, 14); if (!best || hit < best.hit - 1) best = { hit, n, p, dy }; if (!hit) break; }
+  el.run.forEach((b, i) => { const a = top3(i), c = top3(i + 1); if (!a || !c) return; let best = null; b.spot ??= 0; const A = where(a.x, a.y, a.z), B = where(c.x, c.y, c.z), spots = Math.abs(B.y - A.y) > Math.abs(B.x - A.x) * .8 ? BESIDE : SPOTS;   // a tape looks for a free place along its side, its last one first
+    for (let k = 0; k < spots.length; k++) { const n = k ? (k <= b.spot ? k - 1 : k) : b.spot, [t, dy, dx = 0] = spots[n], p = where(mix(a.x, c.x, t), mix(a.y, c.y, t), mix(a.z, c.z, t)); p.x += dx; const hit = cost(p.x, p.y + dy, 33, 14); if (!best || hit < best.hit - 1) best = { hit, n, p, dy }; if (!hit) break; }
     b.spot = best.n; put(b, best.p, best.dy); taken.push([best.p.x, best.p.y + best.dy, 33, 14]); });
   if (sel && !$('ctx').hidden) park();
 }
@@ -541,7 +552,7 @@ function hang() {
 const LIMIT = -10.6, fits = (a, i) => (!s.p[i - 1] || len(a, s.p[i - 1]) >= .5) && (!s.p[i + 1] || len(a, s.p[i + 1]) >= .5);
 function snap(a, i) { const n = s.p.length; a = [Math.round(a[0] * 10) / 10, Math.round(clamp(a[1], LIMIT, 60) * 10) / 10]; const o = i === 0 ? n - 1 : i === n - 1 ? 0 : -1; if (n > 3 && o >= 0 && len(a, s.p[o]) < .7) return [...s.p[o]]; return a; }   // first and last peg meet: the line closes
 function hold(b, i) {
-  let off = [0, 0], live = false; const up = () => s.height + .34;
+  let off = [0, 0], live = false; const up = () => s.height + .075;
   b.addEventListener('pointerdown', e => { const g = onYard(e, up()); off = g ? [s.p[i][0] - g[0], s.p[i][1] - g[1]] : [0, 0]; live = false; });
   drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; follow(); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : pick({ kind: 'peg', i }));
   b.addEventListener('lostpointercapture', () => { if (!live) return; live = false; frame(); W?.twang(.16, now()); wake(); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); });
@@ -634,7 +645,7 @@ function draw(dt) {
   if (step(yaw, ...Object.values(frameBox))) moves = dirty = true;
   if (step(mark.x, mark.z, swing, room, shrub, ...W.oldies.map(o => o.x))) moves = dirty = true;
   if (W.place(now())) moves = dirty = true;
-  W.hinge.rotation.y = swing.x; W.home.position.x = room.x; W.left.position.x = shrub.x; W.pu.uAt.value.set(mark.x.x, mark.z.x, yaw.x, 0); W.hoist.position.y = groundY(3.9); W.home.position.y = groundY(X0 + room.x);
+  W.hinge.rotation.y = swing.x; W.home.position.x = room.x; W.left.position.x = shrub.x; W.pu.uAt.value.set(mark.x.x, mark.z.x, yaw.x, 0); W.hoist.position.y = groundY(W.hoist.position.x); W.home.position.y = groundY(X0 + room.x);
   for (const o of W.oldies) { if (o.x.x < -1.52) { o.x.x = -1.52; o.x.v *= -.25; } o.G.rotation.set(o.x.x, o.tw, 0); }
   const air = !calm.matches && seen; if (air) W.arms.rotation.y += dt * .16;
   if (dirty) { lay(); hang(); } if (dirty || air) S.renderer.shadowMap.needsUpdate = true; dirty = moves; S.render(); return moves || air;
