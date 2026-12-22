@@ -106,6 +106,21 @@ Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the f
 
 A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 
+### A film of the demo
+
+A demo needs somebody who opens it. A film of 12 to 17 seconds plays by itself, can be shown on your own phone, and says in the first second whose trouble this is. `film.html` in each demo folder is that film, a page of its own around the demo:
+
+`node projects/demos/tools/film.mjs projects/demos/<name>/film.html` (add `--draft` for half size, `--still 0.5,3,9` for single pictures)
+
+It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a second beside it. The recorder holds the page's clock, so the film is smooth on the slowest computer, and its finger is a real touch: the page answers as it would to a customer. `tools/film.js` says how to write one; `fence-line/film.html` is a finished example.
+
+1. **It speaks to the owner,** not to the owner's customers: their trouble in the words that land in their inbox, the page doing its one thing under a finger, the message they get (enlarged, with the lines marked that answer the opening), one sentence and one request.
+2. **Words never lie on busy parts of the page.** Open on a plain board from the page's own world and let it lift off the picture; hide the page's own headline while yours stands there.
+3. **Zoom until it can be read on a phone,** and look whether a line is cut off at the edge.
+4. **It shows only what the page can do.** No savings, no customers, no numbers that are not on the page. The last picture says that the business is an example.
+5. **It has no sound.** Add licensed music only when it is posted as an advert.
+6. A film is a sales message like any other: section 7 decides whether you may send it.
+
 ## 7. The first contact
 
 - Go there or ring first. In Australia a single unasked sales email already counts under the Spam Act, and a published address alone is not consent. Check the rules again before you write one.

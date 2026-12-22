@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: pull a peg</title>
+<!-- A 16 second film for the owner of a fencing business. node projects/demos/tools/film.mjs projects/demos/fence-line/film.html -->
+<style>
+@font-face{font-family:"Big Shoulders Display";src:url(big-shoulders.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Instrument Sans";src:url(instrument-sans.woff2) format("woff2");font-weight:400 700}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#bcd3d8}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+.big{position:absolute;left:22px;right:22px;top:66px;font:850 47px/.98 "Big Shoulders Display";color:#13251c;text-align:center;text-wrap:balance}
+.msg{position:absolute;left:22px;top:64px;max-width:310px;background:#fff;color:#13251c;border-radius:22px 22px 22px 6px;padding:15px 20px 17px;font:600 31px/1.14 "Instrument Sans";box-shadow:0 8px 26px rgba(19,37,28,.24)}
+.board{position:absolute;left:0;right:0;top:0;padding:62px 22px 20px;background:#13251c;color:#fbf8ee;font:850 44px/1 "Big Shoulders Display";text-align:center;text-wrap:balance}
+.end{position:absolute;left:0;right:0;top:0;height:452px;background:#ff6b16;color:#13251c;padding:62px 26px 0;font:850 56px/.96 "Big Shoulders Display"}
+.end p{font:650 25px/1.25 "Instrument Sans";margin-top:16px}.end .do{display:inline-block;margin-top:20px;background:#13251c;color:#fbf8ee;padding:15px 22px 17px;font:800 33px/1.05 "Big Shoulders Display"}
+.end small{position:absolute;left:26px;right:20px;top:404px;font:500 16px/1.3 "Instrument Sans"}
+.no{top:372px;color:#ff6b16;font-size:74px;text-align:left}#veil{position:absolute;inset:0;background:#13251c}#marks i{position:absolute;left:0;background:#ff6b16;opacity:.42;mix-blend-mode:multiply;height:25px;transform-origin:0 50%}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="veil"></div>
+<p class="msg" style="top:70px" data-from="0" data-to="2.35" data-way="cut">Hi, how much for a fence?</p>
+<p class="msg" style="top:178px;left:96px" data-from="0.4" data-to="2.35">Price per metre??</p>
+<p class="msg" style="top:254px;left:22px" data-from="0.8" data-to="2.35">Fence quote pls</p>
+<h1 class="big no" data-from="1.25" data-to="2.35">No metres. No&nbsp;gate. No&nbsp;photos.</h1>
+<h1 class="big" data-from="2.6" data-to="5.15">Now your customer pulls a&nbsp;peg. The&nbsp;fence follows.</h1>
+<h1 class="big" data-from="5.2" data-to="7.1">They pick timber or&nbsp;steel.</h1>
+<h1 class="big" data-from="7.15" data-to="9">Old fence out? One&nbsp;tap.</h1>
+<h1 class="board" data-from="9.3" data-to="13" data-way="cut">You get this message.</h1>
+<div id="marks" data-from="9.9" data-to="13" data-way="cut"><i></i><i></i><i></i><i></i></div>
+<section class="end" data-from="13" data-way="cut">Know the job before you start the&nbsp;ute.<p>Your name, your panel sizes, your&nbsp;photos.</p><span class="do">Reply and I’ll make&nbsp;yours.</span><small>Lomandra Fence &amp; Gate is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), veil = document.getElementById('veil'), peg = i => app.doc.querySelectorAll('.peg')[i], marks = [...document.querySelectorAll('#marks i')];
+let first = true, back = false;
+// one marker on each line of the docket that answers a question from the opening
+const line = has => { const a = $('#text'), c = app.win.getComputedStyle(a), h = parseFloat(c.lineHeight), pen = document.createElement('canvas').getContext('2d'); pen.font = c.font; const wide = a.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); let y = 0;
+  for (const l of a.value.split('\n')) { if (l.startsWith(has)) return { y: parseFloat(c.paddingTop) + y * h, w: Math.min(wide, pen.measureText(l).width), h }; let rows = 1, x = ''; for (const w of l.split(' ')) { if (pen.measureText(x + w).width > wide) { rows++; x = ''; } x += w + ' '; } y += rows; } throw new Error('no line ' + has); };
+film({ seconds: 16.6, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 3.15, to: 4.6, at: () => app.point(peg(2)), by: () => [-46, 62] },
+    { from: 5.7, to: 5.82, at: () => app.point('[data-v="Steel sheets"]') },
+    { from: 7.6, to: 7.72, at: () => app.point('[data-flip="old"]') },
+    { from: 9.05, to: 9.15, at: () => app.point('#peek em') },
+    { from: 13.9, to: 15.2, at: () => app.point(peg(2)), by: () => [40, 26] }],
+  draw(t) {
+    veil.style.transform = `translateY(${-100 * ramp(t, 2.3, 2.75)}%)`;
+    if (first) { first = false; $('.head').style.visibility = 'hidden'; }
+    if (t >= 13 && !back) { back = true; app.win.scrollTo({ top: 0, behavior: 'instant' }); }
+    const near = ramp(t, 2.4, 3.1) - ramp(t, 4.7, 5.3), read = t < 13 ? ramp(t, 9.8, 10.5) : 0;
+    if (t >= 13) app.zoom(1, [0, 0], 0, 268); else if (read) app.zoom(1 + read * .14, [150, 150]); else app.zoom(1 + near * .32, [202, 300]);
+    if (t > 9.9 && t < 13) ['Line:', 'About', 'Gate:', 'Old fence'].forEach((has, i) => { const l = line(has), e = marks[i], a = $('#text'), r = a.getBoundingClientRect(), k = 1 + read * .14, on = ramp(t, 10.5 + i * .42, 10.75 + i * .42), [x, y] = app.point([r.left + 6, r.top + l.y + l.h / 2]);
+      Object.assign(e.style, { left: x + 'px', top: y - 12 * k + 'px', width: (l.w + 14) * k + 'px', height: 24 * k + 'px', transform: `rotate(-.7deg) scaleX(${on})` }); });
+  } });
+</script></body></html>

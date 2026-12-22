@@ -47,6 +47,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | [Creature motion](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/creature-motion.md) | How a long body moves in 2D | `.claude/skills/animate-2d/creature-motion.md` |
 | [Edit video](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/edit-video/SKILL.md) `/edit-video` | Films somebody recorded: talking head, screen, voice | `.claude/skills/edit-video/SKILL.md` |
 | [Beat edit](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/beat-edit/SKILL.md) `/beat-edit` | Cutting clips to music: car, sport, travel, hype | `.claude/skills/beat-edit/SKILL.md` |
+| [Client demos, section 6](Client%20demos.md#a-film-of-the-demo) | A smooth film of any web page of ours, with a real finger, on any computer: `projects/demos/tools/film.mjs` | `Reference/Client demos.md` |
 | [Video ad](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) `/video-ad` | An advert for a product, shop, service or event: promise, first two seconds, proof, one request | `.claude/skills/video-ad/SKILL.md` |
 
 ## 4. Selling
