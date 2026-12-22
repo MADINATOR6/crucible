@@ -10,7 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
-- 2026-12-22 [claude] [claude-ai] The connector answers "not found" for a public claude.ai page of somebody else. After the user presses "Make your own" in Explore, `read_artifact` reads the private copy whole, code included. Never send an automated browser there (source: SHOWPIECE-5)
+- 2026-12-22 [claude] [claude-ai] The connector answers "not found" for somebody else's public claude.ai page. The user presses "Make your own" in Explore and confirms; then `read_artifact` reads the copy whole. Check `list_artifacts` first: a reported copy may be missing (source: SHOWPIECE-5)
 - 2026-12-22 [claude] [claude-ai] A page on claude.ai is a demo, not a client's live form: signed-out guests have no database, and people from outside can save nothing unless they are made editors. RSVP, booking and votes with outside guests need another home (source: SHOWPIECE-5)
 - 2026-12-22 [claude] [web] Look at a page at 720 px too, the width beside a chat or in half a window: a test page that stuck out by 164 px there passed page-check, which looks at 1440 and 360 px only (source: SHOWPIECE-5)
 - 2026-12-22 [claude] [gemini-app] The Gemini app runs without a window: job on the AI Team Desk, then a mail from the user to the user with the subject GEMINI BELL starts it (7 seconds), or its own schedule does. The mail only rings, it never holds the job (source: Reference/Team map.md, Gemini without its window)

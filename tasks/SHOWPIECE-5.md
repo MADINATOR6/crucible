@@ -19,6 +19,7 @@ User request, 22 Dec 2026, with a screenshot of the Explore tab: learn everythin
 
 - Made in a cloud session, so `scripts/`, `EXTERNAL-TOOLS.md`, `AGENTS.md` and `CLAUDE.md` stay as they are (`cloud/README.md`). The checker's missing width is written into the skill and offered to the user as its own task.
 - Pages nobody opened are listed as "not opened", with the words of the lists and nothing made up.
+- The user decided on 22 Dec 2026 to copy a gallery page only when a real job needs it. Searches by title found none of the copies reported that day, so none of those pages was studied.
 - Ideas and numbers only; no code, text or picture of another maker was copied.
 
 ## Done when
