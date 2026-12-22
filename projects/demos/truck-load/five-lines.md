@@ -1,6 +1,10 @@
-# Saltwater Removals / The Load Yard
-1. Someone moving on the Central Coast uses their phone to turn an uncertain list of furniture into a load and an editable request. A removalist gets a better truck-sizing conversation, not a confirmed booking.
-2. Three sentences: **You carry furniture into the truck, and it fills until you see whether one trip is enough.** (Chosen.) You change trucks and the same load stretches or shrinks inside the bay. You mark both doorways and the removalist sees where the carry gets hard.
-3. Total sample volume in cubic metres drives the fill in the cutaway truck, the trip count and the take-away manifest; access and handling notes travel alongside it.
-4. At opening a labelled example is ready. One chair briefly enters the actual load, then comes out; any real input cancels the demonstration. Tap furniture, type a count or drag the add handle onto the truck.
-5. An orange cab, a plywood-lined loading bay and white paint on wet asphalt set the scene. Bold depot lettering and a single manifest replace dashboard cards.
+# Saltwater Removals
+1. Someone moving house on the Central Coast turns an uncertain list of furniture into a load and an editable request. The removalist reads what is coming before quoting, so the right truck arrives; the page is not a booking.
+2. **You carry your furniture to the truck, and it fills until you see how many trips it takes.**
+3. The one value is the load in cubic metres. It moves the red strap along the scale painted inside the truck, decides when a second truck pulls in, and stands in the request. A piece is never split: it goes on the first truck that still has room for all of it.
+4. At opening the example load is packed, and its last three pieces are carried in by themselves with the word "Example" on the red number. Any touch ends that. Then: tap a piece, carry it with finger or mouse, count it with − and +, or type "2 beds, 12 cartons".
+5. A coastal street in morning light: salt-white truck with its long side open, sea-green lettering, a weatherboard cottage, dune and sea behind, furniture on the front lawn, and the names of the pieces printed on moving-carton cardboard with tape red.
+
+Fonts: Archivo expanded (headlines, numbers, the truck) and Archivo (everything else), one file `archivo.woff2`, from Fontsource, SIL Open Font License.
+
+All volumes, both truck sizes and the first load are samples in `SAMPLE`; the upright piano, surfboard, barbecue and potted plant are estimates and say "about".
