@@ -1,29 +1,45 @@
-// Keeps plugins/crucible-showpiece an exact copy of the showpiece skill and its checker (SHOWPIECE-8).
-// claude.ai reads the plugin from main through .claude-plugin/marketplace.json; the skill is changed in .claude/skills/showpiece only.
-//   node plugins/sync.mjs           copies what changed and writes a new version, because an update is only fetched under a new version.
-//                                   The version is the UTC time (2026.1222.1530), so two branches never publish different files as one version unseen: Git shows a conflict
-//   node plugins/sync.mjs --check   changes nothing; exit 1 when the copy is old (page-check.mjs --test asks this)
+// Builds plugins/crucible-showpiece as an exact copy of the showpiece skill and its checker (SHOWPIECE-8).
+// claude.ai reads the plugin from main through .claude-plugin/marketplace.json; change the skill in .claude/skills/showpiece only.
+//   node plugins/sync.mjs           builds the copy anew under a higher version, because an update is only fetched under a new version
+//   node plugins/sync.mjs --check   changes nothing; exit 1 when the copy or its manifest is old or broken (page-check.mjs --test asks this)
+// After a Git conflict in plugin.json run it without --check: choosing one side would publish new files under a version that is already out.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.dirname(here);
 const plugin = path.join(here, 'crucible-showpiece'), copy = path.join(plugin, 'skills', 'showpiece'), manifest = path.join(plugin, '.claude-plugin', 'plugin.json');
-const skill = path.join(repo, '.claude', 'skills', 'showpiece');
-const files = dir => !fs.existsSync(dir) ? [] : fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => path.relative(dir, path.join(f.parentPath, f.name)));
+const manifestOf = version => JSON.stringify({
+  name: 'crucible-showpiece', version,
+  description: 'Pages that impress: the method learned from 27 model pages, a kit of ready parts and a page checker. Built by plugins/sync.mjs from .claude/skills/showpiece in MADINATOR6/crucible; change it there.',
+  author: { name: 'MADINATOR6', url: 'https://github.com/MADINATOR6/crucible' },
+}, null, 2) + '\n';
+const stop = why => { console.error(why); process.exit(1); };
+const linked = p => fs.lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink();   // true for a Windows junction too
+const files = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => !f.isDirectory()).map(f => path.join(f.parentPath, f.name));
 
-const from = new Map(files(skill).map(f => [f, path.join(skill, f)]));
-from.set(path.join('scripts', 'page-check.mjs'), path.join(repo, 'scripts', 'page-check.mjs'));
-const same = (a, b) => fs.existsSync(b) && fs.readFileSync(a).equals(fs.readFileSync(b));
-const old = [...from].filter(([f, source]) => !same(source, path.join(copy, f))).map(([f]) => f), gone = files(copy).filter(f => !from.has(f));
+// Everything is read and checked before anything is written.
+const skill = path.join(repo, '.claude', 'skills', 'showpiece'), checker = path.join(repo, 'scripts', 'page-check.mjs');
+for (const need of [path.join(skill, 'SKILL.md'), path.join(skill, 'template', 'kit.js'), checker]) if (!fs.existsSync(need)) stop(`Nothing was changed: ${path.relative(repo, need)} is missing.`);
+const from = new Map(files(skill).map(f => [path.relative(skill, f), f])).set(path.join('scripts', 'page-check.mjs'), checker);
+const there = fs.existsSync(copy) ? files(copy) : [];
+const link = [path.join(repo, '.claude'), path.dirname(skill), skill, plugin, path.dirname(manifest), manifest, path.dirname(copy), copy, ...there, ...from.values()].find(linked);
+if (link) stop(`Nothing was changed: ${path.relative(repo, link)} is a link.`);
 
-if (!old.length && !gone.length) console.log('The plugin copy is up to date.');
-else if (process.argv.includes('--check')) { console.error(`The plugin copy is old: ${[...old, ...gone].join(', ')}. Run: node plugins/sync.mjs`); process.exit(1); }
+const said = fs.existsSync(manifest) ? fs.readFileSync(manifest, 'utf8') : '';
+const versions = [...said.matchAll(/"version": "(\d+)\.(\d+)\.(\d+)"/g)].map(v => v.slice(1).map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]), last = versions.at(-1) ?? [0, 0, 0];
+const has = there.map(f => path.relative(copy, f));
+const wrong = [...[...from].filter(([f, source]) => !has.includes(f) || !fs.readFileSync(source).equals(fs.readFileSync(path.join(copy, f)))).map(([f]) => f), ...has.filter(f => !from.has(f))];
+if (said !== manifestOf(last.join('.'))) wrong.push('plugin.json');
+
+if (!wrong.length) console.log(`The plugin copy is up to date: ${last.join('.')}.`);
+else if (process.argv.includes('--check')) stop(`The plugin copy is old or broken: ${wrong.join(', ')}. Run: node plugins/sync.mjs`);
 else {
-  for (const f of old) { fs.mkdirSync(path.dirname(path.join(copy, f)), { recursive: true }); fs.copyFileSync(from.get(f), path.join(copy, f)); }
-  for (const f of gone) fs.rmSync(path.join(copy, f));
-  const about = JSON.parse(fs.readFileSync(manifest, 'utf8')), [, year, month, day, hour, minute] = /(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(new Date().toISOString());
-  about.version = [year, month + day, hour + minute].map(Number).join('.');
-  fs.writeFileSync(manifest, JSON.stringify(about, null, 2) + '\n');
-  console.log(`Plugin ${about.version}: ${old.length} copied, ${gone.length} removed.`);
+  const now = new Date(), day = [now.getUTCFullYear(), (now.getUTCMonth() + 1) * 100 + now.getUTCDate(), now % 864e5];   // the last part is the millisecond of the UTC day
+  const later = day[0] - last[0] || day[1] - last[1] || day[2] - last[2], version = (later > 0 ? day : [last[0], last[1], last[2] + 1]).join('.');
+  // The new version is written first: stop anywhere after it and the files do not match yet, so the next run sees it and builds again.
+  fs.mkdirSync(path.dirname(manifest), { recursive: true }); fs.writeFileSync(manifest, manifestOf(version));
+  fs.rmSync(copy, { recursive: true, force: true });
+  for (const [f, source] of from) { fs.mkdirSync(path.dirname(path.join(copy, f)), { recursive: true }); fs.copyFileSync(source, path.join(copy, f)); }
+  console.log(`Plugin ${version}: ${from.size} files (changed: ${wrong.join(', ')}).`);
 }

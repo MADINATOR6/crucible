@@ -80,7 +80,7 @@ node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
 node <folder of this skill>/scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> --out <folder for the pictures>
 ```
 
-It needs Node, Playwright and Chrome; never install a second Playwright. Exit 3 means one of them is missing: then take the pictures yourself (desk 1440 and 720 wide, phone 360 wide and sideways 844 x 390, less motion), go through the list below by hand, and say that the checker did not run.
+It needs Node, Playwright and Chrome; never install a second Playwright. Exit 3 means that Playwright or Chrome is missing or does not start. If the checker cannot run, take the pictures yourself (desk 1440 and 720 wide, phone 360 wide and sideways 844 x 390, less motion), go through the list below by hand, and say that it did not run.
 
 Up to six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion with the window then halved, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
 
