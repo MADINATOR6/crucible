@@ -33,4 +33,16 @@ No free auto-editor did this well enough, so `beat.py` is our own small renderer
 
 ## Trial
 
-Still running when this was saved: the same footage and song to two builders, one with this guide and tool, one without, then blind judges.
+**Round one, 22 December 2026: the guide lost.** The same rocket footage (NASA, Artemis II) and the same song to two builders who knew nothing of each other, one with this guide and tool, one without. Four blind judges, order and names swapped: the film made **without** the guide won 4 to 0, two clearly, two narrowly. All four gave the same reasons:
+
+| | with the guide | without |
+| --- | --- | --- |
+| First second | a calm black silhouette, no words | "53 YEARS / NOBODY WENT BACK / UNTIL THEM" |
+| Drop | second 4.8 | second 3.2, after a 3-2-1 |
+| Changes of picture | 30 in 14.4 s | 41 in 16 s |
+| Picture to screenshot | none, a small title | red poster, the rocket in front of huge letters |
+| Loudness | -14.1 LUFS | -8.9 LUFS |
+
+What they praised in ours: one look held to the end, and the lift-off itself. Section 1 was rewritten from this, `poster`, `behind`, `fit`, `tall` and `slant` were added to the tool, and the default loudness went from -14 to -10. The judges saw pictures and measurements; none of them heard anything, and no viewer has seen either film.
+
+**Round two** (the corrected guide on other footage and another song) was still running when this was saved.

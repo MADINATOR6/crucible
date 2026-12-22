@@ -322,8 +322,8 @@ def speed_curve(spec, beats, n=400):
 
 KEYS = dict(
     film='size fps track beats from_beat beats_long look shutter move_frames bars lufs music_db silent clips hits text sounds',
-    clip='src at in land speed zoom focus follow place enter leave move_frames sound look beats',
-    hit='at on from to do amount beats', text='at until text pos size font color style spacing', sound='kind at db beats')
+    clip='src at in land speed zoom focus follow place enter leave move_frames sound look beats poster',
+    hit='at on from to do amount beats', text='at until text pos size font color style spacing behind tall slant', sound='kind at db beats')
 HITS = ('punch', 'shake', 'flash', 'black', 'negative', 'split')
 
 
@@ -334,6 +334,23 @@ def look_of(g):
     if g.get('base', 'clean') not in LOOKS:
         raise ValueError(f'unknown look {g["base"]!r}; there are {", ".join(LOOKS)}')
     return {**LOOKS.get(g.get('base'), {}), **{k: v for k, v in g.items() if k != 'base'}}
+
+
+def subject(im, how, level=None):
+    """Where the subject is, 0 to 1: what is "light", "dark", "warm" or "cool" against its background, or near a [hue, width]."""
+    import cv2
+    if isinstance(how, list):
+        hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+        d = np.abs((hsv[..., 0].astype(np.float32) * 2 - how[0] + 180) % 360 - 180)
+        v = np.clip(.5 + (how[1] - d) / 40, 0, 1) * np.clip(hsv[..., 1].astype(np.float32) / 90, 0, 1); level = .5
+    else:
+        f = im.astype(np.float32) / 255
+        v = f @ np.array([.11, .59, .3], np.float32) if how in ('light', 'dark') else .5 + (f[..., 2] - f[..., 0]) / 2
+        v = v if how in ('light', 'warm') else 1 - v
+    if level is None:
+        level = cv2.threshold((v * 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0] / 255
+    m = np.clip((v - level) / .10 + .5, 0, 1)
+    return cv2.GaussianBlur(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3))), (0, 0), 1.1)[..., None], level
 
 
 def load_edit(path):
@@ -422,6 +439,9 @@ def load_edit(path):
         need = max(e['size'][0] / i['w'], e['size'][1] / i['h']) * max(z)
         if need > 2.2:
             notes.append(f'{who}: enlarged {need:.1f} times, will look soft; use a larger recording or less zoom')
+        q = c.get('poster')
+        if q is not None and (not isinstance(q, dict) or set(q) - {'keep', 'color', 'level'} or not (isinstance(q.get('keep'), list) or q.get('keep') in ('light', 'dark', 'warm', 'cool'))):
+            problems.append(f'{who}: poster needs "keep": light, dark, warm, cool or [hue, width]; "color" and "level" may follow')
         for m in ('enter', 'leave'):
             if c.get(m) and c[m] not in MOVES:
                 problems.append(f'{who}: unknown move {c[m]!r}; there are {", ".join(MOVES)}')
@@ -508,8 +528,9 @@ LOOKS = {
 
 def lettering(t, W, H):
     from PIL import Image, ImageDraw, ImageFont
-    size = round(t.get('size', .09) * W)
-    names = [t.get('font')] if t.get('font') else ['Anton-Regular.ttf', 'BebasNeue-Regular.ttf', 'impact.ttf', 'arialbd.ttf', 'DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf']
+    fit = t.get('size') == 'fit'  # as large as the width allows
+    size = 200 if fit else round(t.get('size', .09) * W)
+    names = [t.get('font')] if t.get('font') else ['Anton-Regular.ttf', 'BebasNeue-Regular.ttf', 'impact.ttf', 'InterDisplay-Black.otf', 'ariblk.ttf', 'arialbd.ttf', 'LiberationSans-Bold.ttf', 'DejaVuSans-Bold.ttf']
     font = None
     for n in names:
         try:
@@ -519,6 +540,9 @@ def lettering(t, W, H):
     if font is None:
         raise SystemExit(f'font not found: {names}')
     im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
+    if fit:
+        widest = max(d.textlength(line, font=font) + t.get('spacing', 0) * size * (len(line) - 1) for line in t['text'].split('\n'))
+        size = int(W * .93 / (widest / size + abs(t.get('slant', 0)) * 1.08 * (t['text'].count('\n') + 1))); font = font.font_variant(size=size)
     x, y = t.get('pos', [.5, .5])
     gap = t.get('spacing', 0) * size
     for k, line in enumerate(t['text'].split('\n')):
@@ -529,7 +553,12 @@ def lettering(t, W, H):
         for ch in line:
             d.text((px, py), ch, font=font, fill=t.get('color', '#ffffff'), anchor='lm')
             px += d.textlength(ch, font=font) + gap
-    return np.asarray(im)[:, :, [2, 1, 0, 3]].astype(np.float32) / 255
+    art = np.asarray(im)[:, :, [2, 1, 0, 3]].astype(np.float32) / 255
+    tall, slant = t.get('tall', 1), t.get('slant', 0)
+    if tall != 1 or slant:
+        import cv2
+        art = cv2.warpAffine(art, np.array([[1, -slant, slant * y * H], [0, tall, (1 - tall) * y * H]]), (W, H))
+    return art
 
 
 def render_clip(job):
@@ -637,6 +666,27 @@ def render_clip(job):
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-an',
                             '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
     fb = e['music']['beat'] * fps
+
+    def write(im, t, art, now):
+        a0 = t['at'] * fb; a1 = t.get('until', 1e9) * fb
+        if not a0 - .5 <= now < a1:
+            return im
+        d = (now - a0) / fps
+        z = 1 + .22 * math.exp(-d / .05) if t.get('style', 'slam') == 'slam' else 1
+        o = 1 if t.get('style', 'slam') == 'slam' else min(1, d / .35)
+        x, y = t.get('pos', [.5, .5])
+        A = cv2.warpAffine(art, np.array([[z, 0, (1 - z) * x * W], [0, z, (1 - z) * y * H]]), (W, H)) if z > 1.003 else art
+        al = A[..., 3:] * o
+        return im * (1 - al) + A[..., :3] * 255 * al
+    poster = c.get('poster'); level = None
+    if poster:  # the border between subject and background is measured once, in the middle of the clip
+        M, s = matrix(n / 2)
+        probe_in = read_frames(c['src'], c['in'] + s, 1, sw, sh, i['fps'], guess709=i['guess709'])
+        pic = next(probe_in, None); probe_in.close()
+        if pic is None:
+            raise SystemExit(f'clip {k + 1}: no picture could be read from {c["src"]}')
+        level = poster.get('level') or subject(cv2.warpAffine(pic, M, (W, H), borderMode=cv2.BORDER_REFLECT_101), poster['keep'])[1]
+        flat = np.array([int(poster['color'].lstrip('#')[q:q + 2], 16) for q in (4, 2, 0)], np.float32) if 'color' in poster else None
     for f in range(n):
         shutter = 1.0 if (enter and f < move) or (leave and f >= n - move) else e.get('shutter', .5)
         M0, s0 = matrix(f); M1, s1 = matrix(f + shutter)
@@ -661,13 +711,20 @@ def render_clip(job):
         col = cv2.transform(im, sat)
         if keep is not None:
             col = (im * keep + col * (1 - keep)).astype(np.uint8)
-        im = cv2.LUT(col, lut).astype(np.float32)
+        raw, im = im, cv2.LUT(col, lut).astype(np.float32)
+        now = f + c['f0']
+        if poster:  # one flat colour, or the picture itself, then the lettering, then the subject in front of both
+            m = subject(raw, poster['keep'], level)[0]
+            back = im if flat is None else np.broadcast_to(flat, im.shape)
+            for t, art in texts:
+                if t.get('behind'):
+                    back = write(back, t, art, now)
+            im = back * (1 - m) + im * m
         if g.get('glow'):
             sm = cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
             sm = cv2.GaussianBlur(np.maximum(0, sm - 165), (0, 0), W / 8 * .035)
             im += cv2.resize(sm, (W, H)) * g['glow'] * 2.2
         im *= vig
-        now = f + c['f0']
         for h in hits:
             d = now - h['f']
             if d < 0:
@@ -687,15 +744,8 @@ def render_clip(job):
             ox, oy = rng.integers(0, 60, 2)
             im += cv2.resize(grain[oy:oy + H // 2, ox:ox + W // 2], (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
         for t, art in texts:
-            a0 = t['at'] * fb; a1 = t.get('until', 1e9) * fb
-            if a0 - .5 <= now < a1:
-                d = (now - a0) / fps
-                z = 1 + .22 * math.exp(-d / .05) if t.get('style', 'slam') == 'slam' else 1
-                o = 1 if t.get('style', 'slam') == 'slam' else min(1, d / .35)
-                x, y = t.get('pos', [.5, .5])
-                A = cv2.warpAffine(art, np.array([[z, 0, (1 - z) * x * W], [0, z, (1 - z) * y * H]]), (W, H)) if z > 1.003 else art
-                al = A[..., 3:] * o
-                im = im * (1 - al) + A[..., :3] * 255 * al
+            if not (poster and t.get('behind')):
+                im = write(im, t, art, now)
         if band:
             q = int(H * band); im[:q] = 0; im[H - q:] = 0
         enc.stdin.write(np.clip(im, 0, 255).astype(np.uint8).tobytes())
@@ -771,10 +821,10 @@ def render(edit, out, draft=False, jobs=None):
     write_wav(fx, mix * min(1, .97 / (np.abs(mix).max() + 1e-9)) if np.abs(mix).max() > .97 else mix)
     head = ['ffmpeg', '-v', 'info', '-hide_banner', '-y', '-ss', f'{e["t0"]:.4f}', '-t', f'{length:.4f}', '-i', e['track'], '-i', str(fx)]
     blend = f'[0:a]aresample=44100,volume={-120 if e.get("silent") else e.get("music_db", 0)}dB[m];[m][1:a]amix=inputs=2:normalize=0:duration=longest,afade=t=in:d=0.005,afade=t=out:st={length - .02:.3f}:d=0.02'
-    target = f'loudnorm=I={e.get("lufs", -14)}:TP=-1.5:LRA=11'
+    target = f'loudnorm=I={e.get("lufs", -10)}:TP=-1.5:LRA=11'
     r = run(head + ['-filter_complex', blend + f',{target}:print_format=json[a]', '-map', '[a]', '-f', 'null', '-'])
     m = {'input_i': '-inf'} if '"input_i" : "-inf"' in r.stderr.decode('utf8', 'replace') else json.loads(r.stderr.decode('utf8', 'replace').rsplit('{', 1)[1].join(['{', '']).split('}')[0] + '}')
-    gain = 0 if e.get('silent') else min(e.get('lufs', -14) - float(m['input_i']), 12)  # plain gain and a limiter: loudnorm alone would pump the drop
+    gain = 0 if e.get('silent') else min(e.get('lufs', -10) - float(m['input_i']), 12)  # plain gain and a limiter: loudnorm alone would pump the drop
     run(head[:2] + ['error'] + head[3:] + ['-f', 'concat', '-safe', '0', '-i', str(lst), '-filter_complex',
         blend + f',volume={gain:.2f}dB,alimiter=limit=0.82:level=0:attack=2:release=60[a]', '-map', '2:v', '-map', '[a]', '-c:v', 'libx264',
         '-preset', 'veryfast' if draft else 'medium', '-crf', '22' if draft else '17', '-pix_fmt', 'yuv420p', *COLOUR, '-r', str(e['fps']),
@@ -803,8 +853,8 @@ def check(film, edit=None):
     r = run(['ffmpeg', '-v', 'info', '-i', str(film), '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr.decode('utf8', 'replace')
     lufs = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]); peak = float(re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', r)[-1])
     info.append(f'{len(pics)} pictures, {i["dur"]:.2f} s, {i["w"]}x{i["h"]}, {i["fps"]:.0f} fps, {lufs} LUFS, peak {peak} dBTP')
-    if not e.get('silent') and (not -16 <= lufs <= -9 or peak > -.8):
-        bad.append(f'loudness {lufs} LUFS, peak {peak} dBTP (wanted about -14, under -1)')
+    if not e.get('silent') and (not -16 <= lufs <= -7 or peak > -.8):
+        bad.append(f'loudness {lufs} LUFS, peak {peak} dBTP (wanted -14 to -9, under -1)')
     if edit:
         info += notes
         fps, b = e['fps'], e['music']['beat'] * e['fps']
@@ -926,7 +976,12 @@ def test():
         render(td / 'two.json', td / 'two.mp4'); pics = list(read_frames(td / 'two.mp4', 0, 99, 270, 480, None, True))
         seen = (np.median(pics[f][200:280, 100:170]) - 30) / 200 * 12
         ok('the same with an uneven recording', abs(seen - 8.0) < .12, f'recording at {seen:.2f} s, wanted 8.00')
-        b = json.loads((td / 'beats.json').read_text(encoding='utf-8-sig')); quiet = dict(two, silent=True); (td / 'quiet.json').write_text(json.dumps(quiet))
+        ones = dict(edit, clips=[dict(src='a.mp4', at=0, **{'in': 6.0}, poster=dict(keep='light', color='#c01010'))], beats_long=4, hits=[], sounds=[],
+                    text=[dict(at=0, text='MM', size='fit', color='#00ff00', behind=True, pos=[.5, .15])]); (td / 'poster.json').write_text(json.dumps(ones))
+        render(td / 'poster.json', td / 'poster.mp4'); pic = list(read_frames(td / 'poster.mp4', 0, 99, 270, 480))[20].astype(int)
+        red, green, grey = ((np.abs(pic - q).max(2) < 45).mean() for q in ((16, 16, 192), (0, 255, 0), pic.mean(2, keepdims=True)))
+        ok('poster: flat colour, lettering behind, subject in front', min(red, green, grey) > .03, f'{red:.2f} colour, {green:.2f} lettering, {grey:.2f} subject')
+        quiet = dict(two, silent=True); (td / 'quiet.json').write_text(json.dumps(quiet))
         render(td / 'quiet.json', td / 'quiet.mp4'); ok('a film without the song', not check(td / 'quiet.mp4', td / 'quiet.json')[0] and np.abs(audio(td / 'quiet.mp4')).max() < .001)
         r = shots([td / 'a.mp4'], td / 'shots'); ok('shot list with movement', len(r) >= 1 and r[0]['move_x'] > 5, f'{len(r)} parts, first moves {r[0]["move_x"]} %/s')
         print('all checks ok' if not fails else f'{len(fails)} FAILED'); return 1 if fails else 0
