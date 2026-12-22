@@ -221,6 +221,8 @@ def write_wav(path, x, sr=44100):
 
 # ---------------------------------------------------------------- footage
 
+# ffmpeg's own AAC encoder now and then overshoots with its default tools: +2 dB clicks where the mix peaks at -1.7
+AAC = ['-c:a', 'aac', '-b:a', '320k', '-aac_coder', 'fast', '-aac_tns', '0', '-aac_pns', '0']
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']  # untagged, phones guess
 
 
@@ -875,7 +877,7 @@ def render(edit, out, draft=False, jobs=None):
     run(head[:2] + ['error'] + head[3:] + ['-f', 'concat', '-safe', '0', '-i', str(lst), '-filter_complex',
         blend + f',volume={gain:.2f}dB,alimiter=limit=0.82:level=0:attack=2:release=60[a]', '-map', '2:v', '-map', '[a]', '-c:v', 'libx264',
         '-preset', 'veryfast' if draft else 'medium', '-crf', '22' if draft else '17', '-pix_fmt', 'yuv420p', *COLOUR, '-r', str(e['fps']),
-        '-c:a', 'aac', '-b:a', '256k', '-ar', '44100', '-t', f'{length:.4f}', '-movflags', '+faststart', str(out)])
+        *AAC, '-ar', '44100', '-t', f'{length:.4f}', '-movflags', '+faststart', str(out)])
     return e, notes, len(todo)
 
 
