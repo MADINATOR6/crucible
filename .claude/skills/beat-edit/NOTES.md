@@ -45,4 +45,16 @@ No free auto-editor did this well enough, so `beat.py` is our own small renderer
 
 What they praised in ours: one look held to the end, and the lift-off itself. Section 1 was rewritten from this, `poster`, `behind`, `fit`, `tall` and `slant` were added to the tool, and the default loudness went from -14 to -10. The judges saw pictures and measurements; none of them heard anything, and no viewer has seen either film.
 
-**Round two** (the corrected guide on other footage and another song) was still running when this was saved.
+**Round two, the same day: the corrected guide lost again, 4 to 0** (three narrowly, one clearly). Other footage (NASA, first flight of the X-59), another song, two new builders, four new judges. What all four saw in the film made without the guide:
+
+| | with the guide | without |
+| --- | --- | --- |
+| The jet in an upright picture | level, cropped, small | turned upright, fills the height |
+| At the drop | a cut to the take-off, then three seconds of similar take-offs | the picture itself rolls until the jet points straight up |
+| Cuts after the drop | mostly hard | 20 of 22 shots carried in or out by a whip, spin or zoom |
+| Name | red poster at second 10.5, 1.4 s long, ragged cut-out | second 4.7, in the real sky, jet in front of the letters |
+| End | a good last line | runs backwards into the first picture, an endless loop |
+
+What they praised in ours: the opening words, the story, the black gap before the drop, the last line. What they called dead weight: split screens with black parts, and two seconds of pilot and cheering ("a news recap set to phonk"). The sound measured the same for both.
+
+**The lesson for the guide:** it was too careful. It warned against moves ("three of four cuts are hard", "a spin is cheap") where the better film moved all the time. Section 1 and 4 now ask for movement; the tool learned `turn` and `"keep": "any"`.
