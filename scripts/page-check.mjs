@@ -375,6 +375,7 @@ async function selfTest(chromium) {
     say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);
+    const sync = path.join(repo, 'plugins', 'sync.mjs'); if (fs.existsSync(sync)) { const r = spawnSync(process.execPath, [sync, '--check'], { encoding: 'utf8' }); say('the plugin copy for claude.ai is up to date', r.status === 0, r.stderr.trim()); }
   } finally { await shared.close().catch(() => {}); second.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   return wrong;
 }

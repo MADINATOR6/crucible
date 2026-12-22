@@ -28,8 +28,8 @@ User request, 22 Dec 2026, with a screenshot of the Explore tab: learn everythin
 - [x] The outside list of 43 launch pages is compared with our 27: 22 are in both, 21 are listed as not opened, with 13 links that were not tried.
 - [x] The gap at 720 px was shown: a test page 164 px too wide there passed `page-check` with 0 failed and 18 fine. The checker of SHOWPIECE-6 fails the same page with "half a window: nothing sticks out: 164px wider than the screen".
 - [x] `node .agents/lessons-hook.mjs --check` passes.
-- [ ] Codex reviews the change; its answer and the merge are recorded in pull request 24.
-- [ ] The plugin copy `crucible-showpiece` in the user's claude.ai account is saved again after the merge (needs the user's yes).
+- [x] Codex reviews the change; its answer and the merge are recorded in pull request 24. Its three minor findings were repaired in SHOWPIECE-8.
+- [x] The plugin copy `crucible-showpiece` in the user's claude.ai account: replaced by the automatic way of SHOWPIECE-8.
 
 ## Verify
 

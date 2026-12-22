@@ -1,0 +1,12 @@
+{
+  "name": "crucible",
+  "description": "Skills of the Crucible workflow, for use outside its repository.",
+  "owner": { "name": "MADINATOR6" },
+  "plugins": [
+    {
+      "name": "crucible-showpiece",
+      "source": "./plugins/crucible-showpiece",
+      "description": "Pages that impress: the method learned from 27 model pages, a kit of ready parts and a page checker."
+    }
+  ]
+}
