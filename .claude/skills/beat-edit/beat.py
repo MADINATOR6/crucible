@@ -656,7 +656,7 @@ def render_clip(job):
         rb = cv2.remap(B, xx - (1 - a) * bw[..., 0], yy - (1 - a) * bw[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         return cv2.addWeighted(ra, 1 - a, rb, a, 0)
     hits = [h for h in e['hit_list'] if reaches(h, c, fps)]
-    move = max(3, round(c.get('move_frames', e.get('move_frames', 5)) * fps / 30))
+    arrive, go = c['moves']
     enter, leave = MOVES.get(c.get('enter')), MOVES.get(c.get('leave'))
     rng = np.random.default_rng(7)
     noise = rng.uniform(-1, 1, (4096, 3))
@@ -667,7 +667,7 @@ def render_clip(job):
         p = min(1, max(0, t / n))
         z = zoom[0] * (zoom[1] / zoom[0]) ** p
         x = y = r = 0.
-        for m, q, s in ((enter, 1 - t / move, -1), (leave, 1 - (n - t) / move, 1)):
+        for m, q, s in ((enter, 1 - t / arrive, -1), (leave, 1 - (n - t) / go, 1)):
             if m and 0 < q <= 1.2:
                 a = min(q, 1) ** 3
                 x += s * m.get('x', 0) * a; y += s * m.get('y', 0) * a; r += s * m.get('r', 0) * a
@@ -734,7 +734,7 @@ def render_clip(job):
         level = poster.get('level') or subject(cv2.warpAffine(pic, M, (W, H), borderMode=cv2.BORDER_REFLECT_101), poster['keep'])[1]
         flat = np.array([int(poster['color'].lstrip('#')[q:q + 2], 16) for q in (4, 2, 0)], np.float32) if 'color' in poster else None
     for f in range(n):
-        shutter = 1.0 if (enter and f < move) or (leave and f >= n - move) else e.get('shutter', .5)
+        shutter = 1.0 if (enter and f < arrive) or (leave and f >= n - go) else e.get('shutter', .5)
         M0, s0 = matrix(f); M1, s1 = matrix(f + shutter)
         far = np.abs(M1 @ corners - M0 @ corners).max()
         passed = (s1 - s0) * i['fps']
@@ -852,10 +852,17 @@ def render(edit, out, draft=False, jobs=None):
     keep = out.parent / (out.stem + '.beat-cache'); keep.mkdir(parents=True, exist_ok=True)
     me = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()
     todo, files = [], []
+    for a, b in zip([None, *e['clips']], [*e['clips'], None]):  # both sides of a cut move equally long; in short shots less, or nothing but blur is seen
+        two = [c for c in (a, b) if c]; own = next((x['move_frames'] for x in (*two, e) if 'move_frames' in x), None)
+        q = max(3, round(own * e['fps'] / 30 if own else min(e['fps'] / 6, .2 * min(c['f1'] - c['f0'] for c in two))))
+        if a:
+            a['moves'].append(q)
+        if b:
+            b['moves'] = [q]
     for k, c in enumerate(e['clips']):
         near = [h for h in e['hit_list'] if reaches(h, c, e['fps'])]
         texts = [t for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
-        key = json.dumps([me, c, near, texts, e['size'], e['fps'], e.get('look'), e.get('bars'), e.get('shutter'), e.get('move_frames'), draft], sort_keys=True)
+        key = json.dumps([me, c, near, texts, e['size'], e['fps'], e.get('look'), e.get('bars'), e.get('shutter'), draft], sort_keys=True)
         f = keep / (hashlib.sha1(key.encode()).hexdigest()[:16] + '.mp4')
         files.append(f)
         if not f.exists():
