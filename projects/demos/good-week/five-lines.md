@@ -1,0 +1,5 @@
+1. On a phone or desktop, a family arranging ordinary help for a parent draws a week, then takes away an editable enquiry; a home-help provider can use it to focus the first conversation.
+2. Three ideas: “You place a visit, and a new thread closes the quiet gap in the week.” / “You lift a day on the calendar, and its open hours unfold.” / “You lay a place at the table, and a morning together appears.” Choose the first: a quiet woven strip fills as real visits are placed.
+3. The week is the one value: the loom, visit list, total hours, longest gap between visits and editable request all come from the same scheduled visits.
+4. On arrival two labelled example visits establish the rhythm. The example briefly demonstrates one more placement using the same selection and save actions, unless the visitor interacts or prefers reduced motion.
+5. The world is a woven week: coloured threads for kinds of help, a roomy day-by-day timetable and a quiet slate-blue weekly ledger. No names or personal details are needed.

@@ -1,0 +1,5 @@
+1. Who then what: An event organiser preparing a banner or shirts for Kislap Print Shop in Cebu checks real dimensions and image clarity, then copies a single editable request.
+2. The sentence: (A) Pull the corner until the banner is the right size beside a person. (B) See when a sharp screen picture becomes a soft print. (C) Turn a screen image into a proof you can hold up to real life. Selected: A, because the same gesture changes the scale comparison, print density and proof.
+3. The one value: Printed width in centimetres; the aspect ratio determines height, and the real pixel dimensions determine the print density.
+4. First five seconds: A labelled sample banner stretches briefly beside a 165 cm person, then returns to its starting width. Stop on first interaction. Reduced-motion visitors get the stationary proof.
+5. World: A print workshop with a taped press sheet, a registration cross and ink swatches; off-white stock, black ink, pink, yellow and cyan, large measurements and an open proof table.
