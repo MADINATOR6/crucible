@@ -1,19 +1,454 @@
-<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Sugar Gum Cakes | The serving atelier</title><style>
-*{box-sizing:border-box}body{margin:0;background:#fff2ec;color:#39212a;font:16px/1.45 system-ui,sans-serif}button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer}a{color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #007071;outline-offset:3px}.wrap{max-width:1180px;margin:auto;padding:0 clamp(16px,4vw,64px)}.mast{background:#522438;color:#fff5e9}.mast .wrap{display:flex;justify-content:space-between;align-items:center;min-height:52px;gap:8px}.brand{font-weight:900;letter-spacing:-.03em}.edition,.eyebrow{font-size:13px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.hero{position:relative;isolation:isolate;background:linear-gradient(160deg,#ffd9dc 0,#ffd5c9 52%,#efa1a7 100%);overflow:hidden}.hero:after{content:"";z-index:-1;position:absolute;inset:auto 0 0;height:12px;background:repeating-linear-gradient(90deg,#813849 0 34px,#ffebcf 34px 68px)}.hero .wrap{display:grid;grid-template-columns:1fr 1.3fr;align-items:center;padding-top:22px;padding-bottom:36px;gap:clamp(12px,3vw,48px)}h1,h2,p{margin:0}h1,h2{letter-spacing:-.065em;line-height:.99}h1{font-size:clamp(44px,6.5vw,100px);margin:.15em 0;color:#57283c}h2{font-size:clamp(27px,4vw,48px);margin:.22em 0 .4em}.intro p{max-width:33ch}.counter{margin-top:18px;display:flex;gap:.4em;align-items:baseline;color:#5c2638}.counter strong{font:900 clamp(38px,5vw,72px)/1 system-ui;letter-spacing:-.09em}.ruler{width:min(100%,350px);display:grid;gap:2px}.ruler input{width:100%;accent-color:#772341;min-height:32px}.scale{display:flex;justify-content:space-between;font-size:13px}.stage{min-width:0;text-align:center}.stage svg{display:block;width:100%;max-height:375px;overflow:visible}.pull{cursor:ns-resize;touch-action:none;user-select:none}.caption{font-size:14px;font-weight:750}.details{padding:34px 0 40px}.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0}label,.field{display:grid;gap:5px;font-size:14px;font-weight:700}input:not([type=range]),select,textarea{min-width:0;width:100%;border:0;border-radius:4px;border-bottom:2px solid #8b5865;background:#fffaf5;padding:10px;font-weight:500}.tier-list{display:flex;gap:12px;flex-wrap:wrap;border-block:1px dashed #a7737d;padding:14px 0}.tier-list label{flex:1 1 135px}.note{margin:10px 0}.request{background:#482438;color:#fff4e7;padding:32px 0}.request h2{color:#ffd4c2}.request .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:20px}.request textarea{color:#351d27;font:15px/1.5 system-ui;min-height:245px;resize:vertical}.request button{border:0;border-radius:4px;background:#ffd3b3;color:#472338;padding:11px 15px;font-weight:800;margin:8px 4px 0 0}.request button.secondary{color:#fff4ef;background:#674054}.status{min-height:1.5em;font-size:14px}.owner{padding:24px 0}.owner summary{font-weight:800;cursor:pointer}.owner p{margin:9px 0}.footer{font-size:14px;padding:13px 0;background:#f5d6cf}.price{font-weight:800}.muted{color:#744350}svg text{font-family:system-ui,sans-serif}.k-btm{font-weight:750}.stage ::selection{background:transparent}@media(max-width:720px){.hero .wrap{grid-template-columns:1fr;gap:4px;padding-top:16px;padding-bottom:22px}.intro{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.intro h1{grid-column:1/-1;font-size:44px}.intro .eyebrow,.intro p,.intro .ruler{grid-column:1/-1}.counter{grid-column:1/-1;font-size:15px;margin:8px 0 0}.counter strong{font-size:38px}.stage svg{height:245px}.fields{grid-template-columns:1fr 1fr}.request .wrap{grid-template-columns:1fr}.edition{letter-spacing:0}.stage{margin-top:4px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-</style></head><body><header class="mast"><div class="wrap"><span class="brand">Sugar Gum Cakes</span><span class="edition">The serving atelier</span></div></header>
-<main><section class="hero"><div class="wrap"><div class="intro"><span class="eyebrow">The slice study / example</span><h1>Pull a cake<br>to size.</h1><p>Build a birthday or wedding cake around your guest list. Leave with an editable enquiry, not a booking.</p><div class="counter"><strong id="count">48</strong> guests to serve</div><label class="ruler" for="guests">Guest count<input id="guests" type="range" min="8" max="200" value="48"><span class="scale"><span>8 guests</span><span>200 guests</span></span></label></div>
-<div class="stage"><svg id="scene" viewBox="0 0 480 320" role="img" aria-labelledby="picTitle" aria-describedby="picDesc"><title id="picTitle">A buttercream celebration cake and its serving fan</title><desc id="picDesc">A cake with portions shown underneath.</desc><defs><pattern id="crumb" width="11" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".9" fill="#581529" opacity=".26"/><circle cx="8" cy="7" r=".9" fill="white" opacity=".7"/></pattern><linearGradient id="dish"><stop stop-color="#992d4b"/><stop offset=".5" stop-color="#ffd7bf"/><stop offset="1" stop-color="#78243c"/></linearGradient></defs><ellipse cx="240" cy="300" rx="188" ry="9" fill="#823448" opacity=".18"/><path d="M210 231H270L251 272Q249 286 305 292Q320 301 240 302T175 292Q232 285 229 272Z" fill="url(#dish)" stroke="#69283b" stroke-width="2"/><ellipse cx="240" cy="232" rx="157" ry="14" fill="#632840"/><ellipse cx="240" cy="227" rx="158" ry="13" fill="#ffe7cd" stroke="#723247" stroke-width="2"/><g id="tiersArt" class="pull"></g><g id="fans" pointer-events="none"></g><g id="handle" class="pull" aria-hidden="true" fill="transparent"><rect x="100" y="22" width="280" height="211"/></g></svg><p class="caption">Pull the cake up for more guests, or use the slider.</p><p id="fanSummary" class="muted"></p></div></div></section>
-<section class="details"><div class="wrap"><span class="eyebrow">Design the order</span><h2>Your cake, tier by tier.</h2><div class="fields"><label>Bakery location<select id="venue"><option value="au">Central Coast, NSW</option><option value="ph">Cebu, Philippines</option></select></label><label>Occasion<select id="occasion"><option>Birthday</option><option>Wedding</option><option>Celebration</option></select></label><label>Shape<select id="shape"><option>Round</option><option>Square</option></select></label><label>Tier plan<select id="n"><option value="auto">Baker’s sample guide</option><option value="1">1 tier</option><option value="2">2 tiers</option><option value="3">3 tiers</option><option value="4">4 tiers</option><option value="5">5 tiers</option></select></label><label>Icing colour<select id="colour"><option>Hibiscus</option><option>Pistachio</option><option>Apricot</option><option>Blueberry</option></select></label><label>Words on the cake<input id="words" value="Happy Birthday" maxlength="30" placeholder="Leave blank for no words"></label><label>Requested date<input id="date" type="date"></label><label>Handover<select id="handover"><option value="pickup">Pick-up</option><option value="delivery">Delivery</option></select></label></div><div id="tierInputs" class="tier-list"></div><p id="portions" class="note"></p><p class="price" id="price"></p><p class="note">These are sample portions and guide prices, not physical size guarantees or a quote. The baker confirms allergens directly with the customer.</p></div></section>
-<section class="request"><div class="wrap"><div><span class="eyebrow">Take it to the baker</span><h2>One useful<br>cake enquiry.</h2><p>Read it, edit any line, then copy it. Nothing is sent; there’s no booking, payment or address collection.</p></div><div><label for="draft">Editable plain-text request</label><textarea id="draft" spellcheck="true"></textarea><button id="copy">Copy my enquiry</button><button class="secondary" id="rebuild">Use current design</button><div id="status" class="status" role="status"></div></div></div></section>
-<div class="owner wrap"><details><summary>For bakery owners</summary><p><b>You get:</b> one structured request with guest count, tier flavours, inscription, date and handover.</p><p><b>You provide:</b> the real menu, portion chart, delivery area and pricing before client use.</p><p><b>It doesn’t:</b> check availability, confirm allergens, send messages, charge or reserve a date.</p></details></div></main><footer class="footer"><div class="wrap">Example business, invented for this demo.</div></footer><script src="kit.js"></script><script>
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#9c1b45">
+<title>Sugar Gum Cakes | Pull up a slice for everyone</title>
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(bagel-fat-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--rasp:#9c1b45;--deep:#6f0f30;--ink:#3f1424;--butter:#fff1d0;--cream:#fff8e8;--pist:#c9d8a8;--fat:"Bagel Fat One",Figtree,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--rasp);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--fat);font-weight:400;line-height:1;letter-spacing:-.01em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}
+:focus-visible{outline:3px solid #0b5a46;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the shop window */
+.shop{height:100svh;min-height:600px;max-height:1100px;display:flex;flex-direction:column;background:var(--pist)}
+.view{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#c:active{cursor:grabbing}
+.valance{position:absolute;z-index:3;inset:0 0 auto;height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 clamp(16px,3.4vw,48px);background:var(--rasp);color:var(--butter);filter:drop-shadow(0 5px 7px #3c3a1450)}
+.valance:after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:15px;background:radial-gradient(circle at 50% 0,var(--rasp) 0 11px,var(--butter) 11.6px 14px,#0000 14.6px) 50% 0/29px 15px}
+.brand{font:400 clamp(18px,2vw,25px)/1 var(--fat);white-space:nowrap}
+.place{display:flex;background:var(--deep);border-radius:22px;padding:0 3px}
+.place label{position:relative;display:grid;place-items:center;height:44px;padding:0 13px;font-size:14px;font-weight:700;cursor:pointer}
+.place input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.place span{position:relative;pointer-events:none}.place label:before{content:"";position:absolute;inset:4px 0;border-radius:19px;background:var(--butter);opacity:0;transition:opacity .2s}
+.place input:checked~span{color:var(--deep)}.place label:has(:checked):before{opacity:1}.place label:has(:focus-visible){outline:3px solid #fff;border-radius:22px}
+.say{position:absolute;z-index:1;left:clamp(16px,3.4vw,48px);top:clamp(98px,14.5vh,140px);width:min(41vw,560px);pointer-events:none}
+h1{font-size:clamp(46px,min(6.1vw,10.6vh),92px);color:var(--rasp);line-height:.93}
+.say p{max-width:40ch;margin-top:18px;font-size:clamp(16px,1.35vw,19px)}
+.say .verdict{text-wrap:balance;font-weight:750;font-size:clamp(17px,1.5vw,21px);line-height:1.35;min-height:2.7em}
+#slot{position:absolute;left:49%;width:28%;top:84px;bottom:112px;pointer-events:none}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--deep);stroke-width:1.5}
+.tag{position:absolute;left:0;top:0;z-index:2;width:176px;height:48px;will-change:transform}
+.tag small{position:absolute;z-index:1;left:15px;top:5px;font-size:13px;line-height:17px;font-weight:600;color:#6d3b4a;pointer-events:none;white-space:nowrap}
+.tag select{appearance:none;width:100%;height:48px;border:0;border-radius:0;padding:19px 26px 0 15px;font-weight:750;font-size:15px;color:var(--deep);text-overflow:ellipsis;
+ background:linear-gradient(var(--cream),var(--cream));clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 50%,100% 100%,9px 100%,0 50%);transition:padding .25s var(--ease)}
+.tag i{font-style:normal}.tag:hover select{padding-left:20px}.tag:before{content:"";position:absolute;inset:0;filter:drop-shadow(0 3px 4px #5a37174d);background:var(--cream);clip-path:none;opacity:0}
+.tag:after{content:"";position:absolute;right:20px;top:26px;width:8px;height:8px;border:solid var(--rasp);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
+.tag:focus-within{outline:3px solid #0b5a46;outline-offset:2px;border-radius:6px}.tag select:focus-visible{outline:0;box-shadow:none}
+#pull{position:absolute;left:0;top:0;z-index:2;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#hint{position:absolute;left:100%;top:50%;translate:12px -50%;white-space:nowrap;background:var(--rasp);color:var(--butter);font-weight:750;font-size:15px;line-height:1;padding:10px 14px 10px 12px;border-radius:19px;transition:opacity .3s;pointer-events:none}
+#hint.off{opacity:0}#hint.ex{background:var(--ink)}
+.no3d{position:absolute;left:50%;bottom:30px;translate:-50%;background:var(--cream);padding:12px 16px;width:min(340px,90%);display:none}
+
+/* the front of the counter: what changes the cake */
+.front{position:relative;z-index:2;background:linear-gradient(#fffaf0,#f3dcb0 9px,#d9b98a 13px,#5c0b26 14px,#7f1237 24px,var(--rasp) 44px);color:var(--butter);padding:28px clamp(16px,3.4vw,48px) 16px}
+.row{display:flex;gap:14px clamp(18px,2.4vw,40px);align-items:end;justify-content:space-between;flex-wrap:nowrap}#occasion{width:152px;text-overflow:ellipsis}.grow{flex:0 1 250px}
+.tabs{display:none}.grp{border:0;margin:0;padding:0;min-width:0}.grp>legend,.grp>.cap{display:block;padding:0;margin:0 0 6px;font-size:14px;font-weight:700;line-height:1.2}
+.step{display:flex;align-items:center;height:48px;background:var(--cream);color:var(--deep);border-radius:24px}
+.step button{width:46px;height:48px;border:0;background:none;font:400 26px/1 var(--fat);color:var(--rasp);border-radius:24px}.step button:active{scale:.9}
+.step input{width:56px;height:44px;border:0;background:none;text-align:center;font:400 25px/1 var(--fat);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}
+.pick{display:flex;gap:4px}.pick label{position:relative;display:grid;place-items:center;min-width:48px;height:48px;cursor:pointer}
+.pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.shape i{display:block;width:29px;height:29px;border:3px solid var(--butter);pointer-events:none;transition:background .2s}.shape label:first-of-type i{border-radius:50%}.shape label:last-of-type i{border-radius:6px}.shape input:checked+i{background:var(--butter)}
+.pick label:has(:focus-visible){outline:3px solid #fff;outline-offset:0;border-radius:12px}
+.dol i{display:block;width:36px;height:36px;border-radius:50%;pointer-events:none;transition:scale .25s cubic-bezier(.3,1.5,.5,1);background:radial-gradient(circle at 36% 30%,#fff9 0 9%,#0000 30%),radial-gradient(circle at 50% 50%,var(--l) 0 26%,var(--d) 30% 34%,var(--l) 38% 58%,var(--d) 64% 67%,var(--l) 72%);box-shadow:0 3px 5px #3a031899}
+.dol input:checked+i{scale:1.12;outline:3px solid var(--butter);outline-offset:3px}
+.sel,.txt{height:48px;border:0;border-radius:12px;background:var(--cream);color:var(--deep);font-weight:700;padding:0 14px}
+.sel{appearance:none;padding-right:34px;background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239c1b45' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 13px center}
+.txt{width:100%}
+.go{display:grid;place-items:center;height:52px;padding:0 24px;border-radius:26px;background:var(--butter);color:var(--deep);font:400 19px/1 var(--fat);text-decoration:none;white-space:nowrap;transition:translate .1s,background .2s;border:0}.go:hover{background:#fff}.go:active{translate:0 3px}
+.wide{display:none}.tall{pointer-events:auto}.red{background:var(--rasp);color:var(--butter)}.red:hover{background:var(--deep)}.next{display:flex;align-items:center;gap:20px;margin-top:20px}.say .cost,.cost{margin:0;font-size:14px;line-height:1.25;font-weight:600}.cost b{display:block;font:400 21px/1.15 var(--fat);white-space:nowrap}.front .cost{display:none}#wordNote{color:#ffd98a}.cap{white-space:nowrap}[hidden]{display:none!important}
+/* below the counter: the same painted front, with the order on butter paper */
+.order{background:repeating-linear-gradient(90deg,#0000 0 118px,#5c0b2666 118px 120px,#c13a642e 120px 122px),linear-gradient(var(--rasp),#8a1239);color:var(--butter);padding:clamp(40px,7vw,84px) clamp(16px,3.4vw,48px)}
+.in{max-width:1180px;margin:auto}.order .in{display:grid;grid-template-columns:1fr minmax(0,1.08fr);gap:clamp(28px,6vw,90px);align-items:start}
+h2{font-size:clamp(30px,3.6vw,50px)}.line{margin-top:26px;font-size:16px;font-weight:700}.line label{display:block;margin-bottom:4px}
+.line input,.line select{display:block;width:min(100%,400px);height:54px;border:0;border-bottom:3px solid #f3b9c0;border-radius:0;background:#0000;color:#fff8e8;font-size:21px;font-weight:700;padding:0;color-scheme:dark}.line select{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23fff1d0' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 4px center}.line select option{color:var(--ink);background:var(--cream)}.line input::placeholder{color:#f0b5c4;opacity:1}
+.note{display:block;color:#ffe08f;min-height:0;margin-top:6px}.small{font-size:15px;max-width:48ch}.order .small{margin-top:26px}
+.snap{margin:30px 0 0;max-width:440px;background:var(--cream);color:var(--ink);padding:12px 12px 10px;rotate:-1.6deg;box-shadow:0 18px 30px -10px #3a0318b3}.snap img{display:block;width:100%;height:auto;background:var(--pist)}.snap figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px 0;font-weight:700}.snap .plain{height:46px;font-size:15px}
+.paper{position:relative;background:var(--cream);color:var(--ink);padding:clamp(22px,3vw,38px) clamp(18px,3vw,38px) 34px;box-shadow:0 22px 40px -12px #3a0318b3}.paper:after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:radial-gradient(circle at 50% 0,var(--cream) 0 10px,#0000 10.6px) 0 0/24px 12px}
+.paper h2{font-size:clamp(24px,2.3vw,32px);color:var(--rasp)}textarea{display:block;width:100%;margin-top:14px;border:0;background:repeating-linear-gradient(#0000 0 26px,#ecd9ae 26px 27px) local;font-size:16px;line-height:27px;resize:vertical;padding:0;min-height:300px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.plain{height:52px;border:2px solid var(--rasp);border-radius:26px;background:none;color:var(--rasp);font-weight:750;padding:0 18px}#status{margin-top:12px;font-size:15px;font-weight:650;min-height:1.45em}
+.owner{background:var(--pist);padding:clamp(40px,6vw,72px) clamp(16px,3.4vw,48px)}.owner h2{color:var(--rasp)}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,44px);margin:22px 0 26px;font-size:17px}.three b{display:block;font-weight:800;margin-bottom:4px}
+footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px 16px;font-size:14px}
+.flat #slot,.flat #pull,.flat #wires,.flat #c{display:none}.flat .no3d{display:block}.flat #tags{position:absolute;right:24px;top:110px;display:grid;gap:8px}.flat .tag{position:relative}
+@media(max-width:1080px) and (min-width:701px){.row{flex-wrap:wrap;justify-content:start}}
+@media(max-width:700px){
+ .shop{height:100svh;min-height:640px}.valance{height:54px;padding:0 10px 0 14px}.brand{font-size:18px}.place label{padding:0 9px;font-size:13px}
+ .say{left:16px;right:16px;width:auto;top:78px}h1{font-size:39px}.say .lead,.say .next{display:none}.front[data-now=size] .cost{display:block;align-self:center;min-width:92px}.say .verdict{margin-top:8px;font-size:15px;max-width:none;line-height:1.3}
+ #slot{left:12%;width:50%;top:208px;bottom:84px}.tag{width:151px}.tag i{display:none}.tag select{font-size:14px;letter-spacing:-.01em;padding-left:14px;padding-right:18px}.tag small{left:14px}.tag:after{right:13px;width:7px;height:7px}
+ .front{padding:22px 14px 12px}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.tabs button{height:44px;border:0;border-radius:22px;background:none;color:var(--butter);font-weight:750;font-size:15px}.tabs button[aria-pressed=true]{background:var(--deep)}
+ .row{flex-wrap:nowrap;gap:10px;height:48px;justify-content:center}.grp{display:none}.front[data-now=size] [data-tab=size],.front[data-now=shape] [data-tab=shape],.front[data-now=icing] [data-tab=icing],.front[data-now=words] [data-tab=words]{display:block}
+ .grp>legend,.grp>.cap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.front[data-now=words] .sel{width:122px;padding-left:12px}.grow{flex:1}.txt{width:100%}.step{width:210px;justify-content:space-between}.step button{width:62px}.dol{gap:10px}
+ .wide{display:grid;margin-top:10px;height:48px}.order .in,.three{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head>
+<body>
+<main>
+<section class="shop" aria-label="Your cake">
+ <div class="view" id="view">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <header class="valance"><span class="brand" id="brand"></span>
+   <div class="place" role="radiogroup" aria-label="Which bakery"><label><input type="radio" name="venue" value="au" checked><span>Central Coast</span></label><label><input type="radio" name="venue" value="ph"><span>Cebu</span></label></div></header>
+  <div class="say"><h1>Pull up a slice for everyone.</h1><p class="lead">Pull the cake taller until every guest has a plate. You leave with one message the baker can price.</p><p class="verdict" id="verdict" aria-live="polite"></p><div class="next"><a class="go red tall" href="#order">Write my message</a><p class="cost">Example price<b class="price"></b></p></div></div>
+  <div id="slot"></div><svg id="wires" aria-hidden="true"></svg><div id="tags"></div>
+  <div id="pull" role="slider" tabindex="0" aria-label="Guests: pull the cake taller" aria-valuemin="8" aria-valuemax="200" aria-orientation="vertical"><span id="hint">Pull me up</span></div>
+  <p class="no3d" id="no3d">The cake picture needs another browser. Everything else on this page works here.</p>
+ </div>
+ <div class="front" id="front" data-now="size">
+  <div class="tabs" role="group" aria-label="What to change"><button type="button" data-to="size" aria-pressed="true">Size</button><button type="button" data-to="shape" aria-pressed="false">Shape</button><button type="button" data-to="icing" aria-pressed="false">Icing</button><button type="button" data-to="words" aria-pressed="false">Words</button></div>
+  <div class="row">
+  <div class="grp" data-tab="size"><label class="cap" for="guests">Guests</label><div class="step"><button type="button" id="less" aria-label="One guest fewer">−</button><input id="guests" type="number" inputmode="numeric" min="8" max="200" value="48"><button type="button" id="more" aria-label="One guest more">+</button></div></div>
+  <div class="grp" data-tab="shape"><label class="cap" for="n">Tiers</label><select class="sel" id="n"></select></div>
+  <fieldset class="grp" data-tab="shape"><legend>Shape</legend><div class="pick shape"><label title="Round"><input type="radio" name="shape" value="Round" checked aria-label="Round"><i></i></label><label title="Square"><input type="radio" name="shape" value="Square" aria-label="Square"><i></i></label></div></fieldset>
+  <fieldset class="grp" data-tab="icing"><legend>Icing colour: <span id="icingName"></span></legend><div class="pick dol" id="dol"></div></fieldset>
+  <div class="grp" data-tab="words"><label class="cap" for="occasion">It is for a</label><select class="sel" id="occasion"></select></div>
+  <div class="grp grow" data-tab="words"><label class="cap" for="words">Words on the cake <span id="wordNote"></span></label><input class="txt" id="words" maxlength="30" value="Happy Birthday" placeholder="Names, a date, or nothing" autocomplete="off"></div>
+  <p class="grp cost" data-tab="size">Example price<b class="price"></b></p>
+  </div><a class="go wide" href="#order">Write my message</a></div>
+</section>
+<section class="order" id="order" aria-labelledby="orderT"><div class="in">
+ <div class="ask"><h2 id="orderT">Three things the cake can’t show.</h2>
+  <p class="line"><label for="date">We need it on</label> <input type="date" id="date"><span class="note" id="dateNote" role="alert"></span></p>
+  <p class="line"><label for="hand">How it gets to us</label> <select id="hand"></select></p>
+  <p class="line"><label for="allergy">Allergies at the table</label> <select id="allergy"><option value="no">None that I know of</option><option value="yes">Yes, please call me</option></select></p>
+  <p class="line" id="allergyBox" hidden><label for="which">Which ones</label> <input id="which" maxlength="80" placeholder="For example nuts and egg" autocomplete="off"></p>
+  <p class="small">The baker confirms allergens directly with you, by phone or in person. This page can’t do that.</p>
+  <figure class="snap" id="snap"><img id="photo" alt="" width="1200" height="900"><figcaption><span>Your cake</span><button type="button" class="plain" id="save">Save the picture</button></figcaption></figure></div>
+ <div class="paper"><h2>Your message to the baker</h2><label class="sr" for="draft">Your message, you can edit it</label><textarea id="draft" spellcheck="true" rows="19"></textarea>
+  <div class="acts"><button type="button" class="go red" id="copy">Copy my message</button><button type="button" class="plain" id="again" hidden>Write it again from my cake</button><button type="button" class="plain" id="undo" hidden>Bring my wording back</button></div><p id="status" role="status">Nothing is sent from here. You choose where to paste it.</p></div>
+</div></section>
+<section class="owner" aria-labelledby="ownT"><div class="in"><h2 id="ownT">If this were your bakery</h2><div class="three">
+ <p><b>You get it all in one message.</b> Guests, tins, flavours, colour, words, date, handover and an allergy flag, ready for your price.</p>
+ <p><b>You give us your own list.</b> Your tins and how many each one serves, flavours, colours, prices, smallest order and delivery area.</p>
+ <p><b>You keep the decisions.</b> The page takes no money, books no date and sends nothing. The price, the calendar and the allergy talk stay with you.</p></div>
+ <p class="small">Sizes and serves here follow a common guide for wedding slices, about 2.5 by 5 cm from a tier 10 cm high. Prices, flavours and delivery are examples.</p></div></section>
+<footer>Example business, invented for this demo.</footer>
+</main>
+<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script>
+<script>
 'use strict';
-const SAMPLE={min:8,max:200,initial:48,showGuests:78,tierStops:[24,54,94,145,200],perTierWeights:[1,.78,.62,.48,.37],flavours:['Vanilla bean','Dark chocolate','Lemon curd','Ube coconut','Spiced caramel'],palette:{Hibiscus:['#d96682','#ffb8bb'],Pistachio:['#97b487','#dfedbd'],Apricot:['#e99768','#ffce9e'],Blueberry:['#939bc8','#d3d9f6']},venues:{au:{name:'Central Coast, NSW',currency:'AUD',locale:'en-AU',unit:6,delivery:22,pickup:'Pick-up at the studio',drop:'Central Coast delivery'},ph:{name:'Cebu, Philippines',currency:'PHP',locale:'en-PH',unit:145,delivery:350,pickup:'Pick-up sa studio',drop:'Cebu local delivery'}}};
-const $=id=>document.getElementById(id);const flavours=Array.from(SAMPLE.flavours);let dirty=false,lastN=0;
-function allocation(g,n){const w=SAMPLE.perTierWeights.slice(0,n),s=w.reduce((a,b)=>a+b,0),ideal=w.map(x=>(g-n)*x/s),a=ideal.map(x=>1+Math.floor(x));const rank=ideal.map((x,i)=>[x-Math.floor(x),i]).sort((p,q)=>q[0]-p[0]);for(let k=g-a.reduce((p,x)=>p+x,0),j=0;j<k;j++)a[rank[j][1]]++;return a}
-function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function getPlan(){const g=Math.max(SAMPLE.min,Math.min(SAMPLE.max,Number($('guests').value))),n=$('n').value==='auto'?1+SAMPLE.tierStops.findIndex(x=>g<=x):Number($('n').value),v=SAMPLE.venues[$('venue').value],delivery=$('handover').value==='delivery',shares=allocation(g,n),price=g*v.unit+(delivery?v.delivery:0),money=new Intl.NumberFormat(v.locale,{style:'currency',currency:v.currency,currencyDisplay:'code',maximumFractionDigits:0,minimumFractionDigits:0}).format(price);return {g,n,v,delivery,shares,money}}
-function art(p){let out='',y=220;const square=$('shape').value==='Square',[a,b]=SAMPLE.palette[$('colour').value],th=26+8*p.g/SAMPLE.max;for(let i=0;i<p.n;i++){let w=114-14*i+10*p.g/SAMPLE.max,h=th,l=240-w,r=240+w,top=y-h,ry=square?4:10;out+='<g><path d="M'+l+' '+top+' Q240 '+(top+ry*2)+' '+r+' '+top+'V'+y+'Q240 '+(y+ry*2)+' '+l+' '+y+'Z" fill="'+a+'" stroke="#702f42" stroke-width="2"/><path d="M'+l+' '+top+' Q240 '+(top+ry*2)+' '+r+' '+top+'V'+y+'Q240 '+(y+ry*2)+' '+l+' '+y+'Z" fill="url(#crumb)"/>';out+=square?'<path d="M'+l+' '+top+'l11 -6h'+(2*w-6)+'l-5 6z" fill="'+b+'" stroke="#702f42" stroke-width="2"/>':'<ellipse cx="240" cy="'+top+'" rx="'+w+'" ry="'+ry+'" fill="'+b+'" stroke="#702f42" stroke-width="2"/>';for(let j=0;j<8;j++){let cx=l+(j+.5)*w/4,cy=top+4+ry*(1-Math.pow((cx-240)/w,2));out+='<path d="M'+(cx-w/8)+' '+cy+'q'+(w/8)+' 12 '+w/4+' 0" fill="none" stroke="'+b+'" stroke-width="4"/>'}if(i===0){const word=$('words').value.trim();out+='<text x="240" y="'+(y+2)+'" text-anchor="middle" fill="#412032" font-size="20" font-style="italic" font-weight="800"'+(word.length>14?' textLength="'+Math.min(2*w-14,word.length*10)+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(word)+'</text>'}out+='</g>';y=top-2}const c=240;out+='<path d="M'+c+' '+(y-4)+'v-16" stroke="#723447" stroke-width="2"/><path d="M240 '+(y-19)+'q-11-3-1-14q8 9 1 14" fill="#f7a344" stroke="#97412a"/>';$('tiersArt').innerHTML=out;const total=p.g,wide=35+total*.66;let fan='';for(let j=0;j<total;j++){const ang=(-wide/2+(j+.5)*wide/total)*Math.PI/180,dx=Math.sin(ang),dy=-Math.cos(ang),base=44,tip=78;fan+='<path d="M'+(65+dx*base).toFixed(2)+' '+(308+dy*base).toFixed(2)+'L'+(65+dx*tip).toFixed(2)+' '+(308+dy*tip).toFixed(2)+'" stroke="'+(j%2?'#f9dfbb':'#713447')+'" stroke-width="'+(total<22?2.6:1.3)+'"/>'}$('fans').innerHTML=fan;$('picDesc').textContent=p.n+' tiers, '+total+' guest portions. '+$('words').value;$('fanSummary').textContent=total+' cuts in the serving fan · '+p.n+' '+(p.n===1?'tier':'tiers')}
-function render(force=false){const p=getPlan();$('count').textContent=p.g;$('handover').options[0].textContent=p.v.pickup;$('handover').options[1].textContent=p.v.drop;if(lastN!==p.n){$('tierInputs').innerHTML=p.shares.map((_,i)=>'<label><span id="serv'+i+'"></span><select data-tier="'+i+'">'+SAMPLE.flavours.map(f=>'<option'+(flavours[i]===f?' selected':'')+'>'+f+'</option>').join('')+'</select></label>').join('');lastN=p.n}p.shares.forEach((q,i)=>$('serv'+i).textContent=(i===0?'Base (tier 1)':'Tier '+(i+1))+' · '+q+' servings');$('portions').textContent='Sample portions: '+p.shares.join(' + ')+' = '+p.g+' guests.';$('price').textContent='Sample estimate: '+p.money+(p.delivery?' including sample delivery.':' for pick-up.');art(p);if(!dirty||force){dirty=false;$('draft').value=['Cake enquiry | '+p.v.name,$('occasion').value+' · '+p.g+' guests · '+$('shape').value+' · '+p.n+' tier'+(p.n===1?'':'s'),...p.shares.map((q,i)=>'Tier '+(i+1)+': '+flavours[i]+' — '+q+' sample servings'),'Icing: '+$('colour').value,'Words: '+($('words').value.trim()||'None'),'Requested date: '+($('date').value||'To be confirmed'),'Handover: '+(p.delivery?p.v.drop:p.v.pickup),'Sample guide only: '+p.money,'Please confirm availability, final size, pricing and allergens directly.'].join('\n')}else $('status').textContent='Your edits are preserved. Use current design to replace them.'}
-$('tierInputs').addEventListener('change',e=>{const k=e.target.dataset.tier;if(k!==undefined){flavours[Number(k)]=e.target.value;render()}});for(const id of ['guests','n','venue','occasion','shape','colour','words','date','handover'])$(id).addEventListener('input',()=>render());$('draft').addEventListener('input',()=>{dirty=true;$('status').textContent='Your wording is kept until you choose Use current design.'});$('rebuild').addEventListener('click',()=>{render(true);$('status').textContent='Updated from your current design.'});$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('draft').value);$('status').textContent='Enquiry copied. Nothing was sent.'}catch{$('draft').focus();$('draft').select();let ok=false;try{ok=document.execCommand('copy')}catch{}$('status').textContent=ok?'Enquiry copied. Nothing was sent.':'Your enquiry is selected. Use your device’s Copy command.'}});
-let dragStart=0;$('handle').addEventListener('pointerdown',()=>{dragStart=+$('guests').value});drag($('handle'),(e,dx,dy)=>{$('guests').value=Math.max(SAMPLE.min,Math.min(SAMPLE.max,Math.round(dragStart-dy*1.6)));render()});render();show([850,()=>{$('guests').value=SAMPLE.showGuests;render()}],[2200,()=>{$('guests').value=SAMPLE.initial;render()}]);
-</script></body></html>
+const SAMPLE = {
+  business: 'Sugar Gum Cakes', min: 8, max: 200, start: 48, show: 92,
+  tins: { Round: { 15: 12, 20: 24, 25: 38, 30: 56, 35: 78 }, Square: { 15: 18, 20: 32, 25: 50, 30: 72, 35: 98 } },   // tin in cm (6 to 14 inches): serves up to so many wedding slices
+  stops: { Round: [38, 62, 118, 196, 208], Square: [50, 82, 154, 252, 270] },                                          // up to so many guests: one tier, two tiers ...
+  icing: { Pink: ['#ee7f97', '#fbc3c8', '#8e1238'], White: ['#fffaf3', '#ffffff', '#8e1238'], 'Sage green': ['#9fbb7b', '#d9e6b8', '#3c5a24'], 'Soft orange': ['#f2a067', '#fdd3a8', '#8a3410'], 'Lilac blue': ['#8d95cc', '#ccd2f0', '#363c80'] },   // colours only, never a food name
+  occasions: [['Birthday', 'Happy Birthday'], ['Wedding', ''], ['Christening', '']],                                  // and the words the cake starts with
+  venues: {
+    au: { name: 'Central Coast NSW', locale: 'en-AU', currency: 'AUD', guest: 9, least: 140, delivery: 35, hand: { pickup: 'Pick-up from the bakery', delivery: 'Delivery on the Coast' }, occasions: [['Anniversary', 'Happy Anniversary']], flavours: [['Vanilla raspberry', '#f3d58b', '#c22a50'], ['Dark chocolate', '#5b3023', '#d59a78'], ['Lemon curd', '#f8e59a', '#efae12'], ['Vanilla bean', '#f3d58b', '#fff3da'], ['Spiced caramel', '#c98a4c', '#f6dcae']] },
+    ph: { name: 'Cebu', locale: 'en-PH', currency: 'PHP', guest: 145, least: 0, delivery: 350, hand: { pickup: 'Pick-up at the shop', delivery: 'Delivery in Cebu' }, occasions: [['Debut, 18th birthday', 'Happy 18th Birthday']], flavours: [['Ube coconut', '#8a5cab', '#f7f0e4'], ['Mango cream', '#f8dc8c', '#f39a16'], ['Dark chocolate', '#5b3023', '#d59a78'], ['Calamansi', '#f3efae', '#a9bf3a'], ['Vanilla bean', '#f3d58b', '#fff3da']] } } };
+const $ = id => document.getElementById(id), NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
+const state = { g: SAMPLE.start, venue: 'au', shape: 'Round', n: 'auto', icing: 'Pink', occasion: 'Birthday', words: 'Happy Birthday', flavours: [0, 1, 2, 3, 4] };
+const occasions = () => [...SAMPLE.occasions, ...SAMPLE.venues[state.venue].occasions];
+
+// THE SUM. Which tins feed so many guests: of all sets of n different tins, the one that leaves the fewest slices over.
+function pickTins(n, g, shape = state.shape) {
+  const serves = SAMPLE.tins[shape], all = Object.keys(serves).map(Number); let best = null;
+  for (let mask = 1; mask < 32; mask++) {
+    const set = all.filter((_, i) => mask >> i & 1).reverse(); if (set.length !== n || set.some((d, i) => i && set[i - 1] - d > 10)) continue;   // a step of more than 10 cm looks broken
+    const sum = set.reduce((s, d) => s + serves[d], 0); if (sum >= g && (!best || sum < best.sum)) best = { set, sum };
+  }
+  return best;
+}
+const tierCounts = () => [1, 2, 3, 4, 5].filter(n => { const b = pickTins(n, state.g); return b && b.sum <= 2 * state.g; });   // enough for everyone, and not more than twice as much
+function plan(g = state.g) {
+  const v = SAMPLE.venues[state.venue], stops = SAMPLE.stops[state.shape], auto = state.n === 'auto', n = auto ? 1 + stops.findIndex(x => g <= x) : +state.n, { set, sum } = pickTins(n, g) || pickTins(1 + stops.findIndex(x => g <= x), g);
+  const low = auto && n > 1 ? stops[n - 2] : SAMPLE.min - 1, t = auto ? (g - low) / (stops[n - 1] - low) : (g - SAMPLE.min) / (SAMPLE.max - SAMPLE.min);
+  return { g, v, n: set.length, tins: set, caps: set.map(d => SAMPLE.tins[state.shape][d]), sum, spare: sum - g, h: 1 + .2 * t, stick: .62 + (auto ? Math.max(.2, 1 - .2 * n) : .5) * t, flavours: set.map((_, i) => v.flavours[state.flavours[i]]),
+    price: Math.max(v.least, g * v.guest) + ($('hand').value === 'delivery' ? v.delivery : 0) };   // by the guest, with a smallest order
+}
+const LIFT = .95, topOf = p => LIFT + p.n * p.h + p.stick + .5;   // height of the topper's middle, 1 = 10 cm
+
+// ------------------------------------------------------------------ the scene
+const TAU = Math.PI * 2, CUT = [.87, 1.71], canvas = $('c'), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const S = stage(canvas, { fov: 26, sun: [-9, 11, 6.5], sunColor: '#ffe9c6', sunPower: 2.7, sky: '#fbffee', ground: '#f0cfae', fill: 1.05, env: 0, area: 11, shadow: 2048 });
+const random = (s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(7), rnd = (a, b) => a + (b - a) * random();
+const pad = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); return c; };
+const tex = (c, colour = true, repeat) => { const t = new THREE.CanvasTexture(c); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; };
+function normals(src, power) {   // a height picture (grey) becomes a normal map
+  const { width: w, height: h } = src, a = src.getContext('2d').getImageData(0, 0, w, h).data, H = (x, y) => a[((y + h) % h * w + (x + w) % w) * 4];
+  return pad(w, h, p => { const im = p.createImageData(w, h), d = im.data; for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) { const dx = (H(x - 1, y) - H(x + 1, y)) / 255 * power, dy = (H(x, y + 1) - H(x, y - 1)) / 255 * power, l = 1 / Math.hypot(dx, dy, 1); d[k] = 128 + 127 * dx * l; d[k + 1] = 128 + 127 * dy * l; d[k + 2] = 128 + 127 * l; d[k + 3] = 255; } p.putImageData(im, 0, 0); });
+}
+// Many small shapes in one mesh: add(shape, place, colour)
+function heap() {
+  const P = [], N = [], U = [], C = [], I = [], p = V3(), n = V3(), m3 = new THREE.Matrix3();
+  return { add(geo, m, colour) { const { position: a, normal: b, uv, color } = geo.attributes, base = P.length / 3; m3.getNormalMatrix(m);
+      for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(m); n.fromBufferAttribute(b, i).applyMatrix3(m3).normalize(); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); const c = colour || color && { r: color.getX(i), g: color.getY(i), b: color.getZ(i) } || { r: 1, g: 1, b: 1 }; C.push(c.r, c.g, c.b); }
+      if (geo.index) for (const i of geo.index.array) I.push(base + i); else for (let i = 0; i < a.count; i++) I.push(base + i); return this; },
+    done() { const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); g.setIndex(I); return g; } };
+}
+const grid = (rows, cols, at, colour) => {   // a surface from at(row 0..1, column 0..1) => [x, y, z]
+  const P = [], U = [], I = [], C = []; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { P.push(...at(i / rows, j / cols)); U.push(j / cols, i / rows); if (colour) { const c = colour(i / rows, j / cols); C.push(c.r, c.g, c.b); } if (i < rows && j < cols) { const a = i * (cols + 1) + j, b = a + cols + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); if (colour) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+const place = (x, y, z, sx = 1, ry = 0, rx = 0, rz = 0, sy = sx, sz = sx) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V3(sx, sy, sz));
+const edge = (shape, R, a) => shape === 'Round' ? R : R / (Math.abs(Math.sin(a)) ** 9 + Math.abs(Math.cos(a)) ** 9) ** (1 / 9);   // distance from the middle to the side in direction a (0 = front, to the right)
+function rim(shape, R, step, from = CUT[1] + .05, to = CUT[0] + TAU - .05) {   // points at equal steps along the side: x, z and the way it looks (ry)
+  const pts = []; let len = 0, last = null; for (let i = 0; i <= 480; i++) { const a = mix(from, to, i / 480), r = edge(shape, R, a), x = Math.sin(a) * r, z = Math.cos(a) * r; if (last) len += Math.hypot(x - last.x, z - last.z); last = { x, z, len, a }; pts.push(last); }
+  const n = Math.max(1, Math.round(len / step)), out = []; let k = 0; for (let i = 0; i < n; i++) { const want = (i + .5) * len / n; while (pts[k + 1].len < want) k++; const p = pts[k], q = pts[k + 1], t = (want - p.len) / (q.len - p.len); out.push({ x: mix(p.x, q.x, t), z: mix(p.z, q.z, t), a: mix(p.a, q.a, t), ry: Math.atan2(-(q.z - p.z), q.x - p.x) }); } return out;
+}
+let three = null;
+if (S) three = build();
+function build() {
+  const { scene, renderer } = S, mat = (o, K = THREE.MeshStandardMaterial) => new K({ roughness: .62, ...o }), add = (g, m, cast = true, get = true, to = scene) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = get; to.add(o); return o; };
+  renderer.shadowMap.autoUpdate = false; S.light.shadow.radius = 7; S.light.shadow.normalBias = .05;
+  { // what the glaze reflects: a pistachio shop with one big window on the left
+    const room = new THREE.Scene(), wall = (w, h, x, y, z, ry, rx, c, k = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); room.add(m); };
+    wall(40, 20, 0, 5, -20, 0, 0, '#cfdcb0', .8); wall(40, 20, 0, 5, 20, 0, 0, '#d9ddc0', .55); wall(40, 20, 20, 5, 0, Math.PI / 2, 0, '#dfe0c0', .5); wall(40, 20, -20, 5, 0, Math.PI / 2, 0, '#cdd6b2', .7); wall(40, 40, 0, 15, 0, 0, Math.PI / 2, '#fffdf2', 1); wall(40, 40, 0, -5, 0, 0, Math.PI / 2, '#f1d8b0', .7);
+    for (const [z, y] of [[2, 4], [9, 4], [2, 10], [9, 10]]) wall(6, 5, -19, y, z, Math.PI / 2, 0, '#fff6e2', 9);
+    const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(room, .015).texture; scene.environmentIntensity = .5; p.dispose();
+  }
+  // wall: pistachio boards, a patch of window light with leaf shadows. Small canvas on purpose: far things are soft.
+  const wallPad = document.createElement('canvas'); wallPad.width = 1536; wallPad.height = 640; const wallTex = tex(wallPad);
+  const wall = add(new THREE.PlaneGeometry(60, 25), mat({ map: wallTex, emissive: '#fff', emissiveMap: wallTex, emissiveIntensity: .34, roughness: .9, envMapIntensity: .5 }), false); wall.geometry.translate(0, 12.5, 0); wall.position.set(0, -.05, -4.6); wall.rotation.x = -.26;
+  function paintWall(venue) {
+    const p = wallPad.getContext('2d'), W = wallPad.width, H = wallPad.height, u = W / 60; p.fillStyle = '#afcca2'; p.fillRect(0, 0, W, H);
+    const soft = pad(W / 3, H / 3 | 0, (q, w, h) => { const k = u / 3, X = x => (x + 30) * k, Y = y => h - y * k; q.fillStyle = '#fff'; const lean = -.42;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = -5.6 + i * 3.5, y = 1.2 + j * 3.3; q.beginPath(); for (const [a, b] of [[0, 0], [3.1, 0], [3.1, 2.95], [0, 2.95]]) q.lineTo(X(x + a + (y + b) * -lean), Y(y + b + a * .16)); q.fill(); }
+      q.globalCompositeOperation = 'destination-out'; const leaf = (x, y, r, l, wd) => { q.save(); q.translate(X(x), Y(y)); q.rotate(r); q.beginPath(); q.moveTo(0, 0); q.quadraticCurveTo(l * k * .45, -wd * k, l * k, 0); q.quadraticCurveTo(l * k * .45, wd * k * .5, 0, 0); q.fill(); q.restore(); };
+      const seed = [.3, .8, .1, .6, .95, .4, .7, .2, .55, .85, .15, .5]; q.globalAlpha = .95; q.lineCap = 'round';
+      if (venue === 'au') for (const [x, y, dir, n] of [[8.4, 6.7, 2.72, 13], [3.6, 7.6, 2.45, 8], [-1.8, 6.9, 2.6, 5]]) for (let i = 0; i < n; i++) { const d = i * .52, px = x + Math.cos(dir) * d, py = y - Math.sin(dir) * d * .82; for (const s of [-1, 1]) leaf(px, py, 1.45 + s * (.35 + seed[(i * 2 + n + s) % 12] * .5), 1.6 + seed[(i + n) % 12] * .7, .62); }   // hanging gum leaves
+      else for (const [x, y, r, len] of [[9.2, 3.5, Math.PI + .5, 16], [6.4, 8, 2.5, 12], [-4.8, 6.9, .62, 11]]) for (let i = 2; i < len; i++) { const d = i * .44, px = x + Math.cos(r) * d, py = y - Math.sin(r) * d - d * d * .035; for (const s of [-1, 1]) leaf(px, py, r + s * (1.05 - i * .03) + .1, 2.1 * Math.sin(Math.PI * (i + 1) / (len + 2)) ** .6, .44); }   // palm fronds
+    });
+    const mid = pad(W / 3 | 0, H / 3 | 0, (q, w, h) => { q.imageSmoothingQuality = 'high'; for (let i = 0; i < 12; i++) { q.globalAlpha = 1 / (i + 1); q.drawImage(soft, Math.cos(i * 2.4) * Math.sqrt(i) * .5, Math.sin(i * 2.4) * Math.sqrt(i) * .5, w, h); } });
+    p.save(); p.globalAlpha = .74; p.imageSmoothingQuality = 'high'; const warm = pad(mid.width, mid.height, (q, w, h) => { q.drawImage(mid, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#eef0c0'; q.fillRect(0, 0, w, h); }); p.drawImage(warm, 0, 0, W, H); p.restore();
+    for (let x = 0; x < 60; x += 1.25) { p.fillStyle = '#5d713a55'; p.fillRect(x * u, 0, 1.6, H); p.fillStyle = '#f4fbd84d'; p.fillRect(x * u + 1.8, 0, 1.4, H); }
+    const g = p.createLinearGradient(0, H, 0, H * .72); g.addColorStop(0, '#5a5f2a66'); g.addColorStop(1, '#5a5f2a00'); p.fillStyle = g; p.fillRect(0, H * .72, W, H); wallTex.needsUpdate = true;
+  }
+  // counter: butter-coloured terrazzo
+  const stone = pad(1024, 1024, (p, w) => { p.fillStyle = '#f7e6c3'; p.fillRect(0, 0, w, w); for (let i = 0; i < 1500; i++) { const r = i < 260 ? rnd(5, 13) : rnd(1.2, 4), x = rnd(0, w), y = rnd(0, w), c = ['#e9b9ad', '#d8dfb8', '#fff8e6', '#e4c592', '#d99a9b', '#fffdf4'][i % 6]; p.fillStyle = c; p.globalAlpha = rnd(.45, .85); for (const ox of [0, x < 14 ? w : x > w - 14 ? -w : 0]) { p.beginPath(); let a0 = rnd(0, 6); for (let k = 0; k < 6; k++) { const a = a0 + k * TAU / 6, q = r * (.62 + ((i * 7 + k * 13) % 10) / 20); p.lineTo(x + ox + Math.cos(a) * q, y + Math.sin(a) * q * .8); } p.fill(); if (!ox) break; } } });
+  const stoneTex = tex(stone, true, true); stoneTex.repeat.set(60 / 9, 30 / 9); const top = add(new THREE.PlaneGeometry(60, 30).rotateX(-Math.PI / 2), mat({ map: stoneTex, roughness: .34, envMapIntensity: .6 }), false); top.position.set(0, 0, 9.2);
+  const lip = add(new THREE.BoxGeometry(60, .5, .3), mat({ color: '#fbf6e4', roughness: .6 }), true); lip.position.set(0, .25, -4.4);
+  // soft dark spots where things stand
+  const spot = tex(pad(128, 128, (p, w) => { const g = p.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, '#4a220fff'); g.addColorStop(.55, '#4a220f88'); g.addColorStop(1, '#4a220f00'); p.fillStyle = g; p.fillRect(0, 0, w, w); }));
+  const spotMat = o => new THREE.MeshBasicMaterial({ map: spot, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+  // icing: fine lines of the scraper, a few long drags
+  const comb = pad(512, 512, (p, w) => { p.fillStyle = '#808080'; p.fillRect(0, 0, w, w); for (let i = 0; i < 520; i++) { const y = rnd(0, w), l = rnd(120, 512), x = rnd(-200, w); p.globalAlpha = rnd(.05, .3); p.fillStyle = random() < .5 ? '#fff' : '#000'; for (const o of [0, w]) p.fillRect(x - o + (x < 0 ? w : 0), y, l, rnd(.7, 2.6)); } for (let i = 0; i < 26; i++) { p.globalAlpha = .1; p.fillStyle = i % 2 ? '#fff' : '#000'; p.beginPath(); p.ellipse(rnd(0, w), rnd(0, w), rnd(40, 120), rnd(4, 14), rnd(-.12, .12), 0, TAU); p.fill(); } });
+  const combTex = tex(normals(comb, 2.2), false, true); combTex.repeat.set(1, 1);
+  const icing = Array.from({ length: 5 }, () => mat({ roughness: .56, normalMap: combTex, normalScale: new THREE.Vector2(.55, .55) }));
+  const piping = mat({ color: '#fff0d8', roughness: .5 });
+  // sponge: one picture for each flavour
+  const spongeOf = {}; function sponge([name, cake, fill]) { return spongeOf[name] ||= (() => {
+    const c = pad(512, 256, (p, w, h) => { p.fillStyle = cake; p.fillRect(0, 0, w, h); const dark = new THREE.Color(cake).multiplyScalar(.62).getStyle(), light = new THREE.Color(cake).lerp(new THREE.Color('#fff'), .5).getStyle();
+      for (let i = 0; i < 2600; i++) { p.globalAlpha = rnd(.12, .5); p.fillStyle = i % 2 ? dark : light; p.beginPath(); p.ellipse(rnd(0, w), rnd(0, h), rnd(.8, 3.4), rnd(.7, 2.2), rnd(0, 3), 0, TAU); p.fill(); }
+      p.globalAlpha = 1; for (const y of [.33, .665]) { const wave = x => Math.sin(x * .021 + y * 9) * 2.2 + Math.sin(x * .067 + y * 20) * 1.3; for (const [d, col, al] of [[15, dark, .4], [11, fill, 1], [4, '#fff', .28]]) { p.globalAlpha = al; p.fillStyle = col; p.beginPath(); for (let x = 0; x <= w; x += 8) p.lineTo(x, y * h - d + wave(x) + (d === 4 ? -5 : 0)); for (let x = w; x >= 0; x -= 8) p.lineTo(x, y * h + (d === 4 ? -6 : d) + wave(x + 40)); p.fill(); } } p.globalAlpha = 1; });
+    return mat({ map: tex(c), bumpMap: tex(c, false), bumpScale: 2.2, roughness: .88 }); })(); }
+
+  // one tier, by its tin: the body with a piece cut out, the cut sponge, the piping
+  const shell = grid(6, 12, (i, j) => { const f = j * TAU, r = .118 * Math.sin(Math.PI * Math.min(1, i ** .6)) ** .8 * (Math.round(j * 12) % 2 ? .8 : 1.06), x = (i - .42) * .36; return [x, Math.sin(-f) * r + .02 * Math.sin(i * 3), Math.cos(f) * r]; });
+  const pearl = new THREE.SphereGeometry(1, 10, 7), bead = new THREE.SphereGeometry(1, 6, 4), rose = grid(7, 16, (i, j) => { const f = -j * TAU + i * 1.5, r = [1, 1.08, .98, .84, .66, .42, .2, 0][Math.round(i * 7)] * (Math.round(j * 16) % 2 ? .8 : 1.04); return [Math.cos(f) * r, i * 1.15, Math.sin(f) * r]; });
+  const cache = {}; function tier(shape, tin, style) { return cache[shape + tin + style] ||= (() => {
+    const R = tin / 20, H = 1.1, b = .11, a0 = CUT[1], a1 = CUT[0] + TAU, prof = [[0, 0], [0, .3], [0, .62], [0, H - b]]; for (let k = 1; k <= 5; k++) { const f = k / 5 * Math.PI / 2; prof.push([b * (1 - Math.cos(f)), H - b + b * Math.sin(f)]); } prof.push([.3, H], [.62, H]);
+    const cols = 112, P = [], U = [], I = [], bumpy = (a, y) => .011 * Math.sin(a * 3 + tin + y * 2) + .006 * Math.sin(a * 7 + y * 5 + style); let v = 0;
+    prof.push([-1, H]); prof.forEach(([d, y], j) => { if (j) v += Math.hypot(d < 0 ? .2 : d - prof[j - 1][0], y - prof[j - 1][1]); for (let i = 0; i <= cols; i++) { const a = mix(a0, a1, i / cols), e = edge(shape, R, a) + (y < H - b / 2 ? bumpy(a, y) : 0), r = d < 0 ? 0 : Math.max(0, d > .2 ? e * (1 - Math.min(d, R) / R) : e - d); P.push(Math.sin(a) * r, y, Math.cos(a) * r); U.push(a * R / 2.6, v / 2.6); if (i < cols && j < prof.length - 1) { const q = j * (cols + 1) + i, u = q + cols + 1; I.push(q, q + 1, u, q + 1, u + 1, u); } } });
+    const T = .075, inner = []; for (const [a, s] of [[a0, -1], [a1, 1]]) { const e = edge(shape, R, a), base = P.length / 3, line = prof.map(([d, y]) => [d < 0 ? 0 : d > .2 ? e * (1 - Math.min(d, R) / R) : e - d, y]); line.forEach(([r, y], j) => { const q = Math.min(r, e - T), w = Math.min(y, H - T); P.push(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * q, w, Math.cos(a) * q); U.push(r, y, q, w); if (j) { const k = base + j * 2; s < 0 ? I.push(k - 1, k - 2, k, k - 1, k, k + 1) : I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); inner.push([a, s, e - T]); }
+    const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); body.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); body.setIndex(I); body.computeVertexNormals();
+    const cut = heap(); for (const [a, s, e] of inner) cut.add(grid(6, 10, (i, j) => { const r = (s < 0 ? j : 1 - j) * e, y = i * (H - T); return [Math.sin(a) * r, y, Math.cos(a) * r]; }), new THREE.Matrix4());
+    { const c = cut.done(), uv = c.attributes.uv, n = uv.count / 2; for (let i = n; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * R / 1.6); inner.cut = c; }
+    const deco = heap(); for (const p of rim(shape, R + .045, .205)) deco.add(shell, place(p.x, .095, p.z, 1.12 * rnd(.94, 1.06), p.ry, 0, rnd(-.06, .06)));
+    if (style % 2) for (const p of rim(shape, R - .05, .15)) deco.add(shell, place(p.x, H + .03, p.z, .7 * rnd(.95, 1.05), p.ry)); else for (const p of rim(shape, R - .055, .138)) deco.add(pearl, place(p.x, H + .035, p.z, .068 * rnd(.93, 1.07)));
+    if (style === 1 || style === 4) { const posts = rim(shape, R + .012, .62), far = rim(shape, R + .02, .62 / 14); for (const q of [0, .1]) for (let i = 0; i < far.length; i++) { const t = (i + .5) / 14 % 1, y = H * .8 - q - (.24 + q * .35) * 4 * t * (1 - t) * .82; deco.add(bead, place(far[i].x, y, far[i].z, .034, far[i].ry, 0, 0, .03, .024)); } const m = far.length / 14; for (let i = 0; i <= m; i++) { const p = far[Math.min(far.length - 1, Math.round(i * 14))]; deco.add(rose, place(p.x, H * .8 - .03, p.z, .082, p.ry, Math.PI / 2)); } }
+    if (style === 2) [.38, .6, .82].forEach((y, k) => { for (const [i, p] of rim(shape, R, .17).entries()) if (i % 2 === k % 2) deco.add(bead, place(p.x, y * H, p.z, .036, p.ry, 0, 0, .036, .022)); });
+    if (style === 3) for (const p of rim(shape, R, .13)) deco.add(pearl, place(p.x, H * .52, p.z, .026, p.ry, 0, 0, .34, .02));
+    return { body, cut: inner.cut, deco: deco.done(), R, H }; })(); }
+
+  // sugar gum: leaves, cream blossoms, gum nuts, all made of sugar
+  const leaf = grid(12, 4, (i, j) => { const w = .13 * Math.sin(Math.PI * i ** .72) ** .9 * (j * 2 - 1), bend = i * i * .28; return [w * 1 + bend, .1 * Math.sin(i * 2.6) + Math.abs(w) * .45, i * .95]; }, (i, j) => new THREE.Color('#4f7a52').lerp(new THREE.Color('#93b27c'), i * .6 + (Math.abs(j - .5) < .1 ? .5 : 0)));
+  const nut = new THREE.LatheGeometry([[0, 0], [.05, .01], [.085, .07], [.09, .13], [.062, .17], [.075, .2], [.055, .2], [.04, .15], [0, .14]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
+  const bloom = (() => { const g = heap(), at = new THREE.Matrix4(); g.add(nut, place(0, -.12, 0, 1.05), new THREE.Color('#9aa86b')); const n = 74;
+    for (let k = 0; k < n; k++) { const f = k * 2.39996, o = Math.sqrt((k + .5) / n) * 1.32, l = rnd(.24, .31), base = .06 * Math.min(1, o); const pt = s => { const t = o * (.35 + .65 * s); return [Math.cos(f) * (base + Math.sin(t) * l * s), .06 + Math.cos(t) * l * s, Math.sin(f) * (base + Math.sin(t) * l * s)]; };
+      g.add(grid(3, 3, (i, j) => { const [x, y, z] = pt(i), r = .0075 * (1.2 - i * .5), a = j * TAU; return [x + Math.cos(a) * r, y + Math.sin(a) * r * .4, z + Math.sin(a) * r]; }, i => new THREE.Color('#e3d596').lerp(new THREE.Color('#fffdf0'), Math.min(1, i * 1.6))), at); const [x, y, z] = pt(1); g.add(new THREE.OctahedronGeometry(.016), place(x, y, z), new THREE.Color('#fbdc7c')); } return g.done(); })();
+  const sprig = (leaves, blooms, nuts) => { const g = heap(); for (const [ry, rx, s, x = 0, z = 0] of leaves) g.add(leaf, place(x, .02, z, s, ry, rx)); for (const [x, y, z, s, rx, rz] of blooms) g.add(bloom, place(x, y, z, s, 0, rx, rz)); for (const [x, y, z, s, rx, rz] of nuts) g.add(nut, place(x, y, z, s, 0, rx, rz), new THREE.Color('#b7a06a')); return g.done(); };
+  const sprigs = [sprig([[-1.45, -.05, 1], [-.85, .35, .85], [1.35, -.1, 1.05], [.75, .4, .8], [-2.2, -.2, .7], [2.3, -.2, .7]], [[-.16, .1, .06, 1.15, .7, .35], [.2, .06, .1, 1, .9, -.4], [.02, .24, -.08, .85, .2, 0]], [[.38, .04, .12, .95, 1.2, -.7], [-.4, .02, .18, .85, 1.3, .7]]),
+    sprig([[1.5, 0, .95], [.9, .45, .75], [-1.2, .1, .9], [2.4, -.1, .6]], [[.05, .1, .08, 1.1, .8, -.1], [-.24, .06, .03, .8, .7, .5]], [[.3, .05, .1, .9, 1.2, -.5], [.4, .1, -.02, .75, .9, -.9]])];
+  const petal = mat({ vertexColors: true, side: THREE.DoubleSide, roughness: .6 });
+
+  // stand and topper
+  const cake = new THREE.Group(); scene.add(cake); const china = mat({ color: '#fffaf0', roughness: .16, envMapIntensity: 1.25 }), glaze = mat({ color: '#a81e4c', roughness: .22, envMapIntensity: 1.2 });
+  const stand = new THREE.Group(); cake.add(stand);
+  const foot = add(new THREE.LatheGeometry([[.0, .0], [.82, 0], [.86, .04], [.8, .1], [.5, .19], [.26, .33], [.2, .45], [.27, .51], [.2, .57], [.23, .68], [.5, .82], [.9, .86]].map(([x, y]) => new THREE.Vector2(x, y)), 48), china, true, true, stand);
+  const plateTop = grid(9, 160, (i, j) => { const k = Math.round(i * 9), [r, y] = [[.0, .89], [.8, .89], [.9, .895], [.96, .92], [.99, .96], [1, .95], [.985, .9], [.95, .85], [.6, .83], [.0, .83]][k], a = j * TAU, sc = k > 2 && k < 8 ? .016 * Math.cos(a * 26) : 0; return [Math.sin(a) * (r + sc), y + sc * .6, Math.cos(a) * (r + sc)]; }, i => { const k = Math.round(i * 9); return new THREE.Color(k === 4 || k === 5 ? '#a81e4c' : '#fffaf0'); });
+  { const ix = plateTop.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; plateTop.computeVertexNormals(); } const dish = add(plateTop, mat({ vertexColors: true, roughness: .16, envMapIntensity: 1.25 }), true, true, stand);
+  const standSpot = add(flat, spotMat(.55), false, false); standSpot.position.y = .012; standSpot.scale.setScalar(2.9);
+  const topper = new THREE.Group(); scene.add(topper);
+  const straw = add(new THREE.CylinderGeometry(.052, .052, 1, 14), mat({ map: tex(pad(64, 512, (p, w, h) => { p.fillStyle = '#fff6e4'; p.fillRect(0, 0, w, h); p.fillStyle = '#b02250'; for (let y = -64; y < h + 64; y += 64) { p.beginPath(); p.moveTo(0, y); p.lineTo(w, y - 64); p.lineTo(w, y - 32); p.lineTo(0, y + 32); p.fill(); } })), roughness: .7 }), true, true, topper);
+  const wavy = new THREE.Shape(); for (let i = 0; i <= 160; i++) { const a = i / 160 * TAU, r = .56 + .026 * Math.abs(Math.cos(a * 9)); wavy[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+  const disc = new THREE.Group(); topper.add(disc); add(new THREE.ExtrudeGeometry(wavy, { depth: .09, bevelEnabled: true, bevelThickness: .035, bevelSize: .035, bevelSegments: 4, curveSegments: 4 }).translate(0, 0, -.045), mat({ color: '#b3214f', roughness: .42 }), true, true, disc);
+  const ringOf = heap(); for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; ringOf.add(pearl, place(Math.sin(a) * .5, Math.cos(a) * .5, .085, .03)); } const beads = add(ringOf.done(), piping, false, true, disc);
+  const facePad = pad(256, 256, () => {}), faceTex = tex(facePad), faceNorm = tex(pad(256, 256, () => {}), false), face = add(new THREE.PlaneGeometry(.92, .92), mat({ map: faceTex, normalMap: faceNorm, transparent: true, roughness: .5 }), false, true, disc); face.position.z = .087;
+  const letters = (p, W, H, lines, size, gap, y0) => { p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = `${size}px "Bagel Fat One", Figtree, sans-serif`; lines.forEach((l, i) => p.fillText(l, W / 2, y0 + i * gap)); };
+  function piped(w, h, draw, blur, power) {   // the writing as rounded cream: its height from a softened copy
+    const ink = pad(w, h, p => { p.fillStyle = '#000'; p.fillRect(0, 0, w, h); p.fillStyle = '#fff'; draw(p); }), small = blur.reduce((src, k) => pad(w / k | 0, h / k | 0, (q, a, b) => { q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, a, b); }), ink);
+    return normals(pad(w, h, p => { p.imageSmoothingQuality = 'high'; p.drawImage(small, 0, 0, w, h); p.globalAlpha = .35; p.drawImage(ink, 0, 0); }), power); }
+  let faceG = 0; function number(g) { if (g === faceG) return; faceG = g; const p = facePad.getContext('2d'); p.clearRect(0, 0, 256, 256); const draw = q => { letters(q, 256, 256, [String(g)], g > 99 ? 118 : 138, 0, 118); letters(q, 256, 256, ['guests'], 38, 0, 201); }; p.fillStyle = '#fff0cf'; p.shadowColor = '#4d0820'; p.shadowBlur = 5; p.shadowOffsetY = 3; draw(p); p.shadowColor = 'transparent'; faceTex.needsUpdate = true; faceNorm.image = piped(256, 256, draw, [4], 5); faceNorm.needsUpdate = true; }
+
+  // what the occasion puts on top: candles for a birthday, a heart for a wedding
+  const candles = new THREE.Group(); scene.add(candles); { const g = heap(), f = heap(); for (let i = 0; i < 7; i++) { const a = 1.95 + i * .56, x = Math.sin(a) * .74, z = Math.cos(a) * .74; g.add(new THREE.CylinderGeometry(.03, .03, .5, 10).translate(0, .25, 0), place(x, 0, z), new THREE.Color(i % 2 ? '#fff3dc' : '#c63a63')); g.add(new THREE.CylinderGeometry(.006, .006, .07, 5).translate(0, .53, 0), place(x, 0, z), new THREE.Color('#4a2a20')); f.add(new THREE.SphereGeometry(.036, 10, 8).scale(1, 2, 1).translate(0, .62, 0), place(x, 0, z), new THREE.Color('#ffc24d')); } add(g.done(), mat({ vertexColors: true, roughness: .5 }), true, true, candles); add(f.done(), new THREE.MeshBasicMaterial({ vertexColors: true }), false, false, candles); }
+  const heart = new THREE.Shape(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU; heart[i ? 'lineTo' : 'moveTo'](.043 * 16 * Math.sin(a) ** 3, .043 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) + .06); }
+  const love = add(new THREE.ExtrudeGeometry(heart, { depth: .09, bevelEnabled: true, bevelThickness: .035, bevelSize: .03, bevelSegments: 4 }).translate(0, 0, -.045), disc.children[0].material, true, true, disc);
+  const occasion = o => { const w = o === 'Wedding' || o === 'Anniversary', b = /birthday/i.test(o); love.visible = w; disc.children[0].visible = beads.visible = !w; candles.visible = b; };
+
+  // words around the bottom tier
+  const wordMat = mat({ transparent: true, roughness: .42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), word = add(new THREE.BufferGeometry(), wordMat, false, true); let wordKey = '';
+  function write(text, shape, tin, ink) {
+    const key = [text, shape, tin, ink].join('|'); if (key === wordKey) return; wordKey = key; word.visible = !!text.trim(); if (!word.visible) return;
+    const R = tin / 20, H = .78, half = shape === 'Round' ? .76 : .78, pts = []; let len = 0; for (let i = 0; i <= 48; i++) { const a = mix(-half, half, i / 48), e = edge(shape, R, a) + .012, x = Math.sin(a) * e, z = Math.cos(a) * e, l = pts.at(-1); if (l) len += Math.hypot(x - l.x, z - l.z); pts.push({ x, z, len }); }
+    word.geometry.dispose(); const g = grid(5, 48, (i, j) => { const p = pts[Math.round(j * 48)]; return [p.x, .23 + i * H, p.z]; }), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, pts[Math.round(uv.getX(i) * 48)].len / len); word.geometry = g;
+    const w = 896, h = Math.round(w * H / len), p0 = pad(8, 8, () => {}).getContext('2d'), wide = (l, s) => (p0.font = `${s}px "Bagel Fat One", Figtree, sans-serif`, p0.measureText(l).width), ws = text.trim().split(/\s+/); let best = null;
+    for (let m = 0; m < 1 << Math.min(5, ws.length - 1); m++) { const lines = [ws[0]]; ws.slice(1).forEach((x, i) => { if (m >> i & 1) lines.push(x); else lines[lines.length - 1] += ' ' + x; }); if (lines.length > 3) continue; const size = Math.min(w * .94 / Math.max(...lines.map(l => wide(l, 100))) * 100, h * .9 / (lines.length * .98), h * .52); if (!best || size > best.size * 1.02) best = { lines, size }; }
+    const { lines, size } = best, draw = q => letters(q, w, h, lines, size, size * .96, h / 2 - (lines.length - 1) * size * .48 + size * .03);
+    wordMat.map?.dispose(); wordMat.normalMap?.dispose(); wordMat.map = tex(pad(w, h, p => { p.fillStyle = ink; p.shadowColor = '#5a1020cc'; p.shadowBlur = size * .09; p.shadowOffsetX = size * .03; p.shadowOffsetY = size * .045; draw(p); p.shadowColor = 'transparent'; draw(p); })); wordMat.normalMap = tex(piped(w, h, draw, [size > 90 ? 9 : 6], size > 90 ? 9 : 7), false); wordMat.needsUpdate = true;
+  }
+
+  // plates and slices, one for each guest
+  const MAX = SAMPLE.max, L = .6, HA = .29, slab = (y0, y1, l, ha, x0 = 0) => { const g = heap(), id = new THREE.Matrix4(), pts = [[x0, 0]]; for (let i = 0; i <= 5; i++) { const a = mix(-ha, ha, i / 5); pts.push([x0 + Math.cos(a) * l, Math.sin(a) * l]); } const n = pts.length;
+    for (let i = 0; i < n; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % n]; g.add(grid(1, 1, (v, u) => [mix(bx, ax, u), mix(y0, y1, v), mix(bz, az, u)]), id); } const P = [], I = []; for (const [x, z] of pts) P.push(x, y1, z); for (let i = 1; i < n - 1; i++) I.push(0, i + 1, i); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); t.setIndex(I); t.computeVertexNormals(); g.add(t, id); const r = g.done(), p = r.attributes.position, uv = r.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) * .9, p.getY(i) * .9); return r; };
+  const join = list => { const g = heap(), id = new THREE.Matrix4(); for (const x of list) g.add(x, id); return g.done(); }, many = (g, m, cast) => { const o = new THREE.InstancedMesh(g, m, MAX); o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
+  const crumb = tex(pad(128, 128, (p, w) => { p.fillStyle = '#fff'; p.fillRect(0, 0, w, w); for (let i = 0; i < 1100; i++) { p.globalAlpha = rnd(.08, .32); p.fillStyle = i % 3 ? '#97705a' : '#fff'; p.beginPath(); p.arc(rnd(0, w), rnd(0, w), rnd(.4, 1.5), 0, TAU); p.fill(); } }), true, true);
+  const plateGeo = grid(6, 16, (i, j) => { const k = Math.round(i * 6), [r, y] = [[0, .035], [.2, .035], [.25, .045], [.385, .088], [.425, .098], [.42, .082], [.24, .0]][k], a = -j * TAU; return [Math.cos(a) * r, y, Math.sin(a) * r]; }, i => new THREE.Color([4, 5].includes(Math.round(i * 6)) ? '#b3244f' : '#fffaf0')); { const ix = plateGeo.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; plateGeo.computeVertexNormals(); }
+  const plates = many(plateGeo, mat({ vertexColors: true, roughness: .2, envMapIntensity: 1.1 }), false), spots = many(flat, spotMat(.5), false); spots.receiveShadow = false; spots.renderOrder = 1;
+  const soft = mat({ map: crumb, roughness: .9 }), jam = mat({ roughness: .35 }), cream = mat({ roughness: .55 });
+  const bits = [many(join([slab(.04, .17, L - .05, HA), slab(.21, .34, L - .05, HA), slab(.38, .5, L - .05, HA)]), soft, true), many(join([slab(.17, .21, L - .045, HA + .012), slab(.34, .38, L - .045, HA + .012)]), jam, false), many(join([slab(.5, .57, L, HA), (() => { const g = heap(), id = new THREE.Matrix4(); g.add(grid(2, 8, (i, j) => { const a = mix(HA, -HA, j); return [Math.cos(a) * L, mix(.04, .5, i), Math.sin(a) * L]; }), id); for (const s of [-1, 1]) g.add(grid(1, 1, (i, j) => { const r = L - (s > 0 ? j : 1 - j) * .055; return [Math.cos(HA * s) * r, mix(.04, .5, i), Math.sin(HA * s) * (r + .002)]; }), id); return g.done(); })()]), cream, false), many(grid(4, 8, (i, j) => { const f = -j * TAU + i * 1.3, r = [1.06, 1.02, .8, .42, 0][Math.round(i * 4)] * (Math.round(j * 8) % 2 ? .8 : 1.05); return [Math.cos(f) * r, i * 1.15, Math.sin(f) * r]; }).scale(.1, .1, .1).translate(L * .74, .565, 0), piping, false)];
+  soft.side = cream.side = THREE.DoubleSide;
+  const seats = Array.from({ length: MAX }, () => ({ x: 0, z: 0, ry: 0, s: 1, p: 0, to: 0, wait: 0 })), dull = new THREE.Object3D(), tint = new THREE.Color();
+  function seat(i) { const s = seats[i], e = s.p <= 0 ? 0 : 1 - (1 - s.p) ** 3, k = s.p <= 0 ? 0 : s.p >= 1 ? 1 : Math.min(1, s.p * 2.2) * (1 + .12 * Math.sin(Math.PI * s.p)); dull.position.set(s.x, 0, s.z); dull.rotation.set(0, s.ry, 0); dull.scale.setScalar(k * s.s || 1e-5); dull.updateMatrix(); plates.setMatrixAt(i, dull.matrix);
+    dull.scale.set(1.22 * k * s.s || 1e-5, 1, 1.22 * k * s.s || 1e-5); dull.position.y = .006; dull.updateMatrix(); spots.setMatrixAt(i, dull.matrix);
+    dull.position.set(mix(.8, s.x - Math.cos(s.ry) * .3 * s.s, e), mix(LIFT + .4, 0, e) + Math.sin(Math.PI * Math.min(1, s.p)) * .9, mix(.6, s.z + Math.sin(s.ry) * .3 * s.s, e)); dull.scale.setScalar(Math.min(1, s.p * 3) * s.s || 1e-5); dull.updateMatrix(); for (const b of bits) b.setMatrixAt(i, dull.matrix); }
+  const tiers = Array.from({ length: 5 }, (_, i) => { const g = new THREE.Group(); cake.add(g); const o = { g, h: spring(0), r: spring(1), on: false, key: '', body: add(new THREE.BufferGeometry(), icing[i], true, true, g), cut: add(new THREE.BufferGeometry(), soft, false, true, g), deco: add(new THREE.BufferGeometry(), piping, false, true, g), shade: add(flat, spotMat(.4), false, false, g) }; o.shade.position.y = .008; o.shade.renderOrder = 1; return o; });
+  tiers[0].g.add(word); const flowers = Array.from({ length: 5 }, (_, i) => add(sprigs[i % 2], petal, true, true, cake));
+  return { cake, stand, dish, topper, straw, disc, tiers, flowers, icing, cream, seats, seat, bits, plates, spots, standSpot, tier, sponge, write, number, paintWall, occasion, candles, redo: () => { faceG = 0; wordKey = ''; }, tint, standR: spring(1.6), topY: spring(3), view: spring(4), yaw: spring(-.45), look: spring(0), sway: Object.assign(spring(0), { how: [6.4, .2] }), dirty: true };
+}
+
+// ------------------------------------------------------------------ from the state to the picture, the words and the message
+let now = plan(), seen = false;
+const money = x => new Intl.NumberFormat(now.v.locale, { style: 'currency', currency: now.v.currency, currencyDisplay: 'code', maximumFractionDigits: 0 }).format(x).replace(/\u00a0/g, ' ');
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`, view = $('view'), slot = $('slot'), pull = $('pull'), hint = $('hint'), wires = $('wires'), wish = p => { const y = topOf(p); return y / (.52 + .41 * Math.sqrt(clamp((y - 3.07) / 4.45))); }, POP = [8.5, .4];
+const tags = Array.from({ length: 5 }, (_, i) => { const l = document.createElement('label'); l.className = 'tag'; l.innerHTML = '<small></small><select></select>'; const s = l.lastChild; s.addEventListener('change', () => { state.flavours[i] = +s.value; refresh(); turn(-.95); }); $('tags').append(l); const w = document.createElementNS('http://www.w3.org/2000/svg', 'path'); wires.append(w); return { l, s, small: l.firstChild, w }; });
+$('dol').innerHTML = Object.entries(SAMPLE.icing).map(([k, [d, l]], i) => `<label title="${k}"><input type="radio" name="icing" value="${k}" aria-label="${k}"${i ? '' : ' checked'}><i style="--d:${d};--l:${l}"></i></label>`).join('');
+$('brand').textContent = SAMPLE.business;
+const options = (sel, list, value) => { const key = list.join('|'); if (sel.dataset.key !== key) { sel.dataset.key = key; sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); } sel.value = value; };
+const tierName = (i, n) => n === 1 ? 'Tier' : i === 0 ? 'Bottom tier' : i === n - 1 ? 'Top tier' : n === 3 ? 'Middle tier' : `Tier ${i + 1}`;
+
+function refresh() {
+  const fit = tierCounts(); let note = ''; if (state.n !== 'auto' && !fit.includes(+state.n)) { note = ` ${NUM[state.n]} ${state.n === '1' ? 'tier does' : 'tiers do'} not suit this number, so the count decides again.`; state.n = 'auto'; }
+  const p = now = plan(); if (document.activeElement !== $('guests') || +$('guests').value === p.g) $('guests').value = p.g;
+  options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], state.n);
+  pull.setAttribute('aria-valuenow', p.g); pull.setAttribute('aria-valuetext', `${p.g} guests, ${plural(p.n, 'tier')}`); $('icingName').textContent = state.icing;
+  $('verdict').textContent = `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.${note}`;
+  for (const b of document.querySelectorAll('.price')) b.textContent = money(p.price);
+  tags.forEach((t, i) => { const on = i < p.n; t.l.hidden = !on; t.w.style.display = on ? '' : 'none'; if (!on) return; options(t.s, p.v.flavours.map((f, k) => [k, f[0]]), state.flavours[i]); t.small.innerHTML = `${p.tins[i]} cm, <i>serves </i>up to ${p.caps[i]}`; t.s.setAttribute('aria-label', `Flavour: ${tierName(i, p.n)}, ${p.tins[i]} cm, serves up to ${p.caps[i]}`); });
+  message(); if (three) dress(p); wake();
+}
+function dress(p) {
+  const T = three, [deep, light, ink] = SAMPLE.icing[state.icing], a = new THREE.Color(deep), b = new THREE.Color(light), fresh = !seen; seen = true;
+  T.tiers.forEach((t, i) => { const on = i < p.n; if (on) { const key = state.shape + p.tins[i]; if (t.key !== key) { const g = T.tier(state.shape, p.tins[i], i); t.key = key; t.R = p.tins[i] / 20; t.body.geometry = g.body; t.cut.geometry = g.cut; t.deco.geometry = g.deco; } if (!t.on) t.r.x = t.R * (fresh ? 1 : .55); t.r.set(t.R, POP); T.icing[i].color.copy(a).lerp(b, p.n === 1 ? .55 : .08 + .86 * i / (p.n - 1)); T.icing[i].emissive.copy(T.icing[i].color).multiplyScalar(.07); t.cut.material = T.sponge(p.flavours[i]); }
+    t.on = on; t.h.set(on ? p.h : 0, on ? POP : [9, 1]); if (fresh) t.h.x = t.h.to; });
+  T.cream.color.copy(a).lerp(b, .5); T.write(state.words, state.shape, p.tins[0], ink); T.number(p.g); T.occasion(state.occasion);
+  const R0 = p.tins[0] / 20; T.standR.set((state.shape === 'Round' ? R0 : R0 * 1.22) + .42, PRESS); T.topY.set(topOf(p), held ? HAND : POP); T.view.set(wish(p), SHOW); if (fresh) for (const s of [T.standR, T.topY, T.view]) s.x = s.to;
+  let k = 0; const rush = Math.min(.018, 1 / Math.max(1, p.g - T.seats.filter(s => s.to).length)), given = p.caps.map(() => 0); T.seats.forEach((s, i) => { const to = i < p.g ? 1 : 0; if (to !== s.to) { s.to = to; s.wait = to ? k++ * rush : 0; if (fresh || calm.matches) s.p = to; } if (!to) return;
+    let best = 0, gap = -1e9; p.caps.forEach((c, j) => { const d = (i + 1) * c / p.sum - given[j]; if (d > gap) { gap = d; best = j; } }); given[best]++; const f = p.flavours[best]; T.bits[0].setColorAt(i, T.tint.set(f[1])); T.bits[1].setColorAt(i, T.tint.set(f[2])); });
+  for (const b of T.bits.slice(0, 2)) b.instanceColor.needsUpdate = true; T.dirty = true;
+}
+// WHERE THE PLATES STAND: a loose grid, nearest first, only where this screen shows the counter
+let W = 1, H = 1; const aim = tall => S.aim({ box: [[-1.1, 0, 0], [1.1, tall, 0]], yaw: 0, pitch: .26, slot });
+function seating() {
+  const T = three, phone = W < 700, far = wish(plan(SAMPLE.max)); let step = 1, list; aim(far);
+  const text = document.querySelector('.say').getBoundingClientRect(), box = view.getBoundingClientRect(), tx = text.right - box.left + 34, ty = text.bottom - box.top + 44;
+  for (;; step *= .96) { list = [];   // rings round the stand; in each ring the front first
+    for (let k = 0, r; (r = 1.8 + k * .9 * step) < 20; k++) { const n = Math.floor(TAU * r / (1 * step)); for (let i = 0; i < n; i++) { const m = i & 1 ? (i + 1) / 2 : -i / 2, a = (m + (k & 1) * .5) * TAU / n, x = Math.sin(a) * r, z = Math.cos(a) * r; if (z < -3.6 || z < .3 && Math.abs(x) < 1.9) continue; const q = S.where(x, 0, z); if (q.x < 24 || q.x > W - 24 || q.y > H - 20 || !phone && q.x < tx && q.y < ty) continue; list.push({ x, z }); } }
+    if (list.length >= SAMPLE.max || step < .4) break; }
+  // the camera stands closer for few guests: what it sees then is laid first
+  for (const g of [150, 105, 75, 48]) { aim(wish(plan(g))); const pic = q => { const p = S.where(q.x, 0, q.z); return p.x > 26 && p.x < W - 26 && p.y < H - 24; }; list = [...list.filter(pic), ...list.filter(q => !pic(q))]; }
+  const jig = i => Math.sin(i * 127.1) * 43758.5453 % 1;
+  T.seats.forEach((s, i) => { const q = list[Math.min(i, list.length - 1)]; s.x = q.x + jig(i) * .05; s.z = q.z + jig(i + 500) * .05; s.ry = .42 + jig(i + 900) * .34; s.s = step; }); T.dirty = true;
+}
+
+function draw(dt) {
+  const T = three; let go = false, shade = T.dirty, moved = T.dirty;
+  if (dt > 0) { for (const s of [T.standR, T.topY, T.sway, T.yaw, T.look]) if (s.step(dt)) go = shade = true; for (const t of T.tiers) for (const s of [t.h, t.r]) if (s.step(dt)) go = shade = true; if (T.view.step(dt)) go = true; }
+  T.seats.forEach((s, i) => { if (s.p === s.to && !T.dirty) return; if (s.p !== s.to) { go = true; if (s.wait > 0) s.wait -= dt; else s.p = s.to ? Math.min(1, s.p + dt * 1.9) : Math.max(0, s.p - dt * 4); } T.seat(i); moved = true; });
+  if (moved) { for (const b of [...T.bits, T.plates, T.spots]) b.instanceMatrix.needsUpdate = true; shade = true; } T.dirty = false;
+  const sr = T.standR.x; T.dish.scale.set(sr, 1, sr); T.standSpot.scale.setScalar(2.6 + sr * .5); T.cake.rotation.y = T.yaw.x + T.look.x;
+  let y = LIFT, lean = T.sway.x; const n = now.n, off = i => lean * .035 * i * i, cy = Math.cos(T.cake.rotation.y), sy = Math.sin(T.cake.rotation.y);
+  T.tiers.forEach((t, i) => { const h = Math.max(0, t.h.x), k = t.r.x / t.R * (t.on ? 1 + (t.h.to - h) * .12 : 1); t.g.visible = h > .03; t.g.position.set(cy * off(i), y, sy * off(i)); t.g.rotation.z = -lean * .02 * (i + 1); t.g.scale.set(k, h / 1.1, k); t.shade.scale.setScalar(t.R * 2.42); t.shade.visible = i > 0; y += h; t.top = y; });
+  T.flowers.forEach((f, i) => { f.visible = i < n; if (i >= n) return; const t = T.tiers[i], last = i === n - 1, a = last ? -.35 : [-1, .5, -.55, .3][i], r = last ? .16 + t.r.x * .22 : edge(state.shape, t.r.x, a) - .06; f.position.set(Math.sin(a) * r + t.g.position.x, t.top + (last ? .03 : .06), Math.cos(a) * r + t.g.position.z); f.rotation.set(last ? .12 : .55, a, 0, 'YXZ'); f.scale.setScalar((last ? .95 : .95) * clamp(t.h.x / .9)); });
+  const last = T.tiers[n - 1]; T.candles.position.set(last.g.position.x, y - .02, last.g.position.z); T.candles.scale.set(last.r.x, 1, last.r.x);
+  const ty = T.topY.x, low = y - .35, len = Math.max(.2, ty - low); T.topper.position.set(off(n), 0, -.1); T.straw.position.y = low + len / 2; T.straw.scale.y = len; T.disc.position.y = ty; T.disc.rotation.set(-.1, 0, -lean * .12);
+  aim(T.view.x); if (shade) S.renderer.shadowMap.needsUpdate = true; S.render(); labels(); return go;
+}
+function labels() {
+  const T = three, phone = W < 700, x0 = T.topper.position.x, top = S.where(x0, T.topY.x, -.1), px = Math.abs(S.where(0, T.topY.x - .6, -.1).y - S.where(0, T.topY.x + .6, -.1).y), size = Math.max(64, px * 1.12); pull.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;transform:translate(${top.x.toFixed(1)}px,${top.y.toFixed(1)}px)`;
+  const list = T.tiers.slice(0, now.n), wide = tags[0].l.offsetWidth || 176, corner = state.shape === 'Round' ? 1 : 1.2, mid = list.map(t => t.top - t.h.x / 2), at = mid.map(y => S.where(0, y, 0).y), col = Math.min(W - wide - (phone ? 10 : 24), Math.max(...list.map((t, i) => S.where(t.r.x * corner, mid[i], 0).x)) + (phone ? 20 : 54)), put = at.slice();
+  for (let k = 0; k < 12; k++) for (let i = 1; i < put.length; i++) { const over = 54 - (put[i - 1] - put[i]); if (over > 0) { put[i - 1] += over / 2; put[i] -= over / 2; } } const low = Math.max(0, put[0] + 30 - H);
+  list.forEach((t, i) => { const y = put[i] - low, s = S.where(t.r.x * .93 * corner, mid[i], 0); tags[i].l.style.transform = `translate(${col.toFixed(1)}px,${(y - 24).toFixed(1)}px)`; tags[i].w.setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${(col + 2).toFixed(1)} ${y.toFixed(1)}`); });
+}
+const REST = -.45, turn = (to, how = PRESS) => { if (three) { three.yaw.set(to, how); wake(); } };
+
+// ------------------------------------------------------------------ the hand
+let held = false, table = null, used = false;
+const set = g => { g = clamp(Math.round(g), SAMPLE.min, SAMPLE.max); if (g === state.g) return; if (three && !calm.matches) three.sway.v = clamp(three.sway.v + (g > state.g ? 1.1 : -1.1), -3.2, 3.2); state.g = g; refresh(); };
+const useIt = () => { if (used) return; used = true; hint.classList.add('off'); };
+function grip(e) {   // where the topper would stand on this screen for every number of guests: so it stays under the finger
+  held = true; if (!three) return; const rows = []; for (let g = SAMPLE.min; g <= SAMPLE.max; g++) { const p = plan(g); aim(wish(p)); rows.push(S.where(0, topOf(p), -.1).y); } aim(three.view.x); for (let i = 1; i < rows.length; i++) rows[i] = Math.min(rows[i], rows[i - 1]);
+  table = { rows, g: state.g, off: rows[state.g - SAMPLE.min] - e.clientY, span: rows[0] - rows.at(-1) }; }
+function lead(e, dx, dy) { useIt(); if (!table) return; if (table.span < 110) return set(table.g - dy * .62); const y = e.clientY + table.off; let g = 0; while (g < table.rows.length - 1 && table.rows[g] > y) g++; set(g + SAMPLE.min); }
+const loose = () => { held = false; table = null; if (three) three.topY.how = POP; wake(); };
+drag(pull, lead, () => { useIt(); set(state.g + 1); }); pull.addEventListener('pointerdown', grip); pull.addEventListener('lostpointercapture', loose); pull.addEventListener('pointerenter', e => { if (three && e.pointerType === 'mouse' && !calm.matches) { three.sway.v = 1.6; wake(); } });
+pull.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (d) set(state.g + d); else if (e.key === 'Home') set(SAMPLE.min); else if (e.key === 'End') set(SAMPLE.max); else return; e.preventDefault(); useIt(); });
+if (three) {
+  let way = '', from = 0; canvas.addEventListener('pointerdown', () => { way = ''; from = three.yaw.to; }); canvas.addEventListener('lostpointercapture', loose);
+  const which = e => { const hit = S.pick(e, three.tiers.filter(t => t.on).flatMap(t => [t.body, t.cut])); return hit ? three.tiers.findIndex(t => t.body === hit.object || t.cut === hit.object) : -1; };
+  drag(canvas, (e, dx, dy) => { if (!way) { way = e.pointerType === 'mouse' && Math.abs(dy) > Math.abs(dx) ? 'pull' : 'turn'; if (way === 'pull') grip({ clientY: e.clientY - dy }); } way === 'pull' ? lead(e, dx, dy) : turn(from + dx * .008, HAND); }, e => { const i = which(e); if (i < 0) return; state.flavours[i] = (state.flavours[i] + 1) % 5; three.tiers[i].h.v += 1.6; refresh(); turn(-.95); });
+  view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons && !calm.matches) three.look.set((e.clientX / innerWidth - .5) * .26, SHOW); });
+}
+$('less').onclick = () => { useIt(); set(state.g - 1); }; $('more').onclick = () => { useIt(); set(state.g + 1); };
+$('guests').addEventListener('input', e => { useIt(); const g = +e.target.value; if (g >= SAMPLE.min && g <= SAMPLE.max) set(g); }); $('guests').addEventListener('change', e => { set(+e.target.value || SAMPLE.start); e.target.value = state.g; });
+$('n').onchange = e => { state.n = e.target.value; refresh(); };
+$('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; if (state.words === (old?.[1] ?? '')) $('words').value = state.words = next[1]; refresh(); };   // the guest's own words stay
+$('words').addEventListener('input', e => { state.words = e.target.value; refresh(); }); $('words').addEventListener('focus', () => turn(0)); $('words').addEventListener('blur', () => turn(REST));
+document.querySelector('.front').addEventListener('change', e => { if (e.target.name === 'shape') { state.shape = e.target.value; refresh(); } if (e.target.name === 'icing') { state.icing = e.target.value; refresh(); } });
+for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => { for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b === t); $('front').dataset.now = t.dataset.to; if (t.dataset.to !== 'words') turn(REST); };
+
+// ------------------------------------------------------------------ the message
+let edited = false, before = null, stale = false; const draft = $('draft'), say = t => { $('status').textContent = t; };
+const pad2 = n => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const longDate = s => new Date(s + 'T12:00').toLocaleDateString(now.v.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+function compose() {
+  const p = now, day = $('date').value, ok = day && day >= today(), odd = /birthday/i.test(state.words) && !/birthday/i.test(state.occasion);
+  $('dateNote').textContent = day && !ok ? 'That day has passed. Please choose a later one.' : ''; $('allergyBox').hidden = $('allergy').value === 'no';
+  $('wordNote').textContent = odd ? 'The cake still says “birthday”.' : '';
+  return [`Cake enquiry for ${SAMPLE.business}, ${p.v.name}`, '', `Occasion: ${state.occasion}`, `Guests: ${p.g}`, `Date: ${ok ? longDate(day) : 'not chosen yet'}`, `Handover: ${p.v.hand[$('hand').value]}`, '',
+    `Cake: ${state.shape.toLowerCase()}, ${plural(p.n, 'tier')}, serves up to ${p.sum}`, ...p.tins.map((d, i) => `${tierName(i, p.n)}: ${d} cm, serves up to ${p.caps[i]}, ${p.flavours[i][0]}`), `Icing colour: ${state.icing}`, `Words on the cake: ${state.words.trim() || 'none'}`, '',
+    $('allergy').value === 'no' ? 'ALLERGIES: none that I know of. Please check with me.' : `ALLERGIES: YES${$('which').value.trim() ? ', ' + $('which').value.trim().replace(/[.\s]+$/, '') : ''}. Please call me before you quote.`, '',
+    `The page showed an example price of ${money(p.price)}. Please send me your price and tell me if the date is free.`].join('\n');
+}
+function message(force) { const text = compose(); if (edited && !force) { stale = text !== draft.dataset.from; $('again').hidden = !stale; if (stale) say('Your own wording is safe. The cake has changed since.'); return; } draft.value = draft.dataset.from = text; edited = stale = false; $('again').hidden = true; }
+draft.addEventListener('input', () => { edited = true; $('undo').hidden = true; say('Your wording stays as you typed it.'); });
+$('again').onclick = () => { before = draft.value; message(true); $('undo').hidden = false; say('Written again from your cake.'); };
+$('undo').onclick = () => { draft.value = before; edited = true; $('undo').hidden = true; $('again').hidden = false; say('Your own wording is back.'); };
+$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(draft.value); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } say(ok ? 'Copied. Paste it into a message to the baker.' : 'Your message is selected. Copy it with your device’s own Copy.'); };
+for (const id of ['date', 'allergy', 'which']) $(id).addEventListener('input', () => message()); $('hand').addEventListener('input', refresh); $('date').min = today();
+function shop(venue) {   // the two places: money, flavours, occasions, words for the handover, and the leaves outside the window
+  state.venue = venue; const v = SAMPLE.venues[venue], list = occasions(); if (!list.some(o => o[0] === state.occasion)) { const was = SAMPLE.occasions.concat(...Object.values(SAMPLE.venues).map(x => x.occasions)).find(o => o[0] === state.occasion); state.occasion = list[0][0]; if (state.words === (was?.[1] ?? '')) $('words').value = state.words = list[0][1]; }
+  options($('occasion'), list.map(o => [o[0], o[0]]), state.occasion); options($('hand'), [['pickup', v.hand.pickup], ['delivery', v.hand.delivery]], $('hand').value || 'pickup'); three?.paintWall(venue); refresh();
+}
+// a picture of the cake to send along, taken from the scene as it stands
+function photo() {
+  const T = three; T.look.to = 0; for (const s of [T.standR, T.topY, T.sway, T.yaw, T.look, T.view, ...T.tiers.flatMap(t => [t.h, t.r])]) { s.x = s.to; s.v = 0; } for (const s of T.seats) { s.p = s.to; s.wait = 0; } T.dirty = true; draw(0);   // every slice is on its plate before the picture is taken
+  const r = canvas.width / W, mid = slot.getBoundingClientRect(), x = mid.left + mid.width / 2 - canvas.getBoundingClientRect().left, phone = W < 700, h = phone ? Math.min(H - 110, W * 1.25) : Math.min(H - 62, W * .75), w = phone ? h * .8 : h * 4 / 3, ch = phone ? 1500 : 900, c = pad(1200, ch, () => {}), p = c.getContext('2d'); p.imageSmoothingQuality = 'high';
+  p.drawImage(canvas, clamp(x - w / 2, 0, Math.max(0, W - w)) * r, (H - h) * r, w * r, h * r, 0, 0, 1200, ch); $('photo').src = c.toDataURL('image/jpeg', .88); $('photo').alt = `Your cake: ${state.shape.toLowerCase()}, ${plural(now.n, 'tier')}, ${state.icing.toLowerCase()} icing, ${state.words.trim() ? 'with the words ' + state.words.trim() : 'without words'}`; }
+if (three) { new IntersectionObserver(([e]) => { if (e.isIntersecting) photo(); }).observe($('snap')); $('save').onclick = () => { photo(); Object.assign(document.createElement('a'), { href: $('photo').src, download: 'my-cake.jpg' }).click(); say('Picture saved. Send it with your message.'); }; } else $('snap').hidden = true;
+document.querySelector('.place').addEventListener('change', e => shop(e.target.value));
+
+// ------------------------------------------------------------------ start
+if (three) {
+  shop('au'); surface(canvas, (w, h, r) => { W = w; H = h; S.size(w, h, r); seating(); }); loop(draw);
+  document.fonts.load('80px "Bagel Fat One"').then(() => { three.redo(); refresh(); }, () => {});
+  show([1000, () => { hint.textContent = 'Example'; hint.classList.add('ex'); set(SAMPLE.show); }], [3300, () => set(SAMPLE.start)], [4700, () => { hint.textContent = 'Pull me up'; hint.classList.remove('ex'); }]);
+  for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && hint.classList.contains('ex')) { hint.textContent = 'Pull me up'; hint.classList.remove('ex'); if (e.target !== pull) set(SAMPLE.start); } }, { capture: true, passive: true });
+} else { view.classList.add('flat'); shop('au'); }
+</script>
+</body></html>

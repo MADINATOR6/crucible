@@ -1,6 +1,18 @@
-# Sugar Gum Cakes — project brief
-1. Visitor and outcome: A birthday or wedding organiser leaves with a cake enquiry the baker can quote without ten follow-up messages.
-2. Three possible interactions: Pull the cake taller until each guest gets a slice. / Fold and unfold a paper slice wheel to reveal the guest count. / Slide a confectioner’s serving ruler along the stand.
-3. Chosen: Pull the cake taller until each guest gets a slice. Guest count is the one value; the servings fan and tier breakdown make it visible.
-4. First five seconds: A cut-paper cake rises on a raspberry counter, the slice fan opens, and “Pull up for more guests” invites touch. A keyboard-accessible slider does the same job.
-5. Visual world: A cut-paper confectioner’s window in cherry, pistachio and cocoa; a handwritten-style icing inscription, scalloped tier edges and an arced serving fan rather than a grid of cards.
+# Sugar Gum Cakes: five lines
+
+1. **Who, and then what:** Someone planning a birthday or a wedding leaves with one message the baker can price: guests, tins, flavours, colour, words, date, handover and an allergy flag.
+2. **The sentence:** You pull a cake taller by its topper until every guest has a slice on a plate.
+3. **The one value:** The number of guests. Tiers, servings, plates, price, message and picture all follow from it.
+4. **The first five seconds:** The page shows itself once: the cake grows from 48 to 92 guests, plates fly in, and it returns to 48. The topper then says "Pull me up". The first touch stops the show.
+5. **The subject's own world:** A bakery window: pistachio boards, sun through leaves (gum on the Central Coast, palm in Cebu), a raspberry valance and counter, buttercream with scraper lines, piped shells and garlands, gum blossom, cut faces that show each sponge.
+
+## Fonts
+
+Bagel Fat One (headings, topper, words on the cake) and Figtree (everything else). Both under the SIL Open Font License, Latin subset, from the Fontsource packages, stored here as `bagel-fat-one.woff2` and `figtree.woff2`.
+
+## Numbers
+
+- Servings per tin follow a common wedding-slice guide. Round 15, 20, 25, 30, 35 cm: 12, 24, 38, 56, 78. Square: 18, 32, 50, 72, 98.
+- The page picks different tins, largest at the bottom, with the fewest spare serves. Only tier counts that can feed the guests are offered.
+- The example price charges guests, not serves. Central Coast: AUD 9 a guest, smallest order AUD 140, delivery AUD 35. Cebu: PHP 145 a guest, delivery PHP 350.
+- Business, prices, flavours and delivery are examples in `SAMPLE`, at the top of the script.
