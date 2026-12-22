@@ -5,6 +5,25 @@ description: Make a web page, small tool, demo, product or place page, invitatio
 
 # /showpiece
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Showpiece
+- Type: site
+- Makes: A page, demo, small tool or invitation people remember.
+- Pick it when: A client, customer or guest will see it.
+- Not for: A page that only plays a film (scroll-site) or a plain form.
+- Cost: Free by itself. Pictures from a paid tool follow that tool's rules.
+
+1. Any AI: Write the five lines: who, the sentence, the one value, five seconds, the world
+2. You: Read the five lines
+3. Any AI: Make the finished first picture
+4. Any AI: Add the one thing that changes, then words and sound
+5. Any AI: Run the page check and repair every fault
+6. Another AI: Judge the pictures without knowing who made them
+7. You (approve): The page, before anyone else sees it
+
 Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (`Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
 
 Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.

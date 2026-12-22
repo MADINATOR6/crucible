@@ -5,6 +5,27 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 
 # /edit-video (recorded footage to finished film)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Edit footage
+- Type: video
+- Makes: A finished film from something you recorded: talking head, screen or voice-over.
+- Pick it when: You already have a recording and want it cut, captioned and given graphics.
+- Not for: Making new footage (veo, higgsfield) or drawing (animate-2d).
+- Cost: Free, on your PC.
+
+1. You: Say what it is for, the length, shape and look
+2. Any AI: List every word and make the rough cut
+3. You (approve): The cut
+4. Any AI: Plan numbered beats with a still for each
+5. You (approve): The storyboard
+6. Any AI: Build one clip per beat
+7. Another AI: Check a full-size frame of every beat
+8. You: Listen to the sounds and music
+9. Any AI: Render the final film and check it
+
 Added 2026-12-20 at the user's request, from four videos about AI editing and our own tests. Every agent uses it by path or with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/footage.ps1 show`. It is a `media-edit` job, so HANDOFF.md, Media task says who edits (Codex; Claude produces and reviews, and edits only when the user says so for that job) and how Codex gets a working ffmpeg, and holds the social format. Only the folder differs: `media-out/edit/<project>/`. Nothing here costs credits, and no recording leaves the PC except where step 4 says so.
 
 **The one idea: decide cheap things first.** Moving a cut costs seconds while only the voice exists. After the graphics are made, the same move shifts every one of them. So: voice, then plan, then pictures, then sound, then the big render.

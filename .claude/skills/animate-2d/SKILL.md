@@ -5,6 +5,28 @@ description: Direct and quality-check 2D animated shorts end to end for a busy u
 
 # /animate-2d (2D animation director)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: 2D animation
+- Type: video
+- Makes: Short 2D animated films, one planned shot at a time.
+- Pick it when: You want something drawn that moves: a short, a loop, an ink or paper-cut piece.
+- Not for: Filmed footage (edit-video) or a 3D scene (blender).
+- Cost: Video credits (Flow or Higgsfield) for some shots, quoted before any are spent. Stills and the animatic are free.
+
+1. You: Pick the idea, format, style and credit limit
+2. Antigravity: Study any reference video
+3. Claude: Write the style guide
+4. Antigravity: Draw each character from every side
+5. Codex: Write the beat sheet and shot list
+6. Codex: Build a free animatic from still pictures
+7. You (approve): The animatic, shot list and credit quote
+8. Claude (credits): Draft each shot the cheapest way that works
+9. Codex: Add the finish and sound
+10. Claude: Run the quality gate, deliver, add lessons
+
 Added 2026-12-02 at the user's request: the workflow should know 2D animation well enough to make high-quality shorts with as little of the user's time as possible. This skill holds the craft and the quality gate. Generating clips follows `.claude/skills/veo/SKILL.md` (Flow) or `.claude/skills/higgsfield/playbook.md`, which keep their spend rules. Codex reads this file by path.
 
 ## Respect the user's time

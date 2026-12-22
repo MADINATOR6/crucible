@@ -5,6 +5,23 @@ description: Generate images and short videos with pay-as-you-go model providers
 
 # /generate
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Generate
+- Type: image
+- Makes: Images and short clips from pay-as-you-go models.
+- Pick it when: You want cheap single images, several versions, or to compare models.
+- Not for: Longer or multi-shot video (veo, higgsfield).
+- Cost: Real money, quoted first. At most US$1.00 a run unless you approve more.
+
+1. Claude: Write a separate prompt for each version
+2. Claude: Get the price without spending anything
+3. You (approve): The price
+4. Claude (money): Make them within that limit
+5. You: Choose from the gallery
+
 Run everything through the shared wrapper, from the repo root (Codex uses the same command; see AGENTS.md External Tools):
 
 ```powershell

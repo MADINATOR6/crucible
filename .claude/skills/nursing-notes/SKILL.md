@@ -5,6 +5,23 @@ description: Make source-grounded nursing study notes and a reviewer (flashcards
 
 # Nursing notes and reviewer (Claude + Codex)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Nursing notes
+- Type: study
+- Makes: Study notes with sources, flash cards, exam-style questions and cases from your own course files.
+- Pick it when: You have a topic and the course text for it.
+- Not for: Clinical decisions: it is study support only.
+- Cost: Free. Course files stay private and are never committed.
+
+1. You: Give the topic and the course file
+2. Claude: Draft the notes and questions, with a source for every fact
+3. Codex: Mark unsupported claims and write its own questions
+4. Claude: Merge both, then run the check
+5. You: Compare with your lecturer's material
+
 Shared method for both agents. Codex does not read `.claude/skills`, so both agents run the same wrapper from the repo root:
 
 ```powershell

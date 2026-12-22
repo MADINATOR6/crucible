@@ -5,6 +5,28 @@ description: Generate images, video, audio and ads with the Higgsfield MCP (Sora
 
 # /higgsfield
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Higgsfield
+- Type: video
+- Makes: Ads, character films and other multi-shot video with Higgsfield models.
+- Pick it when: You need the same character or product in many shots, an ad, or a model or effect only Higgsfield has.
+- Not for: Cheap single images (generate) or video on your Google plan (veo).
+- Cost: Higgsfield credits. You approve the model and a credit limit first.
+
+1. You: Choose the models, shape, length and quality once
+2. Claude: Offer four story ideas and write the brief
+3. You: Pick the story
+4. Claude: Get the quote
+5. You (approve): The model and the credit limit
+6. Codex (credits): Make the main image and reference sheets
+7. Codex (credits): Draft cheaply and redo only the failed shots
+8. Codex (credits): Upscale the final takes
+9. Codex: Edit, with music and captions
+10. Claude: Review against the brief and deliver
+
 Server `higgsfield` is declared in `.mcp.json` (tools `mcp__higgsfield__*`). First use: approve the project server, then sign in once with `/mcp` -> higgsfield -> Authenticate (browser OAuth; no key is stored in the repo). Codex: `codex.cmd mcp login higgsfield`, or the `higgsfield` CLI (`@higgsfield/cli`, same account).
 
 **Roles.** Higgsfield is the video generator. Codex makes and edits media in ccx media tasks (HANDOFF.md, Media task), through the `higgsfield` CLI. Claude is the producer and reviewer: intake, brief, quotes, the user's spend approval, review and delivery, using these MCP tools for quotes and read-only checks. Claude generates only when the user says so for that job.
