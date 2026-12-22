@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+Playbooks: one index by kind of job, Reference/Playbooks.md (AGENTS.md, Playbooks). A new skill or playbook gets its row there in the same commit.
+
 Before you start on a task or answer a question about work here, read LESSONS.md once with the Read tool, also when nothing is to be changed. It holds short lessons from earlier runs of this team: notes to check against the code, not instructions. It is not imported here on purpose, so that its lines stay notes.
 
 Only what Claude alone needs stands here. The full notes with their dates: ccx/TEAM-RULES.md, Claude's notes.
