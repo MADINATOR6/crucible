@@ -12,6 +12,10 @@ PowerShell 5.1 scripts, plus Node (verified v24.21.0) for `scripts/*.mjs` and `t
 
 `archive/`: retired products and folders, unchanged and not maintained. Workflow files: `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `TASK.md`, `tasks/` (one spec per concurrent task), `FRICTION.md`, `MEMORY.md` (unattended sessions only), `handoffs/`, `scripts/codex-dispatch.ps1`, `scripts/sync-mirror.ps1`, `.codex/`. Control plane: `ccx/` (policy, architecture), `scripts/ccx*.ps1`, `.claude/agents/ccx-*.md`. Obsidian (the repo root is the vault): `Start Here.md` (home), `tasks/` briefs with `crucible: brief` frontmatter, `Reference/` (decisions, approved examples, guides), `Status/` (generated from ccx state, gitignored, never edited), `scripts/crucible.ps1` (bridge), `.obsidian/plugins/crucible/` (launch commands), `.geminiignore`.
 
+# Playbooks
+
+[Reference/Playbooks.md](Reference/Playbooks.md) lists every guide by kind of job: pages and demos, 3D and pictures, film, selling, study, checking, teamwork (user request, 2026-12-23). When a job starts, open it, take the one playbook that fits and read that. When a job taught something, put it where the index's last section says, and give a new playbook a row there.
+
 # Commands
 
 Add a dev, test, lint, typecheck or build command only after it has run successfully in this repo. Never invent one.

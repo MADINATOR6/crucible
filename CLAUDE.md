@@ -42,4 +42,6 @@ Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, f
 
 Pages that impress (2026-12-21, SHOWPIECE-1, user request): before you build or restyle a page, demo, small tool, invitation or dashboard that a client, customer or guest will see, load `/showpiece`; AGENTS.md (External Tools) has the rule for all agents. When you write a Dots brief for such a page, attach the skill and its kit.
 
+Playbooks (2026-12-23, user request): every guide stands in one index sorted by kind of job, Reference/Playbooks.md; the rule is in AGENTS.md, Playbooks. A new skill or playbook gets its row there in the same commit.
+
 External tools (2026-12-20, RULES-ONCE-1, user request): the tool table and its rules stand once, in AGENTS.md (External Tools), which the import above loads. Change them there and never copy them here: `scripts/test-external-tools.ps1` fails on a long line that stands in both files.

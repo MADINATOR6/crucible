@@ -1,0 +1,92 @@
+# Playbooks
+
+Every guide this team has, sorted by the kind of job. Look here first when a job starts: find the category, read that one playbook, then build. Do not read them all.
+
+- **Claude** starts a playbook marked with a slash by typing it, for example `/showpiece`.
+- **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief.
+- **In Obsidian** the names open on GitHub, because Obsidian does not show folders that start with a dot.
+- A playbook is a method, not a permission. Spending, publishing, sending and full access keep their own approval ([AGENTS](../AGENTS.md)).
+
+| You want | Category |
+| --- | --- |
+| A page, demo, small tool, dashboard or invitation | [1. Pages and demos](#1-pages-and-demos) |
+| A 3D scene, a model, a rendered picture | [2. 3D and pictures](#2-3d-and-pictures) |
+| A film, a clip, an animation, an edit | [3. Film and animation](#3-film-and-animation) |
+| Clients, prices, first messages | [4. Selling](#4-selling) |
+| Notes and questions from your course | [5. Study](#5-study) |
+| To know whether something is really finished | [6. Checking](#6-checking) |
+| To hand work to another AI | [7. Working as a team](#7-working-as-a-team) |
+
+## 1. Pages and demos
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) `/showpiece` | Any page a client, customer or guest will see. The base for everything in this category | `.claude/skills/showpiece/SKILL.md` |
+| [Model pages](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/MODELS.md) | Which good page to learn from for which job | `.claude/skills/showpiece/MODELS.md` |
+| [Client demos](Client%20demos.md) | A demo for a trade, with an invented business: idea, facts, own look, 3D scene, one file for the phone | `Reference/Client demos.md` |
+| [Scroll site](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/scroll-site/SKILL.md) `/scroll-site` | A page that plays a film while you scroll | `.claude/skills/scroll-site/SKILL.md` |
+
+## 2. 3D and pictures
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Client demos, section 4](Client%20demos.md#4-a-3d-scene-that-does-not-look-like-boxes) | Live 3D in the browser, without a download | `Reference/Client demos.md` |
+| [Blender](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/blender/SKILL.md) `/blender` | Realistic scenes and rendered pictures | `.claude/skills/blender/SKILL.md` |
+| [Generate](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/generate/SKILL.md) `/generate` | Paid pictures, cheapest provider first | `.claude/skills/generate/SKILL.md` |
+| [Veo, picture part](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/veo/SKILL.md) `/veo` | Pictures on the Google plan, without Flow credits | `.claude/skills/veo/SKILL.md` |
+
+## 3. Film and animation
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Veo](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/veo/SKILL.md) `/veo` | Moving shots that do not exist yet, Google plan | `.claude/skills/veo/SKILL.md` |
+| [Higgsfield](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/higgsfield/SKILL.md) `/higgsfield` | Clips, ads, characters, paid credits | `.claude/skills/higgsfield/SKILL.md` |
+| [Higgsfield, long version](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/higgsfield/playbook.md) | Jobs with several shots or a character that stays the same | `.claude/skills/higgsfield/playbook.md` |
+| [2D animation](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/SKILL.md) `/animate-2d` | Animated shorts from idea to finished film | `.claude/skills/animate-2d/SKILL.md` |
+| [Creature motion](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/creature-motion.md) | How a long body moves in 2D | `.claude/skills/animate-2d/creature-motion.md` |
+| [Edit video](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/edit-video/SKILL.md) `/edit-video` | Films somebody recorded: talking head, screen, voice | `.claude/skills/edit-video/SKILL.md` |
+
+## 4. Selling
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Client demos, sections 1, 2 and 7](Client%20demos.md) | Choosing the trade, checking the facts, the first contact | `Reference/Client demos.md` |
+| [Income research](../handoffs/INCOME-1-report.md) | What sells online, at which price, with sources (December 2026) | `handoffs/INCOME-1-report.md` |
+| Selling playbook | One pilot instead of ten apps: offers, test prices, when to stop | Private, in the user's Drive: `SELLING-PLAYBOOK.md` |
+
+Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's Drive.
+
+## 5. Study
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Nursing notes](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/nursing-notes/SKILL.md) `/nursing-notes` | Notes and practice questions from your own course text. Course files stay private | `.claude/skills/nursing-notes/SKILL.md` |
+
+## 6. Checking
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Showpiece, section 7](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) | A page: `node scripts/page-check.mjs <page>`, seven questions, a judge who did not build it | `.claude/skills/showpiece/SKILL.md` |
+| [Client demos, section 2](Client%20demos.md#2-check-the-facts-before-the-look) | Names, claims, numbers, sums, languages | `Reference/Client demos.md` |
+| [Fable judge](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/fable-judge/SKILL.md) `/fable-judge` | Whether a "done" report is true | `.claude/skills/fable-judge/SKILL.md` |
+| [Review checklist](Review%20checklist.md) | A reviewer who has seen nothing of the work | `Reference/Review checklist.md` |
+| [Security bugs](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/offensive-bug-identification/SKILL.md), [security report](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/offensive-reporting/SKILL.md) | Our own code or work with written authorisation only | `.claude/skills/offensive-bug-identification/SKILL.md`, `.claude/skills/offensive-reporting/SKILL.md` |
+
+## 7. Working as a team
+
+| Playbook | Use it for | Path |
+| --- | --- | --- |
+| [Team map](Team%20map.md) | Which AI gets which job, and what each plan allows | `Reference/Team map.md` |
+| [Dots](Dots.md) | Giving ChatGPT Dots a big build | `Reference/Dots.md` |
+| [Writing a brief](Writing%20a%20brief.md) | A task that an AI can finish in one run | `Reference/Writing a brief.md` |
+| [Handoff](../HANDOFF.md) | The contract when work changes hands | `HANDOFF.md` |
+| [Skydive](Skydive.md) | Controlling the PC by voice | `Reference/Skydive.md` |
+
+## Where a new lesson goes
+
+1. **One line that helps any job:** [LESSONS](../LESSONS.md), at most 320 characters.
+2. **It makes one kind of job better:** into the playbook of that category, at the step where it is needed. Say what was measured and when.
+3. **A new kind of job, done at least once:** a new playbook, `Reference/<name>.md`, and a row in the table above. A playbook without a row here will not be found.
+4. **A tool or a limit:** [EXTERNAL-TOOLS](../EXTERNAL-TOOLS.md) or the Team map.
+
+Never write private data, real client names or keys into a playbook. Replace what turned out to be wrong; do not add a second version beside it.
