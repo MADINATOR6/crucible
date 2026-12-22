@@ -1,4 +1,5 @@
-// Checks the "In short" block at the top of every playbook (.claude/skills/<id>/SKILL.md).
+// Checks the "In short" block at the top of every playbook: each .claude/skills/<id>/SKILL.md must have one, and every
+// Reference/*.md that has one is a playbook too.
 // The command centre reads these blocks, so a playbook is described in one place only.
 //   node scripts/check-playbooks.mjs          exit 1 and a list when a block is missing or broken
 //   node scripts/check-playbooks.mjs --json   the parsed blocks, as the command centre gets them
@@ -57,8 +58,12 @@ function selfTest() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--test')) process.exit(selfTest());
-  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.claude', 'skills');
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, '.claude', 'skills'), ref = path.join(root, 'Reference');
   const all = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md'))).map((d) => parsePlaybook(fs.readFileSync(path.join(dir, d, 'SKILL.md'), 'utf8'), d));
+  for (const f of fs.readdirSync(ref).filter((n) => n.endsWith('.md'))) {
+    const text = fs.readFileSync(path.join(ref, f), 'utf8');
+    if (/^## In short\s*$/m.test(text)) all.push({ ...parsePlaybook(text, f.slice(0, -3).toLowerCase().replace(/[^a-z0-9]+/g, '-')), path: `Reference/${f}` });
+  }
   if (process.argv.includes('--json')) { console.log(JSON.stringify(all, null, 1)); process.exit(0); }
   const bad = all.filter((p) => p.faults.length);
   for (const p of bad) for (const f of p.faults) console.log(`FAIL ${p.id}: ${f}`);
