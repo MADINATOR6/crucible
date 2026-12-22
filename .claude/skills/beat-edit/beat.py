@@ -738,14 +738,15 @@ def render_clip(job):
         M0, s0 = matrix(f); M1, s1 = matrix(f + shutter)
         far = np.abs(M1 @ corners - M0 @ corners).max()
         passed = (s1 - s0) * i['fps']
-        fast = passed > .6  # more than the camera's own blur covers: pictures between the recorded ones, or a wheel is seen twice
+        fast = passed > .9  # far more than the camera's own blur covers: only then pictures are invented between the recorded ones
+        one = int(round(s0 * i['fps']))  # otherwise one recorded picture for the whole exposure: two would show every wheel twice
         N = int(np.clip(max(far / (4 if draft else 2.5), min(16, passed * 6) if fast else 0), 1, 6 if draft else 24))
         acc = None
         for j in range(N):
             M, s = matrix(f + shutter * j / N) if N > 1 else (M0, s0)
             q = s * i['fps']
             slow = (s1 - s0) * i['fps'] / shutter < .95
-            pic = between(int(q), q - int(q)) if fast or slow and N <= 4 else frame(int(round(q)))
+            pic = between(int(q), q - int(q)) if fast or slow and N <= 4 else frame(one)
             w = cv2.warpAffine(pic, M, (W, H), flags=cv2.INTER_CUBIC if N == 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
             acc = w.astype(np.float32) if acc is None else cv2.accumulate(w, acc)
         im = np.clip(acc / N, 0, 255).astype(np.uint8)

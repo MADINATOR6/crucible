@@ -10,7 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
-- 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, judges who see no names. Of four old guides three lost to none. What helped was short: the finished result with its values first, wiring and history in side files (source: the NOTES.md beside each guide)
+- 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Five of six first versions lost: too careful, too long. Ask the judges what the better one has, put that in, test again on a new job; finished result with its values first (source: the NOTES.md beside each guide)
 - 2026-12-22 [claude] [agents] A helper of the type general-purpose starts with 116,000 tokens of rules, plugins and tool names, ccx-scout with 32,000 and generalist with 35,000. Take the small types whenever their tools are enough (source: Reference/Team map.md, Measured)
 - 2026-12-22 [claude] [claude-ai] The connector answers "not found" for somebody else's public claude.ai page. The user presses "Make your own" in Explore and confirms; then `read_artifact` reads the copy whole. Check `list_artifacts` first: a reported copy may be missing (source: SHOWPIECE-5)
 - 2026-12-22 [claude] [claude-ai] A page on claude.ai is a demo, not a client's live form: signed-out guests have no database, and people from outside can save nothing unless they are made editors. RSVP, booking and votes with outside guests need another home (source: SHOWPIECE-5)

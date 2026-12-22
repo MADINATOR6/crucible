@@ -11,7 +11,7 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 
 ## 1. What a good one looks like
 
-- **Words somebody can retell.** Six to nine of them on two or three cards in the first two seconds, each cut on the beat; the last shot brings the answer. "THE DEVIL HAS A GATE / THEY BROUGHT A RUBBER BOAT", at the end "THE DEVIL WAS HOME". Or one odd true fact: "53 YEARS / NOBODY WENT BACK / UNTIL THEM". Numbers and places mean nothing to a stranger. Behind the words something burns, moves or looks at you.
+- **Words somebody can retell.** Six to nine of them on two or three cards in the first two seconds, each cut on the beat; the last shot brings the answer. "THE DEVIL HAS A GATE / THEY BROUGHT A RUBBER BOAT", at the end "THE DEVIL WAS HOME". Or one odd true fact, shown at once and answered at the end: "NO FRONT WINDOW / JUST A SCREEN", then "HE FLEW IT ANYWAY" on the pilot's laugh. Numbers and places mean nothing to a stranger. Behind the words something burns, moves or looks at you.
 - **The drop comes at second 3 to 3.5** (at 150 beats a minute that is beat 8). Before it a tension you can count or hear: 3-2-1, an engine starting. The last quarter to half beat is black, the sound sucked away.
 - **The drop throws the picture itself:** the promised action exactly on the beat (`land`), best with a person or the whole subject in it, and within half a second the picture turns (`turn` from level to steep) or rushes in. Plus flash, shake, punch.
 - **The name straight after it,** 1 to 1.5 s after the drop, for two or three beats: huge letters in the real picture with the subject in front of them (`poster` without `color`). That is what people screenshot.
@@ -19,7 +19,7 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 - **Then one beat a shot, and movement carries one shot into the next.** Two of three cuts have a move that goes on in the same direction (section 4); the rest are hard cuts, best as bursts of four half beats. 35 to 47 cuts in 16 s, nothing longer than four beats.
 - **The middle climbs.** Three similar shots in a row are one too many. Two thirds in, a second peak: the biggest hit held for two or three beats, slowed, with a face. A strong effect, such as all red, keeps a rule (only on the heaviest beats); scattered, it is flicker.
 - **The subject fills the height.** A long thing seen from the side (jet, train, board, boat, a car from above) stands upright: `turn` 90 or -90 shows all of it, sharper than any crop. A car on the road stays level or leans 10 to 20 degrees; go close instead.
-- **The end is the beginning.** After the last line the last clip runs into the first picture: same recording, `land` = the second where clip 1 starts, on the last beat, ending at its `focus` and `zoom`. That buys the second look.
+- **The end is the beginning.** The last line stands two beats, not four, and never on a face or a badge. After it the last clip runs into the first picture: same recording, `land` = the second where clip 1 starts, on the last beat, ending at its `focus` and `zoom`. That buys the second look.
 - **One look for all of it:** `night`, `hot`, `mono` or `clean`; for one strong colour `mono` with `accent`. The subject stays bright: what is moody on your screen is mud on a phone. No split screens, no explaining captions.
 
 ## 2. Order of work

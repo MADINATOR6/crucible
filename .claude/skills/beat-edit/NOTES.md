@@ -72,4 +72,8 @@ What they praised in ours: the opening words, the story, the black gap before th
 
 The reason all four gave: a joke with a pay-off that can be retold, and the loop. What the other film did better: one strong idea of colour that changes the world at the drop. What all four want changed in ours: the middle is a row of similar shots with red flashes that follow no rule, and two whips are only smear. The first went into section 1, the second into the tool.
 
+**The jet again, with the guide of round three: 4 to 0,** one clear, three narrow, against the very film that had won round two 4 to 0 (but on the job the guide was corrected on). The reason all four gave: something to tell a friend. "NO FRONT WINDOW / JUST A SCREEN", a countdown on the real 3 and 2 beside the runway, and at the end "HE FLEW IT ANYWAY" on the soaked, laughing pilot. The rival had the darker look, the smoother moves and the harder drop, but only mood. Wanted from ours: the last shot of the pilot stood 1.7 s, the text covered the badges, four landing shots in a row were alike.
+
+**So far, with : without the guide.** Version one 0 : 4 (rocket). Version two 0 : 4 (jet), 2 : 2 (rocket). Version three 4 : 0 (rapid, new), 4 : 0 (jet, corrected on it). The lines added since then are not tested.
+
 The judges see pictures and measurements, not the running film with sound, and they are Claude, like the builders. No viewer has seen any of these films.
