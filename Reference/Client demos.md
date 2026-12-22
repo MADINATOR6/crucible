@@ -93,6 +93,9 @@ What the judge saw and the builders and their coordinator had not, on ten pages 
 - **Switches looked like choices, and two questions stood in one row** ("Plain" beside "Gloss"). One row, one question, with a short name in front.
 - **Two pages in one series had the same place and the same people,** although each looked right alone. Give places, figures and handles to one page each when you write the art directions.
 - **The lower half fell back to a form on flat colour.** Carry one object from the scene down to the request.
+- **A total did not match its parts.** 12.0 + 10.2 + 7.7 + 5.8 stood beside 35.6, because the page had added the unrounded sides. Add what is shown. A judge who works the sums out again finds this; an automatic check does not.
+
+Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the first round, 11 to 14 in the second (the lowest was a page the judge saw for the first time), and 13 to 14 for the three pages judged a third time. The judge gave each fault with picture, place in pixels and one change; the builder repaired only those. Two such rounds were enough. After the last round somebody still has to look at every page, because a repair can cover something new.
 
 ## 6. One file for the phone
 
