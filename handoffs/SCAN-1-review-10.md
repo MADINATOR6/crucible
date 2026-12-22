@@ -1,0 +1,12 @@
+# SCAN-1 review 10: Codex's check of the SCAN-1 slice (Codex, gpt-6.3-astra, effort high, workspace-write sandbox in a scratch clone)
+
+Slice branch claude/scan-google-tokens at c5c580f (commit c5c580f75a8511040d48bcd9a173ade85da1dbb5), built by Claude (claude-code-cloud). Run through the run hook as job SCAN-1-review10. Review cycle 10, past the cap of two review cycles (AGENTS.md, Caps): the owner approved this extra cycle on Wed 23 Dec 2026 AEDT ("Correct both reports and check again"). Claude reproduced findings 1 and 2 in JavaScript. For finding 1: the version before this slice showed both values, `guard scan` reports the text, and the Codex bridge hides both. Not yet fixed. The synthetic examples of findings 1 and 2 are written out in words in square brackets, because the secret scan with this slice's patterns refuses them.
+
+Findings:
+1. **High — `ccx/policy.json:218`.** Pattern 10 consumes a second quoted key when its value starts on the next line. In valid JSON [an object on two lines: a quoted password key with an 8-letter value, then on the same line a quoted client secret key and its colon, and that key's own 8-letter value on the next line] (actual newline), both PowerShell and cloud redaction expose [the second value]. Both hide it when the second field stands alone. The scan flags the first field. This violates the quoted-key promise and falls outside the documented limits. Add a regression test and preserve redaction of the second value.
+2. **Low — `ccx/policy.json:218`.** Ordinary configuration code such as [a quoted password key whose value is process.env.DB_PASSWORD] and Python’s equivalent using `os.environ` now fails the scan. This follows the chosen unquoted-value rule but warrants a documented false-positive limit.
+3. **Low — `handoffs/SCAN-1-report.md:122–123`.** The separator description needs qualification. With separators before and after a hidden AWS-shaped piece, both lists hide the whole token. Short bodies can also be hidden through marker handling. These are conservative exceptions, not new disclosures.
+
+Untested: Windows PowerShell 5.1, the exact historical random samples and full integration suites. The three new test bodies passed in memory. An independent 5,544-case comparison found no additional disclosure against `31de57e`, no JavaScript/.NET scan differences and no unexpected silent cases. Long synthetic inputs showed no new matching slowdown. The revised best-effort token policy is otherwise consistent with the evidence.
+
+Verdict for SCAN-1: REQUEST_CHANGES
