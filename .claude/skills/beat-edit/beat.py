@@ -31,7 +31,7 @@ def run(cmd, **kw):
 def probe(path):
     if re.search(r'\.(ts|mts|m2ts|mpg|mpeg|vob)$', str(path), re.I):
         raise SystemExit(f'{path}: seeking is not exact in this kind of file. Repack it first: ffmpeg -i "{Path(path).name}" -c copy "{Path(path).stem}.mp4"')
-    r = run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate,sample_aspect_ratio,color_transfer,duration:'
+    r = run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,avg_frame_rate,sample_aspect_ratio,color_transfer,color_space,duration:'
              'stream_side_data=rotation:format=duration', '-of', 'json', str(path)])
     d = json.loads(r.stdout)
     s = next((x for x in d['streams'] if x['codec_type'] == 'video'), None)
@@ -45,7 +45,7 @@ def probe(path):
     if abs(int(rot)) % 180 == 90:
         w, h = h, w
     return dict(w=w, h=h, fps=float(n) / float(m or 1), dur=min(length), sound=any(x['codec_type'] == 'audio' for x in d['streams']),
-                hdr=s.get('color_transfer') in ('arib-std-b67', 'smpte2084'))
+                hdr=s.get('color_transfer') in ('arib-std-b67', 'smpte2084'), guess709=s['height'] >= 720 and s.get('color_space', 'unknown') == 'unknown')
 
 
 def save_jpg(path, im, quality=84):  # cv2.imwrite fails without a word on Windows when the path holds an accent
@@ -221,9 +221,12 @@ def write_wav(path, x, sr=44100):
 
 # ---------------------------------------------------------------- footage
 
-def read_frames(path, start, length, w, h, fps=None, gray=False):
+COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']  # untagged, phones guess
+
+
+def read_frames(path, start, length, w, h, fps=None, gray=False, guess709=False):
     """Frames from `start` on, scaled to w x h. A web address works too: only these seconds are fetched."""
-    vf = f'scale={w}:{h}:flags=bicubic' + (f',fps={fps}' if fps else '')
+    vf = f'scale={w}:{h}:flags=bicubic' + (':in_color_matrix=bt709' if guess709 else '') + (f',fps={fps}' if fps else '')
     px, ch = ('gray', 1) if gray else ('bgr24', 3)
     p = subprocess.Popen(['ffmpeg', '-v', 'fatal', '-threads', '2', '-ss', f'{max(0, start):.4f}', '-i', str(path), '-t', f'{length:.4f}', '-an',
                           '-vf', vf, '-f', 'rawvideo', '-pix_fmt', px, '-'], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -545,7 +548,7 @@ def render_clip(job):
     scale = min(1.0, max(W / i['w'], H / i['h']) * zmax * 1.02)
     sw, sh = round(i['w'] * scale / 2) * 2, round(i['h'] * scale / 2) * 2
     track = np.array(c['track'])
-    frames_in = read_frames(c['src'], c['in'], track[-1] + 3 / i['fps'], sw, sh, i['fps'])  # phones record unevenly: even it out
+    frames_in = read_frames(c['src'], c['in'], track[-1] + 3 / i['fps'], sw, sh, i['fps'], guess709=i['guess709'])  # phones record unevenly: even it out
     path = follow(c, W, H) if 'follow' in c else None
     focus = np.array(c.get('focus', [.5, .5]), float).reshape(-1, 2)  # one point, or two: the picture glides from one to the other
     place = np.array(c.get('place', [.5, .5]), float)
@@ -632,7 +635,7 @@ def render_clip(job):
     grain = (rng.normal(0, 1, (H // 2 + 64, W // 2 + 64)) * g.get('grain', 0)).astype(np.float32)
     band = e.get('bars', 0)
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-an',
-                            '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-pix_fmt', 'yuv420p', str(out)], stdin=subprocess.PIPE)
+                            '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
     fb = e['music']['beat'] * fps
     for f in range(n):
         shutter = 1.0 if (enter and f < move) or (leave and f >= n - move) else e.get('shutter', .5)
@@ -679,7 +682,7 @@ def render_clip(job):
             if 'split' in h['do'] and d < 8 * fps / 30:
                 o = int(round(W * .012 * a * math.exp(-d / (3 * fps / 30))))
                 if o:
-                    im[..., 2] = np.roll(im[..., 2], o, 1); im[..., 0] = np.roll(im[..., 0], -o, 1)
+                    im[:, o:, 2] = im[:, :-o, 2].copy(); im[:, :-o, 0] = im[:, o:, 0].copy()
         if g.get('grain'):
             ox, oy = rng.integers(0, 60, 2)
             im += cv2.resize(grain[oy:oy + H // 2, ox:ox + W // 2], (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
@@ -774,7 +777,7 @@ def render(edit, out, draft=False, jobs=None):
     gain = 0 if e.get('silent') else min(e.get('lufs', -14) - float(m['input_i']), 12)  # plain gain and a limiter: loudnorm alone would pump the drop
     run(head[:2] + ['error'] + head[3:] + ['-f', 'concat', '-safe', '0', '-i', str(lst), '-filter_complex',
         blend + f',volume={gain:.2f}dB,alimiter=limit=0.82:level=0:attack=2:release=60[a]', '-map', '2:v', '-map', '[a]', '-c:v', 'libx264',
-        '-preset', 'veryfast' if draft else 'medium', '-crf', '22' if draft else '17', '-pix_fmt', 'yuv420p', '-r', str(e['fps']),
+        '-preset', 'veryfast' if draft else 'medium', '-crf', '22' if draft else '17', '-pix_fmt', 'yuv420p', *COLOUR, '-r', str(e['fps']),
         '-c:a', 'aac', '-b:a', '256k', '-ar', '44100', '-t', f'{length:.4f}', '-movflags', '+faststart', str(out)])
     return e, notes, len(todo)
 
@@ -889,6 +892,8 @@ def test():
         (td / 'edit.json').write_text(json.dumps(edit))
         e, notes, made = render(td / 'edit.json', td / 'out.mp4')
         ok('five clips made', made == 5)
+        tags = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space', '-of', 'csv=p=0', str(td / 'out.mp4')]).stdout.decode()
+        ok('colours are labelled', 'bt709' in tags)
         bad, info = check(td / 'out.mp4', td / 'edit.json'); print('     ' + '\n     '.join(info)); ok('the film passes its own check', not bad, '; '.join(bad))
         pics = list(read_frames(td / 'out.mp4', 0, 99, 270, 480, None, True))
         f = int(4 * e['music']['beat'] * 30); seen = (np.median(pics[f][200:280, 100:170]) - 30) / 200 * 12
