@@ -20,17 +20,17 @@ User request, 22 Dec 2026: "Set up auto-updates", so that nobody has to save the
 - A copy in `plugins/crucible-showpiece/`, not the skill's own folder as the plugin: that folder lacks the checker, and a `plugin.json` inside `.claude/skills/` would turn `/showpiece` into a plugin skill here.
 - The copy is exact. The guide's text now works in both places, so nothing is rewritten on the way.
 - The version is the UTC time of the build to the millisecond, or one more than the last one when the clock is behind it, so it always rises. An update is fetched only under a new version. Two branches with different copies give a Git conflict in `plugin.json`; then run `node plugins/sync.mjs`, which writes the file anew above both versions. Picking one side by hand would publish new files under a version that is already out, and no check can see that.
-- `sync.mjs` reads and checks everything before it writes: a missing skill, a link or a junction stops it with nothing changed. The new version is written before the files, so an interrupted build is seen and done again. The copy is built anew each time, so a file renamed only in upper and lower case is right on Windows too.
+- `sync.mjs` reads and checks everything before it writes: a missing or empty skill, a link or a junction, an open Git conflict or a second checker inside the skill stops it with nothing changed. The new version is written before the files, and moved into place in one step, so an interrupted build is seen and done again and never loses the last version. The copy is built anew each time, so a file renamed only in upper and lower case is right on Windows too.
 - No GitHub Actions workflow: the repository runs none. `node plugins/sync.mjs` is run by whoever changes the skill, and `page-check.mjs --test` fails until then.
 - What is merged into `main` reaches the user's Claude account without another question, so the review before a merge is the safeguard.
 
 ## Done when
 
 - [x] `claude plugin validate --strict` passes for the marketplace and the plugin.
-- [x] `node --test plugins/sync.test.mjs`: an old, changed, extra and missing file, a broken and a conflicted manifest, an interrupted build, a clock that is behind, a missing skill and links.
+- [x] `node --test plugins/sync.test.mjs`: an old, changed, extra and missing file, a broken and a conflicted manifest, an interrupted build, a manifest cut off while it is written, a clock that is behind, a missing, empty, conflicted or doubled source, and links.
 - [x] With Claude Code and a stand-in Git remote: add the marketplace, install, change the skill, update; the change arrives. The installed checker passes `harbour.html` from a folder outside the repository.
 - [x] `node scripts/page-check.mjs --test` passes.
-- [ ] Codex reviews the change; its answers are recorded in the pull request. Round one on 69ed218: FAIL, four blocking findings, all in `sync.mjs`; all seven findings are repaired.
+- [ ] Codex reviews the change; its answers are recorded in the pull request. Round one on 69ed218: FAIL, four blocking findings, all in `sync.mjs`; all seven findings are repaired. Round two on ab574e8, joined with pull request 32: REQUEST_CHANGES, three high, two medium and one low; all six were reproduced or compared, and are repaired. Nobody but the author has checked these repairs yet.
 - [ ] After the merge, on claude.ai: the user adds `MADINATOR6/crucible` with **Sync automatically** on, installs `crucible-showpiece` and removes the uploaded copy.
 
 ## Verify

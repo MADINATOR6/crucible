@@ -15,16 +15,19 @@ const manifestOf = version => JSON.stringify({
   author: { name: 'MADINATOR6', url: 'https://github.com/MADINATOR6/crucible' },
 }, null, 2) + '\n';
 const stop = why => { console.error(why); process.exit(1); };
-const linked = p => fs.lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink();   // true for a Windows junction too
+const noLinks = list => { const link = list.find(p => fs.lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink()); if (link) stop(`Nothing was changed: ${path.relative(repo, link)} is a link.`); };   // sees a Windows junction too
 const files = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => !f.isDirectory()).map(f => path.join(f.parentPath, f.name));
 
 // Everything is read and checked before anything is written.
 const skill = path.join(repo, '.claude', 'skills', 'showpiece'), checker = path.join(repo, 'scripts', 'page-check.mjs');
-for (const need of [path.join(skill, 'SKILL.md'), path.join(skill, 'template', 'kit.js'), checker]) if (!fs.existsSync(need)) stop(`Nothing was changed: ${path.relative(repo, need)} is missing.`);
-const from = new Map(files(skill).map(f => [path.relative(skill, f), f])).set(path.join('scripts', 'page-check.mjs'), checker);
-const there = fs.existsSync(copy) ? files(copy) : [];
-const link = [path.join(repo, '.claude'), path.dirname(skill), skill, plugin, path.dirname(manifest), manifest, path.dirname(copy), copy, ...there, ...from.values()].find(linked);
-if (link) stop(`Nothing was changed: ${path.relative(repo, link)} is a link.`);
+const bundled = path.join('scripts', 'page-check.mjs');
+noLinks([path.join(repo, '.claude'), path.dirname(skill), skill, path.dirname(checker), checker, plugin, path.dirname(manifest), manifest, path.dirname(copy), copy]);   // before anything behind them is listed
+for (const need of [path.join(skill, 'SKILL.md'), path.join(skill, 'template', 'kit.js'), checker]) { const s = fs.statSync(need, { throwIfNoEntry: false }); if (!s?.isFile() || !s.size) stop(`Nothing was changed: ${path.relative(repo, need)} is missing or empty.`); }
+if (fs.existsSync(path.join(skill, bundled))) stop(`Nothing was changed: ${path.relative(repo, path.join(skill, bundled))} would be lost, because the checker takes its place in the copy.`);
+const from = new Map(files(skill).map(f => [path.relative(skill, f), f])).set(bundled, checker), there = fs.existsSync(copy) ? files(copy) : [];
+noLinks([...there, ...from.values()]);
+const clash = [...from.values()].find(f => /^(<{7}|>{7}) /m.test(fs.readFileSync(f, 'utf8')));
+if (clash) stop(`Nothing was changed: ${path.relative(repo, clash)} still holds a Git conflict.`);
 
 const said = fs.existsSync(manifest) ? fs.readFileSync(manifest, 'utf8') : '';
 const versions = [...said.matchAll(/"version": "(\d+)\.(\d+)\.(\d+)"/g)].map(v => v.slice(1).map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]), last = versions.at(-1) ?? [0, 0, 0];
@@ -38,7 +41,9 @@ else {
   const now = new Date(), day = [now.getUTCFullYear(), (now.getUTCMonth() + 1) * 100 + now.getUTCDate(), now % 864e5];   // the last part is the millisecond of the UTC day
   const later = day[0] - last[0] || day[1] - last[1] || day[2] - last[2], version = (later > 0 ? day : [last[0], last[1], last[2] + 1]).join('.');
   // The new version is written first: stop anywhere after it and the files do not match yet, so the next run sees it and builds again.
-  fs.mkdirSync(path.dirname(manifest), { recursive: true }); fs.writeFileSync(manifest, manifestOf(version));
+  // It is written beside its place and then moved in one step, so a build cut off while writing cannot lose the last version.
+  const fresh = path.join(here, '.plugin.json.new');
+  fs.mkdirSync(path.dirname(manifest), { recursive: true }); fs.rmSync(fresh, { force: true }); fs.writeFileSync(fresh, manifestOf(version)); fs.renameSync(fresh, manifest);
   fs.rmSync(copy, { recursive: true, force: true });
   for (const [f, source] of from) { fs.mkdirSync(path.dirname(path.join(copy, f)), { recursive: true }); fs.copyFileSync(source, path.join(copy, f)); }
   console.log(`Plugin ${version}: ${from.size} files (changed: ${wrong.join(', ')}).`);
