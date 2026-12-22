@@ -1131,17 +1131,26 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
     const bad = cli(root, ['usage', 'fix', '--row', row.row_id, ...args, '--reason', 'a test']);
     assert.notEqual(bad.status, 0, args.join(' ')); assert.match(bad.stderr, why, args.join(' '));
   }
-  // A redaction that never settles (a pattern that matches its own marker and grows it) refuses the row.
-  const pol = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8')); pol.redaction.patterns.push('REDACTED');
+  // The number of passes is fixed at 12 and counted here by the row, not timed: each keyword before the address takes one
+  // pass, and the first pass makes the address a marker, so 11 keywords settle in the 12th pass and 12 do not.
+  const stack = (n) => cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', kw.repeat(n) + fakeMail('a', 'b.cd')]);
+  const eleven = stack(11); assert.equal(eleven.status, 0, eleven.stderr);
+  assert.equal(usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note, '[REDACTED:secret]');
+  const rowsBefore = usage.ledger(root).length; const refused = (r, why) => { assert.notEqual(r.status, 0); assert.match(r.stderr, why); assert.equal(usage.ledger(root).length, rowsBefore, 'nothing stored'); };
+  refused(stack(12), /its redaction does not settle \(still changing after pass 13, /);
+  // With patterns that match their own marker: one that grows once and then settles is stored; one that never settles, and
+  // one where a shrinking part hides another part's growth, stop at the same fixed pass; one that multiplies stops earlier.
+  const pol = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8'));
+  const withPattern = (p, note) => {
+    writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify({ ...pol, redaction: { ...pol.redaction, patterns: [...pol.redaction.patterns, p] } }));
+    return cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', note]);
+  };
+  const mail = fakeMail('a', 'b.cd');
+  const once = withPattern('REDACTED', 'see ' + mail); refused(once, /still changing after pass 13, /);
+  refused(withPattern('REDACTED:secret', `${kw}abcdefgh ${kw.repeat(600)}${mail}`), /still changing after pass 13, /);
+  refused(withPattern('E', 'see ' + mail), /still changing after pass ([2-9]|1[0-2]), \d{5,} characters/);
+  const chain = withPattern('email', `${mail} ${kw.repeat(4)}${mail}`); assert.equal(chain.status, 0, chain.stderr);
   writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
-  const loop = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'see ' + fakeMail('a', 'b.cd')]);
-  assert.notEqual(loop.status, 0); assert.match(loop.stderr, /its redaction does not settle/);
-  // A growing redaction is refused at its first growing pass, not after a rescan per character: 80 addresses stay fast.
-  const startedAt = Date.now();
-  const wide = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', Array.from({ length: 80 }, (_, i) => fakeMail('a' + i, 'b.cd')).join(' ').slice(0, 290)]);
-  assert.notEqual(wide.status, 0); assert.match(wide.stderr, /its redaction does not settle/);
-  assert.ok(Date.now() - startedAt < 2000, `refused in ${Date.now() - startedAt} ms`);
-  pol.redaction.patterns.pop(); writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
   // The dispatch id rule binds a fixed task id only on a dispatch row; an ordinary usage row keeps its own rule.
   const plain = usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', provider: 'google', agent_id: 'gemini-app', task_id: 'team/job-1', status: 'success', source: 'estimate', units: 1 }, root);
   const moved = cli(root, ['usage', 'fix', '--row', plain.row_id, '--task-id', 'team/job-2', '--reason', 'a test']);

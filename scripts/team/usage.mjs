@@ -55,6 +55,7 @@ export function validateRow(row, q) {
   return errors;
 }
 
+const SETTLE_PASSES = 12, SETTLE_CHARS = 20000; // a ledger row is about 1,000 characters
 export function record(fields, root = ROOT) {
   const q = quotas(root);
   const at = now().toISOString();
@@ -62,18 +63,17 @@ export function record(fields, root = ROOT) {
   // The check is made on the row as it will be stored. The redaction can change a value (an id that held a phone number)
   // or lengthen a note, and one pass can uncover a match for the next (a keyword before an e-mail address becomes a secret
   // once the address is a marker), so it runs until nothing changes; appendJsonl's own pass then changes nothing, and the
-  // stored row is the checked row. Every pass after the first folds a keyword of three or more characters into a marker,
-  // so it takes characters off. A pass after the first that makes the row longer (a pattern that matches its own marker
-  // and grows it) is refused at once rather than rescanned, and a row still changing after as many passes as it has
-  // characters is refused too, rather than stored unchecked.
+  // stored row is the checked row. A row still changing after SETTLE_PASSES is refused rather than stored unchecked, and
+  // so is one that passes SETTLE_CHARS (a pattern that matches its own marker can multiply it with each pass). Both
+  // limits are fixed, so the work is bounded whatever the patterns or the text do; no rule guesses whether it converges.
+  // ponytail: a note that needs more passes (one per keyword stacked before one secret) is refused, with this reason.
   let stored = redactValue(row, root);
-  let size = JSON.stringify(stored).length;
-  for (let left = JSON.stringify(row).length + 10; ; left--) {
+  for (let pass = 1; ; pass++) {
     const again = redactValue(stored, root);
     const text = JSON.stringify(again);
     if (text === JSON.stringify(stored)) break;
-    if (left <= 0 || text.length > size) throw new Error('ledger row refused: its redaction does not settle');
-    stored = again; size = text.length;
+    if (pass >= SETTLE_PASSES || text.length > SETTLE_CHARS) throw new Error(`ledger row refused: its redaction does not settle (still changing after pass ${pass + 1}, ${text.length} characters)`);
+    stored = again;
   }
   const errors = validateRow(stored, q);
   if (errors.length) throw new Error('ledger row refused: ' + errors.join('; '));
