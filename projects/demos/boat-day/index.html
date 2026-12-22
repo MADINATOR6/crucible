@@ -48,6 +48,7 @@ header { position: absolute; z-index: 5; left: clamp(16px, 3.4vw, 48px); right: 
 @media (max-width: 700px) and (max-height: 740px) {   /* a phone whose browser bars take a slice of the height */
   #day { height: clamp(640px, 100svh, 740px) } #say p { display: none } html[lang=ja] h1 { font-size: 19px } #line { top: 34.5% } #clock { top: 22.8%; height: 7.8% } #demo { top: 18.6% } #berth { top: calc(34.5% + 28px); height: 60px } #where { top: calc(34.5% + 98px); font-size: 16px } #rope { top: 59.3% } #foot { bottom: 9px; gap: 7px 10px } #verdict { font-size: 15.5px; line-height: 1.22 } #hint { display: none }
 }
+@media (min-width: 701px) and (max-height: 480px) { #say { top: 21px } h1, html[lang=ja] h1 { font-size: 19px; white-space: nowrap } #say p, #where { display: none } #rope, .gap { top: 71% } }   /* a phone held sideways: the words go up, out of the way of the sun, and the underlined float says where the boat is */
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { transition: none !important } }
 </style></head>
 <body>

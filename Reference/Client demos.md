@@ -73,7 +73,7 @@ Learned while building the twelve, so that nobody pays for it twice:
 
 ## 5. Test, look, judge
 
-1. `node scripts/page-check.mjs <page>`: no FAIL.
+1. `node scripts/page-check.mjs media-out/demos/<name>.html`: no FAIL, and look at every LOOK. When the checker on `main` gets better, send finished pages through it again.
 2. Look at the pictures yourself at desk and phone size, after every step.
 3. **The generic test.** It goes back when one answer is yes:
    - Would the first picture still look right with another trade's name on it?
@@ -93,13 +93,16 @@ What the judge saw and the builders and their coordinator had not, on ten pages 
 - **Switches looked like choices, and two questions stood in one row** ("Plain" beside "Gloss"). One row, one question, with a short name in front.
 - **Two pages in one series had the same place and the same people,** although each looked right alone. Give places, figures and handles to one page each when you write the art directions.
 - **The lower half fell back to a form on flat colour.** Carry one object from the scene down to the request.
+- **Held sideways, a phone gets the desk layout on 390 px of height.** On three of fourteen finished pages words then lay on each other: the sun on the headline, a hint on a label, five slider names in one heap. The newer checker found them. One rule for `(min-width: 701px) and (max-height: 480px)` repaired each demo.
 - **A total did not match its parts.** 12.0 + 10.2 + 7.7 + 5.8 stood beside 35.6, because the page had added the unrounded sides. Add what is shown. A judge who works the sums out again finds this; an automatic check does not.
 
 Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the first round, 11 to 14 in the second (the lowest was a page the judge saw for the first time), and 13 to 14 for the three pages judged a third time. The judge gave each fault with picture, place in pixels and one change; the builder repaired only those. Two such rounds were enough. After the last round somebody still has to look at every page, because a repair can cover something new.
 
 ## 6. One file for the phone
 
-`node projects/demos/tools/build.mjs <name>` puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file, so a green build means it is complete.
+`node projects/demos/tools/build.mjs <name>` puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file. A file name that a script puts together is not seen by it, so the built file, not the folder, goes through `page-check`.
+
+**Licences travel with the file.** The 3D library's licence text stands at the top of `lib/three.min.js` and the builder takes it along; never strip it. Typefaces carry theirs inside.
 
 A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 

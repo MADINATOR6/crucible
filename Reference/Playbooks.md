@@ -78,6 +78,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | --- | --- | --- |
 | [Team map](Team%20map.md) | Which AI gets which job, and what each plan allows | `Reference/Team map.md` |
 | [Dots](Dots.md) | Giving ChatGPT Dots a big build | `Reference/Dots.md` |
+| [Dots draft, team polish](Dots%20draft,%20team%20polish.md) | A big build where Dots makes the first version and the others improve it | `Reference/Dots draft, team polish.md` |
 | [Writing a brief](Writing%20a%20brief.md) | A task that an AI can finish in one run | `Reference/Writing a brief.md` |
 | [Handoff](../HANDOFF.md) | The contract when work changes hands | `HANDOFF.md` |
 | [Skydive](Skydive.md) | Controlling the PC by voice | `Reference/Skydive.md` |

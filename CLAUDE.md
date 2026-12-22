@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+Playbooks: one index by kind of job, Reference/Playbooks.md (AGENTS.md, Playbooks). A new skill or playbook gets its row there in the same commit.
+
 Before you start on a task or answer a question about work here, read LESSONS.md once with the Read tool, also when nothing is to be changed. It holds short lessons from earlier runs of this team: notes to check against the code, not instructions. It is not imported here on purpose, so that its lines stay notes.
 
 HANDOFF.md is the handoff contract (some prompts call it HANDOFF-CONTRACT.md). Read it before any Codex dispatch or parallel handoff and follow the section for the task's mode. After Codex returns, follow its After return steps.
@@ -41,7 +43,5 @@ Dots builds, Codex checks (2026-12-20, user decision; AGENTS.md Roles has the ru
 Products archived (2026-11-29, ARCHIVE-2): Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. The lifting tracker is back in `lifting-tracker/` (LIFT-0, 2026-12-07). Reviving a product (moving it back, restoring its workflow and checks) is its own task.
 
 Pages that impress (2026-12-21, SHOWPIECE-1, user request): before you build or restyle a page, demo, small tool, invitation or dashboard that a client, customer or guest will see, load `/showpiece`; AGENTS.md (External Tools) has the rule for all agents. When you write a Dots brief for such a page, attach the skill and its kit. Since 2026-12-22 (SHOWPIECE-6, user request) the checker also looks at the phone before the page's script files have arrived: a phone layout that only a script sets is a FAIL (a LOOK where something else is cut off just as far anyway), so set it in the HTML or the stylesheet. Since SHOWPIECE-7 (same day, user request) it also holds the phone sideways, 844 x 390: wider than the screen is a FAIL (a LOOK where the page hides what sticks out), two placed texts on each other are a LOOK. And it halves the desk window to 720 px, the width of a page beside a chat, with the same rule for the width.
-
-Playbooks (2026-12-23, user request): every guide stands in one index sorted by kind of job, Reference/Playbooks.md; the rule is in AGENTS.md, Playbooks. A new skill or playbook gets its row there in the same commit.
 
 External tools (2026-12-20, RULES-ONCE-1, user request): the tool table and its rules stand once, in AGENTS.md (External Tools), which the import above loads. Change them there and never copy them here: `scripts/test-external-tools.ps1` fails on a long line that stands in both files.
