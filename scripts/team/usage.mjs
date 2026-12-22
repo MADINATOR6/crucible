@@ -281,9 +281,11 @@ export function pollGithub(root = ROOT, injected = null) {
 // colab usage needs a signed-in CLI; without one it prints a sign-in URL and fails, which is reported, not logged.
 export function parseColabUsage(text) {
   if (/accounts\.google\.com|failed to fetch|EOF/i.test(text)) return null;
+  // The CLI's own two lines and nothing looser (colab_cli/consumption.py, format_consumption_status): a number on another
+  // line, a negative one or one with a word before it is no balance, and an unreadable balance refuses the job.
   const num = (re) => { const m = text.match(re); return m ? Number(m[1]) : null; };
-  const balance = num(/balance[^0-9]*([0-9]+(?:\.[0-9]+)?)/i);
-  const rate = num(/rate[^0-9]*([0-9]+(?:\.[0-9]+)?)/i);
+  const balance = num(/^Current balance: ([0-9]+(?:\.[0-9]+)?) compute units[ \t\r]*$/m);
+  const rate = num(/^Usage rate: ([0-9]+(?:\.[0-9]+)?)\/hr[ \t\r]*$/m);
   return balance == null ? null : { balance, rate };
 }
 export function pollColab(root = ROOT, injectedText = null) {
