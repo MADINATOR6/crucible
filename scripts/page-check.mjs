@@ -1,7 +1,7 @@
 // Visits a web page like a guest would and fails on what a guest would notice (SHOWPIECE-1).
 //   node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled, default 5>]
 //   node scripts/page-check.mjs --test
-// Six visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
+// Up to six visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
 // on the way, a phone held sideways, a guest who asked for less motion and then makes the window half as wide, and a guest whose network
 // blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out (default media-out/look/<name>).
 // FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
@@ -80,6 +80,7 @@ const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome 
     const [a, b] = [lum(over(ink, ground)), lum(ground)].sort((p, q) => q - p); return (a + .05) / (b + .05);
   };
   const under = (e, r) => { const stack = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2); return stack.slice(0, Math.max(0, stack.indexOf(e))).some(n => !e.contains(n) && seen(n) && rgba(getComputedStyle(n).backgroundColor)[3] > .99); };   // behind a waiting screen
+  const inside = e => { const b = e.getBoundingClientRect(); return b.left > -2 && b.right < width + 2; };   // a row that scrolls sideways excuses words at its edge, a panel that itself stands half outside does not
   let shown = 0; const tiny = [], small = [], faint = [], pale = [], cut = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(), i = 0; n && i < 4000; n = walk.nextNode(), i++) {
     const e = n.parentElement, words = says(n.data); if (!words || !e || /^(script|style|noscript|title)$/i.test(e.tagName) || e.closest('[aria-hidden=true],[role=img],[disabled],[aria-disabled=true]') || !seen(e)) continue;
@@ -87,12 +88,12 @@ const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome 
     if (r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < width && !under(e, r)) shown += n.data.replace(/\s/g, '').length;   // letters a guest can see on the first screen
     if (px < 11) tiny.push(`${px}px "${words}"`); else if (px < 13) small.push(`${px}px "${words}"`);
     const k = contrast(e, r), big = px >= 24 || px >= 18.66 && +s.fontWeight >= 700; if (k && k < 3) faint.push(`${k.toFixed(1)} "${words}"`); else if (k && k < 4.5 && !big) pale.push(`${k.toFixed(1)} "${words}"`);
-    if ((r.right > width + 1 && r.left < width - 1 || r.left < -1 && r.right > 1) && r.bottom > 0) { let p = e; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowX)) p = p.parentElement; if (!p || p === document.body || p === document.documentElement) cut.push(`"${words}"`); }
+    if ((r.right > width + 1 && r.left < width - 1 || r.left < -1 && r.right > 1) && r.bottom > 0) { let p = e; while (p && !(/auto|scroll/.test(getComputedStyle(p).overflowX) && inside(p))) p = p.parentElement; if (!p || p === document.body || p === document.documentElement) cut.push(`"${words}"`); }
   }
   const wide = document.documentElement.scrollWidth - width, full = Math.max(wide, document.body.scrollWidth - width), flow = [document.documentElement, document.body].map(e => getComputedStyle(e).overflowX), still = /hidden|clip/.test(flow[0] === 'visible' ? flow[1] : flow[0]);   // full: wide is 0 when html and body both hide what sticks out. still: a guest cannot scroll there
   return {
     title: document.title, lang: document.documentElement.lang, viewport: !!document.querySelector('meta[name=viewport]'), text: document.body.innerText.replace(/\s+/g, ' ').trim(), controls: controls.length,
-    shown, tiny, small, faint, pale, cut, wide, full, still, culprits: full > 1 ? [...document.body.querySelectorAll('*')].filter(e => seen(e) && e.getBoundingClientRect().right > width + 1).slice(0, 3).map(name) : [],
+    shown, tiny, small, faint, pale, cut, wide, full, still, culprits: full > 1 ? [...document.body.querySelectorAll('*')].filter(e => seen(e) && e.getBoundingClientRect().right > width + 1).map(name) : [],
     under24: controls.filter(e => box(e) < 24 && !inSentence(e)).map(e => `${box(e)}px ${name(e)}`), under44: controls.filter(e => box(e) >= 24 && box(e) < 44 && !inSentence(e)).map(e => `${box(e)}px ${name(e)}`),
     sound: controls.some(e => /sound|mute|music|audio|volume|quiet/i.test(name(e) + ' ' + (e.getAttribute('aria-label') || '') + ' ' + e.title)),
   };
@@ -107,14 +108,15 @@ const CLASH = () => {   // placed words (fixed or absolute) that lie on other pl
   // elementsFromPoint knows what a guest sees, with two gaps: words that run out of their own block (so every text gets an element of its own) and whatever lets the finger through (so nothing does any more)
   for (const t of texts) if (!(t.e instanceof SVGElement)) { t.n.replaceWith(t.e = document.createElement('font')); t.e.append(t.n); }   // <font>: pages give their spans a look. After all the measuring: in between, every text would cost a new layout
   const all = new CSSStyleSheet(); all.replaceSync('*{pointer-events:auto!important}'); document.adoptedStyleSheets.push(all);
-  const lines = texts.flatMap(({ e, box, words, rects }) => rects.map(r => ({ e, box, words, left: r.left, right: r.right, top: r.top + home + r.height * .2, bottom: r.bottom + home - r.height * .2 })));   // without the air above and below the letters
+  const lines = texts.flatMap(({ e, box, words, rects }) => rects.map(r => ({ e, box, words, left: r.left, right: r.right, top: r.top + home + r.height * .2, bottom: r.bottom + home - r.height * .2 }))).sort((p, q) => p.top - q.top);   // without the air above and below the letters; from top to bottom, so that a line meets only its neighbours, however long the page
   const [root, body] = [document.documentElement, document.body].map(e => css(e).overflowY), still = /hidden|clip/.test(root === 'visible' ? body : root);   // a guest cannot scroll there
   const at = (x, y) => document.elementsFromPoint(x, y - scrollY), solid = n => +(/(?<=^rgba.*, |\/ )[\d.]+(?=\)$)/.exec(css(n).backgroundColor) ?? 1);
   const shows = l => [.1, .5, .9].some(k => { let through = 1; for (const n of at(l.left + (l.right - l.left) * k, (l.top + l.bottom) / 2)) { if (n === l.e) return true; if ((through *= 1 - solid(n)) < .1) return false; } });   // hidden once less than a tenth shines through what lies on top
   const visible = box => known.get(box) ?? known.set(box, lines.some(l => l.box === box && shows(l))).get(box);   // some of its words: a box wholly behind a waiting screen or a solid card disturbs nobody
   const flows = (n, box) => n.offsetWidth > document.documentElement.clientWidth * .9 && (n === box && n.offsetHeight > innerHeight + 1 || n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(css(n).overflowY)) || n !== box && flows(n.parentElement, box);   // the page itself, placed or in a frame: its words scroll away under a bar
   for (const [i, a] of lines.entries()) for (let j = i + 1; j < lines.length && found.length < 20; j++) {
-    const b = lines[j], left = Math.max(a.left, b.left), right = Math.min(a.right, b.right), top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom), y = (top + bottom) / 2;
+    const b = lines[j]; if (b.top >= a.bottom) break;
+    const left = Math.max(a.left, b.left), right = Math.min(a.right, b.right), top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom), y = (top + bottom) / 2;
     if (right - left < 2 || bottom - top < 2 || a.box === b.box || found.some(f => f.boxes.has(a.box) && f.boxes.has(b.box))) continue;
     if (a.words === b.words || (a.words + b.words).length < 3) continue;   // a word on its own copy is an effect, two single letters are a ring or a headline set letter by letter
     const to = still || y >= home && y < home + innerHeight ? home : y - innerHeight / 2; if (to !== spot) { scrollTo({ top: spot = to, behavior: 'instant' }); known.clear(); }
@@ -151,7 +153,8 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
   const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
-  const sticksOut = (where, f) => verdict(`${where}: nothing sticks out`, f.wide > 1 && (f.still ? 'look' : true), `${f.wide}px wider than the screen${f.still ? ' and out of reach, fine only for a picture' : ''}: ${few(f.culprits)}`);
+  const sticksOut = (where, f) => { const n = f.still ? f.full : f.wide; verdict(`${where}: nothing sticks out`, n > 1 && (f.still ? 'look' : true), `${n}px wider than the screen${f.still ? ' and out of reach, fine only for a picture' : ''}: ${few(f.culprits)}`); };
+  const told = [], throws = (where, v) => { const fresh = [...new Set(v.errors)].filter(e => !told.includes(e)); told.push(...fresh); verdict(`${where}: no script error`, fresh.length > 0, few(fresh)); };   // what the desk or the phone has already said is not said again
   const browser = shared || await start(chromium);
   try {
     const desk = await browser.newContext(); const lab = await desk.newPage();   // an empty page that measures pictures
@@ -196,7 +199,7 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
       verdict('quiet in a hidden tab', await hears(v.page) && 'look', 'sound still runs when the tab is hidden'); await v.page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
     }
     await v.page.mouse.move(720, 450); await v.page.mouse.wheel(0, 900); await v.page.waitForTimeout(900); await v.shot('scrolled');
-    verdict('no script error', v.errors.length > 0, few([...new Set(v.errors)])); verdict('no missing file', v.missing.length > 0, few([...new Set(v.missing)]));
+    verdict('no script error', v.errors.length > 0, few([...new Set(v.errors)])); told.push(...v.errors); verdict('no missing file', v.missing.length > 0, few([...new Set(v.missing)]));
     verdict('weight', v.bytes() > 6e6 && 'look', `${(v.bytes() / 1e6).toFixed(1)} MB to load`); hosts = [...v.hosts]; bytes = v.bytes(); await v.close();
 
     // 2. a small phone
@@ -214,13 +217,13 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
       stuck = await v.page.evaluate(() => scrollY < 20);
     }
     verdict('phone: a finger scrolls the page', stuck && 'look', 'a swipe over the scene moves nothing, and there is more below: touch-action: pan-y on the scene lets it through');
-    verdict('no script error on the phone', v.errors.length > 0, few([...new Set(v.errors)])); await v.close();
+    verdict('no script error on the phone', v.errors.length > 0, few([...new Set(v.errors)])); told.push(...v.errors); await v.close();
 
     // 3. the same phone while its script files, from whatever host, are still on the way; a page in one file has none and needs no visit
     if (v.scripts.size) {
       v = await visit(PHONE, false, true); await v.page.waitForTimeout(1500);
       if (!await v.page.evaluate(DRAWS)) await v.page.goto('data:text/html,<meta name="viewport" content="width=device-width">');   // this guest looks at an empty tab, and Chrome takes no picture of a page it has not begun to draw
-      const early = await v.shot('phone, scripts late'), empty = await blank(early), bare = await v.page.evaluate(FACTS, 360), cut = bare.cut.filter(w => !p.cut.includes(w));
+      const early = await v.shot('phone, scripts late'), empty = await blank(early), bare = await v.page.evaluate(FACTS, 360), later = [...p.culprits], cut = [...bare.cut.filter(w => !p.cut.includes(w)), ...bare.culprits.filter(c => { const i = later.indexOf(c); return i < 0 || !later.splice(i, 1); })];   // one for one, twins too: a strip that always sticks out excuses no column that does so only now
       const wide = bare.still && bare.full <= p.full ? 0 : bare.full;   // out of reach is no excuse here: a desk layout under overflow: hidden is cut off all the same. Only what sticks out as far with its scripts too, a picture for example, is left to the visit above
       verdict('phone, scripts late: right layout', wide > 1 || cut.length > 0 && 'look', wide > 1 ? `${wide}px wider than the screen before they arrive; set the phone layout in the HTML or the stylesheet, not in a script: ${few(bare.culprits)}` : `cut off at the side before they arrive: ${few(cut)}`);
       verdict('phone, scripts late: something to read', (empty || bare.shown < Math.max(40, p.shown * .4)) && 'look', empty ? 'empty, or nothing but a waiting line, before they arrive' : `${bare.shown} letters on the screen before they arrive, ${p.shown} afterwards`); await v.close();   // a waiting line has fewer than 40
@@ -228,14 +231,14 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
 
     // 4. a phone held sideways: wide enough for a desk layout, and so low that what hangs from the top meets what stands at the bottom
     v = await visit({ ...PHONE, viewport: { width: 844, height: 390 } }); await v.page.waitForTimeout(wait * 1000); await v.shot('phone sideways'); sticksOut('phone sideways', await v.page.evaluate(FACTS, 844));
-    const clash = await v.page.evaluate(CLASH); verdict('phone sideways: no words on each other', clash.length > 0 && 'look', few(clash)); await v.close();
+    const clash = await v.page.evaluate(CLASH); verdict('phone sideways: no words on each other', clash.length > 0 && 'look', few(clash)); throws('phone sideways', v); await v.close();
 
     // 5. a guest who asked for less motion
     v = await visit({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await v.page.waitForTimeout(wait * 1000); const calm = await v.shot('less motion'); let moved = 0; for (const ms of [450, 800]) { await v.page.waitForTimeout(ms); moved = Math.max(moved, await share(calm, await v.shot())); }   // two uneven steps: a loop can stand at the same spot after one of them
     verdict('less motion is respected', moved > .01, `${(moved * 100).toFixed(0)}% of the picture still changes within a second`); verdict('less motion: not empty', await blank(calm), 'the page is empty for this guest');
     // the same guest makes the window half as wide, like a page beside a chat or on a small tablet: nothing was pressed here, and nothing is still sliding in
     await v.page.setViewportSize({ width: 720, height: 900 }); await v.page.waitForTimeout(700); await v.shot('half a window'); const half = await v.page.evaluate(FACTS, 720);
-    sticksOut('half a window', half); verdict('half a window: no cut words', half.cut.length > 0 && 'look', few(half.cut)); await v.close();
+    sticksOut('half a window', half); verdict('half a window: no cut words', half.cut.length > 0 && 'look', few(half.cut)); throws('less motion and half a window', v); await v.close();
 
     // 6. a guest whose network blocks other hosts
     if (hosts.length) {
@@ -263,9 +266,11 @@ const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta 
 const LATE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Late</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111;overflow:hidden}main{width:1100px;padding:24px}.phone main{width:auto}i{display:block;width:500px;height:90px;background:#fc6;text-indent:340px}@media(max-width:600px){.card{opacity:0}.phone .card{opacity:1}}</style></head><body><main><h1>Late</h1><p>These words can be read at once, with or without a script.</p><p class="card">This card stays empty on a phone until the last script has come, though its words are in the HTML from the start and a fast machine never shows the gap.</p></main><i>Ferry</i><script src="last.js"></script></body></html>`;
 // Fits a desk and a phone, upright and sideways (844), but not half a window (720).
 const HALF = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Half</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}main{padding:24px}@media(min-width:601px){main{width:780px}}</style></head><body><main><h1>Half</h1><p>These words fit a desk and a phone, but not a window that is half as wide as the desk.</p></main></body></html>`;
+// Sixty-two strips that always stick out, one with the column's own word, a column that stands outside and a panel that is cut off at the left only until the last script, and two faults in the script that only a phone held sideways and half a window bring out.
+const STRIP = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Strip</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111;overflow:hidden}i{display:block;width:1200px;height:90px;background:#fc6}b{display:block;width:1200px;height:2px}aside{position:absolute;left:700px;top:200px;width:300px}.phone aside{position:static;width:auto}section{position:absolute;right:40px;top:380px;width:420px;height:60px;overflow:auto}.phone section{position:static;width:auto}</style></head><body><i>Prices</i>${'<b></b>'.repeat(61)}<p>These words can be read at once, on every screen and before any script.</p><aside>Prices</aside><section>Opening hours</section><script>for(const [w,h] of [[844,390],[720,900]]){const m=matchMedia('(width:'+w+'px) and (height:'+h+'px)'),f=()=>{if(m.matches)throw new Error('only at '+w)};m.addEventListener('change',f);setTimeout(f)}</script><script src="last.js"></script></body></html>`;
 const LAST = "if (matchMedia('(max-width: 600px)').matches) document.body.className = 'phone'";
 // Upright and on a desk the card stands far below the heading; a phone held sideways is so low that they meet. In the twin the card steps aside there: it still lies on the heading's box, which runs the full width, but not on its words.
-const SIDE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Side</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}h1{position:absolute;top:24px;left:24px;right:24px;margin:0}div{position:fixed;left:24px;bottom:24px;width:300px;height:315px;padding:16px;background:#ffd8}</style></head><body><h1>Harbour Baths</h1><div>Open every day from six</div></body></html>`;
+const SIDE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Side</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}h1{position:absolute;top:24px;left:24px;right:24px;margin:0}div{position:fixed;left:24px;bottom:24px;width:300px;height:315px;padding:16px;background:#ffd8}@media not all and (height:390px){div{height:100px}}</style></head><body><h1>Harbour Baths</h1><div>Open every day from six</div></body></html>`;
 // The kit goes into every page we build, so its promises are tested here too, on a page without a canvas.
 const kitFile = path.join(repo, '.claude', 'skills', 'showpiece', 'template', 'kit.js');
 const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}.scene{touch-action:pan-y}@layer page{:where(.late){touch-action:pan-y}}</style></head><body><div id="it"></div><div id="wide" class="scene"></div><script src="kit.js"></script><script>
@@ -345,10 +350,10 @@ async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
-    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`), side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>'), half: HALF };
+    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`).replace('<style>', '<style>html{overflow:hidden}'), strip: STRIP, side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>'), half: HALF };
     for (const [name, html] of Object.entries(pages)) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); fs.writeFileSync(path.join(dir, name, 'last.js'), LAST); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits, late, early, one, side, aside, half] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits, late, early, one, strip, side, aside, half] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone sideways: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
@@ -363,7 +368,10 @@ async function selfTest(chromium) {
     say('notices a card on a heading that meet only on a phone held sideways, and shows the picture', side.labels.includes('phone sideways') && !side.fail.length && side.look.includes(`${meet}: "Open every day from six" on "Harbour Baths"`), [...side.labels, ...side.fail, ...side.look].join(' | '));
     say('the same page passes once the card steps aside, onto the box of the heading but not onto its words', !aside.fail.length && ['phone sideways: nothing sticks out', meet].every(f => aside.ok.includes(f)), [...aside.fail, ...aside.look].join(' | '));
     say('finds: a page that fits a desk and a phone but not half a window, and shows the picture', half.labels.includes('half a window') && half.fail.length === 1 && half.fail[0].startsWith('half a window: nothing sticks out: 108px wider'), [...half.labels, ...half.fail].join(' | '));
-    say('notices a scene cut off in half a window, where nobody can scroll to it', one.look.some(f => /^half a window: nothing sticks out: 428px .*out of reach/.test(f)), one.look.join(' | '));
+    say('notices a scene cut off sideways and in half a window, where html and body both hide it', ['phone sideways: nothing sticks out: 304px', 'half a window: nothing sticks out: 428px'].every(w => one.look.some(f => f.startsWith(w) && f.includes('out of reach'))), one.look.join(' | '));
+    say('holds the phone at 844 px', bad.fail.some(f => f.startsWith('phone sideways: nothing sticks out: 456px')), bad.fail.join(' | '));
+    say('notices a column outside the screen and a panel cut off at the left until the scripts arrive, beside many strips that always stick out', strip.look.some(f => f.startsWith(slow + 'right layout: cut off') && f.includes('Prices') && f.includes('"Opening hours"')) && !strip.fail.some(f => f.startsWith(slow)), [...strip.fail, ...strip.look].join(' | '));
+    say('finds: script errors that only a phone held sideways and half a window bring out', ['phone sideways: no script error: Error: only at 844', 'less motion and half a window: no script error: Error: only at 720'].every(f => strip.fail.includes(f)) && strip.fail.length === 2, strip.fail.join(' | '));
     say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);

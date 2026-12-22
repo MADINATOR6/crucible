@@ -13,7 +13,7 @@ User request, 22 Dec 2026: a 3D page passed every check, and at 844 x 390, a pho
 ## Decisions
 
 - Built on commit 3263a01 (pull request 22, now SHOWPIECE-6), because both change the same file. Its visit is used as it is.
-- The width verdict is the one of the upright phone, moved into one helper that both visits call. So a page that hides what sticks out gets a LOOK here too, not a FAIL.
+- The width verdict is the one of the upright phone, moved into one helper that both visits call. So a page that hides what sticks out gets a LOOK here too, not a FAIL, also when html and body both hide it.
 - "Placed" means that the words, or something around them, are `fixed` or `absolute`. Measured are the words, line by line, less a fifth of the height above and below, which is air.
 - "Visible" is asked of the browser at the spot where the words meet, not read from the styles. Taken literally, the rule of the request (placed, not hidden, words overlap) gave 23 false alarms on 58 small trial pages made to fool it, this one none: words for screen readers, menus off the screen, cut-off slides, a page behind a waiting screen, a bar over a page that is itself placed, letters on a ring.
 - Not reported: a box wholly behind something solid; a page that scrolls away under a bar; a word on its own copy; two single letters (a ring, a headline set letter by letter); what lies past the edge of a page that cannot scroll.
@@ -30,7 +30,7 @@ Can be a false alarm: words wholly hidden by a picture, a gradient or a card of 
 - [x] A copy of `harbour.html` with its heading pinned to the top and its card to the bottom, as in the request: the new visit alone reports the card on the words, and the picture shows it.
 - [x] The page that started this, in its repaired version: nothing sticks out and no words on each other at 844 x 390, and the picture agrees. The card that opens there after a press is not part of the visit (Not found, above).
 - [x] AGENTS.md and CLAUDE.md change together, and no line stands in both.
-- [ ] Review by Codex or the user: `.claude/skills/` is Claude's and Gemini's own access.
+- [x] Review by Codex, 22 Dec 2026, together with SHOWPIECE-6 (the findings and repairs stand there).
 
 INTENT: no expectation of an old test changed. The helper of SHOWPIECE-6's small test pages now starts each one from an empty tab, so that no page inherits the last one's scroll position.
 TWINS: searched "five visits" and "five times" - found 3 sites, all changed. Searched `px wider than the screen` - found 1 other site: SHOWPIECE-6's visit, which measures `body` too and has its own words, left as it is.
