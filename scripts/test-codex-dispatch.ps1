@@ -1,6 +1,6 @@
 <#
 Regression tests for codex-dispatch.ps1. All Codex calls use a fake codex.cmd.
-Run from the repository root with Windows PowerShell 5.1. -ContextRoutesOnly runs the five scoped prompt/argv cases.
+Run from the repository root with Windows PowerShell 5.1. -ContextRoutesOnly runs the six scoped prompt/argv cases.
 #>
 param([switch]$ContextRoutesOnly)
 $ErrorActionPreference = 'Stop'
@@ -308,15 +308,16 @@ function Remove-Scratch {
 }
 function Assert-ContextRoute([string]$promptText, [string]$roleName, [string]$source) {
   Assert ($promptText.Contains("complete current task file at $source.")) 'original current brief is not routed by its resolved path'
-  Assert ($promptText.Contains("HANDOFF.md read the $roleName instruction")) 'wrong HANDOFF role'
-  foreach ($required in @('AGENTS.md and provider instructions', 'mode/brief overrides', 'required linked sections', 'Judge checklist', 'Report format', 'Briefs from Obsidian', 'not approval or proof of release', 'If Inputs names subject IDs, resolve only those IDs via Reference/Project playbooks.md', 'For an untagged new build, choose only clearly applicable IDs', 'if none fits, use the original brief', 'Never load every module by default')) {
+  Assert ($promptText.Contains("Follow the HANDOFF.md header/preamble and the $roleName instruction")) 'wrong HANDOFF role'
+  foreach ($required in @('AGENTS.md and provider instructions', 'including all required cross-references', 'Follow applicable mode/brief overrides', 'Judge checklist', 'Report format', 'Briefs from Obsidian', 'not approval or proof of release', 'Outcome, owns and Done When take precedence over subject IDs', 'flag the conflict in the handoff and clarify before using the disputed module', 'Reference/Project playbooks.md', 'only as inferred in the handoff, never as supplied Inputs', 'if none fits, use the original brief', 'Never load every module by default')) {
     Assert ($promptText.Contains($required)) "missing required context: $required"
   }
 }
 function Case([string]$name, [scriptblock]$body) {
   if ($ContextRoutesOnly -and $name -notin @(
     'verify role and sandbox', 'relative paths from subdirectory', 'legacy dispatch argv unchanged',
-    'routed normal effort and task file', 'research handoff points only to current brief, not historical or sibling content'
+    'routed normal effort and task file', 'research handoff points only to current brief, not historical or sibling content',
+    'conflicting explicit ID does not expand scope or rewrite original brief'
   )) { return }
   $script:total++
   try {
@@ -726,6 +727,18 @@ else {
     $argv = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
     Assert-ContextRoute $argv[-1] 'Researcher' $active
     Assert ($argv[-1] -notmatch 'HISTORY-CANARY|SIBLING-CANARY|A-r7|Casey reviews|B\.md') 'source body, sibling or historical note leaked'
+  }
+  Case 'conflicting explicit ID does not expand scope or rewrite original brief' {
+    $active = Join-Path $scratch 'conflicting-subject.md'
+    Write-Utf8File $active "Outcome: fix the playable asteroid game only.`nowns: games/asteroids.js`nInputs: subject IDs: web`nDone When: collision tests pass; no website changes."
+    $original = [Convert]::ToBase64String([IO.File]::ReadAllBytes($active))
+    $log = Join-Path $scratch 'conflicting-subject-args.json'
+    $r = Run-Launcher $repo @('-TaskFile',$active,'-Role','research','-CaptureDir',$captures) 'success' 'fake' $false 25 $log
+    Check-Code $r 0
+    $argv = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
+    Assert-ContextRoute $argv[-1] 'Researcher' $active
+    Assert ([Convert]::ToBase64String([IO.File]::ReadAllBytes($active)) -ceq $original) 'source Inputs changed'
+    Assert ($argv[-1] -notmatch 'Reference/playbooks/(Websites|Browser games)\.md') 'dispatcher silently preselected a disputed module'
   }
   Case 'research requires task file' {
     $r = Run-Launcher $repo ($common + @('-Role', 'research')); Check-Code $r 1
@@ -1831,5 +1844,5 @@ else {
 }
 $clock.Stop()
 Write-Output ("$passed/$total passed" + $(if ($skipped) { ", $skipped skipped" } else { '' }) + " in $([math]::Round($clock.Elapsed.TotalSeconds))s")
-if ($ContextRoutesOnly -and $total -ne 5) { throw "Expected five context-route cases; ran $total." }
+if ($ContextRoutesOnly -and $total -ne 6) { throw "Expected six context-route cases; ran $total." }
 if ($passed + $skipped -ne $total) { exit 1 }
