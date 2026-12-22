@@ -18,7 +18,7 @@ description: Turn the user's own nursing course text into study notes with a bui
 
 1. You: Give the topic and the course file
 2. Claude: Draft the notes and questions, with a source for every fact
-3. Codex: Mark unsupported claims and answer the questions cold
+3. Codex: Only if you give it the course text yourself, mark unsupported claims and answer the questions cold
 4. Claude: Look again where the answers differ, then run the check
 5. You: Compare with your lecturer's material
 

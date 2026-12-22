@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const TYPES = ['video', 'site', 'app', 'image', 'doc', 'study', 'check'];
 const WHO = { You: 'you', Claude: 'claude', Codex: 'codex', Antigravity: 'agy', 'Any AI': 'any', 'Another AI': 'another' };
 // Which words in a yes cover which kind of step.
-const COVERS = { credits: /credit|quote/i, money: /price|money|cost|quote|pay|spend/i };
+const COVERS = { credits: /credit/i, money: /price|money|cost|pay|spend/i }, PAID = /credit|money|price|paid|units|US\$/i;
 const OUT = { publish: /publish|public|post/i, post: /publish|public|post/i, send: /send|sent|goes out/i, email: /send|sent|mail/i, upload: /upload|goes into|send/i, deploy: /publish|public|deploy|online/i, merge: /merge/i, delete: /delet/i };
 const MARK = 'The command centre reads this block', has = Object.hasOwn;
 const FIELDS = { Name: 'name', Type: 'type', Makes: 'makes', 'Pick it when': 'pick', 'Not for': 'notFor', Cost: 'cost' };
@@ -32,7 +32,7 @@ export function parsePlaybook(text, id) {
   }
   if (out.type && !TYPES.includes(out.type)) faults.push(`type "${out.type}" is not one of ${TYPES.join(', ')}`);
   let want = 1;
-  for (const line of block.split('\n').filter((l) => /^\s*(?:\d+[.)]|[-*] \d+[.)])\s/.test(l))) {
+  for (const line of block.split('\n').filter((l) => /^\s*(?:[-*]\s*)?\d+[.)]/.test(l))) {
     const m = line.match(/^(\d+)\. ([A-Za-z ]+?)(?: \((approve|credits|money)\))?: (.+)$/);
     if (!m || !has(WHO, m[2])) { faults.push(`step not understood: ${line.slice(0, 80)}`); want++; continue; }
     if (+m[1] !== want) faults.push(`step ${m[1]} should be number ${want}`);
@@ -45,10 +45,12 @@ export function parsePlaybook(text, id) {
   out.steps.forEach((x, i) => {
     if (x.ask) return yes.push(x.text);
     if (x.spends && !yes.some((t) => COVERS[x.spends].test(t))) faults.push(`step ${i + 1} spends ${x.spends} before a yes that names it`);
-    const act = x.who !== 'you' && x.text.toLowerCase().replace('e-mail', 'email').match(/(?:^|\band |, )(publish|post|send|email|upload|deploy|merge|delete)\b/)?.[1];
-    if (act && !yes.some((t) => OUT[act].test(t))) faults.push(`step ${i + 1} would ${act} without a yes that names it`);
+    const acts = x.who === 'you' ? [] : x.text.toLowerCase().replaceAll('e-mail', 'email').matchAll(/(?:^|\b(?:and|or|then) |[,.;:] )(publish|post|send|email|upload|deploy|merge|delete)\b/g);
+    for (const [, act] of acts) if (!yes.some((t) => OUT[act].test(t))) faults.push(`step ${i + 1} would ${act} without a yes that names it`);
   });
-  if (/^free\b/i.test(out.cost || '') && out.steps.some((x) => x.spends)) faults.push('says "Free" and has a step that spends');
+  const paid = PAID.test(out.cost || ''), spends = out.steps.some((x) => x.spends);
+  if (out.cost && spends && !paid) faults.push('has a step that spends, and its cost line does not say so');
+  if (!spends && /\bcredits\b|real money|US\$/i.test(out.cost || '')) faults.push('its cost line names credits or money, and no step is marked with it');
   return { ...out, faults };
 }
 
@@ -60,7 +62,10 @@ function selfTest() {
     ['spending before the yes', good.replace('1. You (approve)', '1. You'), ['spends credits']],
     ['a yes to something else', good.replace('The credits', 'The storyboard'), ['spends credits']], ['credits approved, money spent', good.replace('3. Any AI: Check', '3. Claude (money): Buy a clip'), ['spends money']],
     ['publishing without a yes', good.replace('Check', 'Publish it to everybody'), ['would publish']], ['publishing after a yes', good.replace('The credits', 'The credits, and to publish it').replace('Check', 'Publish it'), []],
-    ['a step pushed in', good.replace('3. Any', '  3. Any'), ['not understood', 'fewer than 3']], ['free, and spends', good.replace('Cost: Credits', 'Cost: Free'), ['says "Free"']], ['a word every object has', good.replace('3. Any AI', '3. constructor'), ['not understood', 'fewer than 3']], ['a stranger', good.replace('Any AI', 'Bob'), ['not understood', 'fewer than 3']],
+    ['a step pushed in', good.replace('3. Any', '  3. Any'), ['not understood', 'fewer than 3']], ['free, and spends', good.replace('Cost: Credits', 'Cost: Free'), ['has a step that spends']], ['credits approved as a quote, money spent', good.replace('The credits', 'The credit quote').replace('3. Any AI: Check', '3. Codex (money): Buy music'), ['spends money']],
+    ['two acts, one yes', good.replace('The credits', 'The credits. Send it to me').replace('Check', 'Send it to me and publish it'), ['would publish']], ['no space after the point', good.replace('3. Any', '3.Any'), ['not understood', 'fewer than 3']],
+    ['every mark taken away', good.replace(' (approve)', '').replace(' (credits)', ''), ['names credits or money']], ['free here, paid there', good.replace('Cost: Credits', 'Cost: Free on your PC. A cloud render uses paid units'), []],
+    ['a word every object has', good.replace('3. Any AI', '3. constructor'), ['not understood', 'fewer than 3']], ['a stranger', good.replace('Any AI', 'Bob'), ['not understood', 'fewer than 3']],
     ['a skipped number', good.replace('3. Any', '4. Any'), ['should be number 3']], ['an AI that approves', good.replace('3. Any AI:', '3. Any AI (approve):'), ['only You']], ['a wrong type', good.replace('Type: video', 'Type: film'), ['not one of']],
   ];
   let bad = 0;
