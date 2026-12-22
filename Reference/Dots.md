@@ -142,6 +142,8 @@ How a job goes:
 3. When Dots says it is done, tell Claude. Claude reads the branch, tests it, and fixes or sends back what is wrong.
 4. You decide about the merge, as always.
 
+When Dots makes a first version that Claude and the other AIs then improve, follow [Dots draft, team polish](Dots%20draft%2C%20team%20polish.md): the five lines and quality bar go in the brief before Dots starts.
+
 Every brief starts with these lines:
 
 ```text
