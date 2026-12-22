@@ -38,9 +38,11 @@ First bring this repository up to date, or a kept session works with old rules (
 3. Antigravity: Claude runs `agy login --no-browser`; the user opens the Google link, approves, and pastes the code into this chat. There is no other way in: `agy login` has no device sign-in (only `--no-browser`), and a cloud container has no private input. Claude types the code into the waiting sign-in and puts it nowhere else. The code works once, for that sign-in. AGENTS.md (Security) keeps codes out of prompts; this step is the one exception (user decision 2026-12-20). Only the user pastes the code, and Claude does not repeat it.
 4. Check: `codex login status` and `agy login --status` (they show the sign-in without running a model), then `agy -p "Reply with exactly: ok" --mode plan`.
 
+After signing in, run `bash cloud/check.sh`: nine OK/FAIL lines (tools, logins, runner argument checks), exit 0 only if all pass, and it never prints tokens or codes.
+
 `agy` installs to `/root/.local/bin`; the script adds it to `PATH`.
 
-`AGENTS.md` is about 59 KB, over Codex's 32 KiB default. On the PC, `.codex/config.toml` already raises the limit to 65,536 bytes, but Codex ignores that file until the folder is trusted, which never happens in a fresh container. The script passes `-c project_doc_max_bytes=65536` itself, so `AGENTS.md` does not need trimming. If it grows past 64 KiB, raise that value in the script.
+`AGENTS.md` stays under 24,000 bytes (`scripts/test-external-tools.ps1` checks), so it fits Codex's 32 KiB default too. The script still passes `-c project_doc_max_bytes=65536`, as `.codex/config.toml` does on the PC. The details are in `ccx/TOOL-RULES.md` and `ccx/TEAM-RULES.md`; neither Codex nor Antigravity opens them by itself, so name the section a question needs in the prompt.
 
 ## Rules for cloud sessions
 

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en-AU" data-state="arriving" data-view="house">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#152540">
+<title>How everything in the house works</title>
+<style>
+@font-face { font-family: Bricolage; src: url(bricolage.woff2) format('woff2'); font-weight: 200 800; font-display: swap }
+@font-face { font-family: Instrument; src: url(instrument-sans.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
+:root { --ink: #14233a; --paper: #f7ebd2; --paper2: #ecdcba; --amber: #ffb650; --rust: #a23f1d; --word: #fff4dd; --soft: #dfe4ec; --under: #ffb650; --ground: #1b2420; --wood: none; --woodtint: #3a3f45; --onwood: #fbf0da }
+[data-state=staying] { --word: #11263b; --soft: #11263b; --under: #a23f1d; --ground: #6d7442; --woodtint: #b9ab95; --onwood: #1b2836 }
+[data-state=leaving] { --word: #2a1b26; --soft: #2a1b26; --under: #a23f1d; --ground: #4c4a30; --woodtint: #a98a6d; --onwood: #21171a }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; background: var(--ground) }
+body { margin: 0; font: 400 17px/1.5 Instrument, system-ui, sans-serif; color: var(--ink); overflow-x: hidden }
+button, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #14233a }
+h1, h2, p { margin: 0 } h2 { text-wrap: balance }
+[hidden] { display: none !important }
+.away { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+/* the house: the whole first screen */
+#place { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; background: linear-gradient(#1d2f56, #6a5279 34%, #3a3f63 41%, #22314f 41.2%, #17233a 74%, #141c1c 80%); isolation: isolate }
+#picture { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab }
+#picture.on { cursor: pointer }
+#picture:active { cursor: grabbing }
+#strings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible }
+#strings path { fill: none; stroke: #f3dfb4; stroke-width: 1.6; filter: drop-shadow(0 1px 1px rgba(10, 16, 28, .7)) }
+#strings circle { fill: var(--amber); stroke: #fff4dd; stroke-width: 2 }
+
+.name { position: absolute; z-index: 3; left: clamp(18px, 3vw, 44px); top: clamp(14px, 2.6vh, 26px); color: var(--soft); font-size: 15px; line-height: 1.3; transition: color .8s, opacity .4s }
+h1 { font: 700 19px/1.2 Bricolage, sans-serif }
+
+/* the sentence in the sky is the search */
+#ask { position: absolute; z-index: 5; left: clamp(18px, 3vw, 44px); top: clamp(74px, 11vh, 98px); color: var(--word); font: 560 clamp(34px, 4.7vw, 66px)/1.08 Bricolage, sans-serif; letter-spacing: -.022em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .24em; max-width: calc(100% - 36px) }
+#ask label { white-space: nowrap }
+#word { width: 5.81em; max-width: 100%; min-height: 1.15em; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; border-bottom: .07em solid var(--under); border-radius: .1em .1em 0 0; padding: 0 1em .02em .16em; caret-color: var(--under); outline: 0; transition: border-color .8s }
+#field { position: relative; display: inline-flex; max-width: 100%; border-radius: .1em .1em 0 0; background: color-mix(in srgb, currentColor 15%, transparent) } #field svg { position: absolute; right: .17em; top: 50%; width: .66em; height: .66em; margin-top: -.36em; fill: none; stroke: var(--under); stroke-width: 3; stroke-linecap: round; pointer-events: none }
+#word::placeholder { color: inherit; opacity: .8; font-style: normal }
+[data-near] #ask label { padding: 10px 0; margin: -10px 0 } [data-near] #word { padding-top: 16px; margin-top: -16px }
+#word:focus { border-bottom-width: .11em; margin-bottom: -.04em }
+#word:focus-visible { outline: 3px solid var(--under); outline-offset: 6px; box-shadow: none; border-radius: 4px }
+#example { font: 600 14px/1 Instrument, sans-serif; letter-spacing: 0; align-self: center; background: var(--amber); color: #2a1604; padding: 7px 10px; border-radius: 3px; transform: rotate(-3deg) }
+#list { position: absolute; left: 0; top: calc(100% + 12px); margin: 0; padding: 6px; list-style: none; background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(8, 14, 26, .45), 0 2px 5px rgba(8, 14, 26, .3); font: 500 17px/1.3 Instrument, sans-serif; letter-spacing: 0; min-width: 300px; max-width: min(400px, calc(100vw - 36px)); border-radius: 3px }
+#list li { min-height: 46px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px; cursor: pointer; border-radius: 2px }
+#list li + li { border-top: 1px solid #dcc9a2 }
+#list li span { font-size: 15px; color: #5b4a35 }
+#list li[aria-selected=true], #list li:hover { background: var(--ink); color: #fff6e3 } #list li[aria-selected=true] span, #list li:hover span { color: #f3dfb4 }
+#list li.none { cursor: default; display: block; padding: 10px 14px } #list li.none:hover { background: none; color: inherit }
+/* close to a thing the sentence stands on paper, so that it reads on every wall; data-near goes when the camera is back outside */
+[data-near] #ask { font-size: clamp(26px, 2.5vw, 36px); top: 20px; padding: 9px 20px 13px 18px; color: var(--ink); --under: #a23f1d; background: linear-gradient(100deg, var(--paper2), var(--paper) 30%); box-shadow: 0 12px 26px -6px rgba(8, 14, 26, .5), 0 2px 3px rgba(8, 14, 26, .3) }
+[data-near] .name, [data-near] #return { opacity: 0; visibility: hidden }
+
+/* three keys on their hooks */
+#keys { position: absolute; z-index: 5; right: clamp(10px, 2.4vw, 36px); top: 0; display: flex; gap: 2px; margin: 0; padding: 0; border: 0 }
+.key { position: relative; width: 112px; height: 176px; transform-origin: 50% 14px; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1) }
+.key svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 6px rgba(8, 14, 26, .42)) }
+.key .fob { fill: #2c5160; transition: fill .4s } .key:nth-child(3) .fob { fill: #7b4a31 } .key:first-child .fob { fill: #35456b }
+.key b { position: absolute; left: 0; right: 12px; top: 90px; text-align: center; font: 650 15.5px/1 Bricolage, sans-serif; color: #fff4dd; transition: color .4s }
+.key[aria-pressed=true] .fob { fill: var(--amber) } .key[aria-pressed=true] b { color: #2a1604 }
+.key:hover { transform: rotate(3deg) } .key.swing { animation: swing 1.5s ease-out }
+@keyframes swing { 0% { transform: rotate(0) } 14% { transform: rotate(9deg) } 34% { transform: rotate(-7deg) } 54% { transform: rotate(4deg) } 74% { transform: rotate(-2deg) } 100% { transform: rotate(0) } }
+
+/* paper tags, tied to the things themselves */
+.tag { position: absolute; z-index: 3; left: 0; top: 0; min-height: 44px; display: flex; align-items: center; transition: opacity .35s; will-change: transform }
+.tag span { display: block; background: linear-gradient(100deg, var(--paper2), var(--paper) 30%); color: var(--ink); font-weight: 600; font-size: 15.5px; line-height: 1; padding: 9px 13px 10px 27px; clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 9px), 0 9px); position: relative; white-space: nowrap }
+.tag span::before { content: ''; position: absolute; left: 9px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #3a2a1c; box-shadow: 0 0 0 2.5px #c98a4b }
+.tag { filter: drop-shadow(0 3px 4px rgba(8, 14, 26, .45)) } .tag:hover span { background: var(--amber) }
+.tag.todo span::after { content: ''; display: inline-block; vertical-align: -4px; width: 18px; height: 18px; margin: -3px -2px -3px 10px; border: 2px solid #8a6a45; border-radius: 3px; background: #fffaf0 } .tag.done span { background: #d5e6c8 } .tag.done span::after { border-color: #246b3c; background: #246b3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat }
+[data-view=thing] .tag { opacity: 0; pointer-events: none; visibility: hidden } [data-near][data-view=house] :is(.tag, #strings) { opacity: 0; pointer-events: none }
+
+/* the big tag that says how */
+#card { position: absolute; z-index: 4; right: clamp(24px, 5vw, 84px); top: 50%; width: min(392px, 36vw); transform: translateY(-46%) rotate(-1.2deg); filter: drop-shadow(0 22px 34px rgba(8, 14, 26, .5)) drop-shadow(0 2px 3px rgba(8, 14, 26, .35)) }
+.paper { background: radial-gradient(120% 90% at 0 0, #fff6e2, transparent 60%), linear-gradient(160deg, var(--paper), var(--paper2)); clip-path: polygon(38px 0, 100% 0, 100% 100%, 38px 100%, 0 calc(100% - 38px), 0 38px); padding: 30px 28px 24px 62px; position: relative }
+.paper::before { content: ''; position: absolute; left: 21px; top: 50%; width: 19px; height: 19px; margin-top: -9px; border-radius: 50%; background: #2b2019; box-shadow: 0 0 0 5px #c98a4b, 0 0 0 6.5px #9c6430 }
+#card h2 { font: 680 34px/1.05 Bricolage, sans-serif; letter-spacing: -.02em; outline: 0 }
+#card p { margin-top: 10px; font-size: 19px; line-height: 1.42 }
+#lids { display: grid; gap: 6px; margin-top: 14px }
+#lids button { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: center; text-align: left; min-height: 48px; font-size: 17px; line-height: 1.3 } #lids button:hover { text-decoration: underline; text-underline-offset: 4px }
+#lids i { width: 26px; height: 15px; border-radius: 7px 7px 2px 2px; background: var(--lid); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22) }
+.does { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center }
+.do { min-height: 48px; padding: 8px 20px 9px; background: var(--ink); color: #fff4dd; font-weight: 600; border-radius: 3px } .do:hover { background: #24426a }
+.go { min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #c98a4b; text-underline-offset: 5px } .go:hover { text-decoration-color: var(--ink) }
+
+/* quiet words on the ground */
+#ground { position: absolute; z-index: 3; right: clamp(18px, 3vw, 44px); bottom: 12px; max-width: 660px; display: flex; flex-direction: column; align-items: flex-end; color: #fff6e3; text-shadow: 0 1px 3px #0b1420, 0 0 14px #0b1420 }
+#rooms { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 24px; font-weight: 600; font-size: 16.5px }
+#rooms button { min-height: 44px; border-bottom: 2px solid transparent } #rooms button:hover, #rooms button[aria-pressed=true] { border-color: var(--amber) }
+#private { text-align: right; font-size: 15px; line-height: 1.4 } #left { font-weight: 700; font-size: 18px; line-height: 1.5; color: #ffd08a; display: block } #left:empty { display: none }
+#return { position: absolute; z-index: 4; left: clamp(18px, 3vw, 44px); bottom: 12px; min-height: 44px; display: flex; align-items: center; gap: 9px; color: #fff6e3; font-weight: 600; font-size: 16.5px; text-decoration: none; text-shadow: 0 1px 3px #0b1420, 0 0 14px #0b1420; transition: opacity .3s } #return span { border-bottom: 2px solid var(--amber); padding-bottom: 2px } #return svg { width: 15px; height: 18px; fill: none; stroke: var(--amber); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round } #return:hover svg { transform: translateY(3px) }
+#place::after { content: ''; position: absolute; inset: auto 0 0; height: 150px; z-index: 1; background: linear-gradient(transparent, rgba(10, 18, 26, .62)); pointer-events: none }
+#blind { position: absolute; z-index: 3; left: clamp(18px, 3vw, 44px); top: 210px; max-width: 560px; color: var(--word) }
+
+[data-flat] #tags { position: absolute; z-index: 3; left: clamp(18px, 3vw, 44px); top: 290px; max-width: 560px; display: flex; flex-wrap: wrap; gap: 6px 14px } [data-flat] .tag { position: static } [data-flat] #do { display: none }
+[data-flat][data-state=staying] #place { background: linear-gradient(#a9d0e2, #d6e9ee 41%, #3f7f9d 41.2%, #2f6883 74%, #6d7442 80%) } [data-flat][data-state=leaving] #place { background: linear-gradient(#f3b98c, #ffd79a 41%, #a98a7a 41.2%, #7c6a66 74%, #4c4a30 80%) }
+
+/* below: a table on the deck, with a postcard */
+#table { position: relative; background-color: var(--woodtint); background-image: var(--wood); background-size: 1100px auto; background-position: 0 28px; background-blend-mode: multiply; color: var(--onwood); padding: clamp(56px, 8vw, 110px) clamp(18px, 6vw, 96px) 40px; transition: background-color 1s, color .8s; box-shadow: inset 0 26px 40px -20px rgba(6, 10, 16, .75) }
+.write { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1180px; margin: 0 auto; gap: 26px }
+#table h2 { font: 640 clamp(32px, 4vw, 54px)/1.06 Bricolage, sans-serif; letter-spacing: -.022em }
+.postcard { background: linear-gradient(135deg, #fdf5e3, #f3e6c9); color: var(--ink); display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); box-shadow: 0 34px 60px -18px rgba(6, 10, 16, .65), 0 3px 6px rgba(6, 10, 16, .4); transform: rotate(-.7deg); border-radius: 3px }
+.front { position: relative; margin: 16px 0 16px 16px; min-height: 340px; background: #29405f; overflow: hidden }
+.front canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.front p { position: absolute; left: 20px; bottom: 14px; color: #fff4dd; font: 700 clamp(24px, 2.6vw, 36px)/1 Bricolage, sans-serif; letter-spacing: -.02em; text-shadow: 0 2px 10px #0b1420, 0 0 2px #0b1420 }
+.back { position: relative; padding: 22px 26px 22px 28px; display: flex; flex-direction: column; gap: 12px }
+.stamp { position: absolute; right: 24px; top: 22px; width: 74px; height: 88px }
+.back .line { display: grid; gap: 3px; padding-right: 100px } .back label, .label { font-weight: 600; font-size: 15px }
+.back input { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: 2px solid #a98e62; border-radius: 0; padding: 4px 2px }
+.count { display: flex; align-items: center; gap: 12px } .count button { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); font: 600 24px/1 Bricolage, sans-serif } .count button:hover { background: var(--ink); color: #fff4dd } .count output { font: 680 30px/1 Bricolage, sans-serif; min-width: 1.4em; text-align: center }
+.back textarea { width: 100%; min-height: 232px; resize: vertical; overflow: hidden; border: 0; padding: 0 2px; font-size: 17px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #cbb387 30px 31px, transparent 31px 32px) local }
+.back .does { margin-top: 2px } .said { font-size: 15.5px; font-weight: 600; min-height: 1.5em }
+#clash { background: #ffd894; padding: 12px 14px; font-size: 16px } #clash button { margin-right: 18px }
+.sample { font-size: 15px; color: #57462f }
+.owner { max-width: 1040px; margin: clamp(44px, 6vw, 80px) auto 0; filter: drop-shadow(0 26px 30px rgba(6, 10, 16, .45)) drop-shadow(0 2px 3px rgba(6, 10, 16, .35)); transform: rotate(.5deg) }
+.host { background: radial-gradient(90% 120% at 100% 0, #e9cd9c, transparent 65%), linear-gradient(150deg, #dcbd8b, #d0ac74); color: #22190f; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 18px 52px; font-size: 18px; padding: 44px 48px 34px 84px } .host::before { left: 30px }
+#table .host h2 { font-size: clamp(26px, 2.8vw, 38px) } .host p + p { margin-top: 12px } .host footer { grid-column: 1 / -1; font-size: 15px; margin-top: 10px }
+
+@media (max-width: 760px) {
+  #place { min-height: 640px }
+  .name { top: 12px; font-size: 14px } #return { left: auto; right: 16px; bottom: auto; top: 23px; font-size: 15px; gap: 7px; color: var(--soft); text-shadow: none; transition: color .8s } #return svg { stroke: var(--under) } #return span { border-color: var(--under) } h1 { font-size: 18px }
+  #ask { top: 62px; font-size: 38px } #word { min-width: 0 } [data-near] #ask { font-size: 21px; top: 12px; padding: 8px 14px 11px }
+  #keys { left: 12px; right: 12px; top: auto; bottom: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  .key { width: auto; height: 50px; transform-origin: 50% 0 } .key svg { display: none } .key b { position: static; display: grid; place-items: center; height: 50px; font-size: 16.5px; background: #35456b; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%) } .key:nth-child(2) b { background: #2c5160 } .key:nth-child(3) b { background: #7b4a31 } .key[aria-pressed=true] b { background: var(--amber) }
+  #tags { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 112px; display: flex; flex-wrap: wrap; gap: 0 8px; align-content: end } .tag { position: static; transform: none !important } .tag span { font-size: 15.5px; padding: 9px 11px 10px 25px }
+  [data-view=thing] .tag { display: none } [data-state=leaving] #tags { bottom: 134px } .which { display: none }
+  [data-near] #example { position: absolute; left: 14px; top: calc(100% + 7px) }
+  [data-flat] #tags { top: auto; left: 12px; right: 12px; gap: 0 8px }
+  #ground { left: 14px; right: 14px; bottom: 68px; max-width: none } #private { text-align: left; font-size: 13.5px; line-height: 1.3 }
+  #rooms { display: none } :is([data-view=thing], [data-near][data-view=house]) #private { display: none }
+  #card { left: 10px; right: 10px; top: auto; bottom: 72px; width: auto; transform: rotate(-.5deg) } .paper { padding: 18px 16px 14px 46px; clip-path: polygon(26px 0, 100% 0, 100% 100%, 26px 100%, 0 calc(100% - 26px), 0 26px) } .paper::before { left: 13px; width: 15px; height: 15px; box-shadow: 0 0 0 4px #c98a4b, 0 0 0 5px #9c6430 }
+  #card h2 { font-size: 27px } #card p { font-size: 17.5px; margin-top: 6px } .does { margin-top: 12px; gap: 2px 16px } #lids { margin-top: 8px; gap: 0 } #lids button { font-size: 16px }
+  #place::after { height: 330px; background: linear-gradient(transparent, rgba(10, 18, 26, .72) 60%) }
+  #table { padding: 52px 14px 32px } .postcard { grid-template-columns: minmax(0, 1fr); transform: none } .front { margin: 12px 12px 0; min-height: 0; aspect-ratio: 3 / 2 } .back { padding: 18px 16px } .stamp { width: 58px; height: 69px; right: 16px; top: 16px } .back .line { padding-right: 70px } .owner { transform: none } .host { grid-template-columns: minmax(0, 1fr); font-size: 17px; padding: 26px 20px 22px 48px } .host::before { left: 14px }
+}
+@media (max-height: 740px) and (min-width: 761px) { .key { height: 150px; width: 92px } #ask { top: 66px; font-size: clamp(32px, 4vw, 52px) } .key b { top: 76px; right: 10px; font-size: 14px } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important } }
+</style>
+</head>
+<body>
+<main>
+<section id="place" aria-label="The house, open at the front">
+  <canvas id="picture" aria-hidden="true"></canvas>
+  <svg id="strings" aria-hidden="true"></svg>
+  <div class="name"><h1 data-business></h1><span data-place></span></div>
+  <div id="ask" role="search">
+    <label for="word">Show me the</label>
+    <span id="field"><input id="word" type="text" placeholder="hot water" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6"/></svg></span>
+    <span id="example" hidden>Example</span>
+    <ul id="list" role="listbox" aria-label="Things in the house" hidden></ul>
+  </div>
+  <div id="keys" role="group" aria-label="Where are you in your stay?"></div>
+  <div id="tags" role="group" aria-label="Things to touch"></div>
+  <article id="card" aria-label="How it works" hidden><div class="paper">
+    <h2 id="what" tabindex="-1"></h2><p id="how"></p><div id="lids" hidden></div>
+    <div class="does"><button type="button" class="do" id="do"></button><button type="button" class="go" id="next"></button><button type="button" class="go" id="back">Back to the house</button></div>
+  </div></article>
+  <div id="ground"><p id="private"><span id="left"></span>Your door code, Wi-Fi password and exact address are sent privately. None is shown here.</p><div id="rooms" role="group" aria-label="Walk into a room"></div></div>
+  <a id="return" href="#table"><span>Want to come back?</span><svg viewBox="0 0 15 18" aria-hidden="true"><path d="M7.500 1.500v14M2 10.500l5.500 5.500 5.500-5.500"/></svg></a>
+  <p id="blind" hidden>The picture of the house needs another browser. Everything else works: choose a thing and read how it goes.</p>
+  <p class="away" id="say" role="status"></p>
+</section>
+
+<section id="table">
+  <div class="write">
+    <h2>Want to come back?</h2>
+    <div class="postcard">
+      <div class="front"><canvas id="print" width="960" height="720" role="img" aria-label="The house as you last saw it"></canvas><p data-business></p></div>
+      <div class="back">
+        <svg class="stamp" viewBox="0 0 74 88" aria-hidden="true"><path d="M3 3h68v82H3z" fill="#fffaf0" stroke="#d9c69c" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/><path d="M9 9h56v70H9z" fill="#2c5160"/><circle cx="49" cy="28" r="8" fill="#ffb650"/><path d="M9 56q14-6 28 0t28 0v23H9z" fill="#17324a"/><path d="M17 45q10-13 19-1 8-12 20-2-11-3-19 8-9-9-20-5z" fill="#fff4dd"/></svg>
+        <div class="line"><label for="when">When</label><input id="when" type="text" autocomplete="off"></div>
+        <div><span class="label" id="many">How many of you</span><div class="count" role="group" aria-labelledby="many"><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-live="polite"></output><button type="button" id="more" aria-label="One guest more">+</button><span class="sample">Example answers. Change them.</span></div></div>
+        <label for="request">Your message</label>
+        <textarea id="request" spellcheck="true"></textarea>
+        <div id="clash" role="alert" hidden>You changed the message yourself. Write it again with the new answers?<br><button type="button" class="go" id="again">Write it again</button><button type="button" class="go" id="mine">Keep my words</button></div>
+        <div class="does"><button type="button" class="do" id="copy">Copy the message</button><span class="said" id="copied" role="status"></span></div>
+        <p class="sample">This page sends nothing. Paste the message where you already write to us.</p>
+      </div>
+    </div>
+  </div>
+  <div class="owner"><div class="host paper">
+    <h2>If this were your house</h2>
+    <div><p><strong>You get your evenings back.</strong> A guest who stands in the dark kitchen finds the answer on the thing itself, not on your phone.</p>
+    <p><strong>You give</strong> a few photos of every room and one plain sentence for each thing people ask about.</p>
+    <p><strong>The page keeps out of the rest.</strong> It shows no codes or passwords, takes no bookings and sends no messages. Those stay between you and your guest.</p></div>
+    <footer>Example business, invented for this demo.</footer>
+  </div></div>
+</section>
+</main>
+
+<script src="kit.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/stage.js"></script>
+<script src="light.js"></script>
+<script src="house.js"></script>
+<script>
+// Everything a real house would replace stands here. The name stands only here.
+const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a long weekend in autumn', guests: 4 };
+const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 760px)');
+for (const e of document.querySelectorAll('[data-business]')) e.textContent = SAMPLE.business; document.querySelector('[data-place]').textContent = SAMPLE.place; document.title = SAMPLE.business + ' · how everything works';
+
+const STATES = [['arriving', 'Arriving'], ['staying', 'Staying'], ['leaving', 'Leaving']];
+// rooms: name, box the camera frames, turn and height of the view
+const ROOMS = {
+  deck: ['Deck', [[-7.5, .1, -2.2], [-3.6, 3.1, 3.4]], -.62, .2], living: ['Living room', [[-3.5, .6, -2], [.85, 3.05, 1.4]], -.24, .1], kitchen: ['Kitchen', [[.95, .6, -2.1], [4.15, 3.05, .9]], -.3, .12],
+  bedroom: ['Bedroom', [[-3.1, 3.36, -2], [1.5, 5.7, 1]], -.22, .14], bathroom: ['Bathroom', [[1.7, 3.36, -2.1], [4.15, 5.7, .9]], -.34, .12] };
+// things: room, name after "Show me the", when it matters, instruction (one per state where it differs), what the button does and undoes,
+// box for the camera, turn, height, the point where the string is tied, where the paper tag hangs from it (desk), other words for it
+const THINGS = {
+  door: { room: 'deck', name: 'front door', in: 'arriving leaving', how: { arriving: 'Your door code is in your private message. Type it in, then turn the handle.', leaving: 'Pull the door shut; it locks itself.' }, act: ['Open the door', 'Shut the door'], box: [[-4.3, .6, .1], [-3.6, 2.85, 1.5]], yaw: -1.02, pitch: .1, at: [-3.76, F1 + 1.16, .328], tag: [-120, 46], also: 'entry entrance key code lock get in outside handle' },
+  water: { room: 'bathroom', name: 'hot water', in: 'arriving', how: 'Lever left for hot, right for cold.', act: ['Turn it on', 'Turn it off'], box: [[3.4, F2 + .8, -2.05], [4.2, F2 + 2.1, -1.3]], yaw: -.5, pitch: .05, at: [4.12, F2 + 1.0, -1.68], tag: [96, -52], also: 'shower tap warm cold bath' },
+  kettle: { room: 'kitchen', name: 'kettle', in: 'arriving', how: 'Fill it at the sink, put it back on its base and press the switch down. It turns itself off.', act: ['Switch it on', 'Switch it off'], box: [[3.45, F1 + .82, -1.4], [4.2, F1 + 1.5, -.7]], yaw: -.2, pitch: .16, at: [3.93, F1 + 1.13, -1.02], tag: [34, 38], also: 'tea coffee boil jug' },
+  wifi: { room: 'living', name: 'Wi-Fi', in: 'arriving', how: 'The network name and password are in your private message, never on this page. The router is the white box beside the small lamp.', act: ['Show me the light', 'Thanks, found it'], box: [[.2, F1 + .42, -.95], [.85, F1 + 1.0, .05]], yaw: -.78, pitch: .2, at: [.56, F1 + .6, -.44], tag: [16, 52], also: 'internet wifi network password router online' },
+  blind: { room: 'bedroom', name: 'blind', in: 'arriving', how: 'Pull the cord beside the window: one side lowers the blind, the other lifts it.', act: ['Lower it', 'Lift it'], box: [[.1, F2 + .55, -2.2], [1.6, F2 + 2.15, -1.7]], yaw: -.3, pitch: .06, at: [1.4, F2 + 1.3, -2.1], tag: [22, 24], also: 'curtain shade dark sleep window' },
+  lamp: { room: 'living', name: 'floor lamp', in: 'arriving', how: 'Pull the little chain under the shade.', act: ['Turn it on', 'Turn it off'], box: [[-2.7, F1 + .75, -2.1], [-1.2, F1 + 1.95, -1.2]], yaw: -.22, pitch: .04, at: [-1.86, F1 + 1.25, -1.7], tag: [-8, 121], also: 'light switch reading' },
+  bedlamp: { room: 'bedroom', name: 'bedside lamp', in: 'arriving', how: 'Press the switch on the cord, just behind the lamp.', act: ['Turn it on', 'Turn it off'], box: [[-.4, F2 + .35, -2.2], [1.1, F2 + 1.35, -1.3]], yaw: -.26, pitch: .12, at: [.56, F2 + .74, -1.92], tag: [12, 40], also: 'light switch night reading' },
+  stove: { room: 'kitchen', name: 'cooktop', in: 'staying', how: 'Push the knob in and turn it left to the big flame. Hold it in for a few seconds until the flame stays. Turn it back to off when you finish.', act: ['Light it', 'Turn it off'], box: [[2.85, F1 + .62, -2.1], [3.7, F1 + 1.25, -1.5]], yaw: -.5, pitch: .3, at: [3.135, F1 + .95, -1.7], tag: [38, 74], also: 'stove hob cooker gas flame burner cook oven' },
+  tv: { room: 'living', name: 'television', in: 'staying', how: 'Press the red button on the remote. It lives on the cabinet, in front of the screen.', act: ['Switch it on', 'Switch it off'], box: [[.2, F1 + .3, -.7], [.8, F1 + 1.45, 1.2]], yaw: -1.0, pitch: .1, at: [.7, F1 + 1.28, .3], tag: [-104, 66], also: 'tv telly screen remote film' },
+  fan: { room: 'living', name: 'ceiling fan', in: 'staying', how: 'The switch is on the wall beside the stairs. Press once for slow, twice for fast.', act: ['Start it', 'Stop it'], box: [[-2.0, C1 - .95, .2], [-.2, C1, 1.7]], yaw: -.3, pitch: -.13, at: [-1.1, C1 - .38, .9], tag: [-104, 58], also: 'cool air hot breeze' },
+  shower: { room: 'deck', name: 'outdoor shower', in: 'staying', how: 'Rinse off the sand here before you come inside.', act: ['Turn it on', 'Turn it off'], box: [[-7.3, .5, -2.2], [-5.7, 2.85, -1.3]], yaw: -.2, pitch: .08, at: [-6.5, 2.52, -1.68], tag: [-34, -66], also: 'sand rinse beach tap wash feet' },
+  blankets: { room: 'bedroom', name: 'spare blankets', in: 'staying', how: 'Lift the lid of the chest at the foot of the bed. Take what you need.', act: ['Open the chest', 'Close the chest'], box: [[-1.3, F2 + .02, -.1], [.3, F2 + 1.05, .7]], yaw: -.24, pitch: .3, at: [-.5, F2 + .3, .6], tag: [62, -34], also: 'cold warm bed linen chest quilt doona' },
+  dishes: { room: 'kitchen', name: 'dishwasher', in: 'leaving', how: 'Fill it, shut the door and press start. You need not wait for it.', act: ['Open it', 'Shut it'], box: [[1.55, F1 + .02, -1.9], [2.6, F1 + 1.05, -.8]], yaw: -.34, pitch: .3, at: [2.04, F1 + .8, -1.6], far: [2.33, F1 + .83, -1.5], tag: [26, 84], also: 'dish wash plates washing up kitchen' },
+  towels: { room: 'bathroom', name: 'used towels', in: 'leaving', how: 'Drop them in the basket under the rail. Leave the beds as they are.', act: ['Drop it in', 'Hang it up'], box: [[3.3, F2 + .02, -1.0], [4.2, F2 + 1.45, .1]], yaw: -.5, pitch: .16, at: [4.08, F2 + 1.1, -.33], tag: [62, -40], also: 'towel laundry basket bath bed sheets' },
+  bins: { room: 'deck', name: 'bins', in: 'leaving', how: 'Three lids, three kinds. Your host tells you the bin day.', act: ['Open them all', 'Close them'], box: [[-7.45, .1, 2.3], [-5.2, 1.75, 3.5]], yaw: -.18, pitch: .34, at: [-6.31, 1.0, 3.3], tag: [-196, -8], also: 'rubbish garbage trash recycling recycle bin waste garden lid' },
+  window: { room: 'bedroom', name: 'bedroom window', in: 'leaving', how: 'Slide it shut and press the catch down.', act: ['Slide it open', 'Slide it shut'], box: [[.1, F2 + .6, -2.4], [1.6, F2 + 2.1, -1.8]], yaw: -.28, pitch: .06, at: [.66, F2 + 1.2, -2.25], tag: [54, -62], also: 'air close shut lock' } };
+const LIDS = [['Red lid', 'general rubbish.', '#a93226'], ['Yellow lid', 'recycling, loose, not in bags.', '#e0a81f'], ['Green lid', 'garden waste only.', '#3f7d3f']];
+const capital = s => s[0].toUpperCase() + s.slice(1), ids = Object.keys(THINGS), forState = s => ids.filter(k => THINGS[k].in.includes(s)).sort((a, b) => ORDER[s].indexOf(a) - ORDER[s].indexOf(b));
+const ORDER = { arriving: ['door', 'lamp', 'water', 'kettle', 'wifi', 'blind', 'bedlamp'], staying: ['stove', 'tv', 'fan', 'shower', 'blankets'], leaving: ['dishes', 'towels', 'bins', 'window', 'door'] };
+
+let state = 'arriving', view = 'house', thing = null, room = null, on = {}, done = new Set(), timers = [], came = null;
+const later = (ms, f) => { timers.push(setTimeout(f, calm.matches ? 0 : ms)); }, stopLater = () => { timers.forEach(clearTimeout); timers = []; };
+
+// ---- the picture
+const s = stage($('picture'), { fov: 28, env: 0, fill: 0, area: 10.5, shadow: 2048, exposure: 1.06 });
+const go = {}, part = (k, x) => go[k] = spring(x); let h = null, moods = null;
+for (const [k, x] of Object.entries({ door: 0, bath: 0, lever: 0, out: 0, tap: 0, knob: 0, flame: 0, boil: 0, lamp: 1, chain: 0, bedlamp: 1, blind: .3, sash: 0, chest: 0, dish: 0, rack: 0, towel: 0, lid0: 0, lid1: 0, lid2: 0, tv: 0, fan: 0, wifi: 0, head: 0, hop: 0, turn: 0, kitchen: 1, others: 1, sun: 1 })) part(k, x);
+const MOOD = { arriving: [1, 0, 0], staying: [0, 1, 0], leaving: [0, 0, 1] }, LAMPS = { arriving: 2.1, staying: 0, leaving: .0 }, KITCHEN = { arriving: 1.95, staying: 0, leaving: 1.1 };
+let stale = true, tableSeen = false, printed = false; const turning = () => [...moods, ...Object.values(go)].some(x => Math.abs(x.to - x.x) + Math.abs(x.v) > 1e-3);
+let sunNow = 0, fanAngle = 0, clock = 0, lastPaint = 0, shadowed = '';
+if (s) { h = HOUSE.build(s.renderer); s.scene.add(h.sky, h.root, ...h.more); s.renderer.shadowMap.autoUpdate = false; moods = [spring(1), spring(0), spring(0)]; sunTo(0); } else { $('blind').hidden = false; root.dataset.flat = ''; }
+function sunTo(k) { const [at, tint, power] = HOUSE.SUNS[k]; sunNow = k; s.light.position.set(...at); s.light.color.set(tint); s.light.userData.power = power; s.renderer.shadowMap.needsUpdate = true; }
+
+// where the camera stands: a box to frame, turn, height, and the part of the screen it goes into
+const frames = { house: () => small.matches ? [-.02, .27, 1.04, .33] : [.02, .2, .96, .762], room: () => small.matches ? [.0, .17, 1, .42] : [.06, .2, .88, .68], thing: () => { if (!small.matches) return [.08, .2, .5, .66]; const H = canvas.clientHeight || 1, top = $('ask').offsetTop + $('ask').offsetHeight + 14; return [.05, top / H, .9, Math.max(120, $('card').offsetTop - top - 18) / H]; } };   // on a phone: what the paper leaves free
+const pose = { c: [0, 0, 0], e: [1, 1, 1], yaw: 0, pitch: 0, f: [0, 0, 1, 1] }, from = structuredClone(pose), to = structuredClone(pose); let fly = 1, flyTime = 1.35, arrive = null;
+const HOUSEBOX = () => small.matches ? [[-4.75, .3, -2.2], [4.55, 6.35, 2.2]] : [[-7.45, .1, -2.2], [4.9, 6.45, 2.4]];
+function aimAt(now, then) {
+  const [box, yaw, pitch] = view === 'thing' ? [THINGS[thing].box, THINGS[thing].yaw, THINGS[thing].pitch] : view === 'room' ? ROOMS[room].slice(1) : [HOUSEBOX(), small.matches ? -.38 : -.36, .1];
+  for (const q of ['c', 'e', 'f']) from[q] = [...pose[q]]; from.yaw = pose.yaw; from.pitch = pose.pitch;
+  to.c = box[0].map((x, k) => (x + box[1][k]) / 2); to.e = box[0].map((x, k) => (box[1][k] - x) / 2); to.yaw = yaw; to.pitch = pitch; to.f = frames[view]();
+  arrive = then || null; go.turn.set(0, PRESS); if (now || calm.matches || !s) { fly = 1; place(1); aim(); arrive?.(); arrive = null; } else { fly = 0; const far = Math.hypot(...to.c.map((x, k) => x - from.c[k])); flyTime = 1.05 + Math.min(.55, far * .07); } wake();
+}
+function place(k) {   // near and far at an even pace: the size changes by equal steps of the same factor
+  if (view === 'house') { if (k > .42) $('card').hidden = true; if (k > .6) delete root.dataset.near; }   // the answer leaves with its thing, not before
+  const t = k * k * k * (k * (k * 6 - 15) + 10); for (let q = 0; q < 3; q++) pose.e[q] = Math.exp(mix(Math.log(from.e[q]), Math.log(to.e[q]), t)); const a = Math.max(from.e[0], from.e[1]), b = Math.max(to.e[0], to.e[1]), now = Math.max(pose.e[0], pose.e[1]), w = Math.abs(a - b) > .15 ? mix(t, clamp((a - now) / (a - b)), .8) : t;
+  for (let q = 0; q < 3; q++) pose.c[q] = mix(from.c[q], to.c[q], w); for (let q = 0; q < 4; q++) pose.f[q] = mix(from.f[q], to.f[q], t); pose.yaw = mix(from.yaw, to.yaw, t); pose.pitch = mix(from.pitch, to.pitch, t);
+}
+const canvas = $('picture'), slot = { getBoundingClientRect() { const r = canvas.getBoundingClientRect(), [x, y, w, H] = pose.f; return { left: r.left + x * r.width, top: r.top + y * r.height, width: w * r.width, height: H * r.height }; } }, box = [[0, 0, 0], [0, 0, 0]], how = { box, yaw: 0, pitch: 0, slot };
+function aim() {
+  if (!s) return; const wide = view === 'house', t = go.turn.x, slide = wide && small.matches ? clamp(-t / .5, -1, 1) * -2.9 : 0;
+  for (let q = 0; q < 3; q++) { box[0][q] = pose.c[q] - pose.e[q] + (q ? 0 : slide); box[1][q] = pose.c[q] + pose.e[q] + (q ? 0 : slide); } how.yaw = clamp(pose.yaw + t, -1.25, -.02); how.pitch = pose.pitch; s.aim(how); tags();
+}
+
+// ---- one touch and the thing does what it does
+const SETS = {
+  door: v => go.door.set(v ? 1 : 0, SHOW), water: v => { go.lever.set(v, PRESS); go.bath.set(v, SHOW); }, kettle: v => go.boil.set(v, SHOW), wifi: v => go.wifi.set(v, SHOW), blind: v => go.blind.set(v ? 1 : .3, SHOW),
+  lamp: v => { go.lamp.set(v, PRESS); go.chain.x = 1; go.chain.set(0, PRESS); }, bedlamp: v => go.bedlamp.set(v, PRESS), stove: v => { go.knob.set(v, PRESS); v ? later(420, () => go.flame.set(1, PRESS)) : go.flame.set(0, PRESS); }, tv: v => go.tv.set(v, SHOW), fan: v => go.fan.set(v, [1.4, 1]),
+  shower: v => { go.tap.set(v, PRESS); go.out.set(v, SHOW); }, blankets: v => go.chest.set(v, SHOW), dishes: v => { go.dish.set(v, SHOW); go.rack.set(v, SHOW); }, towels: v => go.towel.set(v, SHOW), bins: v => [0, 1, 2].forEach(k => v ? later(k * 170, () => lid(k, 1)) : lid(k, 0)), window: v => go.sash.set(v, SHOW) };
+const lid = (k, v) => { go['lid' + k].set(v, PRESS); lidOn[k] = v; }, lidOn = [0, 0, 0];
+function act(v) { stale = true; on[thing] = v; SETS[thing](v ? 1 : 0); button(); if (state === 'leaving' && THINGS[thing].in.includes('leaving')) finish(thing); }
+function button() { const [yes, no] = THINGS[thing].act; $('do').textContent = on[thing] ? no : yes; }
+// what a thing does by itself when the visitor gets there, so that one sees it work
+const SELF = { lamp: () => { act(false); later(1100, () => act(true)); }, bedlamp: () => { act(false); later(1100, () => act(true)); }, dishes: () => { act(true); later(1900, () => act(false)); }, window: () => act(false), door: () => state === 'leaving' ? act(false) : act(true) };
+const HOLDS = ['lamp', 'bedlamp', 'blind', 'towels', 'window'];   // stays as the visitor left it; everything else goes back when one walks away
+function tidy(all) { stopLater(); for (const k of ids) if (k in on && (all || !HOLDS.includes(k)) && on[k]) { on[k] = false; SETS[k](0); } if (all) { on = { lamp: true, bedlamp: true, window: state === 'leaving', door: state === 'leaving' }; go.lamp.set(1); go.bedlamp.set(1); go.blind.set(state === 'arriving' ? .3 : .16); go.sash.set(state === 'leaving' ? 1 : 0); go.door.set(state === 'leaving' ? 1 : 0); go.towel.set(0); } }
+function finish(id) { if (done.has(id)) return; done.add(id); count(); names(); }
+function count() { const all = forState('leaving'), n = all.filter(k => done.has(k)).length; $('left').innerHTML = state !== 'leaving' ? '' : n === all.length ? 'All done. Safe trip home. ' : n ? `${n} of ${all.length} done<span class="which">: ${all.filter(k => done.has(k)).map(k => THINGS[k].name).join(', ')}</span>. ` : `${all.length} things before you go. `; }
+
+function show1(id, { focus, self = true } = {}) {   // walk to a thing
+  const t = THINGS[id]; if (view === 'thing' && thing === id) return act(!on[id]); tidy(); came = focus ? id : came; thing = id; room = t.room; view = 'thing'; root.dataset.view = view; root.dataset.near = ''; $('word').value = t.name; fitWord(); shut();
+  $('what').textContent = capital(t.name); $('how').textContent = typeof t.how === 'string' ? t.how : t.how[state] || t.how.arriving; $('lids').hidden = id !== 'bins'; const row = forState(state), next = row[(row.indexOf(id) + 1) % row.length]; $('next').dataset.go = next; $('next').textContent = 'Next: ' + THINGS[next].name; $('card').hidden = $('card').inert = false; button(); names();
+  aimAt(false, () => { if (self) (SELF[id] || (() => act(true)))(); }); if (focus) $('what').focus({ preventScroll: true });
+}
+function enter(id) { tidy(); if (view === 'room' && room === id) return home(); view = 'room'; room = id; thing = null; root.dataset.view = view; root.dataset.near = ''; $('card').hidden = true; $('word').value = ROOMS[id][0].toLowerCase(); fitWord(); names(); aimAt(); $('say').textContent = `${ROOMS[id][0]}. ${ids.filter(k => THINGS[k].room === id).length} things to touch.`; }
+function home(focus) { tidy(); const old = thing || came; view = 'house'; thing = room = null; root.dataset.view = view; $('card').inert = true; $('word').value = ''; fitWord(); names(); aimAt(); if (focus) ($('tags').querySelector(`[data-go="${old}"]`) || $('word')).focus({ preventScroll: true }); }
+function be(next) { stale = true; state = next; root.dataset.state = next; for (const b of $('keys').children) b.setAttribute('aria-pressed', b.dataset.state === next); document.querySelector('meta[name=theme-color]').content = { arriving: '#152540', staying: '#a9cfe0', leaving: '#e8b48c' }[next];
+  tidy(true); view = 'house'; thing = room = null; root.dataset.view = view; $('card').inert = true; $('word').value = ''; $('word').placeholder = { arriving: 'hot water', staying: 'outdoor shower', leaving: 'bins' }[next]; fitWord(); count(); names(); aimAt(); if (s) { MOOD[next].forEach((x, k) => moods[k].set(x, [2.6, 1])); go.others.set(LAMPS[next] / 2.1, [2.6, 1]); go.kitchen.set(KITCHEN[next] / 1.95, [2.6, 1]); go.sun.set(0, [7, 1]); if (calm.matches) { sunTo(STATES.findIndex(q => q[0] === next)); go.sun.set(1); } } }
+
+// ---- tags, keys, rooms
+let shown = '';
+function names() {
+  const list = view === 'room' ? ids.filter(k => THINGS[k].room === room) : forState(state), key = list.join(); if (shown !== key) { shown = key; const had = $('tags').contains(document.activeElement) ? document.activeElement.dataset.go : null; $('tags').replaceChildren(...list.map(k => { const b = document.createElement('button'), i = document.createElement('span'); b.type = 'button'; b.className = 'tag'; b.dataset.go = k; i.textContent = capital(THINGS[k].name); b.append(i); return b; })); $('tags').querySelector(`[data-go="${had}"]`)?.focus({ preventScroll: true }); }
+  for (const b of $('tags').children) { const d = state === 'leaving' && done.has(b.dataset.go); b.classList.toggle('done', d); b.classList.toggle('todo', state === 'leaving' && THINGS[b.dataset.go].in.includes('leaving')); d ? b.setAttribute('aria-label', capital(THINGS[b.dataset.go].name) + ', done') : b.removeAttribute('aria-label'); }
+  for (const b of $('rooms').children) b.setAttribute('aria-pressed', b.dataset.room === room); if (s) tags();
+}
+const NS = 'http://www.w3.org/2000/svg', strings = $('strings'); const rope = (k, tag) => strings.children[k] || strings.appendChild(document.createElementNS(NS, tag));
+function tags() {   // the paper hangs from its thing, wherever the camera goes
+  let n = 0; strings.replaceChildren(); const W = canvas.clientWidth, H = canvas.clientHeight, k = clamp(Math.min(W / 1280, H / 800), .72, 1.25);
+  const string = (x0, y0, x1, y1) => { const p = rope(n++, 'path'); p.setAttribute('d', `M${x0.toFixed(1)} ${y0.toFixed(1)}Q${((x0 + x1) / 2).toFixed(1)} ${(Math.max(y0, y1) + Math.abs(x1 - x0) * .1).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`); }, dot = (x, y) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', small.matches ? 5 : 4); strings.append(c); n++; };
+  if (view === 'thing') { const p = s.where(...THINGS[thing].at), c = $('card').getBoundingClientRect(), r = canvas.getBoundingClientRect(); if (fly > .55) { small.matches ? string(p.x, p.y, c.left - r.left + 21, c.top - r.top + c.height / 2) : string(p.x, p.y, c.left - r.left + 30, c.top - r.top + c.height / 2 + 4); dot(p.x, p.y); } return; }
+  let q = 0; const laid = []; for (const b of $('tags').children) { const t = THINGS[b.dataset.go], p = s.where(...(view === 'house' && t.far || t.at)), away = fly < 1 && !small.matches && (p.x < 0 || p.x > W || p.y < 0 || p.y > H); b.style.visibility = away ? 'hidden' : ''; if (away) { q++; continue; } if (small.matches) { dot(fly < 1 ? p.x : clamp(p.x, 9, W - 9), p.y); continue; } const w = b.offsetWidth, x = clamp(p.x + t.tag[0] * k, 6, W - w - 6); let y = clamp(p.y + t.tag[1] * k, 150, H - 100); for (const o of laid) if (x < o[0] + o[2] + 4 && o[0] < x + w + 4 && Math.abs(y - o[1]) < 42) y = o[1] + (y < o[1] - 20 && o[1] > 210 ? -42 : 42); laid.push([x, y, w]); const lean = [-3, 2.4, -1.6, 3.2, -2.4, 1.8, -3.4][q++ % 7]; b.style.transform = `translate(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px) rotate(${lean}deg)`; b.style.transformOrigin = '13px 50%'; string(p.x, p.y, x + 13, y); dot(p.x, p.y); }
+}
+$('keys').innerHTML = STATES.map(([id, name]) => `<button type="button" class="key" data-state="${id}" aria-pressed="${id === state}"><svg viewBox="0 0 112 176" aria-hidden="true"><path d="M52 0v8q0 9 8 8t6-9" fill="none" stroke="#8d6a2c" stroke-width="5" stroke-linecap="round"/><path d="M52 0v8q0 9 8 8t6-9" fill="none" stroke="#e2bd6d" stroke-width="2.6" stroke-linecap="round"/><circle cx="53" cy="33" r="18" fill="none" stroke="#8d6a2c" stroke-width="4.6"/><circle cx="53" cy="33" r="18" fill="none" stroke="#e2bd6d" stroke-width="2.4"/><g transform="rotate(-27 60 46)"><path fill-rule="evenodd" d="M60 42a16 16 0 0 1 6 31v66l-6 7-6-7v-5l-7-4 7-5-5-5 5-5-7-5 7-5V73a16 16 0 0 1 6-31zm0 6a4.6 4.6 0 1 0 .1 0z" fill="#d9b266" stroke="#80602a" stroke-width="1.4"/><path d="M61 76v62" stroke="#a37d3c" stroke-width="1.6"/></g><path d="M50 48l33 21q5 3 5 9v40q0 5-5 8l-29 21q-5 3-10 0l-29-21q-5-3-5-8V78q0-6 5-9z" class="fob" stroke="rgba(8,14,26,.4)" stroke-width="1.5"/><path d="M50 56l29 18q3 2 3 6v36q0 3-3 5l-27 19q-3 2-6 0l-27-19q-3-2-3-5V80q0-4 3-6z" fill="none" stroke="rgba(255,244,221,.42)" stroke-width="1.5"/><circle cx="50" cy="65" r="5" fill="#152033" stroke="#e2bd6d" stroke-width="2.2"/></svg><b>${name}</b></button>`).join('');
+$('rooms').replaceChildren(...Object.entries(ROOMS).map(([k, r]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.room = k; b.textContent = r[0]; b.setAttribute('aria-pressed', 'false'); return b; }));
+$('lids').innerHTML = LIDS.map(([a, b, c], k) => `<button type="button" data-lid="${k}"><i style="--lid:${c}"></i><span><strong>${a}:</strong> ${b}</span></button>`).join('');
+$('place').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const byKey = e.detail === 0; if (b.dataset.go) show1(b.dataset.go, { focus: byKey }); else if (b.dataset.room) enter(b.dataset.room); else if (b.dataset.lid) lid(+b.dataset.lid, lidOn[b.dataset.lid] ? 0 : 1); else if (b.dataset.state) { be(b.dataset.state); b.classList.remove('swing'); void b.offsetWidth; b.classList.add('swing'); } });
+$('do').addEventListener('click', () => { stopLater(); act(!on[thing]); }); $('back').addEventListener('click', e => home(e.detail === 0));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('list').hidden) return shut(); if (e.key === 'Escape' && view !== 'house') home(true); });
+
+// ---- the sentence: type and it finds
+const word = $('word'), list = $('list'), ruler = document.createElement('canvas').getContext('2d'); let found = [], pickAt = -1;
+function fitWord() { if (document.fonts && !document.fonts.check('560 40px Bricolage')) return; ruler.font = '560 100px Bricolage, sans-serif'; word.style.width = (ruler.measureText(word.value || word.placeholder).width * .0099 + 1.22).toFixed(2) + 'em'; }   // in em: right at every size of the sentence
+const PLACES = Object.entries(ROOMS).map(([k, r]) => ({ room: k, name: r[0].toLowerCase(), also: { deck: 'outside veranda porch', living: 'lounge sofa sitting', kitchen: 'cook food', bedroom: 'bed sleep upstairs', bathroom: 'toilet bath loo upstairs' }[k] }));
+function search(q) { q = q.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\b(the|a|an|how|where|is|are|do|does|i|we|my|to|of|can|find|use|turn|open|work|works)\b/g, ' ').trim(); if (!q) return forState(state).map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0] }));
+  const words = q.split(/\s+/), rank = (name, also) => { const n = name.toLowerCase().replace(/[^a-z\s]/g, ''), own = n.split(' '), other = also.split(' '), each = words.map(w => own.some(x => x === w) ? 4 : own.some(x => x.startsWith(w)) ? 3 : other.some(x => x === w) ? 2 : w.length > 1 && other.some(x => x.startsWith(w)) ? 1 : 0); return each.every(Boolean) ? each.reduce((a, b) => a + b) + (n.startsWith(q) ? 2 : 0) : 0; };
+  return [...ids.map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0], r: rank(THINGS[k].name, THINGS[k].also) })), ...PLACES.map(p => ({ into: p.room, name: p.name, where: 'the whole room', r: rank(p.name, p.also) - .5 }))].filter(x => x.r > 0).sort((a, b) => b.r - a.r).slice(0, 6); }
+function open() { found = search(word.value); pickAt = word.value.trim() && found.length ? 0 : -1; list.innerHTML = found.length ? found.map((f, k) => `<li role="option" id="o${k}" data-k="${k}" aria-selected="${k === pickAt}">${capital(f.name)}<span>${f.where}</span></li>`).join('') : '<li class="none" role="option" aria-disabled="true" aria-selected="false">Nothing by that name in this house. Try bins, hot water or cooktop.</li>'; list.hidden = false; word.setAttribute('aria-expanded', true); mark(); }
+function shut() { list.hidden = true; word.setAttribute('aria-expanded', false); word.removeAttribute('aria-activedescendant'); }
+function mark() { [...list.children].forEach((l, k) => found.length && l.setAttribute('aria-selected', k === pickAt)); pickAt >= 0 ? word.setAttribute('aria-activedescendant', 'o' + pickAt) : word.removeAttribute('aria-activedescendant'); }
+function take(k) { const f = found[k]; if (!f) return; shut(); if (small.matches) word.blur(); if (f.go) { if (thing === f.go && view === 'thing') { word.value = f.name; fitWord(); } else show1(f.go); $('say').textContent = `${capital(f.name)}. ${$('how').textContent}`; } else { room = null; enter(f.into); } }
+word.addEventListener('input', () => { fitWord(); open(); }); word.addEventListener('focus', () => { if (!playing) { word.select(); open(); if (word.value) { found = search(''); } } }); word.addEventListener('click', () => { if (list.hidden) open(); }); word.addEventListener('blur', () => setTimeout(shut, 120));
+word.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) open(); else if (found.length) { pickAt = (pickAt + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; mark(); } } else if (e.key === 'Enter') { e.preventDefault(); if (list.hidden) open(); take(Math.max(0, pickAt)); } });
+list.addEventListener('pointerdown', e => { e.preventDefault(); const l = e.target.closest('[data-k]'); if (l) take(+l.dataset.k); });
+
+// ---- the hand: press a thing, press a room, turn the house a little
+if (s) {
+  const ray = new THREE.Raycaster(), hit = new THREE.Vector3(), point = new THREE.Vector2(), solid = new THREE.Box3();
+  const REACH = { door: [[-3.95, .55, .2], [-3.6, 2.65, 1.15]], water: [[3.2, F2, -2.15], [4.25, F2 + 2.15, -1.1]], kettle: [[3.72, F1 + .85, -1.25], [4.15, F1 + 1.3, -.7]], wifi: [[.42, F1 + .45, -.65], [.8, F1 + .75, -.2]], blind: [[.3, F2 + 1.4, -2.3], [1.45, F2 + 2.1, -2.0]], lamp: [[-2.2, F1, -2.05], [-1.65, F1 + 1.75, -1.5]], bedlamp: [[.35, F2 + .45, -2.2], [.8, F2 + 1.0, -1.75]], stove: [[2.9, F1, -2.2], [3.65, F1 + 1.2, -1.5]], tv: [[.55, F1 + .5, -.4], [.85, F1 + 1.35, .98]], fan: [[-1.9, C1 - .5, .1], [-.3, C1, 1.7]], shower: [[-7, .45, -2.3], [-6, 2.8, -1.2]], blankets: [[-1.1, F2, .1], [.1, F2 + .5, .65]], dishes: [[1.72, F1, -1.95], [2.36, F1 + .9, -1.5]], towels: [[3.4, F2, -.8], [4.25, F2 + 1.5, .0]], bins: [[-7.4, .1, 2.5], [-5.2, 1.1, 3.5]], window: [[.3, F2 + .75, -2.4], [1.4, F2 + 1.4, -2.1]] };
+  const cast = e => { const r = canvas.getBoundingClientRect(); point.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(point, s.camera); };
+  const under = e => { cast(e); let best = null, near = 1e9; solid.min.set(-3.3, 5.7, 1.9); solid.max.set(-2.6, 6.5, 2.7); if (ray.ray.intersectBox(solid, hit)) return { gull: true }; const now = view === 'house' ? forState(state) : ids; for (const k of ids) { solid.min.set(...REACH[k][0]); solid.max.set(...REACH[k][1]); solid.expandByScalar(small.matches ? .16 : .05); if (!ray.ray.intersectBox(solid, hit)) continue; const d = hit.distanceTo(s.camera.position) + (now.includes(k) ? 0 : 1.6); if (d < near) { near = d; best = k; } } if (best) return { go: best }; for (const [k, r] of Object.entries(ROOMS)) { solid.min.set(...r[1][0]); solid.max.set(...r[1][1]); if (k !== 'deck') { solid.max.x += .35; solid.max.z = 2.3; } if (ray.ray.intersectBox(solid, hit)) { const d = hit.distanceTo(s.camera.position); if (d < near) { near = d; best = k; } } } return best ? { into: best } : null; };
+  let start = 0; drag(canvas, (e, dx) => { stopShow(); if (!canvas.dataset.lead) { canvas.dataset.lead = 1; start = go.turn.x; } const reach = view === 'house' ? [-.62, .32] : [-.3, .26]; go.turn.set(clamp(start - dx * (small.matches ? .0032 : .0016), ...reach), HAND); }, e => { const f = under(e); if (!f) return view === 'house' ? 0 : home(); if (f.gull) { go.head.x = 0; go.head.set(1, [2.2, 1]); later(900, () => go.head.set(0)); go.hop.v = 2.4; wake(); return; } if (view === 'thing' && f.into) return home(); f.go ? show1(f.go) : enter(f.into); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, () => { delete canvas.dataset.lead; });
+  let hover = 0; canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || performance.now() - hover < 60) return; hover = performance.now(); const f = under(e); canvas.classList.toggle('on', !!f); for (const b of $('tags').children) b.querySelector('span').style.background = f?.go === b.dataset.go ? 'var(--amber)' : ''; });
+  surface(canvas, (W, H, r) => { s.size(W, H, r); if (fly >= 1) { to.f = frames[view](); place(1); } aim(); fitWord(); });
+}
+
+// ---- what the picture does while something moves
+const P = h?.parts, X = h?.fx, uLamp = HOUSE.U.uLamp.value;
+let lastDraw = 0, slow = 0, painted = false;   // slow: pictures in a row that took longer than a tenth of a second
+function draw(dt, t) {
+  const gone = t - lastDraw; lastDraw = t; if (dt >= .05 && gone < .8) dt = Math.min(.3, gone); if (painted) slow = gone > .11 ? Math.min(9, slow + 1) : Math.max(0, slow - 2); painted = false;   // a slow machine shows fewer pictures, not slow motion
+  let moves = false; const step = x => { if (x.step(dt)) moves = true; else { x.x = x.to; x.v = 0; } }; for (const k in go) step(go[k]); if (!s) return moves; moods.forEach(step);
+  const seen = scrollY < canvas.clientHeight - 4; if (!seen) {   // scrolled away: everything is where it was going, and nothing is drawn
+    for (const x of [...Object.values(go), ...moods]) { x.x = x.to; x.v = 0; } if (fly < 1) { fly = 1; place(1); arrive?.(); arrive = null; } go.sun.x = go.sun.to = 1; if (sunNow !== STATES.findIndex(q => q[0] === state)) sunTo(STATES.findIndex(q => q[0] === state)); }
+  if (moves) stale = true; let cam = false; if (fly < 1) { fly = Math.min(1, fly + dt / flyTime); place(fly); cam = moves = true; if (fly > .72 && arrive) { const f = arrive; arrive = null; f(); } }
+  const want = STATES.findIndex(q => q[0] === state); if (sunNow !== want && go.sun.x < .02) { sunTo(want); go.sun.set(1, [3, 1]); } if (sunNow === want && go.sun.to === 0) go.sun.set(1, [3, 1]); s.light.intensity = s.light.userData.power * clamp(go.sun.x);
+  HOUSE.U.uSky.value.set(clamp(moods[0].x), clamp(moods[1].x), clamp(moods[2].x)); const all = 2.1 * clamp(go.others.x);
+  uLamp[0] = 1.95 * clamp(go.kitchen.x); uLamp[1] = Math.max(all, .5) * clamp(go.lamp.x) * (state === 'arriving' || on.lamp && thing === 'lamp' ? 1 : clamp(go.others.x)); uLamp[2] = all; uLamp[3] = Math.max(all, .5) * clamp(go.bedlamp.x) * (state === 'arriving' || thing === 'bedlamp' ? 1 : clamp(go.others.x)); uLamp[4] = all; uLamp[5] = all; for (let k = 0; k < 6; k++) h.mats['shade' + k].emissiveIntensity = .04 + .85 * uLamp[k];
+  P.door.rotation.y = -1.3 * go.door.x; h.mats.keys.emissiveIntensity = .9 * clamp(moods[0].x) + (thing === 'door' ? .5 : 0); P.mixer.rotation.x = .75 * go.lever.x; P.tapOut.rotation.z = -1.9 * go.tap.x; for (let k = 0; k < 3; k++) P['lid' + k].rotation.x = -1.75 * go['lid' + k].x;
+  P.knob.rotation.z = 1.57 * go.knob.x; P.switch.position.y = F1 + .932 - .006 * clamp(go.boil.x * 3); P.chain.position.y = F1 + 1.4 - .05 * go.chain.x; P.dish.rotation.x = 1.45 * go.dish.x; P.rack.position.z = -1.92 + .42 * clamp(go.rack.x * 1.6 - .6); P.sash.position.x = .61 + .46 * go.sash.x; P.chestLid.rotation.x = -1.5 * go.chest.x; P.blankets.position.y = F2 + .1 + .2 * clamp(go.chest.x * 1.5 - .5);
+  P.blind.scale.y = Math.max(.02, go.blind.x); P.blindBar.position.y = F2 + 1.985 - 1.22 * go.blind.x; const f = clamp(go.towel.x); P.towel.position.set(4.12 - .5 * f, F2 + 1.375 - .9 * f * f + .16 * Math.sin(f * 3.14), -.33 - .19 * f); P.towel.scale.set(1 + 3.4 * f, 1 - .28 * f, 1 - .2 * f); P.towel.rotation.x = .12 * f;
+  P.gullHead.rotation.y = -1.1 * Math.sin(go.head.x * 3.14) - .35; const hop = Math.max(0, go.hop.x); P.gull.position.y = HOUSE.roof(-2.95) + .215 + hop * .12; P.gullHead.position.y = HOUSE.roof(-2.95) + .455 + hop * .13;
+  if (go.fan.x > .004) { fanAngle += dt * 7 * go.fan.x; P.fan.rotation.y = fanAngle; moves = true; }
+  const run = [['water', go.bath.x], ['steam', clamp(go.bath.x * 1.2 - .2)], ['waterOut', go.out.x], ['puff', go.boil.x], ['flame', go.flame.x]]; for (const [k, v] of run) { X.on(X[k], clamp(v)); if (v > .004) { X[k].material.uniforms.uTime.value = clock; if (!calm.matches) moves = true; } }
+  const bright = .35 * moods[0].x + 1 * moods[1].x + .85 * moods[2].x; for (const k of ['water', 'steam', 'waterOut', 'puff']) X[k].material.uniforms.uTint.value.setScalar(k.startsWith('w') ? .55 + .45 * bright : .5 + .5 * bright);
+  X.tv.visible = go.tv.x > .01; X.tv.material.opacity = clamp(go.tv.x); h.mats.led.emissiveIntensity = .7 + (thing === 'wifi' && go.wifi.x > .5 && !calm.matches ? 1.8 * (Math.sin(clock * 9) > 0) : 0); if (thing === 'wifi' && go.wifi.x > .5 && !calm.matches) moves = true;
+  // shadows are worked out again only when something that throws one has moved
+  const key = [go.door.x, ...[0, 1, 2].map(k => go['lid' + k].x), go.dish.x, go.chest.x, go.sash.x, go.towel.x, go.blind.x, go.fan.x > .004 ? fanAngle : 0].map(x => x.toFixed(2)).join(); if (key !== shadowed) { shadowed = key; s.renderer.shadowMap.needsUpdate = true; }
+  if (go.turn.v || Math.abs(go.turn.x - go.turn.to) > 1e-4) cam = true; if (cam || !lastPaint) aim();
+  const sea = !calm.matches && seen && slow < 6;   // the sea moves where that is easy, and stands still on a machine that struggles
+   if (!calm.matches) clock += dt; h.sky.material.uniforms.uTime.value = calm.matches ? 4 : clock;
+  if (moves || !sea || t - lastPaint > .062 || !lastPaint) { if (seen || !lastPaint) { s.render(); painted = true; } lastPaint = t; } if (stale && tableSeen && (!printed || !cam && !turning())) { stale = cam || turning(); printed = true; snap(); } return seen && (moves || sea);
+}
+addEventListener('scroll', wake, { passive: true });
+
+// ---- the postcard and the message
+const print = $('print'), pen = print.getContext('2d');
+function snap() {   // one picture of the whole house as it stands, for the front of the card
+  if (!s || !h) { pen.fillStyle = '#29405f'; pen.fillRect(0, 0, 960, 720); return; }
+  const W = canvas.width, H = canvas.height, old = { ...how, slot, box: [[...box[0]], [...box[1]]] }, ratio = Math.min(W, H * 4 / 3) / W, wide = W * ratio, high = Math.min(H, wide * 3 / 4), r = canvas.getBoundingClientRect(), k = r.width / W, sw = wide * k, sh = high * k;
+  s.aim({ box: [[-4.6, .2, -2.2], [4.5, 6.4, 2.2]], yaw: -.42, pitch: .1, slot: { getBoundingClientRect: () => ({ left: r.left + sw * .05, top: r.top + sh * .1, width: sw * .9, height: sh * .84 }) } }); s.render(); pen.drawImage(canvas, 0, 0, wide, high, 0, 0, 960, 720); s.aim(old); s.render();
+}
+if (s) new IntersectionObserver(e => { tableSeen = e.at(-1).isIntersecting; if (tableSeen) wake(); }, { rootMargin: '-8px' }).observe($('table')); else snap();
+let guests = SAMPLE.guests, mine = false, typed = ''; $('when').value = SAMPLE.when;
+const letter = () => `Hello ${SAMPLE.business},\n\nWe loved the house and would like to stay again${$('when').value.trim() ? ': ' + $('when').value.trim() : ''}, ${guests} ${guests === 1 ? 'person' : 'people'}.\nIs it free, and what is the total price?\n\nThank you!`;
+function write(force) { $('guests').textContent = guests; $('less').disabled = guests < 2; if (mine && !force) { $('clash').hidden = false; return; } typed = $('request').value = letter(); mine = false; grow(); $('clash').hidden = true; $('copied').textContent = ''; }
+$('when').addEventListener('input', () => write()); $('less').addEventListener('click', () => { guests = Math.max(1, guests - 1); write(); }); $('more').addEventListener('click', () => { guests = Math.min(12, guests + 1); write(); });
+const grow = () => { const f = $('request'); f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }; addEventListener('resize', grow);
+$('request').addEventListener('input', () => { grow(); mine = $('request').value !== typed; if (!mine) $('clash').hidden = true; $('copied').textContent = ''; }); $('again').addEventListener('click', () => { write(true); $('request').focus(); }); $('mine').addEventListener('click', () => { $('clash').hidden = true; $('request').focus(); });
+$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; if (!f.value.trim()) { say('Write a line first.'); return f.focus(); } try { await navigator.clipboard.writeText(f.value); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
+write(true);
+try { root.style.setProperty('--wood', `url(${HOUSE.table()})`); } catch { }
+
+// ---- the first seconds: the page asks its own question once, walks there, and comes back
+let playing = false; function stopShow() { if (!playing) return; playing = false; $('example').hidden = true; }
+const type = n => { if (!playing) return; word.value = 'hot water'.slice(0, n); fitWord(); };
+for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && playing) { stopShow(); if (view === 'house') { word.value = ''; fitWord(); } } }, { capture: true, passive: true });
+be('arriving'); aimAt(true); if (s) { for (const m of moods) m.x = m.to; go.others.x = go.kitchen.x = go.sun.x = 1; } count(); document.fonts?.load('560 40px Bricolage').then(() => { fitWord(); if (s) tags(); });
+if (s) loop(draw);
+// a slow machine flies slowly: go home only when the water has been seen running
+const wait = f => setTimeout(() => playing && f(), 250), back = () => fly < 1 || go.bath.x < .95 ? wait(back) : setTimeout(() => { if (playing) { home(); stopShow(); } }, 2800);
+if (s) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
+</script>
+</body>
+</html>

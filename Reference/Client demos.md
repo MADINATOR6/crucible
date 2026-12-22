@@ -1,0 +1,147 @@
+# Client demos
+
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Client demo
+- Type: site
+- Makes: An example page for one trade that an owner would put their own name on.
+- Pick it when: You want to show a business what you could build for them.
+- Not for: A trade whose booking tool already does the job.
+- Cost: Free. Dots builds the first version on its own daily limit.
+
+1. Any AI: Read ten real pages of the trade and find what they still ring back for
+2. You (approve): The trade and the idea
+3. Any AI: Check the invented name, the sample numbers and the rules of the trade
+4. You: Hand the brief for the first version to Dots
+5. Any AI: Give it its own world and rebuild the picture
+6. Any AI: Run the page check, then look at desk and phone
+7. Another AI: Judge the pictures without having built them
+8. You (approve): Show it to one owner, by visit or call, not by mail
+
+How to make a demo for a trade (a fencer, a clinic, a bakery) that an owner would put their own name on. Written while twelve of them were built on Tue 22 and Wed 23 Dec 2026; they stand in [projects/demos](../projects/demos). It adds to [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) (`.claude/skills/showpiece/SKILL.md`), which stays the base: five lines, numbers, checks.
+
+The way: **find the gap, check the facts, draft with Dots, give each its own world, judge blind, show it to one owner.**
+
+## 1. Choose the trade by the gap, not by the idea
+
+1. Open the contact or quote page of ten real businesses in the trade. Write down what the form asks and what the owner still has to ring back for. That missing part is the demo.
+2. The gap must be visible on their own page today. Good ones we found: a group booking that ends in a Word file to fill in and email back, a page that promises an instant quote and asks for free text, a clinic that advertises night shifts and never asks about shifts.
+3. Look for the tool they already pay for. Where a booking system already does the job, the demo has to do what that system leaves to the phone, or it is the wrong trade.
+4. Ask another AI for the owner's first objection before anything is built, and answer it on the page. "People measure wrong and I get tied to a bad quote" changed our fence page more than any design idea.
+5. Order by how fast somebody can say yes: owner-run first, clubs, chains, franchises and care providers last.
+
+Real business names, prices for them and messages stay in the user's Drive. This repository is public.
+
+## 2. Check the facts before the look
+
+A tradesperson sees one wrong number and closes the page. Check in this order, because names stand on signs inside the scene:
+
+| What | How | What we found in twelve pages |
+| --- | --- | --- |
+| The invented name | Search it with the trade and the region, then the business register by hand (it refuses programs) | Four had to go: two belonged to real businesses, one came too close to one, and "Paperbark" is a registered fence colour that every fencer knows |
+| Every sentence that states something | True with a source, marked as a sample, or taken out | Bin lids of the wrong colour for the region; "one slope step per 9 m", when steps fall at the panels and steel fences are usually raked |
+| Sample numbers | Against what the trade publishes: sizes, minutes, people, weights | A nail set in 51 minutes (salons take 2.5 to 3.5 hours), a 12 kg roast for 20 (sellers say 30 and more), a T-shirt 113 cm long, a "van" of 18 m³ |
+| Units and words of the trade | Say them aloud as the owner would | Kilos without "cooked" or "live", "front wing" where Australia says "guard", metres where print shops speak feet |
+| Rules that bind the trade | One search per trade: licence, opening hours, safety, food | Wooden tour boats in the Philippines sail from sunrise to sunset only; our day could end after sunset. Fencing jobs over $5,000 in NSW need a licence number in every advertisement, websites included |
+| Allergy, privacy, body | Read the finished request text as the stranger who gets it | "Icing: Pistachio" was meant as a colour and reads as a nut. The customer's skin tone and a file name went out with the request |
+| Sums | Two or three cases by hand, plus the edges: none, one, the largest, past midnight, and one more than a limit | The adding was right nearly everywhere; the edges were not. 101 guests needed a fire three hours earlier than 100; the longest gap in a week forgot the weekend |
+| Pictures | Drawn by code, or a licence on file. No brand, logo, map or photo of others. Then left and right, sun and scale | All drawn by code. The car's left and right side were swapped. For scenes by the sea: on Australia's east coast the sun rises over the water and sets behind the land |
+| Other languages | Side by side with the English in `words.md`, checked, then a native speaker | Still needs a person |
+
+**What this taught us:** a fast draft adds up correctly and invents the numbers it adds. So check the sample values and the edges, not the arithmetic. Give the check to somebody who did not write the page, one table per page: item, verdict, source with its link, what to change. Mark what was read on the page itself and what came only from a search extract. Start it together with the rebuild, so that the builder gets the answers while still working.
+
+Invented names keep one place in the code (`SAMPLE.business`), so changing one is a one-line job.
+
+## 3. The draft
+
+- Dots builds the first versions: brief with its standard lines ([Dots](Dots.md), section 4), one folder per page, one commit per file. Twelve pages came back in under half an hour.
+- Its sums and its rules were useful. Its look was not: small heading, big headline, a boxed flat drawing, a form below, twelve times the same. Plan the rebuild of the picture from the start, and keep the calculation.
+- Write one art direction per page **before** the rebuild: world, light, two typefaces, four colours, what the hand does, the owner's objection. Put all of them in one file, so that each builder sees what the others get and stays different.
+
+## 4. A 3D scene that does not look like boxes
+
+Base: `projects/demos/lib/` (three.js 0.188 in one local file, and `stage.js` for camera, sun, shadows and picking). Plain script tags, no network.
+
+- **Sun to the side.** 50 to 110 degrees away from the camera. A sun behind the camera hides every shadow, and the scene goes flat; it looked like a broken shadow setting and was not.
+- **Fill light low** (about .7, surroundings about .25), warm light against cool shade.
+- **Long lens,** 26 to 34 degrees, for anything that should look like a model on a table.
+- **Edges and seams.** Nothing has a perfect edge: round it by 1 to 3 cm, add the joint, the screw line, the thickness of the board.
+- **Not two alike.** Height, angle and tint differ a little for each piece. Grain and dirt come from a small painted canvas.
+- **Contact.** Things stand on something: a soft dark patch where they touch the ground.
+- **Limits:** under 250 draw calls and 300,000 triangles; repeated things as instances; draw only while something moves.
+- **The picture must exist without 3D.** When the browser has none, the numbers, controls and request still work and one line says why the picture is missing.
+
+Learned while building the twelve, so that nobody pays for it twice:
+
+| It went wrong | Do this |
+| --- | --- |
+| The page kept drawing at rest and a slow computer could not follow | A spring's `set()` wakes the loop, so never call it each frame with the same value. Count the frames at rest: the answer must be none, or one slow movement |
+| Fine with a fast graphics card, sticky without | Draw at .5 to .6 of the resolution while something moves and sharp once it rests |
+| 351 draw calls after "everything is merged" | Merge by material after building, not by object: 351 became 155 |
+| Picture, sign and headline showed three different numbers during a movement | Draw everything from the spring's present value, never from its target. One example, one final number, the same on every screen |
+| A message on the page vanished with the next redraw | Every word on the page comes from the state; nothing is written in once by hand |
+| The opening show went on for people with a screen reader | End it on `click` and `keydown` too; a screen reader sends no pointer event |
+| A drag broke off half way | Putting the dragged element into the page again ends its hold on the pointer. Move it, do not re-insert it |
+| Pulling felt nervous as the scene grew | When the camera backs away while a thing grows, give each step at least 5 px of hand travel |
+| The picture went blank under a scrolling panel on a small phone | Make the panel fit instead of scrolling over a 3D picture |
+| On a slow computer the opening show still counted when somebody looked, so the picture said 14.2 and the request 14.7 | Run the show by the clock, not by the drawn picture: after the same seconds every machine is at the end |
+| A dark house with fifteen lamps took .8 s for one picture | Bake lamp and sky light once into the corner points, keep one real light for the thing just touched, no mirrors on matt surfaces: .5 s, and it looked warmer |
+| A close-up lost its paper while the camera was still flying back | Labels and papers of a close-up go when the camera has left, not at the click |
+| Chopped meat looked like firewood | Food needs irregular pieces in two or three layers (skin, fat, meat), a wet shine on one of them, daylight and something fresh beside it. Ask "would I eat it?" before anything else |
+
+## 5. Test, look, judge
+
+1. `node scripts/page-check.mjs media-out/demos/<name>.html`: no FAIL, and look at every LOOK. When the checker on `main` gets better, send finished pages through it again.
+2. Look at the pictures yourself at desk and phone size, after every step.
+3. **The generic test.** It goes back when one answer is yes:
+   - Would the first picture still look right with another trade's name on it?
+   - Does it have the family face: small line, big headline, text left, picture right, form below?
+   - Bare cubes and cylinders, one flat colour per thing, no shadow where things stand?
+   - Does a press in the middle do nothing?
+   - Does it take reading to see what one can do?
+4. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
+5. Take the judge's pictures after the opening show has ended, and three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
+
+What the judge saw and the builders and their coordinator had not, on ten pages that had passed every check:
+
+- **The picture broke the promise.** A clinic sells short waits; the scene showed eighty people in one line while the text sent them in groups of fifteen. Ask of every picture: is this what the owner promises, or what the owner fears?
+- **An open panel covered the thing being changed,** or the button for the next step, mostly on the phone and only after the first touch. Look at every state, not only the first.
+- **A part of a car, a table or a hand was named wrongly at the edge** (a mark on the gap between two doors). Put example marks in the middle of a part.
+- **No person is better than a poor person.** Hands without fingers and hair like helmets cost more than an empty place. A shirt on a table does the job of a shirt on a mannequin.
+- **Switches looked like choices, and two questions stood in one row** ("Plain" beside "Gloss"). One row, one question, with a short name in front.
+- **Two pages in one series had the same place and the same people,** although each looked right alone. Give places, figures and handles to one page each when you write the art directions.
+- **The lower half fell back to a form on flat colour.** Carry one object from the scene down to the request.
+- **Held sideways, a phone gets the desk layout on 390 px of height.** On three of fourteen finished pages words then lay on each other: the sun on the headline, a hint on a label, five slider names in one heap. The newer checker found them. One rule for `(min-width: 701px) and (max-height: 480px)` repaired each demo.
+- **A total did not match its parts.** 12.0 + 10.2 + 7.7 + 5.8 stood beside 35.6, because the page had added the unrounded sides. Add what is shown. A judge who works the sums out again finds this; an automatic check does not.
+
+Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the first round, 11 to 14 in the second (the lowest was a page the judge saw for the first time), and 13 to 14 for the three pages judged a third time. The judge gave each fault with picture, place in pixels and one change; the builder repaired only those. Two such rounds were enough. After the last round somebody still has to look at every page, because a repair can cover something new.
+
+## 6. One file for the phone
+
+`node projects/demos/tools/build.mjs <name>` puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file. A file name that a script puts together is not seen by it, so the built file, not the folder, goes through `page-check`.
+
+**Licences travel with the file.** The 3D library's licence text stands at the top of `lib/three.min.js` and the builder takes it along; never strip it. Typefaces carry theirs inside.
+
+A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
+
+## 7. The first contact
+
+- Go there or ring first. In Australia a single unasked sales email already counts under the Spam Act, and a published address alone is not consent. Check the rules again before you write one.
+- Open with their gap in one sentence, from their own page, checked on the same day. Then hand over the phone and be quiet.
+- Say that it is an example with an invented business and that nothing is connected.
+- Offer one pilot for one problem, with an end date and something to measure. Never bill for the demo nobody asked for.
+- The person who sells checks their own permission to work, tax and insurance first.
+
+## 8. When the client is real
+
+For a business that exists, and even more for family and friends. All of it stays in the user's private folder, never in this repository.
+
+1. **Read what they already show** (page, brochure, forms) and list every statement in it. What cannot be shown by a paper or a photo is left out, not improved.
+2. **Rules of the trade first, design second.** Look for the licence, the registration and the words a company may not use without them, at the authority's own page. Write findings as questions to the owner ("Do you have ...? Then add the number here"), not as accusations.
+3. **Mark every gap where it belongs,** `[TO ADD: licence number]`, in a colour nobody can miss. Never fill one with a likely value. A list of the gaps goes beside the draft.
+4. **Show the price only as they publish it,** and work the example out by hand once.
+5. **The draft says on itself that it is a draft.** Nothing goes onto their pages, and nobody is written to, before they say so.
+6. **Say plainly when a ready-made tool for a few hundred pesos or dollars does the job.** It costs an order now and then and brings the next one.
+7. Deliver three things together: what to fix this week, texts ready to paste, and the new page or brochure. A review alone gives them work; texts alone hide the reason.

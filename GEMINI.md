@@ -1,34 +1,12 @@
 # Gemini Context Pointer
 
-`AGENTS.md` is the authority for this repository. Antigravity's rule loader caps each rule file at 24,000 bytes, so it truncates `AGENTS.md` inside `## Choosing a tool` (right after `## Choosing a tool`'s main tool notes).
+`AGENTS.md` is the authority for this repository. Antigravity's rule loader caps each rule file at 24,000 bytes. `AGENTS.md` stays under that, so you have all of it (`scripts/test-external-tools.ps1` checks the size). If your copy breaks off before `# Definition of Done`, read the rest of the file with your file-reading tool before any work.
 
-Before doing any work in this repository:
+Two files hold the rules `AGENTS.md` only names. They bind just as much, and your loader does not open them for you. Before doing any work in this repository, read with your file-reading tool:
 
-1. Read `AGENTS.md` from `## Choosing a tool` to the end using your file-reading tool.
-2. Read the section of `HANDOFF.md` that matches the task's mode or brief.
+1. In `ccx/TEAM-RULES.md` the section `## Gemini as primary worker, in full`: your lanes, your sandbox, what you may review.
+2. In `ccx/TOOL-RULES.md` the part on each external tool your task uses.
+3. The section of `HANDOFF.md` that matches the task's mode or brief.
+4. `LESSONS.md` (a start hook, `.agents/hooks.json`, tells you to).
 
-Sections cut from the auto-loaded copy of `AGENTS.md`:
-
-- `## Choosing a tool` (tail: Rea) and `## Boundary for external harness work`
-- `# Windows`
-- `# Mobile Sync`
-- `# Roles` (including `## Gemini as primary worker`)
-- `# Modes`
-- `# Routing`
-- `# Control Plane`
-- `# Token Efficiency`
-- `# Effort`
-- `# Scope`
-- `# Tasks and Progress`
-- `# Git and Working Tree`
-- `# Failure Handling`
-- `# Dependencies`
-- `# Security`
-- `# Risky Changes`
-- `# Uncertainty`
-- `# Friction`
-- `# Lessons` (a start hook, `.agents/hooks.json`, tells you to read LESSONS.md)
-- `# Unattended Sessions`
-- `# Definition of Done`
-
-This file is a pointer only. It does not restate, override, or soften any rule in `AGENTS.md` or `HANDOFF.md`, and it grants no permission, role, or route. If anything here conflicts with `AGENTS.md`, `AGENTS.md` wins.
+This file is a pointer only. It does not restate, override, or soften any rule in `AGENTS.md`, the two files above or `HANDOFF.md`, and it grants no permission, role, or route. If anything here conflicts with `AGENTS.md`, `AGENTS.md` wins.
