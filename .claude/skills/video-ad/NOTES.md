@@ -36,4 +36,11 @@ Read this only when you change the guide or doubt a line. 22 December 2026.
 
 What they praised in it: the row that lifts out of the spreadsheet and turns into the app, the plain words "Reads your coach's Excel file", and the readable name. The winner opened with a game (find your next set, three seconds), and its last picture showed the first step. Sections 1, 2 and 6 were corrected from this. Nobody has shown either film to a real customer, and judges see pictures, not sound.
 
-**Round two** (the corrected guide on the same job, and a second job of another kind) was still running when this was saved.
+**Round two, the same day: the corrected guide won twice.** Again four blind judges each, order and names swapped.
+
+| Job | With the corrected guide | Without | Why |
+| --- | --- | --- | --- |
+| The lifting tracker again, against the winner of round one | 4, all narrow | 0 | by second 4 it says in plain words what the product does, name beside it; the end shows the whole way in |
+| A new job: a mobile bicycle mechanic (invented firm, everything drawn) | 4, all narrow | 0 | the whole offer at 3.8 s instead of 6 s; the booking shown in three taps |
+
+The first row proves little, since the guide had been corrected from that very job; the second counts. In both the film without the guide had the better aimed first line (it named the coach's sheet; "Newcastle, does your bike do this?"), and with the bicycles also the calmer last picture. Both went into section 2 afterwards and are **not tested**. All builders and judges were Claude; nobody has heard the sound, and no real customer has seen any of the films.

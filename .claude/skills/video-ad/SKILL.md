@@ -21,11 +21,11 @@ A line you cannot fill in is a question for the client. Never invent a price, a 
 
 | Seconds | What the viewer gets |
 | --- | --- |
-| 0 to 3 | **The problem or the result itself, in motion**, with at most 7 words in very large type. Best when the viewer has something to do: find it, guess it, beat a countdown, and the answer comes at 3. No logo, no "introducing", no slow fade-in. |
-| by 4 | The product, its name large enough to read, and in plain words what it does ("Reads your coach's Excel file", not "Same file."). The thing from the opening turns into it before our eyes. |
+| 0 to 3 | **The problem or the result itself, in motion**, with at most 7 words in very large type. Say in the first second whom you mean, as a full question with the town or the person in it: "Newcastle, does your bike squeak?", not "SQUEAKS?". Best when the viewer has something to do: find it, guess it, beat a countdown, and the answer comes at 3. No logo, no "introducing", no slow fade-in. |
+| by 4 | The product, its name large enough to read, and in plain words what it does ("Reads your coach's Excel file", not "Same file."; "The bike shop comes to you", not "Dani comes to you", for nobody knows Dani yet). An offer that comes at 6 comes too late. The thing from the opening turns into it before our eyes. |
 | 4 to 8 | The product does the one thing, **shown and not listed**: a hand, a tap, a before and after. Start at once: from 3 to 6 most viewers leave, and a picture that stands there sends them. |
 | 8 to 14 | The proof, then the further reasons, the most beautiful picture among them. |
-| last 3 to 4 | Name, offer, price, one action. **The words stand still, long enough to read twice; under them the product goes on moving and shows the first step** the viewer will take. Another background colour than before. |
+| last 3 to 4 | Name, offer, price, one action. **The words stand still, long enough to read twice; the product goes on moving and shows the first step** the viewer will take (address, day, time, booked). One after the other: when the step is done, only name, price and a large address remain for the last 1.5 to 2 s. Nothing in the lower fifth, the app's own text lies there. Another background colour than before. |
 
 - **It has to work without sound** (who, what, how much, what to do) **and without the picture** (somebody in the kitchen hears what it is and where).
 - **Show the part, not the whole.** A phone screen shrunk into a phone frame cannot be read. Fill the width with the one button, the one number, the one detail; show the whole device once, for a moment.
@@ -39,7 +39,7 @@ A line you cannot fill in is a question for the client. Never invent a price, a 
 
 | Kind | Good when | Length |
 | --- | --- | --- |
-| Problem, product, proof, offer | the pain is known; the safe first choice | 15 to 30 s |
+| Problem, product, proof, offer | the pain is known, best with the real excuse in it ("this Saturday, next Saturday"); the safe first choice | 15 to 30 s |
 | Demonstration in one take | the product does something you can see | 10 to 20 s |
 | Before and after | the change is visible and honest (not for health or bodies) | 10 to 20 s |
 | Someone who uses it, or the founder, into the camera | trust decides: services, trades, food | 20 to 40 s |
