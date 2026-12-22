@@ -1,6 +1,6 @@
 # Lessons (verified only)
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-21 04:45Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-22 14:19Z.
 
 | Id | Type | Scope | Confidence | Lesson | Last validated |
 | --- | --- | --- | --- | --- | --- |
