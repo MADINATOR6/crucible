@@ -1,5 +1,8 @@
-1. Who then what: An event organiser preparing a banner or shirts for Kislap Print Shop in Cebu checks real dimensions and image clarity, then copies a single editable request.
-2. The sentence: (A) Pull the corner until the banner is the right size beside a person. (B) See when a sharp screen picture becomes a soft print. (C) Turn a screen image into a proof you can hold up to real life. Selected: A, because the same gesture changes the scale comparison, print density and proof.
-3. The one value: Printed width in centimetres; the aspect ratio determines height, and the real pixel dimensions determine the print density.
-4. First five seconds: A labelled sample banner stretches briefly beside a 165 cm person, then returns to its starting width. Stop on first interaction. Reduced-motion visitors get the stationary proof.
-5. World: A print workshop with a taped press sheet, a registration cross and ink swatches; off-white stock, black ink, pink, yellow and cyan, large measurements and an open proof table.
+1. Who then what: Somebody who needs a banner or shirts for a fiesta, a school or a team pulls the print to its real size on the shop's own wall, sees whether the picture is sharp enough, and copies one job order for Kislap Print Shop in Cebu.
+2. The sentence: Pull the tape measure. Judge the size beside a person, see how sharp it prints, take the job order with you.
+3. The one value: The printed size (banner width and height in feet or centimetres; on a shirt the print width in centimetres). With the picture's real pixels it gives the pixels per inch, the size of one printed pixel, what is cut off, what the magnifier shows and the order.
+4. First five seconds: A sample banner of 6 × 4 ft beside a person of 165 cm is pulled larger, then to 3 × 2 ft, then back, with the word "Example" beside the running number. It stops for good at the first touch or key. Visitors who ask for less motion see 6 × 4 ft at rest.
+5. World: A sunny street wall in Cebu, aqua over a cobalt band, painted by hand and worn, with banderitas, breeze blocks, bougainvillea and palms. Banner on ropes and eyelets, shirt on a line, a red tape measure as the handle. Below it the blue cutting table with a white job slip and its yellow copy.
+
+Fonts: Alfa Slab One (`alfa-slab-one.woff2`) and Archivo, variable (`archivo.woff2`).
+Sample values, all in `SAMPLE` in `index.html`: business name, three files of the same picture (960 × 640, 2400 × 1600, 6000 × 4000), common sizes, limits (banner sharp from 110 and a little soft from 55 pixels per inch, seen from about 2 m; shirt sharp from 150), print at most 38 × 45 cm, shirt sizes, colours, finishing.
