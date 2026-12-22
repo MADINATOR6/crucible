@@ -21,12 +21,13 @@ const files = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true 
 // Everything is read and checked before anything is written.
 const skill = path.join(repo, '.claude', 'skills', 'showpiece'), checker = path.join(repo, 'scripts', 'page-check.mjs');
 const bundled = path.join('scripts', 'page-check.mjs');
-noLinks([path.join(repo, '.claude'), path.dirname(skill), skill, path.dirname(checker), checker, plugin, path.dirname(manifest), manifest, path.dirname(copy), copy]);   // before anything behind them is listed
-for (const need of [path.join(skill, 'SKILL.md'), path.join(skill, 'template', 'kit.js'), checker]) { const s = fs.statSync(need, { throwIfNoEntry: false }); if (!s?.isFile() || !s.size) stop(`Nothing was changed: ${path.relative(repo, need)} is missing or empty.`); }
+noLinks([path.join(repo, '.claude'), path.dirname(skill), skill, path.join(skill, 'template'), path.dirname(checker), checker, plugin, path.dirname(manifest), manifest, path.dirname(copy), copy]);   // before anything behind them is listed
+for (const need of [path.join(skill, 'SKILL.md'), path.join(skill, 'template', 'kit.js'), checker]) if (!fs.statSync(need, { throwIfNoEntry: false })?.isFile() || !fs.readFileSync(need, 'utf8').trim()) stop(`Nothing was changed: ${path.relative(repo, need)} is missing or empty.`);
+if (!/^---\r?\nname: showpiece\r?\n/.test(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'))) stop('Nothing was changed: SKILL.md does not begin with its name, so Claude could not load it.');
 if (fs.existsSync(path.join(skill, bundled))) stop(`Nothing was changed: ${path.relative(repo, path.join(skill, bundled))} would be lost, because the checker takes its place in the copy.`);
 const from = new Map(files(skill).map(f => [path.relative(skill, f), f])).set(bundled, checker), there = fs.existsSync(copy) ? files(copy) : [];
 noLinks([...there, ...from.values()]);
-const clash = [...from.values()].find(f => /^(<{7}|>{7}) /m.test(fs.readFileSync(f, 'utf8')));
+const clash = [...from.values()].find(f => /^(<{7,}|>{7,}) /m.test(fs.readFileSync(f, 'utf8')));
 if (clash) stop(`Nothing was changed: ${path.relative(repo, clash)} still holds a Git conflict.`);
 
 const said = fs.existsSync(manifest) ? fs.readFileSync(manifest, 'utf8') : '';
