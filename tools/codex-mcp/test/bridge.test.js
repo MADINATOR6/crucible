@@ -427,11 +427,25 @@ test('redact hides a quoted value to the end of its line (SCAN-1, Codex reviews 
     [`"${pw}": "abcdefghijklmnop`, `"${pw}": [REDACTED]`],
     [`{"${pw}":${tq}abc"tail1234${tq}}`, `{"${pw}":[REDACTED]`],
     [`{"${pw}":{"${sec}":"abcdefghij"}}`, `{"${pw}":[REDACTED]`],
+    // Review 4: a backtick is an ordinary character unless a double quote follows it; any white space may stand around the
+    // separator; and an unquoted value's marker is not read as an array by the second pass, so the next field stays.
+    [`{"${pw}":"abc${bt}defg"}`, `{"${pw}":[REDACTED]`],
+    [`{"${pw}":"${bt}\\"abcdefghij"}`, `{"${pw}":[REDACTED]`],
+    [`"${pw}"${' '.repeat(11)}:${' '.repeat(40)}"abcdefghij"`, `"${pw}"${' '.repeat(11)}:${' '.repeat(40)}[REDACTED]`],
+    [`"${pw}":\u0085"abcdefghij"`, `"${pw}":\u0085[REDACTED]`],
+    [`{"${pw}":12345678,"x":true}`, `{"${pw}":[REDACTED],"x":true}`],
+    [`${pw}=abcdefghij&x=1`, `${pw}=[REDACTED]&x=1`],
+    [`"${pw}": [REDACTED]tail1234`, `"${pw}": [REDACTED]`], // more glued to a marker is no marker
     [`${pw}: "abcdefghij"\nnext: line`, `${pw}: [REDACTED]\nnext: line`], // the line ends at its line break
   ];
   for (const [text, want] of cases) {
     assert.equal(redact(text), want, text.slice(0, 14));
     assert.equal(redact(want), want, 'a second pass changes nothing');
+  }
+  for (const same of [`{"${pw}": ${tq}${tq}, "x": "a longer value"}`, `{"${pw}": ${tq}abc${tq}, "x": "a longer value"}`]) assert.equal(redact(same), same, 'an empty or short triple-quoted value stays');
+  // Long hostile runs of white space, quotes and backticks stay fast (the white space has no cap since review 4).
+  for (const text of [`${pw}:${' '.repeat(6e4)}`, `"${pw}"${' '.repeat(6e4)}`, `${pw}: `.repeat(6e3), `"${pw}":"${(bt + '"').repeat(3e4)}`, `"${pw}":${'"'.repeat(6e4)}`]) {
+    const t0 = performance.now(); redact(text); const ms = performance.now() - t0; assert.ok(ms < 500, `${text.length} characters took ${ms} ms`);
   }
   assert.equal(redact(`{"${pw}": "", "x": "y"}`), `{"${pw}": "", "x": "y"}`, 'an empty value and short fields stay');
 });

@@ -320,6 +320,12 @@ try {
         $k = '"pass' + 'word":'
         Assert ((Protect-CcxText ($k + [string][char]0xFEFF + '"' + ('b' * 10) + '"')) -ceq '[REDACTED]') 'a value after U+FEFF was missed'
         Assert ((Protect-CcxText ('"access_' + 'token' + '": "' + 'ya' + '29.' + ('a' * 30) + '"')) -ceq '[REDACTED]') 'the quoted key did not run before the token'
+        # Codex's review 4: a backtick inside a value is an ordinary character, and hides no escape after it.
+        $bt = [string][char]96
+        Assert ((Protect-CcxText ('{' + $k + '"abc' + $bt + 'defg"}')) -ceq '{[REDACTED]') 'a value with a backtick was missed'
+        Assert ((Protect-CcxText ('{' + $k + '"' + $bt + '\"' + ('b' * 10) + '"}')) -ceq '{[REDACTED]') 'a backtick hid the escape after it'
+        $compare = 'const a = "pass' + 'word" ===fieldName;'
+        Assert ((Protect-CcxText $compare) -ceq $compare) 'a strict comparison was taken for a secret'
         $old = [Threading.Thread]::CurrentThread.CurrentCulture
         try {
             [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')

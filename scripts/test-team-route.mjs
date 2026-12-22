@@ -94,6 +94,7 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     [q('pwd', '[REDACTED:fiction]'), S], // only the markers the code writes are exempt
     [`"${pw}":\u0085"abcdefghij"`, S], [`"${pw}":\ufeff"abcdefghij"`, S], // the union of .NET's and JavaScript's white space
     [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30) + '+tail'), S],
+    [q(key('access', 'token'), ya + 'a0' + 'B'.repeat(30)), S], // the quoted key runs before the bare tokens, or the key would stay
     // Codex's review 3: a backtick before the closing quote, a value over 1024 characters or with no closing quote, an
     // inner quote in Python's triple quotes, a marker followed by more, a culture-folded marker and a nested object.
     [`{"${pw}":"abcdefgh${bt}","${sec}":"zzzzzzzzzz"}`, `{${S}`],
@@ -103,6 +104,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     [`{"${pw}":{"${sec}":"abcdefghij"}}`, `{${S}`],
     [`{"${pw}": "[REDACTED]", "${key('access', 'token')}": "${'r'.repeat(12)}"}`, `{${S}`], // a marker with more after it on the line
     [`{"${pw}":12345678,"${sec}":"abcdefghijk"}`, `{${S},${S}`], // an unquoted value stops at the comma; the quoted one runs on
+    // Codex's review 4: a backtick is an ordinary character unless a double quote follows it, and hides no escape after it.
+    [`{"${pw}":"abc${bt}defg"}`, `{${S}`], [`{"${pw}":"${bt}\\"abcdefghij"}`, `{${S}`],
+    [`"${pw}":${' '.repeat(40)}"abcdefghij"`, S],
   ];
   // Bare tokens end at a character they cannot hold, so the text after them stays.
   const inLine = [
@@ -111,7 +115,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
     [`"${pw}": ${'n'.repeat(10)}`, S], // an unquoted value runs to the next white space
   ];
-  const cases = [...toEnd.map(([t, w]) => [`before ${t} after`, `before ${w}`]), ...inLine.map(([t, w]) => [`before ${t} after`, `before ${w} after`])];
+  // Each runs to the end of the line twice: with text after it, and as the last thing there. Only the second sees a marker
+  // exemption that is too wide or a token pattern that runs before the quoted key: text after a marker ends the exemption.
+  const cases = [...toEnd.flatMap(([t, w]) => [[`before ${t} after`, `before ${w}`], [t, w]]), ...inLine.map(([t, w]) => [`before ${t} after`, `before ${w} after`])];
   for (const [text, want] of cases) {
     const out = core.redactText(text, root);
     assert.equal(out, want, text.slice(0, 20));
@@ -124,6 +130,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
     q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "a longer value"}`,
     `"${pw}": [REDACTED:secret],`,
+    // Codex's review 4: a strict comparison, and an empty or short triple-quoted value before another field.
+    `const a = "${pw}" ===fieldName;`, `const a = "${pw}" == fieldName;`, `{"${pw}": ${tq}${tq}, "x": "a longer value"}`, `{'${pw}': ${"'".repeat(6)}, 'x': 'a longer value'}`,
+    `{"${pw}": ${tq}abc${tq}, "x": "a longer value"}`,
     // A quoted value needs 8 characters before its quote ends, so a placeholder in prose is no secret.
     `as JSON ${q(key('access', 'token'), '\u2026')}, pass the scan; a longer sentence follows`, `such as ${q(key('access', 'token'), '...')}; a fix changes the policy`];
   for (const text of clean) {
