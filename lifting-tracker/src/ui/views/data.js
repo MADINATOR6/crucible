@@ -179,7 +179,7 @@ export function dataView(app, ui) {
         const warningDetails = warnings.length ? `<ul class="bullets">${warnings.map(([type, count]) => `<li>${count} × ${esc(WARNING_HELP[type] || type)}</li>`).join('')}</ul>` : '<p>Warnings: none.</p>';
         const details = `<p class="muted small">${esc(file.name)} was read on this device. Review it before replacing the programme.</p>
           <p><b>Planned programme:</b> ${old.blocks} blocks and ${old.sets} planned sets → ${incoming.blocks} blocks and ${incoming.sets} planned sets.</p>
-          <p><b>Kept:</b> ${app.sets.length} logged sets, ${app.sessions.length} logged sessions, ${app.bodyweights.length} bodyweights, and your settings.</p>
+          <p><b>Kept:</b> ${app.sets.length} logged sets, ${app.sessions.length} logged sessions, ${app.bodyweights.length} bodyweights, and your settings.${!app.usingExample && Object.keys({ ...app.settings.sessionSwaps, ...app.settings.skippedDays }).length ? ' Skipped days and one-session swaps stay only where the new plan has the same exercises that day.' : ''}</p>
           <p><b>Warnings:</b></p>${warningDetails}${prog.report?.unparsedCells?.length ? `<p>${prog.report.unparsedCells.length} cells not understood.</p>` : ''}
           <label class="row mt-3"><input id="keep-history" type="checkbox" ${app.usingExample || app.programme.workbookHistory !== false ? 'checked' : ''}> Count the workbook's past weeks in Progress and Coach</label>
           <p class="small muted">Untick for a clean start from today: the plan is imported, but only what you log in this app counts. You can change this later in Data, and nothing is deleted.</p>`;

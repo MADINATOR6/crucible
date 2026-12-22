@@ -148,9 +148,10 @@ export async function createApp() {
     checkRevision(expectedRevision);
     const clean = sanitizeProgramme(programme);
     if (!clean) throw new Error('That is not a programme.');
-    await store.replaceProgramme(programmeSnapshot, clean.isExample ? null : clean, draftKeys);
+    const settings = await store.replaceProgramme(programmeSnapshot, clean.isExample ? null : clean, draftKeys,
+      { settings: (current) => swapsForNewPlan(sanitizeSettings(current), clean) });
     programmeSnapshot = JSON.stringify(clean.isExample ? null : clean);
-    app.programme = clean; app.usingExample = !!clean.isExample;
+    app.programme = clean; app.usingExample = !!clean.isExample; app.settings = settings;
     drafts.clear(); dataChanged();
   });
 
@@ -209,7 +210,7 @@ export async function createApp() {
     const ids = new Set(sessions.map((s) => s.id));
     const sets = app.sets.filter((s) => ids.has(s.sessionId) && s.plannedRef).map((s) => ({ ...s, plannedRef: null, updatedAt: now }));
     const settings = await store.replaceProgramme(programmeSnapshot, next, draftKeys, { sessions, sets, check: checkCurrent,
-      settings: (current) => sanitizeSettings({ ...sanitizeSettings(current), programmeStart: mondayOf(today), blockStarts: {},
+      settings: (current) => sanitizeSettings({ ...swapsForNewPlan(sanitizeSettings(current), next), programmeStart: mondayOf(today), blockStarts: {},
         dayWeekdays: Object.fromEntries((SPREAD[days] || []).map((weekday, i) => [i + 1, weekday])) }) });
     programmeSnapshot = JSON.stringify(next);
     app.programme = next; app.usingExample = false; app.settings = settings;
@@ -295,15 +296,24 @@ export async function createApp() {
   // ---- session swaps: exercise substitutions and skipped days (stored in settings) ----
   // A block's identity for swaps and skips: a generated block's timestamp, 'example' for example data, '' when
   // imported. Records made against another identity are ignored, so they never follow a replaced block.
-  const genOf = (blockNumber) => app.programme?.blocks.find((b) => b.number === blockNumber)?.generated?.at
-    ?? (app.programme?.isExample ? 'example' : '');
-  const dayOf = (ref) => app.programme?.blocks.find((b) => b.number === ref?.blockNumber)
+  const genOf = (blockNumber, programme = app.programme) => programme?.blocks.find((b) => b.number === blockNumber)?.generated?.at
+    ?? (programme?.isExample ? 'example' : '');
+  const dayOf = (ref, programme = app.programme) => programme?.blocks.find((b) => b.number === ref?.blockNumber)
     ?.weeks.find((w) => w.number === ref?.weekNumber)?.days.find((d) => d.number === ref?.dayNumber) ?? null;
   const own = (table, key) => (Object.hasOwn(table || {}, key) ? table[key] : null);
   app.plannedExerciseId = (entry) => entry.exerciseId || 'custom:' + entry.name;
-  /** The exercise a planned entry resolves to once swaps are applied: { plannedId, id, swapped, scope }. */
+  /**
+   * The exercise a planned entry resolves to once swaps are applied: { plannedId, id, swapped, scope }. With a
+   * `setIndex` in `ref` it answers for that one set, and finished work is not renamed by a swap: a logged set keeps
+   * the exercise it was logged with, and a set the workbook marks completed was done as planned.
+   */
   app.exerciseFor = (ref, entry) => {
     const plannedId = app.plannedExerciseId(entry);
+    const logged = ref.setIndex == null ? null : app.loggedFor(ref);
+    if (logged || entry.sets[ref.setIndex]?.completed) {
+      const id = logged?.exerciseId ?? plannedId;
+      return { plannedId, id, swapped: id !== plannedId, scope: null };
+    }
     return { plannedId, ...resolveExercise({ plannedId, session: own(app.settings.sessionSwaps, entryKey(ref)),
       always: app.settings.exerciseSwaps, gen: genOf(ref.blockNumber), known: (id) => byId.has(id) }) };
   };
@@ -317,6 +327,22 @@ export async function createApp() {
     const [blockNumber, weekNumber, dayNumber] = key.split(':').map(Number);
     return !!dayOf({ blockNumber, weekNumber, dayNumber }) && v.gen === genOf(blockNumber);
   }));
+  /**
+   * The settings that go with a programme put in the place of the present one (an import, a starter). Imported blocks
+   * all have the same identity, so a session swap or a skip is kept only where its day plans the same exercises in
+   * both; importing the same workbook again keeps them all. Standing swaps are the athlete's preference and stay,
+   * except those made while trying out the example data.
+   */
+  const swapsForNewPlan = (settings, next) => {
+    const kept = (table) => Object.fromEntries(Object.entries(table).filter(([key, v]) => {
+      const [blockNumber, weekNumber, dayNumber] = key.split(':').map(Number);
+      const [before, after] = [app.programme, next].map((p) => v.gen === genOf(blockNumber, p)
+        && dayOf({ blockNumber, weekNumber, dayNumber }, p)?.entries.map(app.plannedExerciseId));
+      return !!before && !!after && sameValue(before, after);
+    }));
+    return { ...settings, sessionSwaps: kept(settings.sessionSwaps), skippedDays: kept(settings.skippedDays),
+      exerciseSwaps: app.usingExample && !next.isExample ? {} : settings.exerciseSwaps };
+  };
   /**
    * Swap a planned entry's exercise. `ref` names the entry ({ blockNumber, weekNumber, dayNumber, entryIndex });
    * `toId` is a catalogue exercise, or the planned exercise itself to go back to the plan. `always` makes it a
@@ -356,12 +382,22 @@ export async function createApp() {
     await app.saveSettings({ skippedDays });
   };
 
+  /** The programme day the newest logged set belongs to (by when it was first saved), or null. */
+  const lastLoggedDay = () => memo('lastLoggedDay', () => {
+    let newest = null;
+    for (const s of app.sets) {
+      const ref = s.plannedRef && sessionById().get(s.sessionId)?.programmeRef;
+      const at = String(s.createdAt ?? '');
+      if (ref && !(at < newest?.at)) newest = { ref, at };
+    }
+    return newest?.ref ?? null;
+  });
   app.nextSession = () => nextSession(app.programme, (ref) => {
     const set = app.programme.blocks.find((b) => b.number === ref.blockNumber)
       .weeks.find((w) => w.number === ref.weekNumber)
       .days.find((d) => d.number === ref.dayNumber).entries[ref.entryIndex].sets[ref.setIndex];
     return !!(set.completed || app.loggedFor(ref));
-  }, (ref) => !!app.skippedDay(ref));
+  }, (ref) => !!app.skippedDay(ref), lastLoggedDay());
 
   /**
    * The programme every analysis reads (Progress, Coach, Muscles, the athlete model). With workbook history

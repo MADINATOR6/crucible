@@ -17,6 +17,12 @@ const repsText = (s) => (s.repsMin == null ? (s.repsRaw ? esc(s.repsRaw) : '–'
 const sameDay = (a, b) => !!a && !!b && a.blockNumber === b.blockNumber && a.weekNumber === b.weekNumber && a.dayNumber === b.dayNumber;
 const shortDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const dateStatus = (date) => !date ? 'Choose an actual date' : date < todayIso() ? 'Backdated session' : date > todayIso() ? 'Future session' : 'Training today';
+/** What skipping `day` did to the next session: moved it on, nothing yet (skipped in advance), or nothing is left after it. */
+function skipEffect(next, day) {
+  if (!next || sameDay(next, day)) return 'There is no later session in this programme.';
+  const ahead = (next.blockNumber - day.blockNumber || next.weekNumber - day.weekNumber || next.dayNumber - day.dayNumber) < 0;
+  return ahead ? `The next session is still Week ${next.weekNumber} Day ${next.dayNumber}.` : 'The next session has moved on.';
+}
 
 /** Most recent actual working set, never inferred from workbook dates. */
 export function lastPerformance(app, exerciseId, date, excludeId = null) {
@@ -26,12 +32,19 @@ export function lastPerformance(app, exerciseId, date, excludeId = null) {
     .map((s) => ({ ...s, date: sessions.get(s.sessionId).date }))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.order || 0) - (a.order || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null;
 }
-/** The exercise a planned entry resolves to once swaps are applied (the planned one when the app has no swaps). */
+/** The exercise a planned entry, or one set of it, resolves to once swaps are applied (the planned one when the app has no swaps). */
 function resolved(app, ref, entry) {
   const plannedId = entry.exerciseId || 'custom:' + entry.name;
   return app.exerciseFor?.(ref, entry) ?? { plannedId, id: plannedId, swapped: false, scope: null };
 }
 const isOpen = (app, ref, entry) => entry.sets.some((s, setIndex) => !s.completed && !app.loggedFor({ ...ref, setIndex }));
+/** What a finished entry was done as: the one exercise all its sets share, else the planned one (its rows name the odd ones). */
+function doneAs(app, ref, entry) {
+  const sets = entry.sets.map((_, setIndex) => resolved(app, { ...ref, setIndex }, entry)), first = sets[0];
+  if (first && app.exercise(first.id) && sets.every((s) => s.id === first.id)) return first;
+  const { plannedId } = resolved(app, ref, entry);
+  return { plannedId, id: plannedId, swapped: false, scope: null };
+}
 const performanceText = (s, unit) => `${formatWeight(s.weight, unit)} × ${s.reps}${s.rpe != null ? ` @ RPE ${s.rpe}` : ''} · ${shortDate(s.date)}`;
 
 function receipt(app, message, undoToken) {
@@ -67,6 +80,10 @@ function recoverSetDraft(app) {
   const logged = app.loggedFor({ ...ref, ...plannedRef });
   const token = setDraftToken(app.programme, ref, plannedRef, logged);
   if (!token || draft.sourceToken !== token) return { stale: true };
+  // The inputs belong to the exercise they were typed for. Drafts kept before swaps existed do not name it: theirs is
+  // the planned one, or the one the set was logged with.
+  const exercise = resolved(app, { ...ref, ...plannedRef }, entry);
+  if ((draft.resolvedId ?? logged?.exerciseId ?? exercise.plannedId) !== exercise.id) return { stale: true };
   return { kind: 'planned', block, week, day, ...plannedRef, fields };
 }
 
@@ -144,13 +161,13 @@ export function trainView(app, ui) {
   const current = openSets[0];
   const next = app.nextSession?.();
   const skipped = dayRef ? app.skippedDay?.(dayRef) ?? null : null;
-  // An entry shows its swap only while it still has sets to do: finished work keeps the name it was done under.
+  // An entry follows its swap only while it still has sets to do: finished work keeps the name it was done under.
   const eff = (day?.entries || []).map((e, entryIndex) => {
     const ref = { ...dayRef, entryIndex };
-    const r = isOpen(app, ref, e) ? resolved(app, ref, e) : { ...resolved(app, ref, e), swapped: false, scope: null, id: e.exerciseId || 'custom:' + e.name };
+    const r = isOpen(app, ref, e) ? resolved(app, ref, e) : doneAs(app, ref, e);
     return { ...r, name: r.swapped ? app.exercise(r.id)?.name || r.id : ex(app, e) };
   });
-  const label = sameDay(next, dayRef) ? (est === todayIso() ? 'Today' : 'Next up') : skipped ? 'Skipped session' : est && est < todayIso() ? 'Earlier session' : 'Session';
+  const label = skipped ? 'Skipped session' : sameDay(next, dayRef) ? (est === todayIso() ? 'Today' : 'Next up') : est && est < todayIso() ? 'Earlier session' : 'Session';
   const pct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
   const daySession = dayRef && app.sessions.find((s) => s.date === ui.train.actualDate && sameDay(s.programmeRef, dayRef));
   const cal = daySession && app.sessionCalories(daySession);
@@ -173,7 +190,7 @@ export function trainView(app, ui) {
     ${!app.usingExample && reminder.due ? `<div class="banner mb-4"><span>${reminder.sessions} sessions since your last backup${app.settings.lastBackupAt ? '.' : ', and no backup yet.'}</span><div class="actions"><button class="btn small primary" id="backup-now">Back up</button><button class="btn small ghost" id="backup-later">Later</button></div></div>` : ''}
     ${app.usingExample ? `<div class="banner mb-4"><span>This is <b>example data</b>. Import your coach's workbook, or build a starter programme from your own numbers.</span><span class="row"><a class="btn small" href="#data">Import</a><a class="btn small" href="#plan">Start without one</a></span></div>` : ''}
     ${draft ? `<div class="banner mb-4" role="status"><span><b>UNSAVED set inputs</b> · ${draft.stale ? 'This draft no longer matches the programme or set.' : 'Ready to resume; nothing was logged.'}</span><div class="actions">${draft.stale ? '' : '<button class="btn small primary" id="resume-draft">Resume</button>'}<button class="btn small ghost" id="discard-draft">Discard</button></div></div>` : ''}
-    ${skipped ? `<div class="banner mb-4" role="status"><span>Skipped on ${esc(shortDate(skipped.on))}${openSets.length ? ` · ${openSets.length} ${openSets.length === 1 ? 'set' : 'sets'} not done` : ''}. The next session has moved on.</span><div class="actions"><button class="btn small" id="unskip-day">Un-skip</button></div></div>` : ''}
+    ${skipped ? `<div class="banner mb-4" role="status"><span>Skipped on ${esc(shortDate(skipped.on))}${openSets.length ? ` · ${openSets.length} ${openSets.length === 1 ? 'set' : 'sets'} not done` : ''}. ${skipEffect(next, dayRef)}</span><div class="actions"><button class="btn small" id="unskip-day">Un-skip</button></div></div>` : ''}
     ${day ? `<div class="progress mb-4" role="progressbar" aria-valuenow="${prog.done}" aria-valuemin="0" aria-valuemax="${prog.total}" aria-valuetext="${prog.done} of ${prog.total} sets done" aria-label="Session progress"><div class="progress-track"><i style="width:${pct}%"></i></div><span class="nowrap">${prog.done} of ${prog.total} sets</span></div>` : ''}`;
 
   // Session date and the calorie line sit after the current set: they are reference, not the next action.
@@ -386,10 +403,8 @@ function openLogSheet(app, ui, { block, week, day, entryIndex, setIndex }, recov
   const logged = app.loggedFor({ ...ref, ...plannedRef });
   const sourceToken = setDraftToken(app.programme, ref, plannedRef, logged);
   const plannedName = app.exerciseName(entry.exerciseId, entry.name);
-  // A logged set keeps the exercise it was logged with; an open one follows the entry's swap.
-  const plan = resolved(app, { ...ref, entryIndex }, entry);
-  const exId = logged ? logged.exerciseId : plan.id;
-  const swapped = exId !== plan.plannedId;
+  // Finished work keeps the exercise it was done with; an open set follows the entry's swap.
+  const { id: exId, swapped } = resolved(app, { ...ref, ...plannedRef }, entry);
   const exName = swapped ? app.exerciseName(exId) : plannedName;
   const lastSwap = swapped && !logged ? lastPerformance(app, exId, ui.train.actualDate || todayIso()) : null;
   const defW = recovered?.w ?? (logged ? round1(convert(logged.weight.value, logged.weight.unit, unit))
@@ -427,7 +442,7 @@ function openLogSheet(app, ui, { block, week, day, entryIndex, setIndex }, recov
   const invalid = (id, message) => { q(`[data-error="${id}"]`).textContent = message; q(`#${id}`).focus(); };
   let pending = Promise.resolve();
   const keepDraft = () => {
-    const value = { kind: 'planned', unit, programmeRef: ref, plannedRef, exerciseId: entry.exerciseId,
+    const value = { kind: 'planned', unit, programmeRef: ref, plannedRef, exerciseId: entry.exerciseId, resolvedId: exId,
       sourceToken, fields: { w: q('#w').value, r: q('#r').value, e: q('#e').value, d: q('#d').value, ex: '', wu: false } };
     pending = pending.then(() => app.saveDraft('set', value)).then(() => { q('#draft-status').textContent = app.store?.persistent === false ? 'UNSAVED inputs are temporary and will be lost when you close this tab.' : 'UNSAVED inputs kept on this device.'; })
       .catch(() => { q('#draft-status').textContent = 'Could not keep unsaved inputs on this device.'; });

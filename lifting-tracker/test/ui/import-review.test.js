@@ -85,6 +85,25 @@ test('workbook preview separates planned and logged sets; Cancel and backup leav
   } finally { dom.restore(); }
 });
 
+test('the import review says that skips and session swaps only stay where the day is the same', async () => {
+  const dom = fakeDom();
+  try {
+    const app = await readyApp(), bound = bindData(app), bytes = syntheticWorkbook();
+    const input = bound.root.querySelector('#xlsx');
+    const preview = async () => {
+      input.files = [{ name: 'synthetic.xlsx', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }];
+      await input.change({ target: input });
+      return dom.sheets.at(-1);
+    };
+    assert.doesNotMatch((await preview()).innerHTML, /Skipped days/, 'nothing to say without any');
+    await app.skipDay(app.nextSession());
+    const sheet = await preview();
+    assert.match(sheet.innerHTML, /Skipped days and one-session swaps stay only where the new plan has the same exercises that day\./);
+    await sheet.querySelector('#review-apply').click();
+    assert.deepEqual(app.settings.skippedDays, {});
+  } finally { dom.restore(); }
+});
+
 test('workbook Apply writes once; a changed source makes a preview stale', async () => {
   const dom = fakeDom();
   try {

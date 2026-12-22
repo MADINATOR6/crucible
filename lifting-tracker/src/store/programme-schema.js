@@ -250,7 +250,7 @@ export function sanitizeSettings(s) {
   const catId = (v) => typeof v === 'string' && /^[a-z0-9_]{1,60}$/.test(v);
   const exId = (v) => typeof v === 'string' && v.length >= 1 && v.length <= 220;
   const gen = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
-  const entries = (o) => (isObj(o) ? Object.entries(o).slice(0, MAX_SWAPS) : []);
+  const entries = (o) => (isObj(o) ? Object.entries(o).slice(-MAX_SWAPS) : []); // full: the oldest record makes room for the new one
   for (const [k, v] of entries(s.exerciseSwaps)) if (catId(k) && catId(v) && k !== v) out.exerciseSwaps[k] = v;
   for (const [k, v] of entries(s.sessionSwaps)) if (/^\d{1,3}:\d{1,3}:\d{1,2}:\d{1,3}$/.test(k) && isObj(v) && exId(v.from) && (catId(v.to) || v.to === v.from)) out.sessionSwaps[k] = { from: v.from, to: v.to, gen: gen(v.gen) };
   for (const [k, v] of entries(s.skippedDays)) if (/^\d{1,3}:\d{1,3}:\d{1,2}$/.test(k) && isObj(v) && isStrictDate(v.on)) out.skippedDays[k] = { on: v.on, gen: gen(v.gen) };

@@ -220,6 +220,81 @@ test('an exercise swap and a skipped session survive a reload', async ({ page })
   expect(errors).toEqual([]);
 });
 
+/** What is really in IndexedDB: [exercise, weight, reps] of every logged set. */
+const storedSets = (page) => page.evaluate(async () => {
+  const { openStore } = await import('/src/store/db.js');
+  return (await (await openStore()).getAll('sets')).map((s) => [s.exerciseId, s.weight.value, s.reps]);
+});
+
+test('unsaved inputs are never saved under another exercise after a swap', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const sheet = page.locator('.sheet[role="dialog"]');
+  const lift = page.locator('.train-focus-lift');
+  const typeAndLosePage = async (weight) => {
+    await page.locator('[data-focus-log]').first().click();
+    await sheet.locator('#w').fill(weight);
+    await sheet.locator('#r').fill('5');
+    await expect.poll(() => page.evaluate(async () => {
+      const { openStore } = await import('/src/store/db.js');
+      const { w, r } = (await (await openStore()).get('meta', 'draft:set'))?.value?.value?.fields ?? {};
+      return `${w} x ${r}`;
+    }), { message: 'the draft never reached IndexedDB' }).toBe(`${weight} x 5`);
+    await page.reload();
+    await expect(page.locator('#resume-draft')).toBeVisible();
+  };
+  const swapTo = async (id, name) => {
+    await page.locator('.train-focus-more [data-swap]').click();
+    await sheet.locator(`[data-to="${id}"]`).first().click();
+    await expect(sheet).toBeHidden();
+    await expect(lift).toContainText(name);
+  };
+
+  // Typed for the low bar squat, then swapped: the numbers cannot come back as a high bar squat.
+  await expect(lift).toContainText('Low Bar Squat');
+  await typeAndLosePage('147.5');
+  await swapTo('high_bar_squat', 'High Bar Squat');
+  await expect(page.locator('#view')).toContainText('This draft no longer matches the programme or set.');
+  await expect(page.locator('#resume-draft')).toHaveCount(0);
+
+  // The other way round, and back again: they resume for the exercise they were typed for.
+  await typeAndLosePage('60');
+  await swapTo('low_bar_squat', 'Low Bar Squat');
+  await expect(page.locator('#resume-draft')).toHaveCount(0);
+  await swapTo('high_bar_squat', 'High Bar Squat');
+  await page.locator('#resume-draft').click();
+  await expect(sheet.locator('h2')).toHaveText('High Bar Squat');
+  await expect(sheet.locator('#w')).toHaveValue('60');
+  await sheet.locator('#save').click();
+  await expect(sheet).toBeHidden();
+  expect(await storedSets(page)).toEqual([['high_bar_squat', 60, 5]]);
+  expect(errors).toEqual([]);
+});
+
+test('a finished workbook set stays with its own exercise under an every-time swap', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const sheet = page.locator('.sheet[role="dialog"]');
+  await page.locator('.train-focus-more [data-swap]').click();
+  await sheet.locator('[data-scope="always"]').click();
+  await sheet.locator('[data-to="high_bar_squat"]').first().click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.train-focus-lift')).toContainText('High Bar Squat');
+
+  // Week 1 day 1 is history: the workbook says it was done, as low bar squats.
+  await page.locator('#pick').click();
+  await sheet.locator('[data-w="1"][data-d="1"]').click();
+  await expect(page.locator('.day-switch h1')).toHaveText('Week 1 · Day 1');
+  await openFullWorkout(page);
+  await page.locator('[data-set="0:0"]').click();
+  await expect(sheet.locator('h2')).toHaveText('Low Bar Squat');
+  await sheet.locator('#w').fill('140');
+  await sheet.locator('#save').click();
+  await expect(sheet).toBeHidden();
+  expect(await storedSets(page)).toEqual([['low_bar_squat', 140, 5]]);
+  expect(errors).toEqual([]);
+});
+
 test('an interrupted workout: unsaved inputs resume without logging, the rest timer keeps its deadline, Undo restores the old numbers', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');

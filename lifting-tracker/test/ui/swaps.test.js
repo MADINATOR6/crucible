@@ -140,6 +140,26 @@ test('training days out of order postpones a day instead of dropping it', async 
   assert.deepEqual(app.nextSession(), { ...day1, weekNumber: 2 }, 'the week is closed: on to week 2');
 });
 
+test('the day being trained stays next until it is finished, whichever day it is', async () => {
+  const app = await swapApp();
+  const day3 = { ...day1, dayNumber: 3, entryIndex: 0 };
+  const squat = { ...day1, entryIndex: 0 };
+  // Day 3, then the first set of day 1: the rest of day 1 is still on offer, also after a reload.
+  await logPlanned(app, day3, 0, 'leg_press');
+  await logPlanned(app, squat, 0, 'low_bar_squat');
+  assert.deepEqual(app.nextSession(), day1);
+  await app.reload();
+  assert.deepEqual(app.nextSession(), day1);
+  // Correcting an older set does not move the session back to that day.
+  await logPlanned(app, day3, 0, 'leg_press', { reps: 7 });
+  assert.deepEqual(app.nextSession(), day1);
+  // Day 2 trained in between: what is left of day 1 is offered before the week is left, until it is skipped.
+  await logPlanned(app, { ...day1, dayNumber: 2, entryIndex: 0 }, 0, 'comp_bench');
+  assert.deepEqual(app.nextSession(), day1);
+  await app.skipDay(day1, '2026-11-10');
+  assert.deepEqual(app.nextSession(), { ...day1, weekNumber: 2 });
+});
+
 test('swaps and skips never follow a replaced block or cross between example data and your own programme', async () => {
   const app = await swapApp({ block: { generated: generated('2026-11-01T00:00:00.000Z') } });
   await app.swapExercise(legPress, 'hack_squat');
@@ -164,6 +184,85 @@ test('swaps and skips never follow a replaced block or cross between example dat
   assert.equal(fresh.skippedDay(exampleDay).gen, 'example');
   await fresh.setProgramme({ blocks: [{ number: exampleDay.blockNumber, name: 'Own', weeks: [1, 2, 3, 4].map((number) => ({ number, days: days() })) }] });
   assert.equal(fresh.skippedDay(exampleDay), null);
+});
+
+test('an import keeps a skip or a session swap only where that day still plans the same exercises', async () => {
+  const importWeeks = (app, weeks, fileName) => app.setProgramme({ importedAt: '2026-12-01T00:00:00.000Z', source: { fileName, sheetCount: 1 }, blocks: [{ number: 1, name: fileName, weeks }] });
+  const setUp = async () => {
+    const app = await swapApp();
+    await app.swapExercise(legPress, 'hack_squat');
+    await app.swapExercise({ ...day1, dayNumber: 3, entryIndex: 0 }, 'hack_squat');
+    await app.skipDay({ ...day1, dayNumber: 2 }, '2026-11-10');
+    await app.skipDay({ ...day1, weekNumber: 2 }, '2026-11-10');
+    await app.swapExercise({ ...day1, entryIndex: 0 }, 'high_bar_squat', { always: true });
+    await logPlanned(app, legPress, 0, 'hack_squat');
+    return app;
+  };
+  const kept = (app) => [Object.keys(app.settings.sessionSwaps).sort(), Object.keys(app.settings.skippedDays).sort(), app.settings.exerciseSwaps];
+  const always = { low_bar_squat: 'high_bar_squat' };
+
+  // The same workbook again, with new weights: nothing is lost.
+  let app = await setUp();
+  const heavier = days(); heavier[0].entries[1].sets[0].load.value = 220;
+  await importWeeks(app, [{ number: 1, days: heavier }, { number: 2, days: days() }], 'same.xlsx');
+  assert.deepEqual(kept(app), [['1:1:1:1', '1:1:3:0'], ['1:1:2', '1:2:1'], always]);
+
+  // Another workbook: day 1 has an exercise more, day 2 another lift, day 3 is the same, week 2 is gone.
+  app = await setUp();
+  const other = days();
+  other[0].entries.push({ exerciseId: 'lat_pulldown', name: 'Lat Pulldown', sets: [set(60)] });
+  other[1].entries[0] = { exerciseId: 'paused_bench', name: 'Paused Bench Press', sets: [set(90)] };
+  const logged = structuredClone(app.sets);
+  await importWeeks(app, [{ number: 1, days: other }], 'other.xlsx');
+  assert.deepEqual(kept(app), [['1:1:3:0'], [], always], 'a standing swap is a preference and stays');
+  assert.equal(app.skippedDay({ ...day1, dayNumber: 2 }), null, 'the new day 2 was never skipped');
+  assert.equal(exFor(app, legPress).swapped, false);
+  assert.deepEqual(app.sets, logged, 'logged sets are not touched');
+  await app.reload();
+  assert.deepEqual(kept(app), [['1:1:3:0'], [], always], 'and so it is in storage');
+
+  // By way of the example data there is nothing left to compare the new workbook with.
+  app = await setUp();
+  await app.useExample();
+  await importWeeks(app, [{ number: 1, days: other }], 'other.xlsx');
+  assert.deepEqual(kept(app).slice(0, 2), [[], []]);
+});
+
+test('standing swaps tried out on the example data stay with the example data', async () => {
+  const tryOut = async () => {
+    const app = await createApp();
+    const ref = { ...app.nextSession(), entryIndex: 0 };
+    await app.swapExercise(ref, 'high_bar_squat', { always: true });
+    assert.deepEqual(app.settings.exerciseSwaps, { low_bar_squat: 'high_bar_squat' });
+    return app;
+  };
+  const imported = await tryOut();
+  await imported.setProgramme({ blocks: [{ number: 1, name: 'Own', weeks: [{ number: 1, days: days() }] }] });
+  assert.deepEqual(imported.settings.exerciseSwaps, {});
+  assert.equal(exFor(imported, { ...day1, entryIndex: 0 }).swapped, false);
+  const starter = await tryOut();
+  await starter.startProgramme({ number: 1, name: 'Starter', weeks: [{ number: 1, days: days() }], generated: generated('2026-11-01T00:00:00.000Z') });
+  assert.deepEqual(starter.settings.exerciseSwaps, {});
+});
+
+test('a full list of swaps or skips drops its oldest record, never the new one', async () => {
+  const app = await createApp();
+  const weeks = Array.from({ length: 41 }, (_, i) => ({ number: i + 1, days: Array.from({ length: 10 }, (_, d) => ({ number: d + 1, entries: [{ exerciseId: 'leg_press', name: 'Leg Press', sets: [set(200)] }] })) }));
+  await app.setProgramme({ blocks: [{ number: 1, name: 'Long', weeks }] });
+  const at = (i) => ({ blockNumber: 1, weekNumber: 1 + Math.floor(i / 10), dayNumber: 1 + (i % 10) });
+  const all = Array.from({ length: MAX_SWAPS }, (_, i) => at(i));
+  const key = (r) => `${r.blockNumber}:${r.weekNumber}:${r.dayNumber}`;
+  await app.saveSettings({ sessionSwaps: Object.fromEntries(all.map((r) => [key(r) + ':0', { from: 'leg_press', to: 'hack_squat', gen: '' }])),
+    skippedDays: Object.fromEntries(all.map((r) => [key(r), { on: '2026-11-10', gen: '' }])) });
+  const extra = { ...at(MAX_SWAPS), entryIndex: 0 };
+  await app.swapExercise(extra, 'hack_squat');
+  await app.skipDay(extra, '2026-11-10');
+  await app.reload();
+  assert.equal(exFor(app, extra).id, 'hack_squat', 'the new swap holds');
+  assert.ok(app.skippedDay(extra), 'and so does the new skip');
+  assert.equal(exFor(app, { ...at(0), entryIndex: 0 }).swapped, false, 'the oldest one made room');
+  assert.equal(exFor(app, { ...at(1), entryIndex: 0 }).id, 'hack_squat');
+  assert.deepEqual([Object.keys(app.settings.sessionSwaps).length, Object.keys(app.settings.skippedDays).length], [MAX_SWAPS, MAX_SWAPS]);
 });
 
 test('swap and skip settings are sanitised and travel in a backup', async () => {
@@ -262,6 +361,23 @@ test('a standing swap does not rename work that is already finished', async () =
   assert.match(view(app, { ...day1, weekNumber: 2 }), /Hack Squat <span class="pill accent">for Leg Press<\/span>/);
 });
 
+test('an exercise finished with its substitute keeps the substitute\'s name', async () => {
+  const app = await swapApp();
+  const card = () => [...view(app).matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1])[1];
+  await app.swapExercise(legPress, 'hack_squat');
+  await logPlanned(app, legPress, 0, 'hack_squat');
+  assert.equal(card(), 'Hack Squat <span class="pill accent">for Leg Press</span>');
+  await logPlanned(app, legPress, 1, 'hack_squat');
+  assert.equal(card(), 'Hack Squat <span class="pill accent">for Leg Press</span>', 'also once every set is logged');
+  // The name follows what was logged, not a swap changed afterwards.
+  await app.swapExercise(legPress, 'leg_press');
+  assert.equal(card(), 'Hack Squat <span class="pill accent">for Leg Press</span>');
+  // Done partly as one and partly as the other: the planned name, and the row names the odd one.
+  await logPlanned(app, legPress, 0, 'leg_press');
+  assert.equal(card(), 'Leg Press');
+  assert.match(view(app), /<small>Hack Squat<\/small>/);
+});
+
 test('Train marks a skipped day, offers to un-skip it, and labels the skip button by progress', async () => {
   const app = await swapApp();
   assert.match(view(app), /id="skip-day">Skip session/);
@@ -273,6 +389,25 @@ test('Train marks a skipped day, offers to un-skip it, and labels the skip butto
   assert.doesNotMatch(html, /id="skip-day"/);
   assert.match(html, /data-focus-log="0:0"/, 'a skipped day can still be logged');
   assert.doesNotMatch(view(app, { ...day1, dayNumber: 2 }), /Skipped/);
+});
+
+test('Train says what a skip did to the next session', async () => {
+  const app = await swapApp();
+  const banner = (ref) => view(app, ref).match(/Skipped on[^<]*/)[0].replace(/^.*? not done\. /, '');
+  const label = (ref) => view(app, ref).match(/class="eyebrow">([^<·]*)/)[1].trim();
+  // In advance: today's session is still the one to train.
+  const ahead = { ...day1, weekNumber: 2, dayNumber: 2 };
+  await app.skipDay(ahead, '2026-11-10');
+  assert.equal(banner(ahead), 'The next session is still Week 1 Day 1.');
+  await app.unskipDay(ahead);
+  // The last day of the programme: there is nothing to move on to.
+  const last = { ...day1, weekNumber: 2, dayNumber: 3 };
+  await logPlanned(app, { ...ahead, entryIndex: 0 }, 0, 'comp_bench');
+  await app.skipDay({ ...day1, weekNumber: 2 }, '2026-11-10');
+  assert.equal(banner({ ...day1, weekNumber: 2 }), 'The next session has moved on.');
+  await app.skipDay(last, '2026-11-10');
+  assert.equal(label(last), 'Skipped session');
+  assert.equal(banner(last), 'There is no later session in this programme.');
 });
 
 test('a finished session offers the next one', async () => {

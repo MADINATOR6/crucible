@@ -63,7 +63,7 @@ test('a day trained out of order postpones the one before it; older weeks stay h
   assert.deepEqual(nextSession(partly, (r) => (r.dayNumber === 1 && r.setIndex === 0) || r.dayNumber === 2), at(1, 3));
 });
 
-test('a skipped day is closed: next moves on, and skipping counts as the latest activity', () => {
+test('a skipped day is closed: next moves on', () => {
   const week = (number) => ({ number, days: [day(1, [{}, {}]), day(2), day(3)] });
   const programme = { blocks: [{ number: 1, weeks: [week(1), week(2)] }] };
   const done = (...keys) => (r) => keys.includes(`${r.weekNumber}.${r.dayNumber}.${r.setIndex}`);
@@ -76,12 +76,53 @@ test('a skipped day is closed: next moves on, and skipping counts as the latest 
   // "Skip the rest" closes a partly done day, which would otherwise stay next.
   assert.deepEqual(nextSession(programme, done('1.1.0')), at(1, 1));
   assert.deepEqual(nextSession(programme, done('1.1.0'), skip('1.1')), at(1, 2));
-  // Skipping ahead makes the skipped day the anchor, like training it would.
+  // Both days left in the week are skipped: on to week 2.
   assert.deepEqual(nextSession(programme, done('1.1.0', '1.1.1'), skip('1.2', '1.3')), at(2, 1));
   // Everything left is skipped: the answer is the programme's last day.
   assert.deepEqual(nextSession(programme, done(), skip('1.1', '1.2', '1.3', '2.1', '2.2', '2.3')), at(2, 3));
   // Without the third argument nothing is skipped.
   assert.deepEqual(nextSession(programme, done()), at(1, 1));
+});
+
+test('a day in progress stays next, then the days it postponed, then the next day', () => {
+  const week = (number) => ({ number, days: [1, 2, 3].map((n) => day(n, [{}, {}])) });
+  const programme = { blocks: [{ number: 1, weeks: [week(1), week(2)] }] };
+  const at = (weekNumber, dayNumber) => ({ ...ref, weekNumber, dayNumber });
+  // Sets done per day, and the day the newest set was logged for.
+  const next = (sets, lastLogged, skip = []) => nextSession(programme, (r) => r.setIndex < (sets[`${r.weekNumber}.${r.dayNumber}`] ?? 0),
+    (r) => skip.includes(`${r.weekNumber}.${r.dayNumber}`), lastLogged);
+  // Day 3 first, one set in: it stays on the screen, with or without knowing which set was the last.
+  assert.deepEqual(next({ '1.3': 1 }), at(1, 3));
+  assert.deepEqual(next({ '1.3': 1 }, at(1, 3)), at(1, 3));
+  // Day 3 done, then day 1 begun as the app suggests: day 1 until it is finished or closed, then day 2, then week 2.
+  assert.deepEqual(next({ '1.3': 2 }, at(1, 3)), at(1, 1));
+  assert.deepEqual(next({ '1.3': 2, '1.1': 1 }, at(1, 1)), at(1, 1));
+  assert.deepEqual(next({ '1.3': 2, '1.1': 1 }, at(1, 1), ['1.1']), at(1, 2));
+  assert.deepEqual(next({ '1.3': 2, '1.1': 2 }, at(1, 1)), at(1, 2));
+  assert.deepEqual(next({ '1.3': 2, '1.1': 2, '1.2': 1 }, at(1, 2)), at(1, 2));
+  assert.deepEqual(next({ '1.3': 2, '1.1': 2, '1.2': 2 }, at(1, 2)), at(2, 1));
+  // The later days first, day 1 last: the day being trained does not vanish because the others are complete.
+  assert.deepEqual(next({ '1.3': 2, '1.2': 2, '1.1': 1 }, at(1, 1)), at(1, 1));
+  // A day cut short before another one was trained is not in progress any more: it waits until the week's other days
+  // are done, and is offered again before week 2.
+  assert.deepEqual(next({ '1.1': 1, '1.2': 2 }, at(1, 2)), at(1, 3));
+  assert.deepEqual(next({ '1.1': 1, '1.2': 2, '1.3': 2 }, at(1, 3)), at(1, 1));
+  assert.deepEqual(next({ '1.1': 1, '1.2': 2, '1.3': 2 }, at(1, 3), ['1.1']), at(2, 1));
+  // Week 2 has begun: week 1 is history, also when its last set was logged afterwards.
+  assert.deepEqual(next({ '1.1': 1, '2.1': 2 }, at(2, 1)), at(2, 2));
+  assert.deepEqual(next({ '1.1': 1, '2.1': 2 }, at(1, 1)), at(2, 2));
+});
+
+test('skipping a day in advance does not close the days before it', () => {
+  const week = (number) => ({ number, days: [day(1), day(2), day(3)] });
+  const programme = { blocks: [{ number: 1, weeks: [week(1), week(2)] }] };
+  const next = (done, skip) => nextSession(programme, (r) => done.includes(`${r.weekNumber}.${r.dayNumber}`), (r) => skip.includes(`${r.weekNumber}.${r.dayNumber}`));
+  const at = (weekNumber, dayNumber) => ({ ...ref, weekNumber, dayNumber });
+  assert.deepEqual(next(['1.1'], ['2.3']), at(1, 2));
+  assert.deepEqual(next(['1.1', '1.2', '1.3', '2.1', '2.2'], ['2.3']), at(2, 3), 'nothing is left after it: the last day');
+  assert.deepEqual(next([], ['1.2']), at(1, 1), 'nothing trained yet');
+  assert.deepEqual(next(['1.1'], ['1.3']), at(1, 2));
+  assert.deepEqual(next(['1.1', '1.2'], ['1.3']), at(2, 1), 'and it is passed over when its turn comes');
 });
 
 test('empty programmes return null, empty days are skipped, and all-done uses the last day', () => {
