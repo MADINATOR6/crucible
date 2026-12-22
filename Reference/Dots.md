@@ -173,6 +173,8 @@ Dots knows only what its brief gives it. Give it the one guide for the job, neve
 | --- | --- | --- | --- |
 | A page, demo or small tool that a client or guest will see | `showpiece/SKILL.md` and `showpiece/template/kit.js` | plain files, `five-lines.md`, pictures at 390 and 1440 px | runs `page-check`, judges the pictures blind, tries it on a phone |
 | A short clip from a recording | `edit-video/SKILL.md` | the film, the cut list with reasons, one script per graphic, a picture of the first frame and every finished graphic | listens to every joint, checks section 3 of the guide, changes single beats |
+| An edit to music: cars, travel, sport, phonk | `beat-edit/SKILL.md` and `beat-edit/beat.py` | the film, `edit.json`, the sheet with one picture for each beat, where every clip and the song come from | runs `beat.py check`, listens once with headphones, checks the rights |
+| An advert | `video-ad/SKILL.md`, and the one guide for how it is made | the film with three openings, the script table, the list of claims with proof | checks every claim and price with the client, looks muted and at second 3 |
 | A 2D loop or short film drawn by code | `animate-2d/SKILL.md` | the source, the film, one strip of frames | measures the loop point, looks at weight and staging |
 | A Blender picture or scene | `blender/SKILL.md` and `blender/pitfalls.md` | the build script, the `.blend`, the picture at full size | runs `audit` before opening the file, compares with a photo |
 | Study notes | `nursing-notes/SKILL.md` | one file | compares every fact with the source |

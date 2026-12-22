@@ -178,6 +178,8 @@ User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity
 
 A film somebody recorded (a talk, a screen, a voice-over) starts differently: it is cut by its words with `scripts/footage.ps1` (by Codex as for every edit, or by Claude Code when the user says so for that job), the user hears the cut and looks at a storyboard, and only then are graphics made. Method: `.claude/skills/edit-video/SKILL.md`.
 
+Clips cut to music (cars, travel, sport, phonk): `.claude/skills/beat-edit/SKILL.md`, with a free tool that finds the beat. An advert starts with its promise, proof and request: `.claude/skills/video-ad/SKILL.md`.
+
 ## Helper teams in Antigravity
 
 - A specialist is one file in `.agents/agents/`: name, description, what it must return. Antigravity finds it by itself.

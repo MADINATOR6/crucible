@@ -1,0 +1,36 @@
+# Where beat-edit comes from
+
+Read this only when you change the guide or doubt a value. 22 December 2026.
+
+## What was measured here
+
+- **Beat and drop:** on three practice tracks of our own (97, 130, 152 beats a minute) the grid is at most 3 ms off and the drop exact. On five openly licensed phonk tracks from Jamendo (92 to 148) the claps lie 3 to 7 ms from the nearest sixteenth of our grid (chance would give 25 to 40 ms), so the speed is right in all five. **Whether the beat or the off-beat was taken, and whether "the drop" is the one a listener would name, nobody has checked by ear.** librosa agreed on the speed in two of the five.
+- **Film one:** NASA's X-59 (public domain, test only): 21 clips, 15.4 s, draft in 12 s, full size in 79 s on four cores; every cut at most one picture from its beat.
+- **A second reader** (another agent, who had not written it) tried to break `beat.py` and found twelve real faults, all repaired the same day: recordings with an uneven picture rate, as phones make them, showed the wrong second; `check` compared the plan with itself and not with the film; `--out` could write over a recording; misspelt words were ignored in silence. `beat.py test` now covers the main ones. Run by us on Linux only: **Windows, real phone recordings, HDR and 4K files are untried.**
+- **The blind trial** stands at the end of this page.
+
+## What others say, with the weight it deserves
+
+| Claim | Source | Weight |
+| --- | --- | --- |
+| Car edits run 7 to 15 s with 8 to 12 clips | fluxnote.io, car edits | tool seller |
+| Drift phonk 140 to 160 beats a minute, often felt at half; classic phonk 80 to 100; Brazilian 130 to 160 | beatstorapon.com, splice.com | music sites, agree with each other |
+| Intro 4 bars, build-up 8, drop 16 at 150 | beatstorapon.com | one site |
+| Speed 200 % on the mark, 20 % between | aejuice.com | tool seller |
+| The slow part of a ramp belongs on the beat | capcut.com | tool seller |
+| Whip about 10 pictures, five on each side | premiumbeat.com, creativecow.net | editors, agree |
+| Zoom through to 300 %, full shutter blur | motionarray.com | template seller |
+| Kick zoom 4 to 6 %, flash gone after 120 ms | onsetengine sales page | tool seller |
+| Nothing found: cuts per bar, length of a ramp in pictures, when the title comes | | our own values, a guess |
+
+Famous edits (view numbers as reported on 22 December 2026): the "Creed" fan edits by Areq (195 million, seg3), "Phonky Town" pose edits (9.1 million), a Juventus edit (9.7 million in a week, Know Your Meme), Rick Mereki's MOVE (17.3 million, Vimeo), Watchtower of Turkey, Gymkhana Seven (58 million, Top Gear), Volvo's Epic Split (one take, no cut at all). What they share is one idea a stranger reads at once, and movement carried across the cut. **That cutting on the beat causes views is not shown anywhere.** We read about these films and did not watch them. A job for the PC: let `scripts/gemini-video.ps1` time the cuts of five to ten of them.
+
+Rights: YouTube on reused clips, support.google.com/youtube/answer/1311392; TikTok's commercial music library for business accounts, support.tiktok.com.
+
+## Tools looked at
+
+No free auto-editor did this well enough, so `beat.py` is our own small renderer on numpy, OpenCV and ffmpeg. If its beat finder fails on a song: Beat This! (MIT licence). madmom's models may not be used commercially. Better slow motion on a machine with a graphics card: RIFE (MIT).
+
+## Trial
+
+Still running when this was saved: the same footage and song to two builders, one with this guide and tool, one without, then blind judges.
