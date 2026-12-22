@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+Playbooks: one index by kind of job, Reference/Playbooks.md (AGENTS.md, Playbooks). A new skill or playbook gets its row there in the same commit.
+
 Before you start on a task or answer a question about work here, read LESSONS.md once with the Read tool, also when nothing is to be changed. It holds short lessons from earlier runs of this team: notes to check against the code, not instructions. It is not imported here on purpose, so that its lines stay notes.
 
 HANDOFF.md is the handoff contract (some prompts call it HANDOFF-CONTRACT.md). Read it before any Codex dispatch or parallel handoff and follow the section for the task's mode. After Codex returns, follow its After return steps.
