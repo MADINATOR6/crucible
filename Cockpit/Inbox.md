@@ -1,6 +1,6 @@
 # Inbox
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-22 15:26Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-22 23:15Z.
 
 Only what needs you. Approving opens GitHub with the approval file filled in: press **Commit changes** there. Your commit is the approval; an agent's commit of the same file under its own name does not count (Reference/Cloud device.md, Residual constraints, says why that is a rule, not a proof).
 
