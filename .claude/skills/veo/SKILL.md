@@ -17,7 +17,7 @@ description: Make AI video with Google Veo through Google Flow (and images with 
 - Cost: Flow credits from your Google plan, told to you first.
 
 1. Claude: Write the brief and count the credits
-2. You (approve): The credits
+2. You (approve): The credits, and every picture of yours that goes into Flow
 3. Codex: Write the picture and shot prompts
 4. Claude: Make the character sheets and start frames
 5. Claude (credits): Draft each shot and redo only the failed ones

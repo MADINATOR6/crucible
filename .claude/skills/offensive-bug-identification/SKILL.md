@@ -19,7 +19,7 @@ description: Review authorized repository code for security bugs by tracing inpu
 1. You (approve): What may be checked and what may not
 2. Any AI: Find every way data gets in
 3. Any AI: Follow it to the sensitive parts
-4. Any AI: Prove each suspicion with a small local test
+4. Any AI: Prove each suspicion with a small local test, inside what you allowed
 5. Any AI: Report each fault with its fix and how to check again
 
 Use this skill for a requested security review of repository code. Read the task's named scope, exclusions and authorization first. Installation does not authorize testing an external system. Follow AGENTS.md, file ownership and ccx gates.

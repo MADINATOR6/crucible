@@ -23,9 +23,10 @@ description: Direct and quality-check 2D animated shorts end to end for a busy u
 5. Codex: Write the beat sheet and shot list
 6. Codex: Build a free animatic from still pictures
 7. You (approve): The animatic, shot list and credit quote
-8. Claude (credits): Draft each shot the cheapest way that works
-9. Codex: Add the finish and sound
-10. Claude: Run the quality gate, deliver, add lessons
+8. Claude (credits): Draft the Flow shots, the cheapest way that works
+9. Codex (credits): Draft the Higgsfield shots, each order after its own yes
+10. Codex: Add the finish and sound
+11. Claude: Run the quality gate, deliver, add lessons
 
 Added 2026-12-02 at the user's request: the workflow should know 2D animation well enough to make high-quality shorts with as little of the user's time as possible. This skill holds the craft and the quality gate. Generating clips follows `.claude/skills/veo/SKILL.md` (Flow) or `.claude/skills/higgsfield/playbook.md`, which keep their spend rules. Codex reads this file by path.
 

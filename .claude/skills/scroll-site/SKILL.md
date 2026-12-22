@@ -23,7 +23,7 @@ description: Build a scroll-driven website (the page plays a video as you scroll
 5. Claude: Build the page
 6. Claude: Check it on a computer, a phone and with less motion
 7. Another AI: Judge the pictures without knowing who made them
-8. You (approve): The film and the page
+8. You (approve): The film and the page. Making it public is a yes of its own
 
 A scroll-scrubbed page is a frame sequence drawn to a `<canvas>` by scroll position. No framework, no build step, no dependency. Template: [template/index.html](template/index.html). Codex does not read `.claude/skills`; it reads this file and the template by path.
 

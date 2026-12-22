@@ -22,7 +22,7 @@ description: Make a web page, small tool, demo, product or place page, invitatio
 4. Any AI: Add the one thing that changes, then words and sound
 5. Any AI: Run the page check and repair every fault
 6. Another AI: Judge the pictures without knowing who made them
-7. You (approve): The page, before anyone else sees it
+7. You (approve): The page, before anyone else sees it. Making it public is a yes of its own
 
 Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (`Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
 

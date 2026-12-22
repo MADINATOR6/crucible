@@ -19,13 +19,14 @@ description: Generate images, video, audio and ads with the Higgsfield MCP (Sora
 1. You: Choose the models, shape, length and quality once
 2. Claude: Offer four story ideas and write the brief
 3. You: Pick the story
-4. Claude: Get the quote
-5. You (approve): The model and the credit limit
-6. Codex (credits): Make the main image and reference sheets
-7. Codex (credits): Draft cheaply and redo only the failed shots
-8. Codex (credits): Upscale the final takes
-9. Codex: Edit, with music and captions
-10. Claude: Review against the brief and deliver
+4. You (approve): The model, its quote and the credit limit
+5. Codex (credits): Make the main image and reference sheets
+6. Codex (credits): Draft cheaply and redo only the failed shots
+7. Codex: Edit, with music and captions
+8. Claude: Review the draft against the brief
+9. You (approve): The draft, and the credits for the final
+10. Codex (credits): Make the final, and upscale last of all
+11. Claude: Check it and deliver
 
 Server `higgsfield` is declared in `.mcp.json` (tools `mcp__higgsfield__*`). First use: approve the project server, then sign in once with `/mcp` -> higgsfield -> Authenticate (browser OAuth; no key is stored in the repo). Codex: `codex.cmd mcp login higgsfield`, or the `higgsfield` CLI (`@higgsfield/cli`, same account).
 

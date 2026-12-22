@@ -22,7 +22,7 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 4. Any AI: Plan numbered beats with a still for each
 5. You (approve): The storyboard
 6. Any AI: Build one clip per beat
-7. Another AI: Check a full-size frame of every beat
+7. Another AI: Check a full-size frame of every beat. A film with a person or a private screen leaves your PC only with your yes
 8. You: Listen to the sounds and music
 9. Any AI: Render the final film and check it
 

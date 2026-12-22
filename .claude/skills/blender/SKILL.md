@@ -22,7 +22,7 @@ description: Build, fix and render Blender scenes with Claude and Codex - realis
 4. Claude: Build in stages, with a test picture after each
 5. Codex: Review the scene scripts and the evidence
 6. Claude: Test the whole clip small and estimate the render time
-7. You (approve): Any render over 30 minutes
+7. You (approve): Any render over 30 minutes, and every cloud render: it sends the file to Google
 8. Claude: Render, check every cut and encode
 
 What a good picture has, how to build and fix it, how to render it: any agent can work from it. **Before you open a `.blend` or add-on somebody else made, read Safety and our PC, below.**

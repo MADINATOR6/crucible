@@ -14,9 +14,9 @@ description: Cut footage to music - phonk edits, car and drift edits, velocity e
 - Makes: A 12 to 18 second edit cut on the beat: phonk, cars, sports, travel, hype.
 - Pick it when: You have footage and want wanting, not explaining: fast cuts, a drop, big letters.
 - Not for: Somebody speaking (edit-video) or an advert with an offer (video-ad).
-- Cost: Free, on your PC. A known song is added in the app's own music library.
+- Cost: Free, on your PC. A known song is added in the app's own music library; a business may use only the commercial one.
 
-1. You: Bring the footage, the song and the one idea
+1. You: Bring footage you may use, the song and the one idea
 2. Any AI: Find the beat and the drop
 3. Any AI: Look at every shot and pick the moments
 4. Any AI: Write the cut plan by beats
