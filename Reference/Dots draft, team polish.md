@@ -62,18 +62,18 @@ Costs to plan for: on a computer without a graphics chip a walking frame took ab
    - micro-detail (furniture, props, materials): a Claude helper in its own copy, or a second Dots job when it is large;
    - visual and UX review: Gemini (ccx type `ux-review`), from screenshots;
    - facts (dates, sizes, rules, sources): Gemini research, or Claude with sources;
-   - light, colour and atmosphere: Antigravity (Neon high), edit only, judged from the fixed pictures;
+   - light, colour and atmosphere: Antigravity (Neon high), in a throw-away copy, judged from the fixed pictures;
    - one short check of the finished change: Codex.
    A cloud session can run Antigravity and Codex itself. The setup script installs both, but every new container starts signed out: run `codex login --device-auth` (a code you enter on OpenAI's site) and `agy login --no-browser` (a one-time code you paste back). Then:
    ```text
-   cd <copy of the project>; git init; git commit (the base)
+   cd <copy of the project, outside the repository>; git init; git commit (the base)
    node <shots script> <port> _before            # the same 8 views every time
    timeout 1800 agy --print "<brief>" --model gemini-4-neon-high --mode accept-edits --print-timeout 28m
    node <shots script> <port> _after1            # look; one note per fault
-   agy --continue --print "<note>" ...           # round 2 keeps its context
-   codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s read-only -i before.jpg -i after.jpg < check-brief.md
+   timeout 1800 agy --continue --print "<note>" --model gemini-4-neon-high --mode accept-edits --print-timeout 28m   # round 2 keeps its context
+   timeout 900 codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium -s read-only -i before.jpg -i after.jpg < check-brief.md
    ```
-   The brief says what it may change, what it may not, that it cannot run anything, and to end with an `Untested:` line. The check brief asks for findings with file and line, most serious first, and a verdict: keep, keep with fixes, or reject.
+   In a cloud session only Claude edits the project (`cloud/README.md`): what Antigravity changes stays in that copy, and Claude reads the difference and carries over what is good. The brief says what it may change, what it may not, that it cannot run anything, and to end with an `Untested:` line. The check brief asks for findings with file and line, most serious first, and a verdict: keep, keep with fixes, or reject.
 5. **Check the result yourself:** the page checker, the real viewer, and the fixed pictures at phone and desk width. Then **a blind judge.** An AI that built none of it compares old and new screenshots without being told which is which. Use its faults and fixes more than its score (Team map, Measured).
 6. **You decide** about publishing or merging, as always.
 
