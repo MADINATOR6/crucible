@@ -278,7 +278,9 @@ function Invoke-CcxCommandStage {
 }
 
 function Complete-CcxCommandStage {
-    # Shared by serial and parallel verify: log the output under the lock, then PASS only on exit 0 in time.
+    # Shared by serial and parallel verify: log the output under the lock, then PASS only on exit 0 in time
+    # and, for a stage with an expect pattern, only when the suite printed its results line. An antivirus that
+    # stops a suite leaves exit 0 and a cut-off log, which must not certify anything (VERIFY-EVIDENCE-1).
     param($Stage, [string]$TaskId, $Result)
     $logDir = Join-Path (Get-CcxStateDir) 'logs'
     $safeName = [regex]::Replace([string]$Stage.name, '[^A-Za-z0-9._-]', '_')
@@ -296,6 +298,10 @@ function Complete-CcxCommandStage {
     }
     $pass = -not $result.timeout -and $result.code -eq 0
     $details = @($(if ($result.timeout) { 'timeout' } else { "exit $($result.code)" }))
+    if ($pass -and $Stage.expect -and -not @($lines -cmatch $Stage.expect).Count) {
+        $pass = $false
+        $details += "no results line in the output (expected $($Stage.expect)): the suite did not finish, so nothing was proven"
+    }
     if (-not $pass) { $details += @($lines | Select-Object -Last 15) }
     return @{ name=$Stage.name; result=$(if ($pass) { 'PASS' } else { 'FAIL' }); details=$details; log=$logPath }
 }

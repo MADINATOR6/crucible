@@ -334,6 +334,7 @@ An unknown action counts as L4, so the gate fails closed.
 | tests-ccx, tests-ccx-ops, tests-dispatch, tests-mirror, tests-higgsfield, tests-external-tools | the regression suites, run only when their `when` paths changed |
 
 - **Result values:** SKIP and N/A never count as failures, and are printed so they stay visible. A FAIL blocks.
+- **Proof that a suite ran:** a stage's `expect` pattern names the results line its output must contain. Exit 0 without that line is a FAIL, so a suite stopped by an antivirus or cut off halfway cannot pass (VERIFY-EVIDENCE-1). Every command stage needs one.
 - **Recording:** `ccx verify -TaskId` records the result against a fingerprint of the task's owned files.
 - **Coverage:** the built-in stages check every owned file, tracked or untracked, not only the changed ones. Committed broken code beside a dirty sibling still fails (CCX-4 F2).
 - **Command output:** it is redacted as one text before it is split into log lines, so a secret spanning lines is removed whole (CCX-4 F1).
