@@ -20,7 +20,7 @@ A tradesperson sees one wrong number and closes the page. Check in this order, b
 
 | What | How | What we found |
 | --- | --- | --- |
-| The invented name | Search it with the trade and the region, then the business register | 3 of 12 names belonged to real businesses |
+| The invented name | Search it with the trade and the region, then the business register | 2 of 12 names belonged to real businesses, a third came too close to one |
 | Every sentence that states something | True with a source, marked as a sample, or taken out | See the fact table of the run |
 | Sample numbers | Against what the trade publishes: sizes, minutes, people, weights | See the fact table of the run |
 | Sums | Two or three cases by hand, plus the edges: none, one, the largest, past midnight | See the fact table of the run |
