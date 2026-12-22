@@ -473,11 +473,11 @@ const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 // signed in and logs every command it gets. `new`, which starts a runtime and spends units, runs `onNew` (a shell line),
 // then fails as a busy accelerator does; with `lost`, `new` succeeds and `exec` runs `onExec`, then loses the runtime
 // after step 2, whose checkpoint the job's download brings back.
-function colabStage(root, { onNew = ':', onExec = ':', lost = false } = {}) {
+function colabStage(root, { onNew = ':', onExec = ':', lost = false, balance = 'Current balance: 198.40 compute units', busy = 'no accelerator of that type is free' } = {}) {
   mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
   writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args(); ck = os.path.join(a.checkpoint_dir, "ckpt.json")', 's = json.load(open(ck))["step"] if os.path.exists(ck) else 0', 'start = s', 'while s < 3:', '    s += 1', '    json.dump({"step": s}, open(ck, "w"))', 'json.dump({"steps": s, "resumed_from_step": start}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
   const calls = join(root, 'colab-calls.log'); const bin = join(root, 'colab-signed-in');
-  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) echo 'Current balance: 198.40 compute units'; echo 'Usage rate: 0.00/hr' ;;\n  new) ${onNew}; ${lost ? ':' : "echo 'no accelerator of that type is free'; exit 1"} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=75' ;;\n  download) [ "$4" != /content/ckpt/ckpt.json ] || echo '{"step": 2}' > "$5" ;;\n  upload|stop) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) echo '${balance}'; echo 'Usage rate: 0.00/hr' ;;\n  new) ${onNew}; ${lost ? ':' : `echo '${busy}'; exit 1`} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=75' ;;\n  download) [ "$4" != /content/ckpt/ckpt.json ] || echo '{"step": 2}' > "$5" ;;\n  upload|stop) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
   const job = (id, allowCpuFallback, maxAttempts = 1) => { writeFileSync(join(root, `${id}.yaml`), JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts })); return `${id}.yaml`; };
   const log = () => (existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : []);
   return { bin, job, log };
@@ -548,9 +548,11 @@ test('colab: the Colab meter reaching its stop while a job runs stops its next s
 // 'after' turns it on just after that check; 'flash' sets it for that one check only, so it has cleared again by
 // runJob's last read; 'flash-start' does the same at the first check, before any session. 'driver' turns it on once the
 // first attempt has written its driver, before `colab new`; 'no-driver' sets no kill and makes the driver's path a
-// folder, so the driver cannot be written.
+// folder, so the driver cannot be written. 'driver-registry' and 'driver-meter' set no kill but, once the driver is
+// written, block Colab in the registry or put its meter at 100%. 'cpu-folders' leaves Colab blocked, so the job runs on
+// the CPU, and drains the team once the job's output folder is made.
 async function colabRace(id, mode) {
-  const root = fixture(); at('2026-12-21T05:00:00Z'); openColab(root);
+  const root = fixture(); at('2026-12-21T05:00:00Z'); const reg = mode === 'cpu-folders' ? null : openColab(root);
   const { bin, job, log } = colabStage(root);
   const driver = join(root, 'media-out', 'colab', id, 'driver.py');
   if (mode === 'no-driver') mkdirSync(driver, { recursive: true });
@@ -562,6 +564,15 @@ async function colabRace(id, mode) {
     if (k !== 'TEAM_KILL') return Reflect.get(t, k);
     if (mode === 'no-driver') return undefined;
     if (mode === 'driver') return existsSync(driver) ? 'stop' : undefined;
+    if (mode === 'cpu-folders') return existsSync(join(root, 'media-out', 'colab', id, 'out')) ? 'drain' : undefined;
+    if (mode.startsWith('driver-')) {
+      if (!on && existsSync(driver)) {
+        on = true;
+        if (mode === 'driver-meter') usage.recordReading('colab_compute_units_month', [{ bucket: 'month', used: 1 }], 'api', 'test', root);
+        else { reg.computeBackends.colab.routes.launch.status = 'blocked'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2)); }
+      }
+      return undefined;
+    }
     if (!on && (mode === 'flash-start' || log().includes('new')) && /\/team\/route\.mjs:\d/.test(new Error().stack)) { on = true; if (mode === 'after') return undefined; return 'stop'; }
     return on && !mode.startsWith('flash') ? 'stop' : undefined;
   } });
@@ -572,7 +583,7 @@ async function colabRace(id, mode) {
 }
 test('colab: a kill that route() sees at a retry queues the job; it never moves it to the CPU', async () => {
   const { r, news, last } = await colabRace('CR-1', 'route');
-  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\) before attempt 2/);
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\).* before attempt 2/);
   assert.deepEqual(r.attempts.map((a) => a.runtime), ['colab']); assert.deepEqual(news, ['new']); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
 });
 test('colab: a kill set after route() checked, while it reads the meters, still stops the next session', async () => {
@@ -591,12 +602,49 @@ test('colab: a kill that route() saw still queues the job when the switch has cl
 });
 test('colab: a kill set while the driver is written stops the session; a driver that cannot be written fails the job before any session', async () => {
   const k = await colabRace('CR-5', 'driver');
-  assert.equal(k.r.queued, true, JSON.stringify(k.r)); assert.match(k.r.reason, /^kill switch \(stop\) before the Colab session of attempt 1/);
+  assert.equal(k.r.queued, true, JSON.stringify(k.r)); assert.match(k.r.reason, /^kill switch \(stop\) before attempt 1/);
   assert.deepEqual(k.news, [], 'no Colab session'); assert.equal(k.last.status, 'queued'); assert.equal(k.last.reason, k.r.reason);
   const d = await colabRace('CR-6', 'no-driver');
-  assert.equal(d.r.ok, false, JSON.stringify(d.r)); assert.match(d.r.reason, /^the driver could not be written before the session \(EISDIR\)/);
+  assert.equal(d.r.ok, false, JSON.stringify(d.r)); assert.match(d.r.reason, /^the driver and folders could not be written before the session \(EISDIR\)/);
   assert.deepEqual(d.news, [], 'no Colab session'); assert.equal(d.last.status, 'failed'); assert.equal(d.last.reason, d.r.reason);
   assert.equal(d.r.attempts.length, 1);
+});
+test('colab: a registry block or a full meter set while the driver is written stops the session; the job runs on the CPU', async () => {
+  for (const [id, mode, why] of [['CR-8', 'driver-registry', /^Colab is blocked/], ['CR-9', 'driver-meter', /^colab_compute_units_month is at 100%/]]) {
+    const { r, news, last } = await colabRace(id, mode);
+    assert.deepEqual(news, [], `${mode}: no Colab session`); assert.match(String(r.fallbackReason), why, mode);
+    assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(r.attempts.map((a) => a.runtime), ['local']); assert.equal(last.status, 'review');
+  }
+});
+test('colab: a drain set while the CPU attempt makes its folders stops Python; the job waits', async () => {
+  const { r, last } = await colabRace('CR-10', 'cpu-folders');
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(drain\) before attempt 1/);
+  assert.deepEqual(r.attempts, []); assert.equal(r.result, null, 'Python wrote no result'); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: the live balance decides, also with an empty ledger: at zero, or unreadable, no session starts', () => {
+  for (const [id, balance, why] of [['CL-1', 'Current balance: 0.00 compute units', /^colab_compute_units_month is at 100%/], ['CL-2', 'no number today', /^the live Colab balance could not be read/]]) {
+    const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root, { balance });
+    const r = JSON.parse(cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }).stdout);
+    assert.deepEqual([...new Set(log())], ['usage'], id); assert.equal(r.runtime, 'local', JSON.stringify(r)); assert.match(String(r.fallbackReason), why);
+  }
+});
+test('colab: a folder that cannot be made, a very long CLI error and a ledger that cannot be written end the job; it never stays running', () => {
+  // [id, Colab open, the path made unusable, the CLI's error, the reason, sessions asked for]
+  const long = 'x'.repeat(301);
+  for (const [id, open, spoil, busy, why, news] of [
+    ['CF-1', true, (root) => { mkdirSync(join(root, 'media-out/colab/CF-1'), { recursive: true }); writeFileSync(join(root, 'media-out/colab/CF-1/out'), 'a file'); }, 'busy', /^the driver and folders could not be written before the session \(EEXIST\)/, 0],
+    ['CF-2', false, (root) => { mkdirSync(join(root, 'media-out/colab/CF-2'), { recursive: true }); writeFileSync(join(root, 'media-out/colab/CF-2/out'), 'a file'); }, 'busy', /^the job's folders could not be made \(EEXIST\)/, 0],
+    ['CF-3', true, () => {}, long, /^attempts used up/, 1],
+    ['CF-4', true, () => {}, 'busy', /^the job stopped on an error \(EISDIR\)/, 1] // the ledger turns into a folder while `new` runs
+  ]) {
+    const root = fixture(); if (open) openColab(root); spoil(root); const { bin, job, log } = colabStage(root, { busy, onNew: id === 'CF-4' ? `rm -f '${join(root, usage.LEDGER)}'; mkdir -p '${join(root, usage.LEDGER)}'` : ':' });
+    const c = cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }); const last = lastJobEvent(root, id);
+    assert.equal(last?.status, 'failed', `${id}: ${c.stdout}${c.stderr}`); assert.match(last.reason, why, id);
+    assert.equal(log().filter((x) => x === 'new').length, news, id);
+    // A `new` that failed may still have started the session, so the job asks for its stop.
+    assert.equal(log().filter((x) => x === 'stop').length, news, id);
+    if (id === 'CF-3') assert.equal(usage.ledger(root).filter((x) => x.kind === 'usage').pop().note.length, 200);
+  }
 });
 test('colab: a kill switch already set when the job starts queues it with a job event', () => {
   const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root);
