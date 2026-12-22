@@ -77,7 +77,8 @@ test('every view renders, with no console errors, no sideways scroll and no requ
     // Click the navigation the athlete uses (the rail on a desktop, the tab bar or gear on a phone).
     await page.locator(`[data-tab="${tab}"]:visible`).first().click();
     await expect(page.locator(`#view ${marker}`)).toBeAttached();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // The width the test set, not innerWidth: on an emulated phone Chromium widens that with a page that is too wide.
+    const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize().width);
     expect(overflow, `#${tab} scrolls sideways`).toBeLessThanOrEqual(1);
   }
   expect(offDevice, 'the app must not talk to anything but this device').toEqual([]);
