@@ -116,6 +116,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   const inLine = [
     [ya + 'a0' + 'B'.repeat(30), S], [ya + 'c.' + 'C'.repeat(30), S], [rt + '0g' + 'D'.repeat(30), S],
     [rt + 'xE' + 'D'.repeat(30), S], // Google's documented example starts 1//x
+    // Codex's review 6: a token that holds what an earlier pattern takes; what is left on both sides goes too.
+    [ya + 'a'.repeat(18) + '-' + ['s', 'k-'].join('') + 'b'.repeat(24), S], [rt + 'a'.repeat(18) + '-' + ['s', 'k-'].join('') + 'b'.repeat(24), S],
+    ...[ya, rt].flatMap((t) => [5, 30].map((n) => [`${t}${'a'.repeat(n)}-AKIA${'B'.repeat(16)}-mid-AKIA${'C'.repeat(16)}-tail`, S])),
     ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
     [`"${pw}": ${'n'.repeat(10)}`, S], // an unquoted value runs to the next white space
   ];
@@ -133,7 +136,7 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
     `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
     q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "a longer value"}`,
-    `"${pw}": [REDACTED:secret],`,
+    `"${pw}": [REDACTED:secret],`, `${ya}[REDACTED]`, `${rt}[REDACTED:secret]`,
     // Codex's review 4: a strict comparison, and an empty or short triple-quoted value before another field.
     `const a = "${pw}" ===fieldName;`, `const a = "${pw}" == fieldName;`, `{"${pw}": ${tq}${tq}, "x": "a longer value"}`, `{'${pw}': ${"'".repeat(6)}, 'x': 'a longer value'}`,
     `{"${pw}": ${tq}abc${tq}, "x": "a longer value"}`,

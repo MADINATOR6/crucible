@@ -4,10 +4,7 @@
 // Every pattern starts at a literal or keyword (no leading wildcard) and every repeat is bounded,
 // so a failed attempt costs at most a few hundred steps and long hostile text stays near-linear
 // (CMCP-SEC-1, Codex round 3: unbounded patterns stalled the event loop on 60 kB of 'a').
-// The key pattern is the exception: its values run to the end of their line or the next separator with no cap, which
-// stays linear because nothing follows the repeat, and the white space around its separator has no cap, which stays
-// linear because no value starts with white space, so each step back fails at once.
-// ponytail: the token patterns are still capped at 1024 characters; a longer token keeps its tail.
+// ponytail: values are capped at 1024 characters; a longer unseparated secret keeps its tail.
 
 const KEY = '(?:api[_ -]?key|secret|password|passwd|pwd|passphrase|token|access[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|client[_-]?key|credential)';
 
@@ -29,18 +26,13 @@ const PATTERNS = [
   // so a failed match backtracks linearly (Codex round 3b: '[ \t]+[^\r\n]*' went quadratic).
   new RegExp(`(${KEY}[\\w-]{0,40}["']?[ \\t]{0,10}:[ \\t]{0,10}[|>][-+]?[ \\t]{0,10}\\r?\\n)(?:[ \\t][^\\r\\n]*(?:\\r\\n|\\n|\\r|$)){1,200}`, 'gi'),
   // key = value, key: value, "key": "value", KEY_NAME=value, "api key": "..." (JSON, YAML, env files, prose).
-  // A value that opens with a quote, { or [ is hidden to the end of its line, with whatever follows it there (SCAN-1,
-  // the owner's choice after Codex's review 3): reading where a quoted value ends kept missing escapes, triple quotes
-  // and doubled quotes, so the redaction hides too much rather than too little. A quoted value needs 8 characters
-  // before its quote ends (an escape, a doubled quote or PowerShell's `" counts as one; a backslash is also tried as an
-  // ordinary character, which it is in PowerShell, and the reading that hides more wins), so an empty value or a placeholder such as "..." is left alone, as a short value always was.
-  // The marker this list writes, with nothing glued to it, is no value: a second pass must not read its [ as an array.
-  // An unquoted value runs to the next separator.
-  new RegExp(`(${KEY}[\\w-]{0,40}["']?[\\s\\u0085]*[:=][\\s\\u0085]*)(?!\\u0085|\\[REDACTED\\](?![^\\s"',;}&]))(?:[rbuf]{0,2}(?:"""(?:\\\\[^\\r\\n]|(?!""")[^\\r\\n]){8}[^\\r\\n]*|'''(?:\\\\[^\\r\\n]|(?!''')[^\\r\\n]){8}[^\\r\\n]*|"(?:[^"\\r\\n]|\\\\[^\\r\\n]|\`"|""){8}[^\\r\\n]*|'(?:[^'\\r\\n]|\\\\[^\\r\\n]|''){8}[^\\r\\n]*)|[{\\[][^\\r\\n]{8,}|[^\\s"',;}&]{8,})`, 'gi'),
+  // A quoted value may hold spaces, commas and escaped quotes; an unquoted one runs to the next separator.
+  new RegExp(`(${KEY}[\\w-]{0,40}["']?\\s{0,10}[:=]\\s{0,10}(["']?))(?:(?:[^"\\\\\\r\\n]|\\\\.){8,1024}(?=")|(?:[^'\\\\\\r\\n]|\\\\.){8,1024}(?=')|[^\\s"',;}&]{8,1024})`, 'gi'),
   // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
-  // They come last, so Bearer first takes a token whole with anything glued to it.
-  /(?<![0-9A-Za-z_])ya29\.[0-9A-Za-z._-]{20,1024}/g,
-  /(?<![0-9A-Za-z_])1\/\/[0-9A-Za-z_-]{20,1024}/g
+  // They come last, so everything the patterns above hide stays hidden, and Bearer first takes a token whole with anything
+  // glued to it. When a pattern above took a piece out of a token, what is left on both sides of its marker goes too.
+  /(?<![0-9A-Za-z_])ya29\.(?:[0-9A-Za-z._-]{1,1024}(?:\[REDACTED\][0-9A-Za-z._-]{0,1024}){1,20}|[0-9A-Za-z._-]{20,1024})/g,
+  /(?<![0-9A-Za-z_])1\/\/(?:[0-9A-Za-z_-]{1,1024}(?:\[REDACTED\][0-9A-Za-z_-]{0,1024}){1,20}|[0-9A-Za-z_-]{20,1024})/g
 ];
 
 // Longest text any pattern above can claim from one secret (the JWT pattern: 3 + 512 + 4 + 8192 +

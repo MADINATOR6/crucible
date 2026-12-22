@@ -315,6 +315,10 @@ try {
         . (Join-Path $PSScriptRoot 'ccx-core.ps1')
         $e = [string][char]0xE9
         Assert ((Protect-CcxText ($e + 'ya' + '29.' + ('a' * 24))) -ceq ($e + '[REDACTED]')) 'a token after a letter was missed'
+        # Codex's review 6: an earlier pattern takes a piece out of the token; what is left on both sides goes too.
+        foreach ($t in ('ya' + '29.'), ('1' + '//')) { foreach ($n in 5, 30) {
+            Assert ((Protect-CcxText ($t + ('a' * $n) + '-AKIA' + ('B' * 16) + '-tail')) -ceq '[REDACTED]') "a piece of a token stayed ($n)"
+        } }
         # Fix round 2 (Codex's review 2): .NET's \s lacks U+FEFF, which JavaScript's has, so the policy spells out the union of both;
         # and the quoted key runs before the bare tokens, so the key goes with its token.
         $k = '"pass' + 'word":'
