@@ -441,7 +441,7 @@ try {
     if ($null -eq $snapshotBefore) { throw "Cannot snapshot the repository to guard a $Role run with sandbox $Sandbox." }
   }
   $instruction = @{ implement = 'Implementer'; verify = 'Verifier'; research = 'Researcher' }[$Role]
-  $prompt = "Read HANDOFF.md and follow its $instruction instruction for $taskPath."
+  $prompt = "Follow existing AGENTS.md and provider instructions. In HANDOFF.md read the $instruction instruction and all applicable mode/brief overrides, required linked sections, Judge checklist, Report format and Briefs from Obsidian where applicable. Use heading ranges; open further evidence when needed. Start with this task, not other projects or old transcripts. A summary is not approval or proof of release. Read the complete current task file at $taskPath."
   $head = Invoke-Git 'rev-parse --short HEAD'
   $modelName = if ($Model) { $Model } else { 'default' }
   Write-Output "Dispatching $(if ($providerName) { $providerName } else { 'Codex' }): HEAD=$head model=$modelName effort=$Effort sandbox=$Sandbox"
