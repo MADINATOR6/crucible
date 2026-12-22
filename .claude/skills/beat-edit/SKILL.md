@@ -67,7 +67,7 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 | Punch on the kick | small (`amount` 0.3 to 0.5), after the drop only | on every sound |
 | Flash, shake, colour split | the drop and one second peak | a third time |
 
-**Slow motion:** 30 pictures a second allow 0.5x with care, 60 allow 0.3x. Invented pictures tear at wheels, spokes, fences and lettering: look at them at full size. **Size:** the check names clips that are enlarged more than 2.2 times. Take the 4K version of just these seconds; `src` may be a web address, then only that part is loaded.
+**Fast motion:** from about 1.3x the tool draws the trail between the recorded pictures: the background streaks, the followed subject stays sharp. 2 to 3x on a panning shot looks best. **Slow motion:** 30 pictures a second allow 0.5x with care, 60 allow 0.3x. Invented pictures tear at wheels, spokes, fences and lettering: look at them at full size. **Size:** the check names clips that are enlarged more than 2.2 times. Take the 4K version of just these seconds; `src` may be a web address, then only that part is loaded.
 
 ## 5. Rights, before the first cut
 

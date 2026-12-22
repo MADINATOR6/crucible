@@ -541,7 +541,7 @@ def lettering(t, W, H):
         raise SystemExit(f'font not found: {names}')
     im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
     if fit:
-        widest = max(d.textlength(line, font=font) + t.get('spacing', 0) * size * (len(line) - 1) for line in t['text'].split('\n'))
+        widest = max(sum(d.textlength(ch, font=font) for ch in line) + t.get('spacing', 0) * size * (len(line) - 1) for line in t['text'].split('\n'))
         size = int(W * .93 / (widest / size + abs(t.get('slant', 0)) * 1.08 * (t['text'].count('\n') + 1))); font = font.font_variant(size=size)
     x, y = t.get('pos', [.5, .5])
     gap = t.get('spacing', 0) * size
@@ -694,13 +694,14 @@ def render_clip(job):
         M0, s0 = matrix(f); M1, s1 = matrix(f + shutter)
         far = np.abs(M1 @ corners - M0 @ corners).max()
         passed = (s1 - s0) * i['fps']
-        N = int(np.clip(max(far / (4 if draft else 2.5), passed * 2 if passed > 1 else 0), 1, 6 if draft else 24))
+        fast = passed > .6  # more than the camera's own blur covers: pictures between the recorded ones, or a wheel is seen twice
+        N = int(np.clip(max(far / (4 if draft else 2.5), min(16, passed * 6) if fast else 0), 1, 6 if draft else 24))
         acc = None
         for j in range(N):
             M, s = matrix(f + shutter * j / N) if N > 1 else (M0, s0)
             q = s * i['fps']
             slow = (s1 - s0) * i['fps'] / shutter < .95
-            pic = between(int(q), q - int(q)) if slow and N <= 4 else frame(int(round(q)))
+            pic = between(int(q), q - int(q)) if fast or slow and N <= 4 else frame(int(round(q)))
             w = cv2.warpAffine(pic, M, (W, H), flags=cv2.INTER_CUBIC if N == 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
             acc = w.astype(np.float32) if acc is None else cv2.accumulate(w, acc)
         im = np.clip(acc / N, 0, 255).astype(np.uint8)
@@ -983,6 +984,19 @@ def test():
         render(td / 'poster.json', td / 'poster.mp4'); pic = list(read_frames(td / 'poster.mp4', 0, 99, 270, 480))[20].astype(int)
         red, green, grey = ((np.abs(pic - q).max(2) < 45).mean() for q in ((16, 16, 192), (0, 255, 0), pic.mean(2, keepdims=True)))
         ok('poster: flat colour, lettering behind, subject in front', min(red, green, grey) > .03, f'{red:.2f} colour, {green:.2f} lettering, {grey:.2f} subject')
+        # a rough grey field with a bar that runs 24 points a picture: at three times the speed its trail must be even, not two bars
+        rough = cv2.resize(np.random.default_rng(3).integers(60, 110, (60, 34, 1), np.uint8).repeat(3, 2), (270, 480), interpolation=cv2.INTER_CUBIC)
+        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '270x480', '-r', '30', '-i', '-', '-crf', '4', '-pix_fmt', 'yuv420p', str(td / 'bar.mp4')], stdin=subprocess.PIPE)
+        for f in range(150):
+            pic = np.roll(rough, f * 12, 1); x = f * 12 % 270; pic[:, x:x + 40] = 235; enc.stdin.write(pic.tobytes())
+        enc.stdin.close(); enc.wait()
+        fast = dict(edit, clips=[dict(src='bar.mp4', at=0, speed=3, **{'in': .5})], beats_long=2, hits=[], sounds=[]); (td / 'fast.json').write_text(json.dumps(fast))
+        render(td / 'fast.json', td / 'fast.mp4'); steps = []
+        for pic in list(read_frames(td / 'fast.mp4', 0, 99, 270, 480))[3:20]:
+            row = pic[100:380].mean((0, 2)); k = int(row.argmax())
+            if 60 < k < 200:
+                steps.append(np.abs(np.diff(row[k - 60:k + 60])).max())
+        ok('a fast recording leaves an even trail, not double pictures', np.median(steps) < 28, f'largest step {np.median(steps):.0f} of 150')
         quiet = dict(two, silent=True); (td / 'quiet.json').write_text(json.dumps(quiet))
         render(td / 'quiet.json', td / 'quiet.mp4'); ok('a film without the song', not check(td / 'quiet.mp4', td / 'quiet.json')[0] and np.abs(audio(td / 'quiet.mp4')).max() < .001)
         r = shots([td / 'a.mp4'], td / 'shots'); ok('shot list with movement', len(r) >= 1 and r[0]['move_x'] > 5, f'{len(r)} parts, first moves {r[0]["move_x"]} %/s')
