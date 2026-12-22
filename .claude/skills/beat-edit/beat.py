@@ -322,7 +322,7 @@ def speed_curve(spec, beats, n=400):
 
 KEYS = dict(
     film='size fps track beats from_beat beats_long look shutter move_frames bars lufs music_db silent clips hits text sounds',
-    clip='src at in land speed zoom focus follow place enter leave move_frames sound look beats poster',
+    clip='src at in land speed zoom focus follow place enter leave move_frames sound look beats poster turn',
     hit='at on from to do amount beats', text='at until text pos size font color style spacing behind tall slant', sound='kind at db beats')
 HITS = ('punch', 'shake', 'flash', 'black', 'negative', 'split')
 
@@ -336,9 +336,32 @@ def look_of(g):
     return {**LOOKS.get(g.get('base'), {}), **{k: v for k, v in g.items() if k != 'base'}}
 
 
+def turned(c):  # degrees clockwise at the start and at the end of a clip
+    v = c.get('turn', 0)
+    return v if isinstance(v, list) else [v, v]
+
+
+def cover(W, H, w, h, c):
+    """How much a picture of w x h has to grow so that a W x H window on it, turned as the clip asks, never sees its edge."""
+    a = np.radians(np.linspace(*turned(c), 25)); co, si = np.abs(np.cos(a)), np.abs(np.sin(a))
+    return float(np.maximum((W * co + H * si) / w, (W * si + H * co) / h).max())
+
+
 def subject(im, how, level=None):
-    """Where the subject is, 0 to 1: what is "light", "dark", "warm" or "cool" against its background, or near a [hue, width]."""
+    """Where the subject is, 0 to 1: "any" thing that differs from a plain background, what is "light", "dark", "warm" or "cool" against it, or near a [hue, width]."""
     import cv2
+    if how == 'any':  # the background is a smooth run of colour, fitted to the picture without what sticks out of it
+        h, w = im.shape[:2]; lab = cv2.cvtColor(im.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        few = cv2.resize(lab, (54, 96), interpolation=cv2.INTER_AREA).reshape(-1, 3)
+        yy, xx = np.mgrid[0:96, 0:54]; x, y = (xx.ravel() + .5) / 54 - .5, (yy.ravel() + .5) / 96 - .5
+        terms = np.stack([x * 0 + 1, x, y, x * y, x * x, y * y], 1); good = np.ones(len(x), bool)
+        for _ in range(8):
+            fit = np.linalg.lstsq(terms[good], few[good], rcond=None)[0]
+            d = np.linalg.norm(few - terms @ fit, axis=1); good = d <= max(2.0, 2 * np.median(d[good]))
+        v = np.linalg.norm(lab - cv2.resize((terms @ fit).reshape(96, 54, 3).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC), axis=2) / 60
+        level = level or max(.09, 5 * float(np.median(np.linalg.norm(few - terms @ fit, axis=1)[good])) / 60)
+        m = np.clip((v - level) / (level * .8) + .5, 0, 1)
+        return cv2.GaussianBlur(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3))), (0, 0), .9)[..., None], level
     if isinstance(how, list):
         hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
         d = np.abs((hsv[..., 0].astype(np.float32) * 2 - how[0] + 180) % 360 - 180)
@@ -436,12 +459,14 @@ def load_edit(path):
         z = c.get('zoom', 1); z = z if isinstance(z, list) else [z, z]
         if min(z) < 1:
             problems.append(f'{who}: zoom {min(z)} would show more than the recording holds; 1 is the smallest')
-        need = max(e['size'][0] / i['w'], e['size'][1] / i['h']) * max(z)
+        if np.array(turned(c)).shape != (2,) or not all(isinstance(q, (int, float)) for q in turned(c)):
+            problems.append(f'{who}: turn is a number of degrees or [from, to], clockwise'); continue
+        need = cover(*e['size'], i['w'], i['h'], c) * max(z)
         if need > 2.2:
             notes.append(f'{who}: enlarged {need:.1f} times, will look soft; use a larger recording or less zoom')
         q = c.get('poster')
-        if q is not None and (not isinstance(q, dict) or set(q) - {'keep', 'color', 'level'} or not (isinstance(q.get('keep'), list) or q.get('keep') in ('light', 'dark', 'warm', 'cool'))):
-            problems.append(f'{who}: poster needs "keep": light, dark, warm, cool or [hue, width]; "color" and "level" may follow')
+        if q is not None and (not isinstance(q, dict) or set(q) - {'keep', 'color', 'level'} or not (isinstance(q.get('keep'), list) or q.get('keep') in ('any', 'light', 'dark', 'warm', 'cool'))):
+            problems.append(f'{who}: poster needs "keep": any, light, dark, warm, cool or [hue, width]; "color" and "level" may follow')
         for m in ('enter', 'leave'):
             if c.get(m) and c[m] not in MOVES:
                 problems.append(f'{who}: unknown move {c[m]!r}; there are {", ".join(MOVES)}')
@@ -576,7 +601,7 @@ def render_clip(job):
     lut, sat = look_tables(g)
     zoom = c.get('zoom', 1); zoom = zoom if isinstance(zoom, list) else [zoom, zoom]
     zmax = max(zoom)
-    scale = min(1.0, max(W / i['w'], H / i['h']) * zmax * 1.02)
+    scale = min(1.0, cover(W, H, i['w'], i['h'], c) * zmax * 1.02)
     sw, sh = round(i['w'] * scale / 2) * 2, round(i['h'] * scale / 2) * 2
     track = np.array(c['track'])
     frames_in = read_frames(c['src'], c['in'], track[-1] + 3 / i['fps'], sw, sh, i['fps'], guess709=i['guess709'])  # phones record unevenly: even it out
@@ -624,6 +649,8 @@ def render_clip(job):
     rng = np.random.default_rng(7)
     noise = rng.uniform(-1, 1, (4096, 3))
 
+    fill = cover(W, H, sw, sh, c); tilt = turned(c)
+
     def matrix(t):  # t in frames since the start of the clip, fractions allowed
         p = min(1, max(0, t / n))
         z = zoom[0] * (zoom[1] / zoom[0]) ** p
@@ -650,11 +677,16 @@ def render_clip(job):
         f = focus[0] + (focus[-1] - focus[0]) * (p * p * (3 - 2 * p))
         if path is not None:
             f = path[min(len(path) - 1, max(0, int(src_t * i['fps'])))]
-        S = max(W / sw, H / sh) * z
+        turn = tilt[0] + (tilt[1] - tilt[0]) * (1 - (1 - min(1, 2 * p)) ** 3)  # quick at first, there after half the clip
+        r += turn
+        S = fill * z
         # the crop itself never leaves the recording; only the moves may, and there the edge is mirrored
-        base = max(W / sw, H / sh) * max(1e-6, zoom[0] * (zoom[1] / zoom[0]) ** p)
-        fx = np.clip(f[0] * sw + (.5 - place[0]) * W / base, W / base / 2, max(W / base / 2, sw - W / base / 2))
-        fy = np.clip(f[1] * sh + (.5 - place[1]) * H / base, H / base / 2, max(H / base / 2, sh - H / base / 2))
+        base = fill * max(1e-6, zoom[0] * (zoom[1] / zoom[0]) ** p)
+        ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        dx, dy = (.5 - place[0]) * W, (.5 - place[1]) * H
+        hw, hh = (W * abs(ca) + H * abs(sa)) / base / 2, (W * abs(sa) + H * abs(ca)) / base / 2
+        fx = np.clip(f[0] * sw + (ca * dx + sa * dy) / base, hw, max(hw, sw - hw))
+        fy = np.clip(f[1] * sh + (ca * dy - sa * dx) / base, hh, max(hh, sh - hh))
         co, si = math.cos(math.radians(r)) * S, math.sin(math.radians(r)) * S
         M = np.array([[co, -si, 0], [si, co, 0]], np.float64)
         M[:, 2] = [W * (.5 + x) - co * fx + si * fy, H * (.5 + y) - si * fx - co * fy]
@@ -718,6 +750,8 @@ def render_clip(job):
         now = f + c['f0']
         if poster:  # one flat colour, or the picture itself, then the lettering, then the subject in front of both
             m = subject(raw, poster['keep'], level)[0]
+            if flat is not None:
+                m = cv2.erode(m, np.ones((5, 5)))[..., None]  # no rim of the old background
             back = im if flat is None else np.broadcast_to(flat, im.shape)
             for t, art in texts:
                 if t.get('behind'):
@@ -984,6 +1018,13 @@ def test():
         render(td / 'poster.json', td / 'poster.mp4'); pic = list(read_frames(td / 'poster.mp4', 0, 99, 270, 480))[20].astype(int)
         red, green, grey = ((np.abs(pic - q).max(2) < 45).mean() for q in ((16, 16, 192), (0, 255, 0), pic.mean(2, keepdims=True)))
         ok('poster: flat colour, lettering behind, subject in front', min(red, green, grey) > .03, f'{red:.2f} colour, {green:.2f} lettering, {grey:.2f} subject')
+        yy, xx = np.mgrid[0:480, 0:270]; sky = np.stack([200 + yy / 12, 150 + yy / 8, 90 + xx / 9], 2).astype(np.uint8)
+        sky[200:300, 60:120] = 20; sky[200:300, 120:180] = 250; m = subject(sky, 'any')[0][..., 0]
+        ok('dark and white parts are both kept in front of a plain sky', m[205:295, 65:175].min() > .9 and np.delete(m, slice(50, 190), 1).max() < .1)
+        side = dict(edit, clips=[dict(src='a.mp4', at=0, turn=90, **{'in': 6.0})], beats_long=2, hits=[], sounds=[]); (td / 'side.json').write_text(json.dumps(side))
+        render(td / 'side.json', td / 'side.mp4'); got = next(read_frames(td / 'side.mp4', 0, 1, 270, 480)); want = next(read_frames(td / 'a.mp4', 6.0, 1, 640, 360, guess709=True))
+        far = np.abs(got.astype(int) - cv2.resize(cv2.rotate(want, cv2.ROTATE_90_CLOCKWISE), (270, 480), interpolation=cv2.INTER_AREA)).mean()
+        ok('a turned picture fills the frame, clockwise', far < 9, f'{far:.1f} of 255 away')
         # a rough grey field with a bar that runs 24 points a picture: at three times the speed its trail must be even, not two bars
         rough = cv2.resize(np.random.default_rng(3).integers(60, 110, (60, 34, 1), np.uint8).repeat(3, 2), (270, 480), interpolation=cv2.INTER_CUBIC)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '270x480', '-r', '30', '-i', '-', '-crf', '4', '-pix_fmt', 'yuv420p', str(td / 'bar.mp4')], stdin=subprocess.PIPE)

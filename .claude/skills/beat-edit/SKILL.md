@@ -11,14 +11,15 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 
 ## 1. What a good one looks like
 
-- **First second: words and movement.** A story of 6 to 9 words on two or three cards, each cut on the beat: "53 YEARS / NOBODY WENT BACK / UNTIL THEM". It opens a question that the drop answers, and it is true. Behind it something that burns, moves or looks at you; a calm picture without words gets swiped away. `at` 0, `size` "fit".
-- **The drop comes at second 3 to 3.5** (at 150 beats a minute the drop is beat 8): set `from_beat` so. Later than 4 is too late.
-- **Before it, tension you can count:** 3-2-1 on the beats, or the engine starting. The last quarter to half beat is black, the sound sucked away.
-- **The drop:** the promised action, exactly on the beat (`land`), with the biggest hit of the film: flash, shake, punch. Half a second later everybody must see what it is; a white picture that lasts longer hides it.
-- **After it:** one beat a shot, now and then four half beats in a row, nothing longer than four beats. The subject stays large: a tiny rocket after a huge one takes the force away. 35 to 45 cuts in 16 s.
-- **One picture people screenshot,** at about two thirds: `poster`, one flat strong colour, the name in huge letters, the subject passing in front of it. Two to four beats.
-- **The second peak shows something new:** not the shots of the first drop again. Then the end on a whole bar, with a last line that lands and a picture that leads back to the first.
-- **One look for all of it,** so that the poster is the only break. `night`, `hot`, `mono` or `clean`; for one strong colour `mono` with `accent`. Faces and the subject sharp within three pictures of a cut.
+- **First second: words and movement.** A story of 6 to 9 words on two or three cards, each cut on the beat: "53 YEARS / NOBODY WENT BACK / UNTIL THEM". One odd true fact beats a big phrase. It opens a question that the drop answers. Behind it something that burns, moves or looks at you. `at` 0, `size` "fit".
+- **The drop comes at second 3 to 3.5** (at 150 beats a minute the drop is beat 8): set `from_beat` so. Before it a tension you can count or hear: 3-2-1 on the beats, an engine starting, one quiet word. The last quarter to half beat is black, the sound sucked away.
+- **The drop throws the picture itself:** the promised action exactly on the beat (`land`), and within half a second the picture turns (`turn` from level to steep) or rushes in, while the subject grows. Plus flash, shake, punch. Then something new at once, not three more views of the same take-off.
+- **The name straight after it,** 1 to 1.5 s after the drop, for two or three beats: huge letters in the real sky with the subject passing in front (`poster` without `color`). That is the picture people screenshot. A flat `color` instead only when the cut-out is clean at full size.
+- **Then one beat a shot, and movement carries one shot into the next.** After the drop two of three cuts have a move that goes on in the same direction in the next shot (section 4); the rest are hard cuts, best as bursts of four half beats. 35 to 47 cuts in 16 s, nothing longer than four beats.
+- **The subject fills the height.** A long thing seen from the side (jet, train, board, boat, a car from above) stands upright: `turn` 90 or -90 shows all of it, sharper than any crop. A car on the road stays level or leans 10 to 20 degrees; go close instead.
+- **It is not a report.** No row of similar views, no split screens, no explaining captions. A person gets one or two beats, with a face you can see.
+- **The end is the beginning.** A last line answers the first ("ALWAYS THE QUIET ONES"), then the last clip runs into the first picture: same recording, `land` = the second where clip 1 starts, on the last beat, ending at its `focus` and `zoom`. That buys the second look.
+- **One look for all of it:** `night`, `hot`, `mono` or `clean`; for one strong colour `mono` with `accent`. The subject stays bright: what is moody on your screen is mud on a phone.
 
 ## 2. Order of work
 
@@ -34,12 +35,13 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 {"size": [1080, 1920], "fps": 30, "track": "song.wav", "beats": "beats.json", "from_beat": 8, "beats_long": 40, "look": "night",
  "clips": [
   {"at": 0, "src": "a.mp4", "in": 11.6, "focus": [[0.3, 0.5], [0.5, 0.5]], "zoom": [1.0, 1.12]},
-  {"at": 8, "src": "a.mp4", "land": [85.2, 8.5], "speed": [[0, 0.5], [0.4, 0.5], [1, 2.6]], "follow": [0.6, 0.35, 0.25, 0.35], "zoom": 1.25, "leave": "whip-right"},
-  {"at": 10, "src": "b.mp4", "in": 92.0, "speed": "ramp", "enter": "whip-right"},
-  {"at": 26, "src": "b.mp4", "in": 40.0, "poster": {"keep": "light", "color": "#d00808"}}],
+  {"at": 8, "src": "a.mp4", "land": [85.2, 8], "speed": [[0, 0.5], [0.4, 0.5], [1, 2.6]], "follow": [0.6, 0.35, 0.25, 0.35], "turn": [-5, 20], "zoom": 1.25, "leave": "whip-up"},
+  {"at": 10, "src": "b.mp4", "in": 40.0, "poster": {"keep": "any"}, "enter": "whip-up", "leave": "zoom-in"},
+  {"at": 13, "src": "b.mp4", "in": 92.0, "speed": "ramp", "enter": "zoom-in"},
+  {"at": 38, "src": "a.mp4", "land": [11.6, 40], "focus": [0.3, 0.5], "enter": "whip-left"}],
  "hits": [{"at": 7.5, "do": ["black"]}, {"at": 8, "do": ["flash", "shake", "punch", "split"]},
           {"on": "kick", "from": 8.1, "to": 36, "do": ["punch"], "amount": 0.4}],
- "text": [{"at": 0, "until": 2, "text": "ONE LAP", "size": "fit", "pos": [0.5, 0.6]}, {"at": 26, "until": 30, "text": "E30", "size": "fit", "tall": 1.7, "behind": true, "pos": [0.5, 0.4]}],
+ "text": [{"at": 0, "until": 2, "text": "ONE LAP", "size": "fit", "pos": [0.5, 0.6]}, {"at": 10, "until": 13, "text": "E30", "size": "fit", "tall": 1.7, "behind": true, "pos": [0.5, 0.4]}],
  "sounds": [{"kind": "riser", "at": 7.5, "beats": 5, "db": -16}, {"kind": "impact", "at": 8, "db": -9}, {"kind": "whoosh", "at": 10, "db": -15}]}
 ```
 
@@ -47,10 +49,11 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 - `in` = second of the recording where the clip starts. `land: [second, beat]` = this moment falls on this beat of the film, whatever the speed does.
 - `speed`: a number, `ramp` (slow on the cut, racing into the next), `settle` (fast, then floating), `through` (fast, slow, fast), `pulse` (slow on every beat), or a list of `[part, speed]`.
 - Upright from wide footage: `focus` = the point kept in the middle (two points: the picture glides along the subject), `follow` = a box `[x, y, width, height]` round a moving subject at the start of the clip. `zoom` = one number or from and to. `place` = where on the screen the subject stands.
+- `turn`: degrees clockwise, one number or `[from, to]`; it gets there quickly and settles in half the clip. A subject flying left points up with 90, one flying right with -90. In between (30 to 60 degrees) the picture is enlarged about 2 times.
 - `leave` and `enter`: `whip-left/-right/-up/-down`, `zoom-in/-out`, `spin`, `spin-back`. Use the same one on both sides of the cut.
 - `hits`: `punch`, `shake`, `flash`, `split`, `negative`, and `black`, which stays for half a beat (`beats` changes it).
 - `sound`: the recording's own sound under the music, in dB (an engine at -10 is worth more than any effect). It plays at normal speed; with `land` it is in step at that moment.
-- `poster` of a clip: `{"keep": "warm", "color": "#d00808"}` puts one flat colour behind the subject; without `color` the picture itself stays. `keep` says what the subject is against its background: `light`, `dark`, `warm`, `cool` or `[hue, width]`; `level` (0 to 1) moves the border. Text with `"behind": true` stands between the two. Needs a plain background, best a sky. Look at one picture before you go on.
+- `poster` of a clip cuts the subject out, and text with `"behind": true` stands behind it: `{"keep": "any"}` keeps everything that differs from a plain background, best a clear sky. With hills or clouds say what the subject is: `light`, `dark`, `warm`, `cool` or `[hue, width]`. `level` (0 to 1) moves the border; `"color": "#d00808"` replaces the background by one flat colour. **Look at one picture at full size:** wheels gone, a ragged rim, holes? Another shot, or no `color`.
 - `text`: `size` a part of the width or `"fit"`, `tall` 1.7 and `slant` 0.12 for the poster look, `font`, `color`, `spacing`, `style` (`slam`, `fade`).
 - `look` may be your own, on top of a named one: `{"base": "mono", "accent": [0, 20]}` keeps red; also contrast, gamma, saturation, black, shadows, lights, glow, grain, vignette. A clip may have its own.
 - For the whole film also `silent` (true: without the song, for adding it in the app), `lufs` (loudness, -10 as phonk is mastered; -14 is what some apps turn it down to), `music_db`, `bars`, `shutter`, `move_frames`; hits also `on` `clap` and `bell`. The program refuses words it does not know.
@@ -59,11 +62,12 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 
 | Move | Take it when | Cheap when |
 | --- | --- | --- |
-| Hard cut on the beat | always; three of four cuts | off by more than one picture |
+| Hard cut on the beat | the build-up, the drop, the bursts | off by more than one picture |
 | Match cut: same shape, place and direction on both sides | two shots allow it; the best of all | explained with an effect |
-| Whip | both shots already move that way, or both stand still | the picture moves against the subject |
-| Zoom through | from wide to close, into a window, a wheel, a visor | used more than twice |
-| Spin | the subject turns itself | anywhere else |
+| Whip | after the drop, the workhorse: up, then up again; left, then left | the picture moves against the subject, or the way changes at the cut |
+| Zoom through | from wide to close, into a window, a wheel, a visor | every time |
+| Turn (`turn`) | on the drop, and to fill the height | a road or horizon that people read as level |
+| Spin | one or two times, between two turned shots | anywhere else |
 | Punch on the kick | small (`amount` 0.3 to 0.5), after the drop only | on every sound |
 | Flash, shake, colour split | the drop and one second peak | a third time |
 
