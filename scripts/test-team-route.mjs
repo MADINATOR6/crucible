@@ -570,6 +570,11 @@ test('colab: each run names its sessions anew, so stopping one never stops an ol
   job('CN-1', true, 2); for (let i = 0; i < 2; i++) cli(root, ['colab', 'run', 'CN-1.yaml'], { COLAB_CLI: bin });
   const seen = readFileSync(names, 'utf8').trim().split('\n'); assert.equal(seen.length, 4); assert.equal(new Set(seen).size, 4, seen.join(' '));
 });
+test('colab: one `new` is one request, whatever the environment says, so a clear refusal hides no earlier start', () => {
+  const root = fixture(); openColab(root); const seen = join(root, 'retries.log'); const { bin, job } = colabStage(root, { onNew: `echo "retries=$COLAB_CLI_ASSIGN_RETRIES" >> '${seen}'` });
+  job('CA-1', true, 2); cli(root, ['colab', 'run', 'CA-1.yaml'], { COLAB_CLI: bin, COLAB_CLI_ASSIGN_RETRIES: '3' });
+  assert.deepEqual(readFileSync(seen, 'utf8').trim().split('\n'), ['retries=0', 'retries=0']);
+});
 test('colab: a finished CPU job that writes no result does not show an earlier run\'s', () => {
   const root = fixture(); const { job } = colabStage(root); job('CP-1', true, 1, false);
   const run = () => JSON.parse(cli(root, ['colab', 'run', 'CP-1.yaml', '--runtime', 'local']).stdout);

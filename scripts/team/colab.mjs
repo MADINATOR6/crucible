@@ -29,8 +29,10 @@ export function validateJob(spec, root = ROOT) {
   if (errors.length) throw new Error('job refused: ' + errors.join('; '));
   return spec;
 }
+// The CLI repeats a start that timed out, 3 times by default (colab_cli/client.py, assign). A clear refusal at the end could
+// then hide a first start that is still under way, so here one `new` is one request.
 const colab = (args, { timeoutSec = 600 } = {}) => {
-  const r = spawnSync(COLAB, args, { encoding: 'utf8', timeout: timeoutSec * 1000 });
+  const r = spawnSync(COLAB, args, { encoding: 'utf8', timeout: timeoutSec * 1000, env: { ...process.env, COLAB_CLI_ASSIGN_RETRIES: '0' } });
   return { ok: r.status === 0, code: r.status, out: (r.stdout || '') + (r.stderr || ''), error: r.error ? String(r.error.message) : null };
 };
 export function colabAvailable() {
@@ -67,7 +69,7 @@ function closeSession(session, started = true) {
   return false;
 }
 // The two answers of the CLI (colab_cli/commands/session.py, assign_runtime) that say the server refused, so nothing was
-// started. A timeout, a 502 to 504 or any other failure leaves that open.
+// started (`new` asks once, see `colab` above). A timeout, a 502 to 504 or any other failure leaves that open.
 const REFUSED = /^\[colab\] (?:Allocation refused \(precondition failed\)|Backend rejected accelerator )/m;
 // The script that runs the job on the Colab VM and prints its exit code.
 const DRIVER = (argv) => `import os, subprocess, sys\nos.makedirs('/content/ckpt', exist_ok=True); os.makedirs('/content/out', exist_ok=True)\nr = subprocess.run([sys.executable, '/content/job.py', *${JSON.stringify(argv)}])\nprint('CRUCIBLE_EXIT=%d' % r.returncode)\n`;
