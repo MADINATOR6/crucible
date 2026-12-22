@@ -1,0 +1,5 @@
+1. Who: a group organiser on a phone, or a venue manager at a desk; finish with one editable request containing enough information to avoid a chain of follow-ups.
+2. Three candidates: “You pull the end of the table and extra guests slide into place.” “You rotate a paper seating chart and tables become islands.” “You unfold a napkin and the menu appears.” Choose the first: it makes group size and capacity tangible.
+3. One value: headcount drives the table length, occupied seats, menu estimate, room-fit check and request; changing the venue changes the physical room and its limits.
+4. First five seconds: a labelled, furnished room already set for twenty; the handle pulls out once and another pair sits down, then it rests. Touch, keyboard, wheel or reduced motion cancels the demonstration.
+5. Character: a lacquered communal table, overhead pendant lights and a service counter, in charcoal-blue, tomato and mint; a top-down floor map, sturdy sans-serif letters and a separate plain-language event slip.
