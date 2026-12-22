@@ -6,6 +6,8 @@ so this script waits for the new conversation folder's image and copies it to -O
 
   scripts\gemini-image.ps1 -Prompt "<text>" | -PromptFile <file> -Out media-out\<...>.jpg [-Reference <img>...] [-TimeoutSec 600]
 
+Several runs may go at the same time (four pictures took 110 s together, one takes about 70 s).
+
 Exit codes: 0 written; 2 usage or refused; 3 no image appeared before the timeout; otherwise agy's exit code.
 Override the agy path with CRUCIBLE_AGY_EXE. Never uses --dangerously-skip-permissions.
 #>
@@ -60,10 +62,11 @@ if ([string]::IsNullOrWhiteSpace($Prompt)) { Stop-Usage 'give -Prompt or -Prompt
 
 # Output only under this checkout's gitignored media-out/ (resolved, so .. cannot escape).
 $mediaRoot = [IO.Path]::GetFullPath((Join-Path $root 'media-out')).TrimEnd('\') + '\'
-$outFull = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Out))
+# Combine, not Join-Path: an absolute path stays what it is.
+$outFull = [IO.Path]::GetFullPath([IO.Path]::Combine((Get-Location).ProviderPath, $Out))
 if (-not $outFull.StartsWith($mediaRoot, [StringComparison]::OrdinalIgnoreCase)) { Stop-Usage "-Out must be under $mediaRoot" }
 foreach ($r in $Reference) {
-    $full = [IO.Path]::GetFullPath((Join-Path (Get-Location) $r))
+    $full = [IO.Path]::GetFullPath([IO.Path]::Combine((Get-Location).ProviderPath, $r))
     if (-not [IO.File]::Exists($full)) { Stop-Usage "reference not found: $r" }
     # Checked on both the given path and the one Windows opens, so a link cannot smuggle a private file in.
     if ((Test-Private $full) -or (Test-Private ([CrucibleFinalPath]::Get($full)))) { Stop-Usage "refused: $r is private (privacy.excludePaths, secrets or workbooks)" }
@@ -80,7 +83,8 @@ $refNames = foreach ($r in $Reference) { $n = Split-Path -Leaf $r; Copy-Item -Li
 
 $ask = "Generate exactly one image with your image generation capability. Prompt:`n$Prompt"
 if ($refNames) { $ask += "`n`nUse these image files in the current folder as visual references for the subject and style: $($refNames -join ', ')." }
-$ask += "`n`nDo not run any other command and do not download anything."
+$job = Split-Path -Leaf $work
+$ask += "`n`nDo not run any other command and do not download anything. Bookkeeping, not part of the picture: job $job."
 
 # agy copies the references into its conversation folder too; never return one of them as the result.
 $refHashes = @{}
@@ -109,12 +113,19 @@ if (($agyLines -join "`n") -match '(?i)ResourceExhausted|quota exceeded|\b429\b'
     [Console]::Error.WriteLine("gemini-image: image quota exhausted$(if ($reset) { "; resets after $reset" }).")
     exit 4
 }
-# Wait for an image in a conversation folder that did not exist before this run.
+# Wait for an image in a new conversation folder whose own transcript names this run's job. Without that check, two runs
+# at the same time took each other's picture (SHOWPIECE-4). The transcript is still being written, so read it shared.
+function Test-OwnRun([string]$Folder) {
+    $log = Join-Path $Folder '.system_generated\logs\transcript.jsonl'
+    if (-not [IO.File]::Exists($log)) { return $false }
+    $reader = New-Object IO.StreamReader([IO.File]::Open($log, 'Open', 'Read', 'ReadWrite'))
+    try { return $reader.ReadToEnd().Contains($job) } finally { $reader.Dispose() }
+}
 $deadline = $started.AddSeconds($TimeoutSec)
 $found = $null
 while (-not $found -and (Get-Date) -lt $deadline) {
     if (Test-Path $brain) {
-        $found = Get-ChildItem -Directory $brain | Where-Object { -not $before.ContainsKey($_.Name) } |
+        $found = Get-ChildItem -Directory $brain | Where-Object { -not $before.ContainsKey($_.Name) -and (Test-OwnRun $_.FullName) } |
             ForEach-Object { Get-ChildItem -File -LiteralPath $_.FullName -Recurse -ErrorAction SilentlyContinue } |
             # Filter here: -Include is ignored with -LiteralPath, which let agy's later transcript .jsonl win.
             Where-Object { $_.Extension -in '.png', '.jpg', '.jpeg', '.webp' -and $_.LastWriteTime -ge $started -and $_.Length -gt 0 } |
