@@ -17,8 +17,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 /* the first screen: one table, two hands, a shelf in front */
 #stage{--m:min(13.3vw,23svh);position:relative;height:100svh;min-height:640px;max-height:1100px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#c:active{cursor:grabbing}
-#mast{position:absolute;left:32px;right:32px;top:12px;height:var(--m);pointer-events:none}
-#slot{position:absolute;left:32px;right:92px;top:calc(var(--m)*.49);bottom:246px;pointer-events:none}
+#mast{position:absolute;left:32px;right:32px;top:8px;height:calc(var(--m)*.72);pointer-events:none}
+#slot{position:absolute;left:32px;right:92px;top:calc(var(--m)*.72 + 4px);bottom:258px;pointer-events:none}
 #nails button{position:absolute;touch-action:none;border-radius:40% 40% 46% 46%;cursor:none}
 #say{position:absolute;left:34px;top:calc(var(--m) + 16px);width:206px;margin:0;font-size:19px;line-height:1.32;font-weight:450}
 #cut{position:absolute;right:28px;top:calc(var(--m) + 14px);display:grid;gap:6px;justify-items:end}#cut>div{display:grid;justify-items:end}
@@ -62,11 +62,11 @@ textarea{font-size:16px;line-height:1.5;resize:vertical;border-radius:10px;borde
 dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:34px}dt{font-weight:600;font-size:19px;margin-bottom:4px}dd{margin:0;color:#f7e4e9}
 footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,calc(50vw - 580px)) 34px;font-size:15px}
 
-@media(min-width:1500px){#pane{height:282px}#slot{bottom:284px}#goods{height:160px}#goods button{width:104px}#tips button{width:80px}#tips span{font-size:16px}#lip{height:72px}#say{font-size:23px;width:250px}.kinds{grid-template-columns:repeat(3,66px)}#cut p{font-size:17px}#cut button{width:64px}#cut svg{width:56px}#length svg{width:60px}.choice>b{font-size:17px;padding-right:12px}#what{font-size:16px;top:44px}#num{font-size:36px}#run{right:460px}}
+@media(min-width:1500px){#pane{height:282px}#slot{bottom:298px}#goods{height:160px}#goods button{width:104px}#tips button{width:80px}#tips span{font-size:16px}#lip{height:72px}#say{font-size:23px;width:250px}.kinds{grid-template-columns:repeat(3,66px)}#cut p{font-size:17px}#cut button{width:64px}#cut svg{width:56px}#length svg{width:60px}.choice>b{font-size:17px;padding-right:12px}#what{font-size:16px;top:44px}#num{font-size:36px}#run{right:460px}}
 @media(min-width:1100px) and (max-width:1279px){#cut{right:18px}#cut p{font-size:14px}#say{font-size:17px;width:188px}#goods button{width:64px}#tips button{width:52px}}
 /* narrow: one row of tools at a time */
 @media(max-width:1099px){
-  #stage{--m:14vw}#mast{top:36px}#slot{right:32px;top:calc(var(--m)*.5 + 30px);bottom:388px}
+  #stage{--m:min(14vw,13svh)}#mast{top:36px;height:var(--m)}#slot{right:32px;top:calc(var(--m) + 34px);bottom:396px}
   #say{left:0;right:0;top:8px;width:auto;text-align:center;font-size:17px;line-height:1.25;padding:0 40px}
   #pane{height:384px;padding:0 24px}
   #top{height:50px;gap:2px;padding:0 4px}#load{display:none}.tabs{display:flex;margin-right:auto}.tabs button{min-height:44px;padding:0 11px;font-size:16px;font-weight:500;border-radius:22px}.tabs [aria-pressed=true]{background:#fff;color:var(--cherry);font-weight:650}
@@ -80,15 +80,15 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
 /* phone: one hand at a time as well */
 @media(max-width:759px){
   #stage{min-height:600px;max-height:900px}
-  #mast{left:14px;right:14px;top:48px;height:152px}#slot{left:8px;right:8px;top:140px;bottom:322px}
-  #say{font-size:15px}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
+  #mast{left:14px;right:14px;top:4px;height:56px}#slot{left:8px;right:8px;top:100px;bottom:332px}
+  #say{font-size:15px;top:60px;padding:0 52px}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
   .pill{padding:0 11px;font-size:15px}.w{display:none}.n{display:inline}
-  #other{display:grid;place-items:center;position:absolute;top:222px;min-height:44px;padding:0 13px;border-radius:22px;background:#f6f2f8d9;font-weight:500;font-size:15px}#other.l{right:8px}#other.r{left:8px}
+  #other{display:grid;place-items:center;position:absolute;top:172px;min-height:44px;padding:0 13px;border-radius:22px;background:#f6f2f8d9;font-weight:500;font-size:15px}#other.l{right:8px}#other.r{left:8px}
   #tag{font-size:14px;padding:6px 10px}
   #ask{padding:34px 12px 50px}#card{border-radius:20px}#form{display:block;padding:24px 18px 22px}#shot{aspect-ratio:1.4}figcaption{position:static;padding:10px 14px;justify-content:flex-start;background:#efeaf2}#saved{background:none;padding:0}
   #owner svg{height:70px}#pour{padding:10px 18px 34px}dl{grid-template-columns:1fr;gap:20px}.lead{font-size:19px;margin-bottom:22px}footer{padding:0 18px 28px}
 }
-@media(max-width:759px) and (max-height:719px){#mast{top:44px;height:78px}#slot{top:92px}#other{top:134px}}
+@media(max-width:759px) and (max-height:719px){#other{top:134px}}
 /* no 3D here: the buttons show themselves */
 .flat #c,.flat #tag,.flat #run,.flat figure{display:none}.flat #goods i{display:block;width:30px;height:38px;margin:auto;border-radius:9px 9px 13px 13px;background:var(--t);box-shadow:inset 0 0 0 1px #0003}.flat #goods [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
 .flat #nails{position:absolute;left:3%;right:190px;top:38%;display:grid;grid-template-columns:repeat(5,1fr);gap:18px;justify-items:center}.flat #nails button{position:static;width:44px;height:62px;background:var(--t);border-radius:48% 48% 40% 40%;cursor:pointer;box-shadow:inset 0 0 0 1px #0003}.flat #num{transform:none;left:0}
@@ -327,7 +327,7 @@ const wear = (m, n) => { m.u.uCa.value.set(n ? SAMPLE.polish[n.polish] : '#fff')
 
 function letters() {   // the salon's name, poured in pearl gel; the finger tips lie on it
   const box = $('mast').getBoundingClientRect(), y = .02, a = s.ground({ clientX: box.left, clientY: box.top }, y), b = s.ground({ clientX: box.right, clientY: box.bottom }, y); if (!a || !b) return;
-  const lines = box.width / box.height < 4 ? SAMPLE.business.split(' ') : [SAMPLE.business], w = b.x - a.x, h = b.z - a.z, W = 1536, H = Math.round(W * h / w), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', { willReadFrequently: true });
+  const lines = box.width / box.height < 4 ? SAMPLE.business.split(' ') : [innerWidth < 760 ? SAMPLE.business : SAMPLE.business.replace(' ', '  ')], w = b.x - a.x, h = b.z - a.z, W = 1536, H = Math.round(W * h / w), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; const each = H / lines.length; let size = 400;
   for (const l of lines) { x.font = `${size}px Yeseva`; const m = x.measureText(l); size = Math.min(size, size * W * .97 / (m.actualBoundingBoxRight + m.actualBoundingBoxLeft)); } x.font = `${size}px Yeseva`; const tall = x.measureText('Pd').actualBoundingBoxAscent;
   if (tall > each * .86) { size *= each * .86 / tall; x.font = `${size}px Yeseva`; }
@@ -482,7 +482,7 @@ function changed() {   // the one place where picture, words, line and request f
 
 // THE PICTURE
 const lean = v3(-.3, .56, -.72).normalize(), leanTo = v3(), rest = v3(), away = v3(); let mouse = null, tilt0 = null;
-function aim() { const phone = innerWidth < 760, k = side.x; s.aim({ box: phone ? [[k * 6.4 - 5.9, 0, -11.8], [k * 6.4 + 5.9, 1.2, -.6]] : [[-12.1, 0, -11.9], [12.1, 1.2, -.8]], yaw: 0, pitch: 1.32, slot: $('slot') }); }
+function aim() { const phone = innerWidth < 760, k = side.x; s.aim({ box: phone ? [[k * 6.4 - 6.5, 0, -11.3], [k * 6.4 + 5.3, 1.2, -.3]] : [[-12.1, 0, -11.3], [12.1, 1.2, -.3]], yaw: 0, pitch: 1.32, slot: $('slot') }); }
 function nailButtons() { const W = $('c').clientWidth, phone = innerWidth < 760; nails.forEach((n, i) => { const b = $('nails').children[i], c = [placeOn(n, -1.16, 0, 0, O.clone()), placeOn(n, 1.16, 0, 0, O.clone()), placeOn(n, -1.16, 1, 0, O.clone()), placeOn(n, 1.16, 1, 0, O.clone())].map(p => s.where(p.x, p.y, p.z)); let l = Math.min(...c.map(p => p.x)) - 6, r = Math.max(...c.map(p => p.x)) + 6, t = Math.min(...c.map(p => p.y)) - 8, d = Math.max(...c.map(p => p.y)) + 8; const wide = Math.max(0, 44 - (r - l)) / 2; b.style.cssText = `left:${(l - wide).toFixed(1)}px;top:${t.toFixed(1)}px;width:${(r - l + 2 * wide).toFixed(1)}px;height:${(d - t).toFixed(1)}px`; b.hidden = phone && (i < 5) !== (side.to < 0) || l > W || r < 0; }); }
 let then = 0;
 function draw(dt, now) {
@@ -491,7 +491,7 @@ function draw(dt, now) {
   on = stepPaint(dt) || on; if (on) dirty = true;
   // the brush: under the hand it follows at once, else it rests beside the nail that waits
   const p = tip.p, home = lead || busy ? tip.to : mouse ? mouse : restPlace(); for (const a of ['x', 'y', 'z']) { const [w, z] = lead ? [26, 1] : busy ? [17, .95] : mouse ? [15, .95] : [5, .85]; for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); tip.v[a] += (w * w * (home[a] - p[a]) - 2 * z * w * tip.v[a]) * h; p[a] += tip.v[a] * h; } if (Math.abs(home[a] - p[a]) + Math.abs(tip.v[a]) > 2e-3) on = true; } if (calm.matches) { p.copy(home); tip.v.set(0, 0, 0); }
-  on = tip.press.step(dt) || on; brush3D.position.copy(p); Q1.setFromAxisAngle(XX, clamp(tip.v.z * .012, -.3, .3)); Q2.setFromAxisAngle(v3(0, 0, 1), clamp(-tip.v.x * .012, -.3, .3)); leanTo.set(clamp((p.x - Math.sign(p.x || 1) * 6.3) / 4, -1, 1) * .36, .56, -.72).normalize(); lean.lerp(leanTo, calm.matches ? 1 : 1 - Math.exp(-dt * 6)).normalize(); brush3D.quaternion.setFromUnitVectors(YY, lean).premultiply(Q1).premultiply(Q2); brush3D.children[0].scale.set(1 + .28 * tip.press.x, 1 - .10 * tip.press.x, 1);
+  on = tip.press.step(dt) || on; brush3D.position.copy(p); Q1.setFromAxisAngle(XX, clamp(tip.v.z * .012, -.3, .3)); Q2.setFromAxisAngle(v3(0, 0, 1), clamp(-tip.v.x * .012, -.3, .3)); leanTo.set(clamp((p.x - Math.sign(p.x || 1) * 6.3) / 4, -1, 1) * (innerWidth < 760 && !lead && !busy ? (innerHeight < 720 ? 1.35 : .95) : .36), .56, -.72).normalize(); lean.lerp(leanTo, calm.matches ? 1 : 1 - Math.exp(-dt * 6)).normalize(); brush3D.quaternion.setFromUnitVectors(YY, lean).premultiply(Q1).premultiply(Q2); brush3D.children[0].scale.set(1 + .28 * tip.press.x, 1 - .10 * tip.press.x, 1);
   // the shelf
   if (clock.step(dt < .05 ? dt : Math.min(.5, now - then))) on = true; then = now;   // in real time, so the number also arrives in time on a slow machine
   const m = clock.x; if (line.max) { let at = 0, k = 1; const px = line.max / SAMPLE.longest, seg = line.seg, col = line.col; col[0].set('#d9b9b4'); at = SAMPLE.base; let sum = 0; const now10 = seen(); for (let i = 0; i < 10; i++) { const n = now10[i], w = minutesOf(n); if (!w) continue; seg[k].set((SAMPLE.base + sum) * px, 1, n.polish === 'Chrome' ? 1 : 0, 0); col[k].set(SAMPLE.polish[n.polish]); sum += w; k++; } for (; k < 11; k++) seg[k].set(0, 0, 0, 0);
