@@ -2,7 +2,7 @@
 
 Use the original brief and [project handoff](<Project context handoff.md>) first. This directory answers one question: **which specialist page do I need for this deliverable?** It does not replace required instructions, grant access, dispatch work or approve a tool.
 
-Write chosen IDs under **Inputs** in the existing brief. Start with the narrowest fit; combine a subject with a delivery method only if both apply. For example: a property inspection website uses `property` + `web`; add `blender` only if editing or rendering a Blender asset. A standalone game starts with `game`, not all website or studio modules. For an unknown subject use the normal brief; clarify only if the gap changes a material decision. A new module needs a distinct recurring job and evidence.
+Anyone picking up an untagged build can select the fewest clearly applicable IDs; the owner does not need to memorise them. Record chosen IDs under **Inputs** only when authorised to edit the existing brief, or note them in the handoff. Start with the narrowest fit; combine a subject with a delivery method only if both apply. For example: a property inspection website uses `property` + `web`; add `blender` only if editing or rendering a Blender asset. A standalone game starts with `game`, not all website or studio modules. For an unknown subject use the normal brief; clarify only if the gap changes a material decision. A new module needs a distinct recurring job and evidence.
 
 | ID | Canonical module | Use it when... |
 | --- | --- | --- |

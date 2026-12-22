@@ -309,7 +309,7 @@ function Remove-Scratch {
 function Assert-ContextRoute([string]$promptText, [string]$roleName, [string]$source) {
   Assert ($promptText.Contains("complete current task file at $source.")) 'original current brief is not routed by its resolved path'
   Assert ($promptText.Contains("HANDOFF.md read the $roleName instruction")) 'wrong HANDOFF role'
-  foreach ($required in @('AGENTS.md and provider instructions', 'mode/brief overrides', 'required linked sections', 'Judge checklist', 'Report format', 'Briefs from Obsidian', 'not approval or proof of release')) {
+  foreach ($required in @('AGENTS.md and provider instructions', 'mode/brief overrides', 'required linked sections', 'Judge checklist', 'Report format', 'Briefs from Obsidian', 'not approval or proof of release', 'If Inputs names subject IDs, resolve only those IDs via Reference/Project playbooks.md', 'For an untagged new build, choose only clearly applicable IDs', 'if none fits, use the original brief', 'Never load every module by default')) {
     Assert ($promptText.Contains($required)) "missing required context: $required"
   }
 }
@@ -717,7 +717,7 @@ else {
     $rootA = Join-Path $scratch 'context-routes'
     [void][IO.Directory]::CreateDirectory($rootA)
     $active = Join-Path $rootA 'A-r8.md'
-    Write-Utf8File $active 'A/r8: local check T8 passed; Casey reviews; no release receipt.'
+    Write-Utf8File $active 'A/r8. Inputs: property, web. Local check T8 passed; Casey reviews; no release receipt.'
     Write-Utf8File (Join-Path $rootA 'A-r7.md') '# HISTORY-CANARY: old deployment, not proof for r8.'
     Write-Utf8File (Join-Path $rootA 'B.md') '# SIBLING-CANARY: separate approval for B only.'
     $log = Join-Path $scratch 'context-route-argv.json'
