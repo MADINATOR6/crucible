@@ -45,7 +45,7 @@ cd lifting-tracker && npm install && npx playwright install chromium
 cd lifting-tracker && npx playwright test
 ```
 
-They start their own dev server on port 5174, and `.github/workflows/pages.yml` runs them before publishing.
+They start their own dev server on port 5174. A push does not run them: the workflow that did is archived (`archive/github-workflows/pages.yml`).
 
 ## Coach: the block generator and training review
 
@@ -64,7 +64,7 @@ The Plates screen has a **Calibration** card. In Calibrated mode (kg) it shows h
 
 The app is plain static files with nothing private in them, so it is safe to host anywhere that serves HTTPS (GitHub Pages, Netlify, Cloudflare Pages, your own server). Your training data never goes there: it lives in your browser's storage on each device.
 
-**Live copy: https://madinator6.github.io/crucible/** — `.github/workflows/pages.yml` runs the tests and publishes only the app's runtime files there on every push to `main` that changes `lifting-tracker/`.
+**Live copy: https://madinator6.github.io/crucible/** — the version of 25 November 2026. A push no longer publishes the app: the workflow that did is archived (`archive/github-workflows/pages.yml`), and bringing it back is its own task.
 
 1. Host the `lifting-tracker` folder as a static site over HTTPS.
 2. Open the site on your phone. iPhone: Share → Add to Home Screen. Android: menu → Install app.

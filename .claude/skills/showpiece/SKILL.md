@@ -26,7 +26,7 @@ description: Make a web page, small tool, demo, product or place page, invitatio
 
 Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (`Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
 
-Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.
+Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for, and the pages of Claude's Explore gallery nobody here has opened yet: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.
 
 ## 1. Five lines before any code
 
@@ -60,6 +60,7 @@ Write them into the brief, and show them to the user when they are there.
 6. Spend effort on material and light, not on more objects: grain, cut edges, one light direction, warm lamp against cold sky, shadows that soften with distance, a long lens (26 to 38 degrees) for anything that should look like a model.
 7. At rest a tool is still. A place keeps one slow movement.
 8. The visitor leaves with something: a file, a poster, a plan as text, a link that opens the same state, shown on their own name and things. And the one thing they should do next (line 1) stands beside the scene as one clear button; in our trial both guided pages had forgotten it.
+9. When a Claude model builds, put the line "Make visuals look better." into the request. Anthropic's guide for its models of December 2026 says they keep a page plain unless asked, and that this line helped most pictures, for 15 to 40% more output and a much longer run. Their measurement, not ours: it does not replace the five lines.
 
 ## 4. Numbers that felt right
 
@@ -71,6 +72,7 @@ Write them into the brief, and show them to the user when they are there.
 - **Short moments get room:** on a time slider give the split second half of the way.
 - **Crowds:** let physics settle (620 steps) before the first picture, then sleep. Many lamps: paint their glow, keep 4 real lights that move to the nearest ones.
 - **Layout leads the scene:** an empty box in the HTML marks where the picture's main thing belongs; camera or drawing follows it, so phone and desk both fit.
+- **First screen** (Anthropic's own page guide, read on 22 December 2026): the main thing takes 35 to 55% of it, with one light direction and 3 to 5 layers of depth. A tool is itself the picture, under a modest title. Title 32 to 52 px at line height 1.05; text 16 to 17 px, under 70 characters a line; fields to type in 16 px. Never animate something blurred or blended: phones stall.
 - **Colour:** move lightness by .012 until the contrast is 4.5. A few roles, everything else derived.
 - **Line icons:** `pathLength="1"`, dash offset 1.02 to 0, parts .1 to .15 s apart, rest from the middle of the loop on.
 - **Sound from code:** wind = noise under 360 Hz at .045; leaves over 5200 Hz at .005; water around 1400 Hz at .075, quieter with distance; crickets 4300, 4750 and 3900 Hz, 28 to 36 pulses a second in groups; click = 2600 Hz noise 18 ms + 900 Hz 30 ms + a 160 Hz thump; chime = parts 1, 2.01, 3.02 with 12 ms attack, notes from one pentatonic scale. Silence is for the main moment.
@@ -94,7 +96,7 @@ Short, concrete, kind, in the subject's own language. A choice says what it is f
 node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
 ```
 
-Four visits in an invisible Chrome (desk, small phone, less motion, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
+Up to six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion with the window then halved, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
 
 1. Can I tell a friend in one sentence what happens when you touch it?
 2. Is the first picture finished, and would it look wrong with another client's name?
@@ -108,11 +110,17 @@ Then one question without points: would the one who pays put their name on it to
 
 The builder does not score alone: another AI sees the pictures without knowing who made them (Antigravity, read-only), and a person who will use it has the last word. A page is delivered with what is sample, what was not tested (a real phone, for one) and what is not included. Publishing, booking, payment and collecting data are separate jobs with their own yes.
 
-For a page on claude.ai, first read that server's own guide (topics `pages` and `design`): it says what may load there and what the frame refuses.
+For a page on claude.ai, read section 10 first.
 
 ## 8. Real HTML inside a canvas
 
 Chrome 157 (October 2026) lets a canvas draw live HTML that stays clickable: a room lit by the page on its monitor, an endless picture you can type into. The model pages show phones and other browsers only a recording. Use it as an extra over a page that works without it. Test for the functions, never the browser's name, and check that clicks land where things are drawn.
+
+How the paper mountain does it (its code, read again on 22 December 2026; ideas, not text to copy):
+
+- It asks for both generations of the feature: `content="drawable"` on the canvas with `texElementSubImage2D` and `updateElementGeometry`, or the earlier `layoutsubtree` with `texElementImage2D`. Then it moves one element once and looks whether a press really lands there. If not, a CSS transform moves the place that is pressed.
+- A guest without the feature gets one page: the name, a silent film of the real thing with a still picture behind it, and the one step for this very device ("update Chrome, you have 150", "send yourself this link"). Everything behind it is `inert`. The same page serves for a missing 3D library or an old phone.
+- It takes new pictures only of the elements that changed, draws fewer pixels while a slow machine moves, and one sharp picture when it rests.
 
 ## 9. A picture you can walk into
 
@@ -128,3 +136,14 @@ Use it when the inside explains the value: a workshop, a kitchen, a clinic's vis
 6. **The way out:** the last step leaves the picture: the client's order, visit, map or phone number. Our example has none, because the roastery is invented, and both of its judges called the end a dead end.
 
 About 15 pictures a day are free, so plan 5 to 7 and repair one or two. With more than about eight rooms add a map of all of them; with fewer the row is the map.
+
+## 10. A page that lives on claude.ai
+
+Claude can publish a page as an artifact with a link. Read that server's own guide first (`guide`, topics `pages` and `design`; `describe_capabilities` for each ability): it changes often. What it said on 22 December 2026:
+
+- **Good for** a demo to show a client, a tool for the user alone, a page the user's own people use. **Not the live form of a client:** a guest who is signed out has no database, and signed-in people from outside the owner's organisation can save nothing unless the owner makes them editors. An RSVP, a booking or a vote with outside guests needs another home. Say so before you build it, and try it with a second account before you promise anything.
+- **Abilities** a page can declare, each reached with `await claude.use(name)`: `db` (keeps data), `room` (who is here now; keeps nothing), `sample` (asks Claude, on the guest's own plan), `downloads`, `assets`, `camera`, `microphone`, `motion`, `tts` (reads aloud), `desktop` (installs as a program with files, menu bar and shortcuts), `mcp` (the guest's own connectors).
+- The answer may be `null`, and that can take a minute. So the page is complete without it and lights up when it comes. In the public gallery, connectors, saving, live features, downloads and comments are off.
+- **Order:** new page: publish, then declare. A page that gains an ability: declare, then publish. A page that loses one: publish, then declare.
+- Text from guests, connectors or Claude is never markup: `textContent`.
+- **To read a page somebody else made:** the user opens it in Explore, presses "Make your own" and confirms; the private copy can then be read whole through the connector (`list_artifacts`, `read_artifact`). Look for it in the list first: on 22 December 2026 copies the user reported did not show up there, cause unknown. Without a copy the answer is "not found". Saved data and comments do not come along, and Docs, Sheets, Whiteboards, Data and Motion cannot be copied.
