@@ -7,6 +7,8 @@ The playbook for a big build: Dots makes the first version fast with its own hel
 - The job is big or splits into parts: a website, an app, a 3D model, a game, a Blender scene.
 - A first version that works is worth more than a perfect plan. Dots' helpers do not use the Codex allowance (Dots.md, measured on 20 December 2026). OpenAI says Dots' own limit may go down again, so never build a deadline on it.
 - Not for a small fix, a one-file change, or anything that touches Crucible's own rules or scripts.
+- The draft gets the one guide for its kind of job ([Dots.md](Dots.md), Which guide goes with which job).
+- To lift something that already works, say so: "This is 7 out of 10. Keep the structure, the words and the brand, and make it 10 out of 10." In [Nate Herk's comparison](https://www.youtube.com/watch?v=e_7gMyGeM1Q) (seen 22 December 2026) that kept a site's identity, while "be creative" gave showpieces that no longer did a website's job. One person's impression, not a measurement.
 
 ## What the first test run showed
 

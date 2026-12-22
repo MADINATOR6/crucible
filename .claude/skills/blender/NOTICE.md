@@ -40,3 +40,9 @@ OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO 
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Trials and sources of 22 December 2026
+
+- Blind trial, one still, one brief, the same model, 40 minutes at most, no downloads: the picture made without the guide won, 2 of 2 judges, both "clear" (photograph at first glance 8 against 6). One pair only. The guide in use then had 4,766 words, most of them about films, add-ons, cloud renders and past projects; the cloud and pitfall parts now stand in their own files.
+- Bevelled edges catch highlights ([Blender manual](https://docs.blender.org/manual/en/latest/render/shader_nodes/input/bevel.html)); the apparent size of a light sets how soft it is ([Strobist](https://strobist.blogspot.com/2007/07/lighting-102-unit-21-apparent-light.html)); AgX and Khronos Neutral ([manual](https://docs.blender.org/manual/en/latest/render/color_management/displays_views.html)); albedo pass for the denoiser ([manual](https://docs.blender.org/manual/en/latest/render/cycles/render_settings/sampling.html)); brighter sky, sensor noise, film grain and bloom in 5.x ([release notes](https://developer.blender.org/docs/release_notes/)).
+- Same light and camera, one change at a time, and a finished render as a guide for a video model: [Evan Burger](https://www.youtube.com/watch?v=Lsiz7mzwrRM), sponsored by Higgsfield.
