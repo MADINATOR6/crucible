@@ -5,6 +5,26 @@ description: Make AI video with Google Veo through Google Flow (and images with 
 
 # /veo (Google Flow on the Google AI Pro plan)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Veo in Google Flow
+- Type: video
+- Makes: AI video clips on your Google AI Pro plan.
+- Pick it when: You want AI video without paying per clip, up to about 8 seconds a shot.
+- Not for: Many shots with one exact character, or ads (higgsfield).
+- Cost: Flow credits from your Google plan, told to you first.
+
+1. Claude: Write the brief and count the credits
+2. You (approve): The credits, and each picture that goes into Flow: no private file, no face without that person's yes
+3. Codex: Write the picture and shot prompts
+4. Claude: Make the character sheets and start frames
+5. Claude (credits): Draft each shot and redo only the failed ones
+6. Codex: Trim, sound and subtitles
+7. Antigravity: Give a second opinion on the cut
+8. Claude: Review, deliver, add lessons
+
 Added 2026-12-01 at the user's request ("Can we use Veo in the workflow? ... add it to the playbook/workflow"), first used on the Bakunawa 2D short (`projects/bakunawa/`), where the user took Higgsfield out of the picture.
 
 ## Headless scripts (user decision 2026-12-01: "automated and headless")

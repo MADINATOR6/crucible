@@ -5,6 +5,26 @@ description: Build, fix and render Blender scenes with Claude and Codex - realis
 
 # Blender
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Blender scene
+- Type: video
+- Makes: 3D scenes, as still pictures or video, built and rendered on your PC.
+- Pick it when: You need real 3D: exact camera moves, a product, a car, a room, or fixing a scene that looks fake.
+- Not for: A quick AI clip (veo, higgsfield) or flat drawing (animate-2d).
+- Cost: Free on your PC. A cloud render uses your Colab units and is quoted first.
+
+1. Claude: Write the shot list and what to deliver
+2. You (approve): The plan and every download
+3. Claude: Collect the models with their licences and check each file
+4. Claude: Build in stages, with a test picture after each
+5. Codex: Review the scene scripts and the evidence
+6. Claude: Test the whole clip small and estimate the render time
+7. You (approve): Any render over 30 minutes, and every cloud render: it sends the file to Google
+8. Claude: Render, check every cut and encode
+
 What a good picture has, how to build and fix it, how to render it: any agent can work from it. **Before you open a `.blend` or add-on somebody else made, read Safety and our PC, below.**
 
 Dots or another builder of the first version hands back the build script, the `.blend`, the picture at full size, and what was not tested. It needs no script of ours.

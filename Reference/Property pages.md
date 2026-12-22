@@ -1,5 +1,23 @@
 # Property pages: what is allowed
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Property page rules
+- Type: check
+- Makes: A page, film or assistant about homes that keeps to the rules in New South Wales or the Philippines.
+- Pick it when: Anything you build shows a home for sale or rent.
+- Not for: Legal advice, or homes anywhere else.
+- Cost: Free.
+
+1. You: Get the agent's own pictures and plan, with a written yes
+2. Any AI: Open the linked rules again, because they change
+3. Any AI: Add and remove nothing in photos of a sale, label AI and 3D pictures
+4. Any AI: Check prices and room sizes. A mail assistant only drafts, it cannot send
+5. Another AI: Read the finished page against the rules
+6. You (approve): It goes out after the agent or broker has confirmed it
+
 For anyone building a page, walk-through, film or assistant about homes for sale or rent, in New South Wales or the Philippines. Read on 22 December 2026 on the pages linked below. It is research, not legal advice, and these rules are changing: open the link again before a page goes to a client. The agent or broker confirms the page before it goes out, not us. Checked twice, by two readers: the NSW price rule, the NSW picture rules, the realestate.com.au terms and RA 9646. Everything else was read once; the ACCC and ACMA pages refused the second reader.
 
 ## Before you build

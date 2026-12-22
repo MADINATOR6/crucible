@@ -5,6 +5,26 @@ description: Plan and make short video adverts (TikTok, Reels, Shorts, YouTube, 
 
 # /video-ad (from an offer to a film that asks for one thing)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Video advert
+- Type: video
+- Makes: A short advert with three openings to test: one promise, a proof and one thing to do.
+- Pick it when: A product, app, shop, service or event needs customers, for you or a client.
+- Not for: An edit without an offer (beat-edit) or a talking film (edit-video).
+- Cost: Free to plan and cut. Paid pictures and paid posting each need your yes.
+
+1. You: Say who it is for, the offer, the price and the one thing to do
+2. Any AI: Write the five lines and list what is missing
+3. Any AI: Write the script as a table, second by second
+4. You (approve): The table, together with the client
+5. Any AI: Build the body once and three openings
+6. Any AI: Check it muted, with eyes closed and on a phone-sized picture
+7. Any AI: List every claim with its proof, and the source of every picture and sound
+8. You (approve): Post it or spend on it
+
 An advert is a promise, a proof and a request. Settle those in words first; a beautiful film with no offer sells nothing. If the offer itself is weak, tell the client before you film it.
 
 ## 1. Five lines before any picture

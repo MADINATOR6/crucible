@@ -5,6 +5,23 @@ description: Turn the user's own nursing course text into study notes with a bui
 
 # Nursing notes and self-test
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Nursing notes
+- Type: study
+- Makes: Study notes with sources, flash cards, exam-style questions and cases from your own course files.
+- Pick it when: You have a topic and the course text for it.
+- Not for: Clinical decisions: it is study support only.
+- Cost: Free. Course files stay private and are never committed.
+
+1. You: Give the topic and the course file
+2. Claude: Draft the notes and questions, with a source for every fact
+3. Codex: Only if you give it the course text yourself, mark unsupported claims and answer the questions cold
+4. Claude: Look again where the answers differ, then run the check
+5. You: Compare with your lecturer's material
+
 The reader is one tired student with a phone, a job and a few evenings. Success is what they can still answer on exam day, not how complete the file looks.
 
 Any AI can work from this one file. Course text is private: it reaches another AI only when the user pastes it in themself. Commands and folders of our own PC are in the last section.

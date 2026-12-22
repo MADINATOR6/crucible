@@ -91,7 +91,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 
 1. **One line that helps any job:** [LESSONS](../LESSONS.md), at most 320 characters.
 2. **It makes one kind of job better:** into the playbook of that category, at the step where it is needed. Say what was measured and when.
-3. **A new kind of job, done at least once:** a new playbook, `Reference/<name>.md`, and a row in the table above. A playbook without a row here will not be found.
+3. **A new kind of job, done at least once:** a new playbook, `Reference/<name>.md`, and a row in the table above. A playbook without a row here will not be found. With an "In short" block at its top (copy one, then run `node scripts/check-playbooks.mjs`) it also stands in the command centre's Playbooks tab.
 4. **A tool or a limit:** [EXTERNAL-TOOLS](../EXTERNAL-TOOLS.md) or the Team map.
 
 Never write private data, real client names or keys into a playbook. Replace what turned out to be wrong; do not add a second version beside it.
