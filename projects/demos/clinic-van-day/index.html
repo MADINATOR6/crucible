@@ -59,7 +59,7 @@ h1 button{line-height:1;height:1.12em;border-bottom:.075em solid var(--coral)}
 .pull u{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--coral);color:#2b0d06;box-shadow:0 3px 0 #a8351f,0 6px 14px rgba(20,30,30,.3);text-decoration:none;transition:transform .09s}
 .pull svg{width:28px;height:28px}
 .pull em{position:absolute;bottom:4px;left:72px;font-style:normal;font-weight:700;font-size:15px;line-height:1.2;background:var(--ink);color:#fff;padding:8px 11px;border-radius:5px;white-space:nowrap;transition:opacity .3s}
-.pull.left em{left:auto;right:72px;bottom:-12px}
+.pull.left em{left:auto;right:72px;bottom:-5px}
 .pull.used em{opacity:0;pointer-events:none}
 .bar{position:absolute;inset:auto 0 0;z-index:3;display:flex;align-items:center;gap:12px 20px;padding:0 clamp(16px,3.2vw,48px) 18px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -467,17 +467,17 @@ function arrange() {   // who belongs to which hour does not depend on the headc
   const w = wide(), key = JSON.stringify([w, state.vans, state.sessions, state.pack, state.staff]); if (key === yard.key) return; yard.key = key;
   Q.head = w ? -3.2 : -2.2; Q.xL = Q.head - .1; Q.xR = w ? 4.7 : 5.2; Q.z = (w ? 3.45 : 4.15) + (state.vans - 1) * SITE[1][1]; SITE[1][0] = w ? 1.6 : .5;
   yard.list = hours(calculate(SAMPLE.max, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff)); yard.of = yard.list.flatMap((g, i) => Array(g.n).fill(i)); const most = yard.most = Math.max(...yard.list.map(g => g.n));
-  yard.per = clamp(Math.round((w ? 80 : 30) / most), 1, w ? 4 : 2); yard.x = w ? -9.9 : -5.3; yard.w = (w ? 14.8 : 10.5) / yard.per; yard.board = w ? 1.2 : 2.5; yard.sx = .4; yard.gap = w ? .46 : .36;
-  yard.cols = Math.min(Math.max(2, Math.ceil(most / 2)), Math.floor((yard.w - yard.board - yard.gap - .14 - yard.sx / 2) / yard.sx) + 1); yard.rows = Math.ceil(most / yard.cols);
+  yard.per = clamp(Math.round((w ? 80 : 75) / most), 1, w ? 4 : 5); yard.x = w ? -9.9 : -5.75; yard.w = (w ? 14.8 : 11.5) / yard.per; yard.board = w ? 1.38 : Math.min(2.5, yard.w - .06); yard.sx = w ? .4 : .38;   // wide: the board stands beside its group; phone: above it
+  yard.cols = Math.min(Math.max(2, Math.ceil(most / (w ? 2 : 3))), Math.floor((yard.w - (w ? yard.board + .5 : .9) - yard.sx / 2) / yard.sx) + 1); yard.rows = Math.ceil(most / yard.cols);
   yard.left = w && yard.w <= 5 ? Math.max(0, Math.floor((backRow(20) - .95) / pitch(20))) : 0;   // on a wide screen some groups fit to the left of the line
 }
-const sz = n => tight(wide() ? .5 : .42, .36, n), sx = n => yard.sx * tight(1, .8, n), pitch = n => (yard.rows - 1) * sz(n) + tight(wide() ? 1.4 : 1.5, .6, n);
-const lineDepth = n => { along((yard.most - 1) * stepOf(n), rowOf(n), spotOut); return spotOut.z - Q.z; }, backRow = n => Q.z + lineDepth(n) + tight(wide() ? yard.per < 3 ? 2.2 : 1.35 : Math.max(1.2, 1.95 - (yard.rows - 1) * .42), 1, n);
+const sz = n => tight(wide() ? .5 : .42, .36, n), sx = n => yard.sx * tight(1, .8, n), open = n => { const t = clamp((n - 95) / 260), k = t * t * (3 - 2 * t); return wide() ? mix(2.85, .7, k) : mix(5.2, 1.5, k); }, pitch = n => (yard.rows - 1) * sz(n) + open(n), inset = n => wide() ? yard.board + .4 : (yard.w - (yard.cols - .5) * sx(n)) / 2;   // open: clear ground between two groups, so that no head covers the people behind
+const lineDepth = n => { along((yard.most - 1) * stepOf(n), rowOf(n), spotOut); return spotOut.z - Q.z; }, backRow = n => Q.z + lineDepth(n) + Math.max(open(n), wide() ? 2.2 : 2.6);
 function cellOf(g, n) { const i = g - 1 - yard.left; cell.x = yard.x + (i < 0 ? 0 : i % yard.per) * yard.w; cell.z = backRow(n) + pitch(n) * (i < 0 ? i : Math.floor(i / yard.per)); return cell; }
 function seat(k, n, from, out) {   // where person k waits when n people come; from: how many the desk has called
-  const g = yard.of[k]; if (g <= yard.turn) { along(Math.max(0, k - from) * stepOf(n), rowOf(n), spotOut); out.x = spotOut.x; out.z = spotOut.z; out.f = Math.atan2(-spotOut.dx, -spotOut.dz); return out; }
-  const c = cellOf(g, n), i = k - yard.list[g].first, row = i % yard.rows, a = sx(n), x = yard.board + yard.gap + (Math.floor(i / yard.rows) + (row % 2) / 2) * a + Math.sin(k * 7.3) * .05, z = row * sz(n) + Math.sin(k * 3.7) * .05;
-  out.x = c.x + x; out.z = c.z + z; out.f = Math.atan2(yard.board + yard.gap + (yard.cols - .5) * a / 2 - x, (yard.rows - 1) * sz(n) / 2 + .15 - z); return out;   // they stand together and talk
+  const g = yard.of[k]; if (g <= yard.turn) { along(Math.max(0, k - from) * stepOf(n), rowOf(n), spotOut); out.x = spotOut.x; out.z = spotOut.z; out.f = Math.atan2(-spotOut.dx, -spotOut.dz); out.wait = spotOut.dx < 0 ? -1 : 1; return out; }
+  const c = cellOf(g, n), i = k - yard.list[g].first, row = i % yard.rows, a = sx(n), x0 = inset(n), x = x0 + (Math.floor(i / yard.rows) + (row % 2) / 2) * a + Math.sin(k * 7.3) * .05, z = row * sz(n) + Math.sin(k * 3.7) * .05;
+  out.x = c.x + x; out.z = c.z + z; out.wait = 1; out.f = Math.atan2(x0 + (yard.cols - .5) * a / 2 - x, (yard.rows - 1) * sz(n) / 2 + .15 - z); return out;   // they stand together and talk
 }
 const state = { count: SAMPLE.count, vans: SAMPLE.vans, sessions: SAMPLE.sessions, pack: SAMPLE.pack, staff: Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.staff])), chosen: null, day: null, playing: false };
 let plan, still = 0, admitted = 0;   // still: the minute at which the queue is shown while nobody watches the day
@@ -485,7 +485,7 @@ const has = id => plan.stages.findIndex(s => s.id === id);
 function calmMinute() {   // the early moment with most people at the stations, half a minute after everybody has reached their place
   const b = plan.batches[0]; let best = 0, at = 1; for (let t = 1; t < Math.min(40, b.end); t++) { let busy = 0, gone = 0; for (const p of b.people) { if (p[0] > t) break; const e = p.at(-1) + plan.stages.at(-1).time; if (t >= e) gone++; else if (plan.stages.some((s, j) => p[j] <= t && t < p[j] + s.time)) busy++; } if (busy - gone * .4 > best + .01) { best = busy - gone * .4; at = t; } } return at + .97;
 }
-const PLACE = { x: 0, y: 0, z: 0, f: 0, sit: 0, arm: 0, on: 1 }, way = [];
+const PLACE = { x: 0, y: 0, z: 0, f: 0, sit: 0, arm: 0, on: 1, wait: 0 }, way = [];
 const vanAt = (v, k) => k === 'x' ? 0 : v ? 0 : 0;
 function stopPlace(id, q, v, out) { const [x, z, f] = SPOT[id](Math.min(q, SPOT_MOST[id] - 1)), inside = 'abc'.includes(id); out.x = x + SITE[v][0]; out.z = z + SITE[v][1]; out.y = inside ? FLOOR : 0; out.f = f; out.sit = id === 'a' || id === 'b' ? 1 : 0; return out; }
 const SPOT_MOST = Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.most])), SITE = [[0, 0], [1.6, 7]];
@@ -499,7 +499,7 @@ function route(from, a, to, b, v) {   // corner points of the walk from one plac
 function stroll(u, out) { let total = 0; for (let i = 3; i < way.length; i += 3) total += Math.hypot(way[i] - way[i - 3], way[i + 2] - way[i - 1]); let left = u * total; for (let i = 3; i < way.length; i += 3) { const l = Math.hypot(way[i] - way[i - 3], way[i + 2] - way[i - 1]) || 1e-6; if (left <= l || i === way.length - 3) { const t = Math.min(1, left / l); out.x = mix(way[i - 3], way[i], t); out.y = mix(way[i - 2], way[i + 1], t); out.z = mix(way[i - 1], way[i + 2], t); out.f = Math.atan2(way[i] - way[i - 3], way[i + 2] - way[i - 1]); return; } left -= l; } }
 const A = {}, B = {}, WALK = .9;
 function whereIs(k, now, out) {   // person k at this moment of the day
-  out.sit = 0; out.on = 1; out.y = 0; const b = now.batch, i = k - b.first;
+  out.sit = 0; out.on = 1; out.y = 0; out.wait = 0; const b = now.batch, i = k - b.first;
   if (i >= 0 && i < b.people.length && b.people[i][0] <= now.t) {
     const p = b.people[i], n = plan.stages.length, v = k % plan.vans, lane = j => Math.floor((i % plan.stages[j].lanes) / plan.vans); let j = n - 1; while (j > 0 && p[j] > now.t) j--;
     const stage = plan.stages[j], leave = p[j] + stage.time; if (j === n - 1 && now.t >= leave) { stopPlace('out', lane(j), v, A); way.length = 0; way.push(A.x, 0, A.z, A.x + 1.6, 0, A.z + .15, Q.xR + 9, 0, 2.6); const u = clamp((now.t - leave) / 5); stroll(u, out); out.on = u < 1 || k === plan.head - 1 ? 1 : 0; if (k === plan.head - 1 && now.t >= leave) { out.x = A.x - 1.5; out.z = SITE[v][1] + 3.3; out.f = 0; } return out; }
@@ -513,40 +513,40 @@ function turnAt(now) { const p = now.batch.people; let i = 0; while (i < p.lengt
 function admit(now) { const p = now.batch.people; let i = 0; while (i < p.length && p[i][0] <= now.t) i++; const from = i ? p[i - 1][0] : 0, to = i < p.length ? p[i][0] : from + 1; return now.batch.first + i - 1 + (i ? clamp((now.t - from) / Math.min(WALK, Math.max(.2, to - from))) : 0); }
 
 // The line on the ground, the places of the groups, their boards, and the sign of the last person.
-let line, mats, stands, sign, signFace; const boards = [];
+let line, mats, stands, legs, sign, signFace; const boards = [];
 const sunAt = h => { const x = clamp((h - 12) / 5, -1, 1.05), a = -Math.sign(x) * Math.pow(Math.abs(x), .72) * 1.32, e = 1.06 - .74 * x * x; return V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
 if (S) {
   line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#ff6a50', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })); line.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2400 * 3), 3).setUsage(THREE.DynamicDrawUsage)); line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(2400 * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const ix = []; for (let i = 0; i < 1199; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); line.geometry.setIndex(ix); line.receiveShadow = true; line.frustumCulled = false; S.scene.add(line);
-  sign = new THREE.Group(); const c = crate(); c.add(rod(.02, 1.5, 8), '#c79a66', [0, 1.62, 0]); c.add(box(1.24, .84, .045, .05, 3), CORAL, [0, 2.62, 0]); c.pour(sign);
+  sign = new THREE.Group(); const c = crate(); for (const x of [-.58, .58]) c.add(rod(.02, 1.5, 8), '#c79a66', [x, 1.62, 0]); c.add(box(1.24, .84, .045, .05, 3), CORAL, [0, 2.62, 0]); c.pour(sign);
   signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshStandardMaterial({ roughness: .8, map: drawn(330, 210, () => {}) })); signFace.position.set(0, 2.62, .026); sign.add(signFace); S.scene.add(sign);
-  const leg = crate(); for (const x of [-.44, .44]) { leg.add(box(.045, .7, .045, .01), '#f6f3ea', [x, .35, -.03]); leg.add(box(.05, .05, .42, .015), '#f6f3ea', [x, .025, -.03]); } leg.add(box(1.25, .58, .05, .05, 3), '#f6f3ea', [0, .47, 0]); const [m] = leg.pour(new THREE.Group()).children;
-  stands = new THREE.InstancedMesh(m.geometry, m.material, 72); stands.castShadow = stands.receiveShadow = true; stands.frustumCulled = false; S.scene.add(stands);
+  const leg = crate(), post = crate(); for (const x of [-.44, .44]) { post.add(box(.045, 1, .045, .01), '#f6f3ea', [x, .5, -.03]); post.add(box(.05, .05, .42, .015), '#f6f3ea', [x, .025, -.03]); } leg.add(box(1.25, .58, .05, .05, 3), '#f6f3ea', [0, 0, 0]);
+  [stands, legs] = [leg, post].map(c => { const [m] = c.pour(new THREE.Group()).children, all = new THREE.InstancedMesh(m.geometry, m.material, 72); all.castShadow = all.receiveShadow = true; all.frustumCulled = false; S.scene.add(all); return all; });
   mats = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#12918d', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 }), 72); mats.receiveShadow = true; mats.frustumCulled = false; S.scene.add(mats);
 }
 let lineKey = ''; const P0 = { x: 0, z: 0, dx: 1, dz: 0, f: 0 };
 function paintLine(n) {   // as long as the largest group
   const len = Math.max(1, (yard.most - 1) * stepOf(n)), row = rowOf(n), key = [len.toFixed(2), row.toFixed(3), Q.xL, Q.z].join(); if (key === lineKey) return; lineKey = key;
   const a = line.geometry.attributes.position.array; let i = 0; const put = s => { along(s, row, P0); const w = .06; a[i++] = P0.x + P0.dz * w; a[i++] = .012; a[i++] = P0.z - P0.dx * w; a[i++] = P0.x - P0.dz * w; a[i++] = .012; a[i++] = P0.z + P0.dx * w; };
-  const r = row / 2, W = Q.xR - Q.xL - 2 * r, first = Q.xR - r - Q.head; put(0); let s = first; for (let g = 0; g < 60 && s < len; g++) { for (let k = 0; k <= 18 && s + PI * r * k / 18 < len; k++) put(s + PI * r * k / 18); s += PI * r + W; } put(len); line.geometry.setDrawRange(0, (i / 6 - 1) * 6); line.geometry.attributes.position.needsUpdate = true;
+  const r = row / 2, W = Q.xR - Q.xL - 2 * r, first = Q.xR - r - Q.head; put(0); a[0] -= yard.board + .5; a[3] -= yard.board + .5; let s = first; for (let g = 0; g < 60 && s < len; g++) { for (let k = 0; k <= 18 && s + PI * r * k / 18 < len; k++) put(s + PI * r * k / 18); s += PI * r + W; } put(len); line.geometry.setDrawRange(0, (i / 6 - 1) * 6); line.geometry.attributes.position.needsUpdate = true;
 }
 const calledStill = () => { let i = 0; const p = plan.batches[0].people; while (i < p.length && p[i][0] <= still) i++; return i; };
 let signText = ''; function writeSign(text) { if (text === signText || !S) return; signText = text; const c = signFace.material.map.image, g = c.getContext('2d'); g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 330, 210); g.fillStyle = '#0b2f33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `860 ${text.length > 3 ? 104 : 158}px Onest`; g.fillText(text, 165, 114); signFace.material.map.needsUpdate = true; }
 function writeBoard(b, big, small, day) {   // the hour, and how many come
   const text = big + small + day; if (b.text === text) return; b.text = text; const c = b.m.material.map.image, g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = day ? CORAL : '#0b5a5c'; g.fillRect(0, 0, W, H); g.fillStyle = day ? '#2b0d06' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `820 ${small ? 76 : 112}px Onest`; g.fillText(big, W / 2, small ? 43 : H / 2 + 5, W - 22); g.font = '660 60px Onest'; g.fillText(small, W / 2, 103, W - 16); b.m.material.map.needsUpdate = true;
+  g.font = `820 ${small ? 75 : 112}px Onest`; g.fillText(big, W / 2, small ? 40 : H / 2 + 5, W - 22); g.font = '680 67px Onest'; g.fillText(small, W / 2, 103, W - 14); b.m.material.map.needsUpdate = true;
 }
 let matKey = ''; const at4 = new THREE.Matrix4();
 function placeBoards(dt) {   // one board for each group; the board of the group whose turn it is stands at the head of the line
-  const n = state.count, list = hours(plan), few = hang.scale < (wide() ? 42 : 25), size = yard.board / 1.25 * (few && !wide() ? tight(.78, .62, n) : 1), half = size * .625, jump = calm.matches || !dt, ease = jump ? 1 : 1 - Math.exp(-9 * dt), w = (yard.cols - .5) * sx(n) + .66, d = (yard.rows - 1) * sz(n) + .62, key = [w.toFixed(3), d.toFixed(3)].join(); let busy = false;
+  const n = state.count, list = hours(plan), few = hang.scale < (wide() ? 35 : 21), size = yard.board / 1.25 * (few && !wide() ? tight(.78, .62, n) : 1), half = size * .625, jump = calm.matches || !dt, ease = jump ? 1 : 1 - Math.exp(-9 * dt), w = (yard.cols - .5) * sx(n) + .66, d = (yard.rows - 1) * sz(n) + .62, key = [w.toFixed(3), d.toFixed(3)].join(); let busy = false;
   if (key !== matKey) { matKey = key; const plate = (w, d, r) => { const s = new (w ? THREE.Shape : THREE.Path)(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, PI * 1.5); return s; }, s = plate(w, d, .22); s.holes.push(plate(w - .13, d - .13, .16)); mats.geometry.dispose(); mats.geometry = new THREE.ShapeGeometry(s, 6).rotateX(-PI / 2); }
   let used = 0; for (let i = 0; i < 72; i++) {
     const g = list[i]; let b = boards[i]; if (!g && !b) break;
-    if (!b) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .51), new THREE.MeshStandardMaterial({ roughness: .85, map: drawn(320, 138, () => {}) })); S.scene.add(m); b = boards[i] = { m, text: '', x: 0, z: 0, s: 0 }; }
-    const on = g && i >= yard.turn ? 1 : 0; if (g) { const c = cellOf(i, n), here = i === yard.turn, x = here ? wide() && yard.per > 2 ? yard.x + yard.w + half : Q.head - .42 - half : c.x + yard.board - half - (i <= yard.left ? .16 : 0), z = here ? Q.z + (wide() ? .12 : .45) : c.z + d - .5; if (i) { at4.makeTranslation(c.x + yard.board + yard.gap - .33 + w / 2, .012, c.z + (d - .62) / 2); mats.setMatrixAt(used++, at4); }
-      if (jump || b.s < .02) { b.x = x; b.z = z; } b.x += (x - b.x) * ease; b.z += (z - b.z) * ease; if (!near(b.x, x, .004) || !near(b.z, z, .004)) busy = true; const first = i && g.day !== list[i - 1].day; writeBoard(b, first ? 'Day ' + g.day : clockText(g.at), few ? '' : g.n + (g.n === 1 ? ' person' : ' people'), first ? 1 : 0); }
-    b.s += (on - b.s) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (near(b.s, on, .004)) b.s = on; else busy = true; const s = Math.max(.0001, b.s * size); b.m.visible = b.s > .01; b.m.scale.setScalar(s); b.m.position.set(b.x, .47 * s, b.z + .029 * s); at4.makeScale(s, s, s).setPosition(b.x, b.m.visible ? 0 : -9, b.z); stands.setMatrixAt(i, at4); stands.count = i + 1;
+    if (!b) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .51), new THREE.MeshStandardMaterial({ roughness: .85, map: drawn(320, 138, () => {}) })); S.scene.add(m); b = boards[i] = { m, text: '', x: 0, y: 0, z: 0, s: 0 }; }
+    const on = g && i >= yard.turn ? 1 : 0; if (g) { const c = cellOf(i, n), here = i === yard.turn, low = here || wide(), x = here ? Q.head - .42 - half : wide() ? c.x + yard.board - half - (i <= yard.left ? .16 : 0) : c.x + yard.w / 2, y = low ? .47 * size : 1.82 + .29 * size, z = here ? Q.z + (wide() ? .12 : .45) : wide() ? c.z + d - .5 : c.z - .3; if (i) { at4.makeTranslation(c.x + inset(n) - .33 + w / 2, .012, c.z + (d - .62) / 2); mats.setMatrixAt(used++, at4); }
+      if (jump || b.s < .02) { b.x = x; b.y = y; b.z = z; } b.y += (y - b.y) * ease; b.x += (x - b.x) * ease; b.z += (z - b.z) * ease; if (!near(b.x, x, .004) || !near(b.z, z, .004) || !near(b.y, y, .004)) busy = true; const first = i && g.day !== list[i - 1].day; writeBoard(b, first ? 'Day ' + g.day : clockText(g.at), few ? '' : g.n + (g.n === 1 ? ' person' : ' people'), first ? 1 : 0); }
+    b.s += (on - b.s) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (near(b.s, on, .004)) b.s = on; else busy = true; const s = Math.max(.0001, b.s * size); b.m.visible = b.s > .01; b.m.scale.setScalar(s); const y = b.y * b.s; b.m.position.set(b.x, y, b.z + .029 * s); at4.makeScale(s, s, s).setPosition(b.x, b.m.visible ? y : -9, b.z); stands.setMatrixAt(i, at4); at4.makeScale(s, Math.max(.0001, y), s).setPosition(b.x, b.m.visible ? 0 : -9, b.z); legs.setMatrixAt(i, at4); stands.count = legs.count = i + 1;
   }
-  mats.count = used; mats.visible = used > 0; mats.instanceMatrix.needsUpdate = stands.instanceMatrix.needsUpdate = true; return busy;
+  mats.count = used; mats.visible = used > 0; mats.instanceMatrix.needsUpdate = stands.instanceMatrix.needsUpdate = legs.instanceMatrix.needsUpdate = true; return busy;
 }
 
 const setPalm = () => { if (!rightPalm) return; const o = S.where(0, 0, -2.2).x, one = S.where(1, 0, -2.2).x - o; rightPalm.position.x = wide() ? Math.max(8.2, (canvas.clientWidth - 52 - o) / one) : 6.7; };   // the palm keeps to the right edge
@@ -556,12 +556,12 @@ const cam = { front: 8, left: 0, right: 0, top: 0, bottom: 0, x1: 5, sx: 0, sy: 
 function layout() {   // which part of the screen belongs to the picture
   const W = canvas.clientWidth, H = canvas.clientHeight, bar = document.querySelector('.bar').offsetHeight, say = $('say').getBoundingClientRect(), page = $('yard').getBoundingClientRect(); cam.oy = canvas.getBoundingClientRect().top; cam.words = say.bottom - page.top; 
   if (wide()) { cam.left = 28; cam.right = W - 28; cam.top = 176; cam.bottom = H - bar - 32; cam.edge = say.left - page.left + document.querySelector('h1').offsetWidth + 24; }
-  else { cam.left = 8; cam.right = W - 8; cam.top = cam.words + 132; cam.bottom = H - bar - 34; }
+  else { cam.left = 8; cam.right = W - 8; cam.top = cam.words + 132; cam.bottom = H - bar - 42; }
   Q.z = 3.45 + (state.vans - 1) * SITE[1][1];
 }
 const boxNow = [[0, 0, 0], [0, 0, 0]];
 function goal() { const n = state.count, g = yard.of[n - 1]; let z = Q.z + Math.max(1.2, lineDepth(n)); if (g > yard.left) z = Math.max(z, cellOf(g, n).z + (yard.rows - 1) * sz(n)); return z + .55; }
-function look() { const w = wide(); boxNow[0][0] = w ? -10.3 : -5.5; boxNow[1][0] = cam.x1; boxNow[0][1] = 0; boxNow[1][1] = 2.8; boxNow[0][2] = -2.3; boxNow[1][2] = cam.front; cam.sx = cam.sy = 0; S.aim({ box: boxNow, yaw: 0, pitch: .56, slot });
+function look() { const w = wide(); boxNow[0][0] = w ? -10.3 : -5.75; boxNow[1][0] = cam.x1; boxNow[0][1] = 0; boxNow[1][1] = 2.8; boxNow[0][2] = -2.3; boxNow[1][2] = cam.front; cam.sx = cam.sy = 0; S.aim({ box: boxNow, yaw: 0, pitch: .56, slot });
   if (w) for (let i = 0; i < 5; i++) { const e = S.where(BLOCK, 0, FACE), one = S.where(BLOCK + 1, 0, FACE).x - e.x, x = cam.edge - e.x, y = cam.words + 10 - (e.y - one * 1.06); if (x < 1 && y < 1) break; if (x > 1) cam.sx += x * 1.7; if (y > 1) cam.sy += y * 1.3; S.aim({ slot }); }   // the words stay on the front wall, however far the picture opens
   else for (let i = 0; i < 4; i++) { const free = S.where(0, 2.8, -2.3).y - cam.top; if (free < 1) break; cam.sy -= free; S.aim({ slot }); } }   // the van reaches up to the words above it
 
@@ -589,7 +589,10 @@ function people(dt, now) {
     a[o] = co * w; a[o + 1] = 0; a[o + 2] = -si * w; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = s; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = si * w; a[o + 9] = 0; a[o + 10] = co * w; a[o + 11] = 0; a[o + 12] = c.x; a[o + 13] = c.y + hop; a[o + 14] = c.z; a[o + 15] = 1; c.p.mesh.instanceMatrix.needsUpdate = true;
     const q = c.p.pose.array, r = c.i * 4; q[r] = Math.sin(c.step) * c.walk; q[r + 1] = holds ? 1.25 : c.armR * (1 - c.walk); q[r + 2] = holds ? 1.25 : c.armL * (1 - c.walk); q[r + 3] = c.sit; c.p.pose.needsUpdate = true;
     const g = spots.instanceMatrix.array, u = shown++ * 16; g.fill(0, u, u + 16); g[u] = g[u + 10] = c.on * c.broad; g[u + 5] = 1; g[u + 12] = c.x; g[u + 13] = c.y + .017; g[u + 14] = c.z; g[u + 15] = 1;
-    if (holds) { sign.position.set(c.x + si * .26, c.y + hop, c.z + co * .26); sign.rotation.set(-.1, clamp(Math.sin(f) * .22, -.25, .25), Math.sin(c.step) * .05 * c.walk); }
+    if (holds) {   // while they wait, the sign stands on the free ground beside the last person; on the way through the van it is held up high
+      const side = PLACE.wait || 1, up = PLACE.wait ? 0 : 1, g = 1 - Math.exp(-9 * dt); sign.up = jump || sign.up === undefined ? up : sign.up + (up - sign.up) * g; sign.side = jump || !sign.side ? side : sign.side + (side - sign.side) * g; if (!near(sign.up, up, .004) || !near(sign.side, side, .004)) busy = true;
+      const u = sign.up; const far = c.x + .9 * sign.side, held = wide() ? far : Math.min(far, 5.5), g0 = yard.of[n - 1], ahead = far > held && g0 > yard.turn ? clamp((far - held) / .3) * (cellOf(g0, n).z + (yard.rows - 1) * sz(n) + .3 - c.z) : .1; sign.position.set(mix(held, c.x + si * .26, u), c.y + hop - (1.35 + Math.min(.4, (far - held) * .6)) * (1 - u), c.z + mix(ahead, co * .26, u)); sign.rotation.set(-.1, clamp(Math.sin(f) * .22, -.25, .25) * u, Math.sin(c.step) * .05 * c.walk);
+    }
   }
   for (const p of crowd.pools) { p.mesh.count = p.top; p.mesh.visible = p.top > 0; const g = n > 260 ? p.far : p.near; if (p.mesh.geometry !== g) p.mesh.geometry = g; }
   spots.count = shown; spots.instanceMatrix.needsUpdate = true; return busy;
@@ -599,11 +602,11 @@ function hang() {   // the words that belong to things in the picture
   const W = canvas.clientWidth, w = wide(), slim = !w && S.where(BAYS.c[1], 1, 0).x - S.where(BAYS.a[0], 1, 0).x < 200;
   const scale = S.where(1, 1, 0).x - S.where(0, 1, 0).x; if (!near(scale, hang.scale, .6)) { hang.scale = scale; for (const [id, [a, b]] of Object.entries(BAYS)) { label[id].style.width = Math.max((w ? { a: 122, b: 74, c: 104 } : { a: 109, b: 60, c: 62 })[id], (b - a) * scale * 1.04 - 6) + 'px'; label[id].box = null; } }
   const order = [];
-  for (const s of SAMPLE.stops) { const e = label[s.id], out = has(s.id) < 0; e.classList.toggle('off', out); if (out) continue; const bay = 'abc'.includes(s.id), p = bay ? S.where(middle(s.id), 2.76, -2.3) : s.id === 'in' ? S.where(DESK.in, 1.86, .95) : w ? S.where(DESK.out + .5, .82, .95) : S.where(DESK.out, .56, 1.82), room = e.box ||= [e.offsetWidth, e.offsetHeight]; if (w && s.id === 'out') p.x += room[0] / 2; p.x = clamp(p.x, room[0] / 2 + 4, W - room[0] / 2 - 4); e.at = p; if (bay) order.push(e); else put(e, p.x - room[0] / 2, p.y - room[1]); }
+  for (const s of SAMPLE.stops) { const e = label[s.id], out = has(s.id) < 0; e.classList.toggle('off', out); if (out) continue; const bay = 'abc'.includes(s.id), p = bay ? S.where(middle(s.id), 2.76, -2.3) : s.id === 'in' ? S.where(DESK.in, 1.86, .95) : S.where(DESK.out + (w ? .5 : .92), w ? .82 : 1, w ? .95 : 1.5), room = e.box ||= [e.offsetWidth, e.offsetHeight]; if (s.id === 'out') p.x += room[0] / 2; p.x = clamp(p.x, room[0] / 2 + 4, W - room[0] / 2 - 4); e.at = p; if (bay) order.push(e); else put(e, p.x - room[0] / 2, p.y - room[1]); }
   for (let i = 1; i < order.length; i++) { const a = order[i - 1], b = order[i], gap = b.at.x - a.at.x - (a.box[0] + b.box[0]) / 2 - 3; if (gap < 0) { if (i === 1) { a.at.x += gap * .8; b.at.x -= gap * .2; } else b.at.x -= gap; } }
   for (const e of order) put(e, e.at.x - e.box[0] / 2, e.at.y - e.box[1] - 8);
   const e = label[state.chosen], c = $('crew'); if (e && has(state.chosen) >= 0) { c.hidden = false; const bay = 'abc'.includes(state.chosen), most = W - 8, x = clamp(e.at.x - c.offsetWidth / 2, 8, most - c.offsetWidth), y = (bay ? Math.min(...order.map(o => o.at.y - o.box[1])) : e.at.y - e.box[1]) - c.offsetHeight - (bay ? w ? 16 : 10 : 8); put(c, x, y); } else c.hidden = true;
-  const me = CROWD[0], foot = S.where(me.x, 0, me.z + .15), top = S.where(me.x, 3.05, me.z), h = $('pull'); h.style.height = Math.max(60, foot.y - top.y + 34) + 'px'; put(h, clamp(foot.x - 42, 0, W - 84), top.y); h.classList.toggle('left', foot.x > W - 172); h.style.visibility = state.day === null ? '' : 'hidden';
+  const me = CROWD[0], g = yard.of[state.count - 1], front = g > yard.turn ? Math.max(me.z, cellOf(g, state.count).z + (yard.rows - 1) * sz(state.count)) : me.z, foot = S.where(me.x + .6 * (sign.side || 1), 0, front + .15), top = S.where(me.x, 1.9, me.z), h = $('pull'); h.style.height = Math.max(60, foot.y - top.y + 34) + 'px'; put(h, clamp(foot.x - 42, 0, W - 84), top.y); h.classList.toggle('left', foot.x > W - 172); h.style.visibility = state.day === null ? '' : 'hidden';
 }
 let crewPlace = 0;
 function draw(dt, t) {
@@ -612,7 +615,7 @@ function draw(dt, t) {
   const now = moment(plan, day ? state.day : still); admitted = admit(now); yard.turn = turnAt(now);
   hour.to = (day ? now.hour : plan.finish) / 60; const hs = calm.matches || dt === 0 ? 1 : 1 - Math.exp(-(pulled ? 7 : day ? 10 : 4.2) * dt); hour.x += (hour.to - hour.x) * hs; if (near(hour.x, hour.to, .004)) hour.x = hour.to; else busy = true;
   if (!S) return busy;
-  if (!pulled || pulled.edge) { const to = goal(), k = calm.matches || dt === 0 && !cam.ready ? 1 : 1 - Math.exp(-(pulled ? 1.6 : 4.4) * dt), side = wide() ? state.vans === 2 ? 6.5 : 5.1 : 5.2; if (!cam.ready) { cam.front = to; cam.x1 = side; cam.ready = true; } cam.front += (to - cam.front) * k; cam.x1 += (side - cam.x1) * k; if (near(cam.front, to, .01) && near(cam.x1, side, .01)) { cam.front = to; cam.x1 = side; } else busy = true; }
+  if (!pulled || pulled.edge) { const to = goal(), k = calm.matches || dt === 0 && !cam.ready ? 1 : 1 - Math.exp(-(pulled ? 1.6 : 4.4) * dt), side = wide() ? state.vans === 2 ? 6.5 : 5.1 : 6; if (!cam.ready) { cam.front = to; cam.x1 = side; cam.ready = true; } cam.front += (to - cam.front) * k; cam.x1 += (side - cam.x1) * k; if (near(cam.front, to, .01) && near(cam.x1, side, .01)) { cam.front = to; cam.x1 = side; } else busy = true; }
   look(); setPalm(); light(hour.x);
   for (const v of vans) { const i = vans.indexOf(v); if (v.x.step(dt)) busy = true; v.g.position.set(SITE[i][0] + v.x.x, 0, SITE[i][1]); v.g.visible = !i || v.x.x < 25;
     for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id); for (const m of v.glow[s.id]) { const to = slow ? .8 : 0; m.material.opacity += (to - m.material.opacity) * (calm.matches || !dt ? 1 : 1 - Math.exp(-7 * dt)); if (!near(m.material.opacity, to, .01)) busy = true; m.visible = m.material.opacity > .01; }
