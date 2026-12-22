@@ -32,13 +32,13 @@ const PATTERNS = [
   // A value that opens with a quote, { or [ is hidden to the end of its line, with whatever follows it there (SCAN-1,
   // the owner's choice after Codex's review 3): reading where a quoted value ends kept missing escapes, triple quotes
   // and doubled quotes, so the redaction hides too much rather than too little. A quoted value needs 8 characters
-  // before its quote ends (an escape, a doubled quote or PowerShell's `" counts as one; any other backtick is an ordinary
-  // character), so an empty value or a placeholder such as "..." is left alone, as a short value always was.
+  // before its quote ends (an escape, a doubled quote or PowerShell's `" counts as one; a backslash is also tried as an
+  // ordinary character, which it is in PowerShell, and the reading that hides more wins), so an empty value or a placeholder such as "..." is left alone, as a short value always was.
   // The marker this list writes, with nothing glued to it, is no value: a second pass must not read its [ as an array.
   // An unquoted value runs to the next separator.
-  new RegExp(`(${KEY}[\\w-]{0,40}["']?[\\s\\u0085]*[:=][\\s\\u0085]*)(?!\\u0085|\\[REDACTED\\](?![^\\s"',;}&]))(?:[rbuf]{0,2}(?:"""(?:\\\\[^\\r\\n]|(?!""")[^\\\\\\r\\n]){8}[^\\r\\n]*|'''(?:\\\\[^\\r\\n]|(?!''')[^\\\\\\r\\n]){8}[^\\r\\n]*|"(?:[^"\\\\\\r\\n]|\\\\[^\\r\\n]|\`"|""){8}[^\\r\\n]*|'(?:[^'\\\\\\r\\n]|\\\\[^\\r\\n]|''){8}[^\\r\\n]*)|[{\\[][^\\r\\n]{8,}|[^\\s"',;}&]{8,})`, 'gi'),
+  new RegExp(`(${KEY}[\\w-]{0,40}["']?[\\s\\u0085]*[:=][\\s\\u0085]*)(?!\\u0085|\\[REDACTED\\](?![^\\s"',;}&]))(?:[rbuf]{0,2}(?:"""(?:\\\\[^\\r\\n]|(?!""")[^\\r\\n]){8}[^\\r\\n]*|'''(?:\\\\[^\\r\\n]|(?!''')[^\\r\\n]){8}[^\\r\\n]*|"(?:[^"\\r\\n]|\\\\[^\\r\\n]|\`"|""){8}[^\\r\\n]*|'(?:[^'\\r\\n]|\\\\[^\\r\\n]|''){8}[^\\r\\n]*)|[{\\[][^\\r\\n]{8,}|[^\\s"',;}&]{8,})`, 'gi'),
   // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
-  // They come last, so Bearer and the key pattern first take a token whole with anything glued to it.
+  // They come last, so Bearer first takes a token whole with anything glued to it.
   /(?<![0-9A-Za-z_])ya29\.[0-9A-Za-z._-]{20,1024}/g,
   /(?<![0-9A-Za-z_])1\/\/[0-9A-Za-z_-]{20,1024}/g
 ];

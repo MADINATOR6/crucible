@@ -107,6 +107,10 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     // Codex's review 4: a backtick is an ordinary character unless a double quote follows it, and hides no escape after it.
     [`{"${pw}":"abc${bt}defg"}`, `{${S}`], [`{"${pw}":"${bt}\\"abcdefghij"}`, `{${S}`],
     [`"${pw}":${' '.repeat(40)}"abcdefghij"`, S],
+    // Codex's review 5: a backslash is an ordinary character in PowerShell, also before an escaped quote; and the quoted
+    // key runs before the refresh tokens too, or a key whose whole value is one would stay.
+    [`@{ '${pw}' = 'ab\\cd123' }`, `@{ ${S}`], [`"${pw}" = "\\${bt}"abcdefghij"`, S],
+    [q(key('refresh', 'token'), rt + '0g' + 'D'.repeat(30)), S],
   ];
   // Bare tokens end at a character they cannot hold, so the text after them stays.
   const inLine = [

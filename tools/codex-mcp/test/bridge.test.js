@@ -431,6 +431,9 @@ test('redact hides a quoted value to the end of its line (SCAN-1, Codex reviews 
     // separator; and an unquoted value's marker is not read as an array by the second pass, so the next field stays.
     [`{"${pw}":"abc${bt}defg"}`, `{"${pw}":[REDACTED]`],
     [`{"${pw}":"${bt}\\"abcdefghij"}`, `{"${pw}":[REDACTED]`],
+    // Review 5: a backslash is an ordinary character in PowerShell, also before an escaped quote.
+    [`@{ '${pw}' = 'ab\\cd123' }`, `@{ '${pw}' = [REDACTED]`],
+    [`"${pw}" = "\\${bt}"abcdefghij"`, `"${pw}" = [REDACTED]`],
     [`"${pw}"${' '.repeat(11)}:${' '.repeat(40)}"abcdefghij"`, `"${pw}"${' '.repeat(11)}:${' '.repeat(40)}[REDACTED]`],
     [`"${pw}":\u0085"abcdefghij"`, `"${pw}":\u0085[REDACTED]`],
     [`{"${pw}":12345678,"x":true}`, `{"${pw}":[REDACTED],"x":true}`],
