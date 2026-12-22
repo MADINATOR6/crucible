@@ -59,7 +59,7 @@ What they praised in ours: the opening words, the story, the black gap before th
 
 **The lesson for the guide:** it was too careful. It warned against moves ("three of four cuts are hard", "a spin is cheap") where the better film moved all the time. Section 1 and 4 now ask for movement; the tool learned `turn` and `"keep": "any"`.
 
-**The rocket again, same day, with the guide of round two: 2 to 2,** all four narrow (round one was 0 to 4). The same judges' brief, the same rival film. For it: one look from start to end, a drop with a new picture, the last line. Against it, all four: three seconds after the drop it goes back to people boarding and a hatch being closed.
+**The rocket again, same day, with the guide of round two: 2 to 2,** all four narrow (round one was 0 to 4). A real tie: every judge took the film that was named second, whichever it was. All the 4 to 0 results held in both orders. The same judges' brief, the same rival film. For it: one look from start to end, a drop with a new picture, the last line. Against it, all four: three seconds after the drop it goes back to people boarding and a hatch being closed.
 
 **Round three, a job nobody had tuned anything for: the guide won 4 to 0,** all four narrow. A raft in a rapid (Bureau of Land Management, Creative Commons BY 2.0, shaky recordings on board), a third song, new builders and judges.
 
