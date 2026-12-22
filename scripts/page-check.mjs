@@ -1,8 +1,8 @@
 // Visits a web page like a guest would and fails on what a guest would notice (SHOWPIECE-1).
 //   node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled, default 5>]
 //   node scripts/page-check.mjs --test
-// Four visits in an invisible Chrome, one after the other: a desk, a small phone, a guest who asked for less motion, and a
-// guest whose network blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out
+// Four visits in an invisible Chrome, one after the other: a desk (at its end also at 720 px, half a window), a small phone, a guest
+// who asked for less motion, and a guest whose network blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out
 // (default media-out/look/<name>). FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
 // It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 no browser here.
 // Playwright and Chrome: CRUCIBLE_PLAYWRIGHT_DIR and CRUCIBLE_CHROME_EXE, with the same defaults as scripts/flow.mjs; where
@@ -120,6 +120,7 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
   const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
+  const sticksOut = (where, f) => verdict(`${where}: nothing sticks out`, f.wide > 1 && (f.still ? 'look' : true), `${f.wide}px wider than the screen${f.still ? ' and out of reach, fine only for a picture' : ''}: ${few(f.culprits)}`);
   const browser = shared || await start(chromium);
   try {
     const desk = await browser.newContext(); const lab = await desk.newPage();   // an empty page that measures pictures
@@ -162,13 +163,15 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
       verdict('quiet in a hidden tab', await hears(v.page) && 'look', 'sound still runs when the tab is hidden'); await v.page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
     }
     await v.page.mouse.move(720, 450); await v.page.mouse.wheel(0, 900); await v.page.waitForTimeout(900); await v.shot('scrolled');
+    await v.page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await v.page.setViewportSize({ width: 720, height: 800 }); await v.page.waitForTimeout(900); await v.shot('half a window'); const half = await v.page.evaluate(FACTS, 720);   // or the pane beside a chat; before the script errors, so that one from resizing counts too
+    sticksOut('half a window', half); verdict('half a window: no cut words', half.cut.length > 0 && 'look', few(half.cut));
     verdict('no script error', v.errors.length > 0, few([...new Set(v.errors)])); verdict('no missing file', v.missing.length > 0, few([...new Set(v.missing)]));
     verdict('weight', v.bytes() > 6e6 && 'look', `${(v.bytes() / 1e6).toFixed(1)} MB to load`); hosts = [...v.hosts]; bytes = v.bytes(); await v.close();
 
     // 2. a small phone
     v = await visit({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await v.page.waitForTimeout(wait * 1000); await v.shot('phone'); const p = await v.page.evaluate(FACTS, 360);
     await v.page.evaluate(() => scrollBy(0, innerHeight * .9)); await v.page.waitForTimeout(700); await v.shot('phone, scrolled');
-    verdict('phone: nothing sticks out', p.wide > 1 && (p.still ? 'look' : true), `${p.wide}px wider than the screen${p.still ? ' and out of reach, fine only for a picture' : ''}: ${few(p.culprits)}`); verdict('phone: no cut words', p.cut.length > 0 && 'look', few(p.cut));
+    sticksOut('phone', p); verdict('phone: no cut words', p.cut.length > 0 && 'look', few(p.cut));
     verdict('phone: controls fit a finger', p.under24.length ? true : p.under44.length ? 'look' : false, p.under24.length ? `under 24px: ${few(p.under24)}` : `under 44px: ${few(p.under44)}`);
     const all = k => [...new Set([...d[k], ...p[k]])]; verdict('words are big enough', all('tiny').length ? true : all('small').length ? 'look' : false, all('tiny').length ? `under 11px: ${few(all('tiny'))}` : `under 13px: ${few(all('small'))}`);
     verdict('words stand out', all('faint').length ? true : all('pale').length ? 'look' : false, all('faint').length ? `contrast under 3: ${few(all('faint'))}` : `contrast under 4.5: ${few(all('pale'))}`);
@@ -208,6 +211,7 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
 const GOOD = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Good page</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}main{padding:24px 24px 900px}button{font:inherit;min-height:48px;padding:0 20px;background:#123;color:#fff;border:0}@keyframes go{to{transform:translateX(100px)}}#b{width:200px;height:200px;background:#c33;animation:go 1s infinite alternate}@media(prefers-reduced-motion:reduce){#b{animation:none}}</style></head><body><main><h1>Good page</h1><p id="t">Words that can be read, on every screen.</p><button id="go">Start</button> <button id="s" aria-pressed="true">Sound on</button><div id="b"></div></main><script src="OTHER/lib.js"></script><script>let c;const hush=()=>c&&(document.hidden?c.suspend():c.resume());document.addEventListener('visibilitychange',hush);go.onclick=()=>{c??=new AudioContext();const o=c.createOscillator();o.connect(c.destination);o.start();t.textContent='Started, and the page changed its words for you.';document.body.style.background='#fed'};s.onclick=()=>{s.textContent=s.textContent==='Sound on'?'Sound off':'Sound on';document.body.style.background='#def';go.onclick()}</script></body></html>`;
 const BAD = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;touch-action:none}@keyframes go{to{transform:translateX(600px)}}#b{width:400px;height:300px;background:#c33;animation:go .7s infinite alternate}</style></head><body><p id="t" style="width:1300px">Loading…</p><button id="go" style="width:300px;height:80px">Begin</button><button style="width:14px;height:14px;padding:0"></button><p style="font-size:9px">tiny words here</p><p style="color:#bbb;font-size:18px">faint words here</p><div id="b"></div><img src="gone.png" alt="a picture"><div style="height:4000px"></div><script src="OTHER/lib.js"></script><script>go.onclick=()=>{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start()};if(window.lib)t.textContent='The page has all its words now, because the library arrived in time for this guest.';addEventListener('load',()=>{throw new Error('planted')})</script></body></html>`;
 const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Waits</title><style>body{margin:0;background:linear-gradient(#030308,#05060b);color:#ccc;font:13px sans-serif}p{position:fixed;top:50%;left:50%;margin:0}</style></head><body><p>Compiling</p></body></html>`;
+const HALF = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Half</title><style>body{margin:0;padding:24px;font:17px/1.5 sans-serif;background:#fff;color:#111}.row{display:grid;grid-template-columns:420px 420px;gap:20px}@media(max-width:600px){.row{display:block}}.row div{background:#cde;padding:20px 0}</style></head><body><h1>Two columns</h1><div class="row"><div>The first column has words of its own.</div><div>The second column has words that run on past the middle of a desk.</div></div></body></html>`;   // breaks only between a phone and a desk
 // The kit goes into every page we build, so its promises are tested here too, on a page without a canvas.
 const kitFile = path.join(repo, '.claude', 'skills', 'showpiece', 'template', 'kit.js');
 const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}.scene{touch-action:pan-y}@layer page{:where(.late){touch-action:pan-y}}</style></head><body><div id="it"></div><div id="wide" class="scene"></div><script src="kit.js"></script><script>
@@ -255,12 +259,14 @@ async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
-    for (const [name, html] of [['good', GOOD], ['bad', BAD], ['waits', WAITS]]) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); }
+    for (const [name, html] of [['good', GOOD], ['bad', BAD], ['waits', WAITS], ['half', HALF]]) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits] = await Promise.all([...['good', 'bad', 'waits'].map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits, half] = await Promise.all([...['good', 'bad', 'waits', 'half'].map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
+    say('finds: a page that breaks only in half a window, and nothing else there', half.fail.length === 1 && half.fail[0].startsWith('half a window: nothing sticks out: 164px'), half.fail.join(' | ') || 'nothing failed');
+    say('notices words cut in half a window', half.look.some(f => f.startsWith('half a window: no cut words')), half.look.join(' | '));
     say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);
