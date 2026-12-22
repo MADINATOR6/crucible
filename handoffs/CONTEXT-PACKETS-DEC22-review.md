@@ -9,3 +9,9 @@ Base: shared Crucible workflow `5b88337` (local branch `dot/context-packets-dec2
 - In a separate cold-read exercise, a fresh Dot correctly identified the current r8 test and Casey's review, rejected the historical release/sibling approval, and treated absent T8 evidence as unverified. This was a synthetic exercise, not a new Claude/Gemini/Duet live run.
 - The first broader dispatcher run caught two draft defects (heading-only test input, displaced filename at end of prompt); the focused rerun covers both fixes. No complete cross-provider live run, release, or production telemetry.
 - Next: reviewer inspects this patch against current main, runs the full fake-provider dispatcher regression if desired, then integrates only via the normal review path. Rollback needs no migration: revert this commit; existing briefs and historical evidence remain unchanged.
+
+## Modular subject routing
+
+`Start Here.md` and the context guide link to `Reference/Project playbooks.md`, with 12 stable subject IDs. Four new short modules cover unmatched subject needs; eight routes point to existing canonical specialist skills. Universal rules, historical work, provider settings and original assets were not copied or edited. Optional CLI input is explicit subject IDs: it prints only the selected paths and starts no agent or paid provider.
+
+`node --test scripts/test-project-playbooks.mjs`: 4/4 passed, covering stable/unique entries, duplicate canonical targets, source/entry links, mixed selected IDs vs game, missing/unknown selection and competing providers. The lookup deals in paths, not semantic classification or real-provider enforcement. Normal task scope and review remain authoritative.

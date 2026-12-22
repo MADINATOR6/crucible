@@ -2,6 +2,8 @@
 
 One project ID, one current brief, one next owner. This is a **reading route**, not a new source of authority. Do not create a second status board or replace source files with a summary.
 
+[Choose subject playbooks](<Project playbooks.md>) only for the deliverable in this brief.
+
 ## Start or resume
 
 1. Keep the normal repository and provider instructions, including mandatory lessons, permissions and review gates. Read the **original current brief** and check its revision or commit; a newer filename or timestamp alone is not proof.
