@@ -311,7 +311,11 @@ export function briefSafe(text, root = ROOT, opts = {}) {
   const hits = scanText(text, root, opts);
   return { ok: hits.length === 0, hits };
 }
-// Added lines of a diff, per file: secrets, private data, and files under the privacy excludes.
+// Added lines of a diff, per file: secrets, private data, and files under the privacy excludes. Each added line is read on
+// its own, and lines added next to each other are also read together, since a key and its value, or a private key, can
+// stand on lines of their own.
+// ponytail: only added lines are read, so a value added under a key that was already there passes; the upgrade reads the
+// file at the tip and reports a match that touches an added line. A split secret with an unchanged line inside passes too.
 export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   const problems = [];
   const names = git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
@@ -326,13 +330,19 @@ export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   const diff = d.out;
   // A file's header runs from "diff --git" to its first "@@"; after that every "+" line is an added line, one that
   // starts "++" included (it shows as "+++ ..." in the diff).
-  let file = null, inHunk = false;
+  let file = null, inHunk = false, run = [], alone = false;
+  const endRun = () => {
+    if (run.length > 1 && !alone && scanText(run.join('\n'), root, { allowEmails }).some((h) => h.kind === 'secret')) problems.push(`${file}: added lines, read together, hold a secret-like value`);
+    run = []; alone = false;
+  };
   for (const line of diff.split('\n')) {
-    if (line.startsWith('diff --git ')) { file = null; inHunk = false; continue; }
+    if (line.startsWith('diff --git ')) { endRun(); file = null; inHunk = false; continue; }
     if (!inHunk) { if (line.startsWith('+++ ')) file = line.slice(4).replace(/^"?b\//, ''); else if (line.startsWith('@@')) inHunk = true; continue; }
-    if (!line.startsWith('+')) continue;
-    for (const h of scanText(line.slice(1), root, { allowEmails })) problems.push(`${file}: added line holds ${h.kind === 'secret' ? 'a secret-like value' : h.kind === 'email' ? `a private email address (${h.value})` : `a ${h.kind}`}`);
+    if (!line.startsWith('+')) { if (!line.startsWith('\\')) endRun(); continue; } // "\ No newline at end of file" ends no run
+    run.push(line.slice(1)); const hits = scanText(line.slice(1), root, { allowEmails }); alone ||= hits.some((h) => h.kind === 'secret');
+    for (const h of hits) problems.push(`${file}: added line holds ${h.kind === 'secret' ? 'a secret-like value' : h.kind === 'email' ? `a private email address (${h.value})` : `a ${h.kind}`}`);
   }
+  endRun();
   return [...new Set(problems)];
 }
 

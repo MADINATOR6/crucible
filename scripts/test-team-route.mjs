@@ -273,6 +273,20 @@ test('guard: a forged end marker cannot close the wrapper; injection and secret 
   const blob = sh(root, ['rev-parse', 'HEAD:z.txt']); rmSync(join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
   assert.ok(guard.scanDiff('HEAD~1', 'HEAD', root).some((x) => /could not be read in full/.test(x)), 'a diff git could not give fails closed');
 });
+test('guard diff: a secret split over added lines is caught; lines that were not added together are not joined', () => {
+  const root = fixture(); const put = (name, text) => { writeFileSync(join(root, name), text); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', name]); };
+  const pw = ['pass', 'word'].join(''); const val = 'v'.repeat(12); const together = (x) => /: added lines, read together, hold a secret-like value$/.test(x);
+  const diff = () => guard.scanDiff('HEAD~1', 'HEAD', root);
+  put('a.yaml', `one: 1\n${pw}:\n  ${val}\ntwo: 2\n`); assert.deepEqual(diff().map(together), [true], 'a key and its value on two lines');
+  assert.ok(diff()[0].startsWith('a.yaml: '), diff()[0]);
+  assert.equal(cli(root, ['guard', 'diff', '--base', 'HEAD~1']).status, 1, 'the command, as the gate, refuses it');
+  put('b.yaml', `${pw}:\n\n  ${val}`); assert.deepEqual(diff().map(together), [true], 'a blank line between, and no line break at the end');
+  // Two files, or two places in one file, are not read together: neither line follows the other.
+  writeFileSync(join(root, 'c.md'), `${pw}:\n`); put('d.md', `${val}\n`); assert.deepEqual(diff(), []);
+  put('e.md', 'first\nkept\nlast\n'); put('e.md', `first\n${pw}:\nkept\n${val}\nlast\n`); assert.deepEqual(diff(), []);
+  // A line that holds a whole secret is reported once, as before.
+  put('f.md', `x\n${pw}: ${val}\ny\n`); assert.deepEqual(diff(), ['f.md: added line holds a secret-like value']);
+});
 test('supply chain: a typosquat of a popular package is caught', () => {
   assert.equal(guard.typosquatOf('expres', ['express', 'react']), 'express');
   assert.equal(guard.typosquatOf('express', ['express']), null);
