@@ -1,6 +1,6 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-22 14:59Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-22 15:26Z.
 
 One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation. n/a means no reading and no known limit (UNKNOWN), never zero.
 
@@ -19,7 +19,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| shared_chatgpt_codex_allowance | `███████░░░` | 72% | 2.074068 fraction in 56 row(s), 56 estimated | info | api | 2026-12-22 14:58Z | 2026-12-26 22:21Z | 91% | 130% | 52% |
+| shared_chatgpt_codex_allowance | `████████░░` | 80% | 2.181727 fraction in 58 row(s), 58 estimated | info | api | 2026-12-22 15:26Z | 2026-12-22 16:15Z | 26% | 79% | 187% |
 | codex_cloud_tasks | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | codex_delegated_from_dots | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | dots_separate_allowance | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -32,7 +32,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | google_ai_pro_quota (worst of its parts) | `██████████` | 100% est. | – | stop | api STALE | 2026-12-21 04:36Z | – | n/a | n/a | n/a |
-| antigravity_gemini_models | `█████░░░░░` | 47% est. | 0.192198 fraction in 22 row(s), 22 estimated | ok | api STALE | 2026-12-21 04:36Z | 2026-12-27 05:28Z | 103% | 150% | 134% |
+| antigravity_gemini_models | `█████░░░░░` | 47% est. | 0.192198 fraction in 22 row(s), 22 estimated | ok | api STALE | 2026-12-21 04:36Z | 2026-12-27 05:28Z | 103% | 150% | 135% |
 | antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api STALE | 2026-12-21 04:36Z | 2026-12-23 16:14Z | 100% | 0% | 0% |
 | antigravity_remote_sessions | `··········` | n/a | 3 sessions in 3 row(s), 3 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | antigravity_sandbox_resources | `··········` | n/a | 1.774222 vcpu-hours in 19 row(s), 19 estimated | unknown | – | – | – | n/a | n/a | n/a |
@@ -99,13 +99,13 @@ Cost = the largest share of a quota window each run used (official after a recon
 | CAPS-1 | 0.22071 |
 | DOCS-1 | 0.080802 |
 | BATCH-REVIEW-6 | 0.067434 |
+| COLAB-GUARD-1-review9 | 0.062618 |
 | SCAN-1-review6 | 0.062042 |
 | COLAB-GUARD-1-review8 | 0.058265 |
 | COLAB-GUARD-1-review3 | 0.057262 |
 | COLAB-GUARD-1-review5 | 0.055519 |
 | COLAB-GUARD-1-review7 | 0.055312 |
 | SCAN-1-review2 | 0.053605 |
-| COLAB-GUARD-1-review6 | 0.053026 |
 
 ## Top burners per provider this week
 
@@ -113,7 +113,7 @@ Cost = the largest share of a quota window each run used (official after a recon
 | --- | --- | --- | --- |
 | openai | shared_chatgpt_codex_allowance | codex-cli / CAPS-1 | 22% of a window |
 | openai | shared_chatgpt_codex_allowance | codex-cli / BATCH-REVIEW-6 | 7% of a window |
-| openai | shared_chatgpt_codex_allowance | codex-cli / SCAN-1-review6 | 6% of a window |
+| openai | shared_chatgpt_codex_allowance | codex-cli / COLAB-GUARD-1-review9 | 6% of a window |
 | google | antigravity_gemini_models | antigravity-cli / DOCS-1 | 8% of a window |
 | google | gemini_cli_usage | antigravity-cli / DOCS-1 | 383823 tokens |
 | google | antigravity_sandbox_resources | antigravity-cli / DOCS-1 | 0.645444 vcpu-hours |
@@ -126,7 +126,7 @@ Cost = the largest share of a quota window each run used (official after a recon
 | antigravity-remote | 6 | 0 | 0 | 0 | 0 |
 | dots | 2 | 0 | 0 | 0 | 0 |
 | claude-code-cloud | 5 | 0 | 0 | 0 | 0 |
-| codex-cli | 56 | 0 | 2.174068 | 0 | 0 |
+| codex-cli | 58 | 0 | 2.281727 | 0 | 0 |
 
 ## Per day
 
@@ -134,9 +134,9 @@ Cost = the largest share of a quota window each run used (official after a recon
 | --- | --- | --- | --- | --- |
 | 2026-12-20 | 70 | 728484 | 0.663253 | 0 |
 | 2026-12-21 | 47 | 383823 | 1.29606 | 0 |
-| 2026-12-22 | 9 | 0 | 0.425906 | 0 |
+| 2026-12-22 | 11 | 0 | 0.533565 | 0 |
 
-Attributed rows (task id and correlation id): 79%. Cost per task: 0.042593; per merged task: 0.079779; per failed task: 0.014937.
+Attributed rows (task id and correlation id): 80%. Cost per task: 0.042981; per merged task: 0.079779; per failed task: 0.014937.
 
 ## Dots swarm
 

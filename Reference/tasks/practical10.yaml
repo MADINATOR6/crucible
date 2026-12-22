@@ -47,7 +47,7 @@
       "branch": "claude/scan-google-tokens",
       "risk": "high",
       "mergeExpected": true,
-      "owns": ["ccx/policy.json", "scripts/test-ccx.ps1", "scripts/test-ccx-linux.ps1", "scripts/test-team-route.mjs", "tools/codex-mcp/src/redact.js", "tools/codex-mcp/test/bridge.test.js", "handoffs/SCAN-1-report.md"],
+      "owns": ["ccx/policy.json", "scripts/team/core.mjs", "scripts/test-ccx.ps1", "scripts/test-ccx-linux.ps1", "scripts/test-team-route.mjs", "tools/codex-mcp/src/redact.js", "tools/codex-mcp/test/bridge.test.js", "handoffs/SCAN-1-report.md"],
       "task": "The secret scan and the redaction catch Google access tokens (ya29.), refresh tokens (1//) and a secret under a quoted key, in ccx's policy, which ccx and team-route both read, and in the Codex bridge's own list.",
       "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check && node --test --test-timeout=60000 tools/codex-mcp/test/bridge.test.js && pwsh -NoProfile -File scripts/test-ccx-linux.ps1"],
       "reviewer": "codex-cli",
