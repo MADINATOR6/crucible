@@ -38,7 +38,7 @@ Codex models (2026-11-24, astra updated 2026-12-14): gpt-6.2-sol (routine, norma
 
 Dots builds, Codex checks (2026-12-20, user decision; AGENTS.md Roles has the rule): when a job is large or splits into parallel parts, offer the user a Dots brief (Reference/Dots.md, Building jobs, with its first lines unchanged) before you spend Codex or your own quota on it; you join, test and review what comes back, and what you change while joining gets its usual check by Codex or Gemini. Your own Codex calls stay short: one check per finished change, with a narrow brief.
 
-Products archived (2026-11-29, ARCHIVE-2): the lifting tracker, Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. Reviving a product (moving it back, restoring its workflow and checks) is its own task.
+Products archived (2026-11-29, ARCHIVE-2): Social Studio, finance shorts and Instagram carousels sit unchanged in `archive/`, and the Pages workflow is archived with them, so a push to the base branch publishes nothing. The lifting tracker is back in `lifting-tracker/` (LIFT-0, 2026-12-07). Reviving a product (moving it back, restoring its workflow and checks) is its own task.
 
 Pages that impress (2026-12-21, SHOWPIECE-1, user request): before you build or restyle a page, demo, small tool, invitation or dashboard that a client, customer or guest will see, load `/showpiece`; AGENTS.md (External Tools) has the rule for all agents. When you write a Dots brief for such a page, attach the skill and its kit.
 
