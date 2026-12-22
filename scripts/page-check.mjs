@@ -1,9 +1,9 @@
 // Visits a web page like a guest would and fails on what a guest would notice (SHOWPIECE-1).
 //   node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled, default 5>]
 //   node scripts/page-check.mjs --test
-// Five visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
-// on the way, a guest who asked for less motion, and a guest whose network blocks every other host. Writes look.jpg (all pictures on
-// one sheet) and look.json into --out (default media-out/look/<name>). FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
+// Six visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
+// on the way, a phone held sideways, a guest who asked for less motion, and a guest whose network blocks every other host. Writes look.jpg
+// (all pictures on one sheet) and look.json into --out (default media-out/look/<name>). FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
 // It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 no browser here.
 // Playwright and Chrome: CRUCIBLE_PLAYWRIGHT_DIR and CRUCIBLE_CHROME_EXE, with the same defaults as scripts/flow.mjs; where
 // those are missing (a cloud session on Linux), the installed `playwright` package and the browser it brings along.
@@ -96,6 +96,32 @@ const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome 
     sound: controls.some(e => /sound|mute|music|audio|volume|quiet/i.test(name(e) + ' ' + (e.getAttribute('aria-label') || '') + ' ' + e.title)),
   };
 };
+const CLASH = () => {   // placed words (fixed or absolute) that lie on other placed words, as a guest sees them. It scrolls and changes the page, so it comes last
+  const css = getComputedStyle, texts = [], found = [], known = new Map(), home = scrollY, walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let spot = home;
+  for (let n = walk.nextNode(); n && texts.length < 3000; n = walk.nextNode()) {
+    const e = n.parentElement, words = n.data.trim().replace(/\s+/g, ' ').slice(0, 40), range = document.createRange(); if (!words || !e.checkVisibility({ checkOpacity: true })) continue;
+    let box = e; while (box && !/fixed|absolute/.test(css(box).position)) box = box.parentElement; if (!box) continue;
+    range.selectNodeContents(n); texts.push({ n, e, box, words, rects: [...range.getClientRects()] });   // the words, not the box: a heading's box runs the full width
+  }
+  // elementsFromPoint knows what a guest sees, with two gaps: words that run out of their own block (so every text gets an element of its own) and whatever lets the finger through (so nothing does any more)
+  for (const t of texts) if (!(t.e instanceof SVGElement)) { t.n.replaceWith(t.e = document.createElement('font')); t.e.append(t.n); }   // <font>: pages give their spans a look. After all the measuring: in between, every text would cost a new layout
+  const all = new CSSStyleSheet(); all.replaceSync('*{pointer-events:auto!important}'); document.adoptedStyleSheets.push(all);
+  const lines = texts.flatMap(({ e, box, words, rects }) => rects.map(r => ({ e, box, words, left: r.left, right: r.right, top: r.top + home + r.height * .2, bottom: r.bottom + home - r.height * .2 })));   // without the air above and below the letters
+  const [root, body] = [document.documentElement, document.body].map(e => css(e).overflowY), still = /hidden|clip/.test(root === 'visible' ? body : root);   // a guest cannot scroll there
+  const at = (x, y) => document.elementsFromPoint(x, y - scrollY), solid = n => +(/(?<=^rgba.*, |\/ )[\d.]+(?=\)$)/.exec(css(n).backgroundColor) ?? 1);
+  const shows = l => [.1, .5, .9].some(k => { let through = 1; for (const n of at(l.left + (l.right - l.left) * k, (l.top + l.bottom) / 2)) { if (n === l.e) return true; if ((through *= 1 - solid(n)) < .1) return false; } });   // hidden once less than a tenth shines through what lies on top
+  const visible = box => known.get(box) ?? known.set(box, lines.some(l => l.box === box && shows(l))).get(box);   // some of its words: a box wholly behind a waiting screen or a solid card disturbs nobody
+  const flows = (n, box) => n.offsetWidth > document.documentElement.clientWidth * .9 && (n === box && n.offsetHeight > innerHeight + 1 || n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(css(n).overflowY)) || n !== box && flows(n.parentElement, box);   // the page itself, placed or in a frame: its words scroll away under a bar
+  for (const [i, a] of lines.entries()) for (let j = i + 1; j < lines.length && found.length < 20; j++) {
+    const b = lines[j], left = Math.max(a.left, b.left), right = Math.min(a.right, b.right), top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom), y = (top + bottom) / 2;
+    if (right - left < 2 || bottom - top < 2 || a.box === b.box || found.some(f => f.boxes.has(a.box) && f.boxes.has(b.box))) continue;
+    if (a.words === b.words || (a.words + b.words).length < 3) continue;   // a word on its own copy is an effect, two single letters are a ring or a headline set letter by letter
+    const to = still || y >= home && y < home + innerHeight ? home : y - innerHeight / 2; if (to !== spot) { scrollTo({ top: spot = to, behavior: 'instant' }); known.clear(); }
+    const stack = visible(a.box) && visible(b.box) ? at((left + right) / 2, y) : [], [over, under] = [a, b].sort((p, q) => stack.indexOf(p.e) - stack.indexOf(q.e));
+    if (stack.includes(a.e) && stack.includes(b.e) && !flows(under.e, under.box)) found.push({ boxes: new Set([a.box, b.box]), says: `"${over.words}" on "${under.words}"` });
+  }
+  return found.map(f => f.says);
+};
 const FRAMES = () => new Promise(done => { let n = 0; const t0 = performance.now(), f = t => { n++; t - t0 < 1000 ? requestAnimationFrame(f) : done(Math.round(n / (t - t0) * 1000)); }; requestAnimationFrame(f); });
 const DRAWS = () => document.body && new Promise(done => { requestAnimationFrame(() => done(true)); setTimeout(done, 2000, false); });   // not while a script file in the <head> holds back the page
 const MAIN = () => {   // the biggest harmless button in view
@@ -119,11 +145,12 @@ function known(target) {   // an address, or a page or folder that is there
   if (stat.isDirectory() && !fs.existsSync(path.join(dir, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
   return { web, stat, dir };
 }
-async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {}) {
+async function check(chromium, target, { out, wait = 5, limit = 105, shared } = {}) {
   const t0 = Date.now(), { web, stat, dir } = known(target);
   const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
   const verdict = (what, bad, note) => { (bad === 'look' ? look : bad ? fail : ok).push(bad ? `${what}: ${note}` : what); };
+  const sticksOut = (where, f) => verdict(`${where}: nothing sticks out`, f.wide > 1 && (f.still ? 'look' : true), `${f.wide}px wider than the screen${f.still ? ' and out of reach, fine only for a picture' : ''}: ${few(f.culprits)}`);
   const browser = shared || await start(chromium);
   try {
     const desk = await browser.newContext(); const lab = await desk.newPage();   // an empty page that measures pictures
@@ -174,7 +201,7 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
     // 2. a small phone
     v = await visit(PHONE); await v.page.waitForTimeout(wait * 1000); await v.shot('phone'); const p = await v.page.evaluate(FACTS, 360);
     await v.page.evaluate(() => scrollBy(0, innerHeight * .9)); await v.page.waitForTimeout(700); await v.shot('phone, scrolled');
-    verdict('phone: nothing sticks out', p.wide > 1 && (p.still ? 'look' : true), `${p.wide}px wider than the screen${p.still ? ' and out of reach, fine only for a picture' : ''}: ${few(p.culprits)}`); verdict('phone: no cut words', p.cut.length > 0 && 'look', few(p.cut));
+    sticksOut('phone', p); verdict('phone: no cut words', p.cut.length > 0 && 'look', few(p.cut));
     verdict('phone: controls fit a finger', p.under24.length ? true : p.under44.length ? 'look' : false, p.under24.length ? `under 24px: ${few(p.under24)}` : `under 44px: ${few(p.under44)}`);
     const all = k => [...new Set([...d[k], ...p[k]])]; verdict('words are big enough', all('tiny').length ? true : all('small').length ? 'look' : false, all('tiny').length ? `under 11px: ${few(all('tiny'))}` : `under 13px: ${few(all('small'))}`);
     verdict('words stand out', all('faint').length ? true : all('pale').length ? 'look' : false, all('faint').length ? `contrast under 3: ${few(all('faint'))}` : `contrast under 4.5: ${few(all('pale'))}`);
@@ -198,11 +225,15 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
       verdict('phone, scripts late: something to read', (empty || bare.shown < Math.max(40, p.shown * .4)) && 'look', empty ? 'empty, or nothing but a waiting line, before they arrive' : `${bare.shown} letters on the screen before they arrive, ${p.shown} afterwards`); await v.close();   // a waiting line has fewer than 40
     }
 
-    // 4. a guest who asked for less motion
+    // 4. a phone held sideways: wide enough for a desk layout, and so low that what hangs from the top meets what stands at the bottom
+    v = await visit({ ...PHONE, viewport: { width: 844, height: 390 } }); await v.page.waitForTimeout(wait * 1000); await v.shot('phone sideways'); sticksOut('phone sideways', await v.page.evaluate(FACTS, 844));
+    const clash = await v.page.evaluate(CLASH); verdict('phone sideways: no words on each other', clash.length > 0 && 'look', few(clash)); await v.close();
+
+    // 5. a guest who asked for less motion
     v = await visit({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await v.page.waitForTimeout(wait * 1000); const calm = await v.shot('less motion'); let moved = 0; for (const ms of [450, 800]) { await v.page.waitForTimeout(ms); moved = Math.max(moved, await share(calm, await v.shot())); }   // two uneven steps: a loop can stand at the same spot after one of them
     verdict('less motion is respected', moved > .01, `${(moved * 100).toFixed(0)}% of the picture still changes within a second`); verdict('less motion: not empty', await blank(calm), 'the page is empty for this guest'); await v.close();
 
-    // 5. a guest whose network blocks other hosts
+    // 6. a guest whose network blocks other hosts
     if (hosts.length) {
       v = await visit({ viewport: { width: 1440, height: 900 } }, true); await v.page.waitForTimeout(wait * 1000); const alone = await v.shot('other hosts blocked'), a = await v.page.evaluate(FACTS, 1440), waits = /\b(loading|compiling|preparing|warming|opening|starting)\b.{0,40}(…|\.\.\.)/i;
       const dead = await blank(alone) || waits.test(a.text) && !waits.test(d.text) || a.text.length < d.text.length * .4;
@@ -216,7 +247,7 @@ async function check(chromium, target, { out, wait = 5, limit = 90, shared } = {
       for (const [i, [label, s]] of list.entries()) { const m = new Image(); m.src = 'data:image/jpeg;base64,' + s; await m.decode(); const k = Math.min((W - 8) / m.width, (H - 30) / m.height), x = i % cols * W + 4, y = Math.floor(i / cols) * H; g.fillStyle = '#ffd76a'; g.fillText(label, x + 2, y + 18); g.drawImage(m, x, y + 26, m.width * k, m.height * k); }
       const b = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: .86 })).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); }, pictures);
     if (out) { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'look.jpg'), Buffer.from(sheet, 'base64')); fs.writeFileSync(path.join(out, 'look.json'), JSON.stringify({ page: target, fail, look, ok, fps, bytes, hosts, title: d.title, text: d.text?.slice(0, 1200) }, null, 1)); }
-    return { fail, look, ok, bytes, seconds: Math.round((Date.now() - t0) / 1000) };
+    return { fail, look, ok, labels: pictures.map(([label]) => label), bytes, seconds: Math.round((Date.now() - t0) / 1000) };
   } finally { if (!shared) await browser.close().catch(() => {}); own?.close(); }
 }
 
@@ -227,6 +258,8 @@ const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta 
 // Only its last script gives the phone its layout and fills its card; the twin has the same class in the HTML. The bar sticks out on purpose, with and without scripts.
 const LATE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Late</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111;overflow:hidden}main{width:1100px;padding:24px}.phone main{width:auto}i{display:block;width:500px;height:90px;background:#fc6;text-indent:340px}@media(max-width:600px){.card{opacity:0}.phone .card{opacity:1}}</style></head><body><main><h1>Late</h1><p>These words can be read at once, with or without a script.</p><p class="card">This card stays empty on a phone until the last script has come, though its words are in the HTML from the start and a fast machine never shows the gap.</p></main><i>Ferry</i><script src="last.js"></script></body></html>`;
 const LAST = "if (matchMedia('(max-width: 600px)').matches) document.body.className = 'phone'";
+// Upright and on a desk the card stands far below the heading; a phone held sideways is so low that they meet. In the twin the card steps aside there: it still lies on the heading's box, which runs the full width, but not on its words.
+const SIDE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Side</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}h1{position:absolute;top:24px;left:24px;right:24px;margin:0}div{position:fixed;left:24px;bottom:24px;width:300px;height:315px;padding:16px;background:#ffd8}</style></head><body><h1>Harbour Baths</h1><div>Open every day from six</div></body></html>`;
 // The kit goes into every page we build, so its promises are tested here too, on a page without a canvas.
 const kitFile = path.join(repo, '.claude', 'skills', 'showpiece', 'template', 'kit.js');
 const KIT = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kit</title><style>body{margin:0;height:100vh;overflow:hidden}#it{position:absolute;top:200px;width:100px;height:80px;background:#b5642b}.scene{touch-action:pan-y}@layer page{:where(.late){touch-action:pan-y}}</style></head><body><div id="it"></div><div id="wide" class="scene"></div><script src="kit.js"></script><script>
@@ -262,9 +295,38 @@ async function partsTest(browser, root, server, say) {
   say('hears what reaches the loudspeaker: nothing at first, a tone, one of two wires, nothing, a tone that repeats itself exactly', String(heard) === 'false,true,true,false,true', heard);
   fs.symlinkSync(root, path.join(root, 'other', 'out'), 'junction'); const ask = (file, host) => new Promise(r => { const u = new URL(file, server.url); http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: host || u.host } }, a => { a.resume(); r(a.statusCode); }); });
   const answers = [await ask('lib.js'), await ask('out/good/index.html'), await ask('lib.js', 'elsewhere.example')].join(' '); say('its server shows its own folder, to its own browser only', answers === '200 403 403', answers);
-  const q = await (await browser.newContext(PHONE)).newPage(), facts = async html => { await q.setContent('<!doctype html><meta name="viewport" content="width=device-width">' + html); return q.evaluate(FACTS, 360); };
+  const q = await (await browser.newContext(PHONE)).newPage(), facts = async (html, look = FACTS) => { await q.goto('about:blank'); await q.setContent('<!doctype html><meta name="viewport" content="width=device-width">' + html); return q.evaluate(look, 360); };
   const over = []; for (const css of ['', 'html,body{overflow:hidden}', 'main{position:absolute}']) over.push((await facts(`<style>body{margin:0}main{width:1100px}${css}</style><main>Desk</main>`)).full); say('measures how far a desk layout sticks out on a phone, also where html and body hide it', String(over) === '740,740,740', over);
   const { shown } = await facts('<h1>Behind a waiting screen</h1><p style="margin-top:3000px">Further down</p><div style="position:fixed;inset:0;background:#123">Wait</div>'); say('counts only the letters in sight, none behind a waiting screen or further down', shown === 4, shown);
+  // words on words: every case turns on one rule of CLASH
+  await q.setViewportSize({ width: 844, height: 390 }); const put = (css, words) => `<p style="position:absolute;margin:0;${css}">${words}</p>`, hours = 'Open every day from six', sign = put('left:40px;top:60px;font-size:30px', 'Harbour Baths'), card = css => put(`width:300px;padding:20px;${css}`, hours);
+  const page = '<br>Ordinary words'.repeat(60), bar = '<nav style="position:fixed;left:0;right:0;bottom:0;background:#fffc">Visit Prices Contact</nav>', low = put('left:40px;top:900px', 'Pool hall') + put('left:50px;top:904px', 'Changing rooms');
+  const meet = {
+    'a glass card over the whole sign': sign + card('left:20px;top:45px;background:#fffa'),
+    'a solid card over its end': sign + card('left:120px;top:45px;background:#fff'),
+    'a solid card over its second line': put('left:40px;top:60px;width:120px;font:30px/1 sans-serif', 'Harbour Baths') + put('left:20px;top:92px;width:300px;padding:2px 20px;background:#fff', hours),
+    'labels that let the finger through': put('left:40px;top:60px;pointer-events:none', 'Pool hall') + put('left:50px;top:64px;pointer-events:none', 'Changing rooms'),
+    'words that run out of their own box': put('left:40px;top:60px;width:60px;font-size:30px;white-space:nowrap', 'Harbour Baths') + card('left:120px;top:45px'),
+    'words in a drawing': '<svg style="position:absolute;left:0;top:0" width="400" height="200"><text x="40" y="90" font-size="30">Harbour Baths</text></svg>' + card('left:20px;top:45px'),
+    'a hint over a card that scrolls inside': `<div style="position:absolute;left:200px;top:20px;width:360px;height:330px;overflow:auto">${page}</div>` + put('left:200px;top:100px;font-size:60px', hours),
+    'a number on a word': put('left:40px;top:60px', 'Basket') + put('left:60px;top:60px', '3'),
+    'further down the page': `<div style="height:2000px"></div>${low}`,
+    'on a column that is covered further up': `<div style="position:absolute;left:40px;top:0;width:300px">${page}</div>` + put('left:0;top:0;width:400px;height:350px;padding:20px 40px;background:#fff', 'Welcome') + put('left:60px;top:900px', hours),
+  }, apart = {
+    'two words in one box': put('left:40px;top:60px', 'Harbour <span style="position:relative;left:-50px">Baths</span>'),
+    'a closed card': sign + card('left:20px;top:45px;opacity:0'),
+    'words for a screen reader': sign + put('left:40px;top:60px;width:1px;height:1px;overflow:hidden;white-space:nowrap', hours),
+    'labels behind a waiting screen': sign + card('left:20px;top:45px') + '<div style="position:fixed;inset:0;background:#123">Wait</div>',
+    'a label wholly under a solid card': put('left:60px;top:66px', 'Pool') + card('left:20px;top:45px;background:#fff'),
+    'a bar over the page': page + bar,
+    'a bar over a page that is itself placed': `<main style="position:absolute;width:100%">${page}</main>${bar}`,
+    'a bar over a page that scrolls in a frame': `<main style="position:fixed;inset:0"><div style="height:100%;overflow:auto">${page}</div></main>${bar}`,
+    'tight lines': put('left:40px;top:40px;font:700 60px/.9 sans-serif', 'Harbour') + put('left:40px;top:94px;font:700 60px/.9 sans-serif', 'Baths'),
+    'a word on its own copy': sign + put('left:42px;top:62px;font-size:30px;color:red', 'Harbour Baths'),
+    'a headline set letter by letter': put('left:40px;top:60px;font-size:60px', 'W') + put('left:80px;top:60px;font-size:60px', 'A'),
+    'past the edge of a page that cannot scroll': `<style>html{overflow:hidden}</style>${low}`,
+  };
+  for (const [name, cases, want] of [['reports words on words, once for every two boxes', meet, 1], ['says nothing where a guest sees no words on words', apart, 0]]) { const wrong = []; for (const [what, html] of Object.entries(cases)) { const got = await facts(html, CLASH); if (got.length !== want) wrong.push(`${what}: ${got.join(', ') || 'nothing'}`); } say(name, !wrong.length, wrong.join(' | ')); }
   for (const f of ['.env', 'server.key']) fs.writeFileSync(path.join(root, 'other', f), 'x');
   const kept = [await ask('.env'), await ask('server.key'), await ask('SERVER.key'), await ask('ENV~1'), await ask('./server.key::$DATA')]; say('its server keeps hidden files and keys from the page, by their other Windows names too', kept[0] === 403 && kept[1] === 403 && !kept.includes(200), kept.join(' '));
   const { chromiumSandbox } = await start({ launch: async options => options }); say("Chrome's own sandbox is on, except for root in a cloud container", chromiumSandbox === (process.getuid?.() !== 0), chromiumSandbox);
@@ -277,12 +339,12 @@ async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
-    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`) };
+    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`), side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>') };
     for (const [name, html] of Object.entries(pages)) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); fs.writeFileSync(path.join(dir, name, 'last.js'), LAST); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits, late, early, one] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits, late, early, one, side, aside] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
-    for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
+    for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone sideways: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
     const slow = 'phone, scripts late: ', seen = r => r.look.filter(f => f.startsWith(slow)).join(' | ');
     say('finds: a phone layout that only the last script sets, and no other fault on that page', late.fail.length === 1 && late.fail[0].startsWith(slow + 'right layout: 788px wider'), late.fail.join(' | '));
@@ -291,6 +353,9 @@ async function selfTest(chromium) {
     say('notices a card that stays empty until the scripts arrive', /something to read: 56 letters .* 178 afterwards/.test(seen(late)), seen(late));
     say('notices a waiting line, cut off at the side until the scripts arrive', /right layout: cut off.*something to read: 9 letters/.test(seen(waits)), seen(waits));
     say('notices a phone that stays empty while a script in the head is on its way', /something to read: empty/.test(seen(bad)), seen(bad));
+    const meet = 'phone sideways: no words on each other';
+    say('notices a card on a heading that meet only on a phone held sideways, and shows the picture', side.labels.includes('phone sideways') && !side.fail.length && side.look.includes(`${meet}: "Open every day from six" on "Harbour Baths"`), [...side.labels, ...side.fail, ...side.look].join(' | '));
+    say('the same page passes once the card steps aside, onto the box of the heading but not onto its words', !aside.fail.length && ['phone sideways: nothing sticks out', meet].every(f => aside.ok.includes(f)), [...aside.fail, ...aside.look].join(' | '));
     say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);
