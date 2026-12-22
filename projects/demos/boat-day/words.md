@@ -10,7 +10,7 @@ To check first: the invented place names (names 1 to 5), the headline, and in Ko
 | lead | Plan a day between small islands off Cebu, and leave with one clear message for the crew. | 세부의 작은 섬들을 도는 하루를 짜고, 선원에게 보낼 문의문 하나를 가져가세요. | セブの小さな島をめぐる一日を組み立て、乗組員に送る文章をひとつ持ち帰れます。 |
 | demo | Example | 예시 | 例 |
 | sun | Hour of the day. Drag the sun or use the arrow keys | 하루의 시간. 해를 끌거나 화살표 키를 사용하세요 | 一日の時刻。太陽を動かすか、矢印キーを使ってください |
-| hour | Hour of the day | 하루의 시간 | 一日の時刻 |
+| limit | Back by 17:00 | 17:00까지 귀항 | 17:00までに帰港 |
 | language | Language | 언어 | 言語 |
 | picture | A wooden boat with bamboo outriggers sails between small islands. The light follows the hour. | 대나무 아우트리거가 달린 나무배가 작은 섬 사이를 항해합니다. 빛은 시간에 따라 바뀝니다. | 竹のアウトリガーが付いた木の船が、小さな島の間を進みます。光は時刻とともに変わります。 |
 | port | In port | 항구 대기 | 港で待機 |
