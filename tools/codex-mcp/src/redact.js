@@ -31,8 +31,10 @@ const PATTERNS = [
   // Google sign-in tokens, bare: access tokens (ya29., with a .c. part from the metadata server) and refresh tokens (1//).
   // They come last, so everything the patterns above hide stays hidden, and Bearer first takes a token whole with anything
   // glued to it. When a pattern above took a piece out of a token, what is left on both sides of its marker goes too.
-  /(?<![0-9A-Za-z_])ya29\.(?:[0-9A-Za-z._-]{1,1024}(?:\[REDACTED\][0-9A-Za-z._-]{0,1024}){1,20}|[0-9A-Za-z._-]{20,1024})/g,
-  /(?<![0-9A-Za-z_])1\/\/(?:[0-9A-Za-z_-]{1,1024}(?:\[REDACTED\][0-9A-Za-z_-]{0,1024}){1,20}|[0-9A-Za-z_-]{20,1024})/g
+  /(?<![0-9A-Za-z_])ya29\.(?:[0-9A-Za-z._-]{1,1024}(?:\[REDACTED\][0-9A-Za-z._-]{0,1024}){1,20}|\[REDACTED\](?:[._-]{0,8}\[REDACTED\]){0,20}[._-]{0,8}[0-9A-Za-z](?:[0-9A-Za-z._-]{0,1024}\[REDACTED\]){0,20}[0-9A-Za-z._-]{0,1024}|[0-9A-Za-z._-]{20,1024})/g,
+  /(?<![0-9A-Za-z_])1\/\/(?:[0-9A-Za-z_-]{1,1024}(?:\[REDACTED\][0-9A-Za-z_-]{0,1024}){1,20}|\[REDACTED\](?:[_-]{0,8}\[REDACTED\]){0,20}[_-]{0,8}[0-9A-Za-z](?:[0-9A-Za-z_-]{0,1024}\[REDACTED\]){0,20}[0-9A-Za-z_-]{0,1024}|[0-9A-Za-z_-]{20,1024})/g,
+  // The same after Bearer and Basic, whose pattern stops at the marker of a piece that was taken out before it.
+  /\b((?:Bearer|Basic)[ \t]{1,10})\[REDACTED\](?=[._~+/=-]{0,8}(?:[A-Za-z0-9]|\[REDACTED\]))(?:[A-Za-z0-9._~+/=-]{0,1024}\[REDACTED\]){0,20}[A-Za-z0-9._~+/=-]{0,1024}/gi
 ];
 
 // Longest text any pattern above can claim from one secret (the JWT pattern: 3 + 512 + 4 + 8192 +

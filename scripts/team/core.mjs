@@ -54,10 +54,15 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const PHONE = /(?<![\w.])(?:\+?61[ -]?|0)4\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)/g;
 export function redactText(text, root = ROOT) {
   if (typeof text !== 'string') return text;
+  // The patterns that know the markers run last, over what everything else left: so they only ever hide more. Run before
+  // the addresses and phone numbers, one could take part of a number and leave the rest unknown to PHONE.
+  const list = patterns(root), late = (re) => re.source.includes('\\[REDACTED');
   let out = text;
-  for (const re of patterns(root)) out = out.replace(re, '[REDACTED:secret]');
+  for (const re of list) if (!late(re)) out = out.replace(re, '[REDACTED:secret]');
   out = out.replace(EMAIL, (m) => (PUBLIC_EMAIL.test(m) ? m : '[REDACTED:email]'));
-  return out.replace(PHONE, '[REDACTED:phone]');
+  out = out.replace(PHONE, '[REDACTED:phone]');
+  for (const re of list) if (late(re)) out = out.replace(re, '[REDACTED:secret]');
+  return out;
 }
 export function redactValue(value, root = ROOT) {
   if (typeof value === 'string') return redactText(value, root);

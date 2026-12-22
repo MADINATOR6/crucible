@@ -119,6 +119,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     // Codex's review 6: a token that holds what an earlier pattern takes; what is left on both sides goes too.
     [ya + 'a'.repeat(18) + '-' + ['s', 'k-'].join('') + 'b'.repeat(24), S], [rt + 'a'.repeat(18) + '-' + ['s', 'k-'].join('') + 'b'.repeat(24), S],
     ...[ya, rt].flatMap((t) => [5, 30].map((n) => [`${t}${'a'.repeat(n)}-AKIA${'B'.repeat(16)}-mid-AKIA${'C'.repeat(16)}-tail`, S])),
+    // Codex's review 7: the piece may stand at the token's start; and a token is 20 characters long or more.
+    ...[ya, rt].flatMap((t) => [[`${t}AKIA${'B'.repeat(16)}-tail`, S], [`${t}AKIA${'B'.repeat(16)}-AKIA${'C'.repeat(16)}-tail`, S], [t + 'a'.repeat(20), S]]),
+    [`"${pw}":=${'n'.repeat(10)}`, S], // `:` with `=` after it is no comparison
     ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
     [`"${pw}": ${'n'.repeat(10)}`, S], // an unquoted value runs to the next white space
   ];
@@ -131,12 +134,16 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     assert.equal(core.redactText(out, root), out, 'a second pass changes nothing');
     assert.ok(guard.scanText(text, root).some((h) => h.kind === 'secret'), text.slice(0, 20));
   }
+  // Codex's review 7: the new patterns run after the addresses and phone numbers, so they cannot cut one in two.
+  const phone = ['+614', '12345 678'].join(''); const mail = ['name.' + ya + 'c'.repeat(22), 'example.com'].join('@');
+  assert.equal(core.redactText(`"${pw}":${phone}`, root), `"${pw}":[REDACTED:phone]`); assert.equal(core.redactText(mail, root), '[REDACTED:email]');
+  assert.equal(core.redactText(`${ya}${'a'.repeat(5)}-${phone.replace(' ', '')}-tail`, root), S, 'a phone-shaped piece inside a token');
   // The end of the line is a line break: the next line is untouched.
   assert.equal(core.redactText(`${q(pw, 'abcdefghij')}\nnext line`, root), `${S}\nnext line`);
   const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
     `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
     q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "a longer value"}`,
-    `"${pw}": [REDACTED:secret],`, `${ya}[REDACTED]`, `${rt}[REDACTED:secret]`,
+    `"${pw}": [REDACTED:secret],`, `${ya}[REDACTED]`, `${rt}[REDACTED:secret]`, ya + 'a'.repeat(19), rt + 'a'.repeat(19),
     // Codex's review 4: a strict comparison, and an empty or short triple-quoted value before another field.
     `const a = "${pw}" ===fieldName;`, `const a = "${pw}" == fieldName;`, `{"${pw}": ${tq}${tq}, "x": "a longer value"}`, `{'${pw}': ${"'".repeat(6)}, 'x': 'a longer value'}`,
     `{"${pw}": ${tq}abc${tq}, "x": "a longer value"}`,

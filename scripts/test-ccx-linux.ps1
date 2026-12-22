@@ -318,10 +318,16 @@ try {
         # Codex's review 6: an earlier pattern takes a piece out of the token; what is left on both sides goes too.
         foreach ($t in ('ya' + '29.'), ('1' + '//')) { foreach ($n in 5, 30) {
             Assert ((Protect-CcxText ($t + ('a' * $n) + '-AKIA' + ('B' * 16) + '-tail')) -ceq '[REDACTED]') "a piece of a token stayed ($n)"
-        } }
+        }
+            # Review 7: the piece may stand at the token's start; 20 characters make a token, 19 do not.
+            Assert ((Protect-CcxText ($t + 'AKIA' + ('B' * 16) + '-tail')) -ceq '[REDACTED]') 'the tail after a piece at the start stayed'
+            Assert ((Protect-CcxText ($t + ('a' * 20))) -ceq '[REDACTED]') '20 characters were missed'
+            Assert ((Protect-CcxText ($t + ('a' * 19))) -ceq ($t + ('a' * 19))) '19 characters were taken for a token'
+        }
         # Fix round 2 (Codex's review 2): .NET's \s lacks U+FEFF, which JavaScript's has, so the policy spells out the union of both;
         # and the quoted key runs before the bare tokens, so the key goes with its token.
         $k = '"pass' + 'word":'
+        Assert ((Protect-CcxText ($k + '=' + ('n' * 10))) -ceq '[REDACTED]') 'a value after := was missed'
         Assert ((Protect-CcxText ($k + [string][char]0xFEFF + '"' + ('b' * 10) + '"')) -ceq '[REDACTED]') 'a value after U+FEFF was missed'
         Assert ((Protect-CcxText ('"access_' + 'token' + '": "' + 'ya' + '29.' + ('a' * 30) + '"')) -ceq '[REDACTED]') 'the quoted key did not run before the token'
         # Codex's review 4: a backtick inside a value is an ordinary character, and hides no escape after it.
