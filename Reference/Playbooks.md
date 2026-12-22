@@ -24,6 +24,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) `/showpiece` | Any page a client, customer or guest will see. The base for everything in this category | `.claude/skills/showpiece/SKILL.md` |
 | [Model pages](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/MODELS.md) | Which good page to learn from for which job | `.claude/skills/showpiece/MODELS.md` |
 | [Client demos](Client%20demos.md) | A demo for a trade, with an invented business: idea, facts, own look, 3D scene, one file for the phone | `Reference/Client demos.md` |
+| [Property pages](Property%20pages.md) | What is allowed on a page or film about homes for sale or rent, New South Wales and the Philippines | `Reference/Property pages.md` |
 | [Scroll site](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/scroll-site/SKILL.md) `/scroll-site` | A page that plays a film while you scroll | `.claude/skills/scroll-site/SKILL.md` |
 
 ## 2. 3D and pictures
@@ -45,6 +46,8 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | [2D animation](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/SKILL.md) `/animate-2d` | Animated shorts from idea to finished film | `.claude/skills/animate-2d/SKILL.md` |
 | [Creature motion](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/creature-motion.md) | How a long body moves in 2D | `.claude/skills/animate-2d/creature-motion.md` |
 | [Edit video](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/edit-video/SKILL.md) `/edit-video` | Films somebody recorded: talking head, screen, voice | `.claude/skills/edit-video/SKILL.md` |
+| [Beat edit](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/beat-edit/SKILL.md) `/beat-edit` | Cutting clips to music: car, sport, travel, hype | `.claude/skills/beat-edit/SKILL.md` |
+| [Video ad](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) `/video-ad` | An advert for a product, shop, service or event: promise, first two seconds, proof, one request | `.claude/skills/video-ad/SKILL.md` |
 
 ## 4. Selling
 
@@ -52,6 +55,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | --- | --- | --- |
 | [Client demos, sections 1, 2, 7 and 8](Client%20demos.md) | Choosing the trade, checking the facts, the first contact, work for a real client | `Reference/Client demos.md` |
 | [Income research](../handoffs/INCOME-1-report.md) | What sells online, at which price, with sources (December 2026) | `handoffs/INCOME-1-report.md` |
+| [Video ad, section 1](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) | The offer in five lines, before any film or page | `.claude/skills/video-ad/SKILL.md` |
 | Selling playbook | One pilot instead of ten apps: offers, test prices, when to stop | Private, in the user's Drive: `SELLING-PLAYBOOK.md` |
 
 Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's Drive.
