@@ -77,7 +77,7 @@ Short, concrete, kind, in the subject's own language. A choice says what it is f
 node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
 ```
 
-Four visits in an invisible Chrome (desk, small phone, less motion, other hosts blocked), about half a minute. It looks at 1440 and 360 px only, so look at 720 px yourself: that is about the width of a page beside the chat in Claude, or of half a window. A test page that stuck out by 164 px there passed with 0 failed (22 December 2026). Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
+Up to six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion with the window then halved, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
 
 1. Can I tell a friend in one sentence what happens when you touch it?
 2. Is the first picture finished, and would it look wrong with another client's name?
