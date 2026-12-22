@@ -53,6 +53,20 @@ Base: `projects/demos/lib/` (three.js 0.188 in one local file, and `stage.js` fo
 - **Limits:** under 250 draw calls and 300,000 triangles; repeated things as instances; draw only while something moves.
 - **The picture must exist without 3D.** When the browser has none, the numbers, controls and request still work and one line says why the picture is missing.
 
+Learned while building the twelve, so that nobody pays for it twice:
+
+| It went wrong | Do this |
+| --- | --- |
+| The page kept drawing at rest and a slow computer could not follow | A spring's `set()` wakes the loop, so never call it each frame with the same value. Count the frames at rest: the answer must be none, or one slow movement |
+| Fine with a fast graphics card, sticky without | Draw at .5 to .6 of the resolution while something moves and sharp once it rests |
+| 351 draw calls after "everything is merged" | Merge by material after building, not by object: 351 became 155 |
+| Picture, sign and headline showed three different numbers during a movement | Draw everything from the spring's present value, never from its target. One example, one final number, the same on every screen |
+| A message on the page vanished with the next redraw | Every word on the page comes from the state; nothing is written in once by hand |
+| The opening show went on for people with a screen reader | End it on `click` and `keydown` too; a screen reader sends no pointer event |
+| A drag broke off half way | Putting the dragged element into the page again ends its hold on the pointer. Move it, do not re-insert it |
+| Pulling felt nervous as the scene grew | When the camera backs away while a thing grows, give each step at least 5 px of hand travel |
+| The picture went blank under a scrolling panel on a small phone | Make the panel fit instead of scrolling over a 3D picture |
+
 ## 5. Test, look, judge
 
 1. `node scripts/page-check.mjs <page>`: no FAIL.
@@ -64,6 +78,17 @@ Base: `projects/demos/lib/` (three.js 0.188 in one local file, and `stage.js` fo
    - Does a press in the middle do nothing?
    - Does it take reading to see what one can do?
 4. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
+5. Take the judge's pictures after the opening show has ended, and three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
+
+What the judge saw and the builders and their coordinator had not, on ten pages that had passed every check:
+
+- **The picture broke the promise.** A clinic sells short waits; the scene showed eighty people in one line while the text sent them in groups of fifteen. Ask of every picture: is this what the owner promises, or what the owner fears?
+- **An open panel covered the thing being changed,** or the button for the next step, mostly on the phone and only after the first touch. Look at every state, not only the first.
+- **A part of a car, a table or a hand was named wrongly at the edge** (a mark on the gap between two doors). Put example marks in the middle of a part.
+- **No person is better than a poor person.** Hands without fingers and hair like helmets cost more than an empty place. A shirt on a table does the job of a shirt on a mannequin.
+- **Switches looked like choices, and two questions stood in one row** ("Plain" beside "Gloss"). One row, one question, with a short name in front.
+- **Two pages in one series had the same place and the same people,** although each looked right alone. Give places, figures and handles to one page each when you write the art directions.
+- **The lower half fell back to a form on flat colour.** Carry one object from the scene down to the request.
 
 ## 6. One file for the phone
 
@@ -76,3 +101,15 @@ Base: `projects/demos/lib/` (three.js 0.188 in one local file, and `stage.js` fo
 - Say that it is an example with an invented business and that nothing is connected.
 - Offer one pilot for one problem, with an end date and something to measure. Never bill for the demo nobody asked for.
 - The person who sells checks their own permission to work, tax and insurance first.
+
+## 8. When the client is real
+
+For a business that exists, and even more for family and friends. All of it stays in the user's private folder, never in this repository.
+
+1. **Read what they already show** (page, brochure, forms) and list every statement in it. What cannot be shown by a paper or a photo is left out, not improved.
+2. **Rules of the trade first, design second.** Look for the licence, the registration and the words a company may not use without them, at the authority's own page. Write findings as questions to the owner ("Do you have ...? Then add the number here"), not as accusations.
+3. **Mark every gap where it belongs,** `[TO ADD: licence number]`, in a colour nobody can miss. Never fill one with a likely value. A list of the gaps goes beside the draft.
+4. **Show the price only as they publish it,** and work the example out by hand once.
+5. **The draft says on itself that it is a draft.** Nothing goes onto their pages, and nobody is written to, before they say so.
+6. **Say plainly when a ready-made tool for a few hundred pesos or dollars does the job.** It costs an order now and then and brings the next one.
+7. Deliver three things together: what to fix this week, texts ready to paste, and the new page or brochure. A review alone gives them work; texts alone hide the reason.

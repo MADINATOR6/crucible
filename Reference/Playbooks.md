@@ -50,7 +50,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 
 | Playbook | Use it for | Path |
 | --- | --- | --- |
-| [Client demos, sections 1, 2 and 7](Client%20demos.md) | Choosing the trade, checking the facts, the first contact | `Reference/Client demos.md` |
+| [Client demos, sections 1, 2, 7 and 8](Client%20demos.md) | Choosing the trade, checking the facts, the first contact, work for a real client | `Reference/Client demos.md` |
 | [Income research](../handoffs/INCOME-1-report.md) | What sells online, at which price, with sources (December 2026) | `handoffs/INCOME-1-report.md` |
 | Selling playbook | One pilot instead of ten apps: offers, test prices, when to stop | Private, in the user's Drive: `SELLING-PLAYBOOK.md` |
 
