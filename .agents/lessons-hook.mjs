@@ -1,6 +1,6 @@
 // Antigravity runs this at the start of every conversation (hooks.json; the working folder is .agents). It points the
-// agent at LESSONS.md, because Antigravity reads only the first 24,000 bytes of AGENTS.md and never gets to its Lessons
-// section. The words are fixed on purpose: an agent takes what a hook says as a system instruction, and lessons are only
+// agent at LESSONS.md, because AGENTS.md asks for it only far down (until 2026-12-22 Antigravity never loaded that part).
+// The words are fixed on purpose: an agent takes what a hook says as a system instruction, and lessons are only
 // notes, so their text comes in through the agent's own file tool, as data. No file, no output.
 // node .agents/lessons-hook.mjs --check tests the form of LESSONS.md (or of the file named after it).
 import { existsSync, readFileSync } from 'node:fs';
