@@ -11,14 +11,15 @@ Sections 1 to 4 are the job and need only ffmpeg and a speech recogniser with wo
 
 ## 1. What the finished clip looks like
 
-Values for an upright clip, 1080x1920, 30 frames a second, 30 to 90 s. For recorded speech they replace "word-highlighted" and "a visual change every 2-4 s" in HANDOFF.md, Vertical social format: we followed those two lines in two blind trials, and the judges named the result as the main fault.
+Values for an upright clip, 1080x1920, 30 frames a second, 30 to 90 s. Where they differ from HANDOFF.md, Vertical social format, these win for recorded speech. They are a floor, not a look: after them comes your own eye on the finished frames.
 
-- **First picture = the promise.** Large lettering from frame 1 says the whole gain in the speaker's own words (what, how much, for whom), readable without sound, clear of the face, up for 2.5 to 4 s. The voice starts within 0.3 s. No fade-in, no logo, no greeting.
+- **First picture = the promise.** From frame 1 at most ten words say the whole gain (how many, what, how much): "3 bike noises. One can cost you $145." The number is by far the largest thing on the screen. Readable without sound, clear of the face, up while the first sentence is spoken. The voice starts within 0.3 s. No fade-in, no logo, no greeting.
 - **The words stay.** Slips, false starts, fillers and noises go; every thought, number and warning stays, and so does a line repeated on purpose. Pauses shrink to about 0.2 to 0.4 s, a little longer before the important line.
 - **Calm framing.** Change the size of the picture only between sentences or to cover a joint, about every 5 to 8 s, in clear steps of 15 to 25%, never inside a phrase. Two or three sizes are enough. A cut or a zoom answers a new thought; it is not a clock.
-- **Captions** in phrases of up to 25 letters a line, two lines (three at most), broken before "and", "but", "of", "to"; up at least 0.8 s, at a pace of about 0.3 s a word. One weight, strong outline or plate. Colour only for what must stay in the head: a number, a name, "not". Never light up each spoken word. Numbers in figures. Not over the mouth, and never ahead of a number the graphic is about to show.
-- **One graphic that explains.** It shows how the numbers belong together (35 now, 180 later, the gap between them), grows with the words, and has no empty boxes waiting. Smallest lettering 40 px. When it is complete it stays for 0.2 s per word plus 1.5 to 2 s, then leaves before the face is back. The voice goes on under it.
-- **Safe on every platform:** everything that matters lies between x 120 and 888 and y 288 and 1248; below y 840 not further right than x 780. The face may be anywhere.
+- **A silent viewer always knows where they are.** When the speaker counts (three noises, five steps), a small label stands at the top for as long as each one lasts: number, name, and what to do ("1 Squeak. Dry chain: wipe, oil, wipe"). The label's number box is for the count only, never for a value. It holds what the caption does not say at that moment (the step, the amount worth a screenshot) and stands well clear of the caption: two texts with the same words are one too many. Do not grey out the room behind it.
+- **Captions** as large as two lines allow (60 to 76 px), in phrases of up to 25 letters a line, two lines and never four, the last sentence too; broken before "and", "but", "of", "to"; up at least 0.8 s, at a pace of about 0.3 s a word. Strong outline or plate, one place for the whole film, not on the chin or the mouth. Numbers in figures, never ahead of a number the graphic is about to show. Lighting up the spoken word is a matter of taste: judges held it against one film and praised it in another.
+- **One graphic that explains, and it is the best picture of the film.** It fills the width, centred: two things side by side, true to scale, each with its number, and the difference written between them ("$145 more"), so that the promise of the first picture is paid off. A number you worked out yourself goes into the notes for the speaker's yes. It appears together with its first number: no second of dark or empty screen, no blurred ghost of the face behind it. It grows with the words. Smallest lettering 40 px. Complete, it stays for 0.2 s per word plus 1.5 to 2 s. The voice goes on under it. A small box squeezed in above the head loses against a full screen.
+- **Safe on every platform:** words that matter lie between x 120 and 888 and y 288 and 1248, and below y 840 small lettering stays left of x 780, where the buttons are. Shapes, faces and large numbers may cross that line: a graphic pushed to the left to obey it looks like a mistake.
 - **Sound:** the voice in both ears, no hum, -14 LUFS, peaks under -1.5 dBTP. Start without effects.
 - **The end:** last word, half a second, out. If the speaker asks something, that question is the last thing on the screen.
 
@@ -39,7 +40,8 @@ One clip has one job. Under 90 s, cut the second-best thought rather than speedi
 - The recogniser hears every word that should stay and none that should go. Lips and voice fit at the start, in the middle and at the end.
 - One full-size frame from the first second, the middle and the end of every beat: cut or covered lettering, wrong spelling, outside the safe area, a graphic that is not finished before it goes.
 - The first 3 s without sound, at the size of a phone: is the promise clear?
-- Count the framing changes and look for one in the middle of a phrase.
+- Look for a framing change in the middle of a phrase, and for any second in which the screen is nearly empty.
+- Lay the first frame, one label, the graphic complete and the last frame side by side: one family, nothing pushed to an edge?
 - Loudness, both ears, length, frame rate, equal length of picture and sound.
 - **Then somebody who did not build it** watches it, best beside another version, without names.
 

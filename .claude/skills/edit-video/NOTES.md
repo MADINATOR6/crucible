@@ -13,6 +13,15 @@ One brief per pair (upright clip from a phone recording with planted slips, capt
 
 Both sides kept every word, removed every slip, hit the loudness and kept the lips in sync. The guide lost on the picture: about 27 framing changes against 12, some inside a phrase, each spoken word lit up ("and" and "the" too), no large promise in the first frame, and a finished graphic that stayed 1.2 to 2 s. The first two came from HANDOFF.md, Vertical social format; the others the guide simply did not mention.
 
+**Second round, same day, stills only (motion and sound not judged):**
+
+| Recording | Judges | First | Second | Third |
+| --- | --- | --- | --- | --- |
+| Bicycle, new to everybody, second version of the guide | 3 | first version, 3 of 3 | no guide, 3 of 3 | second version, 3 of 3 |
+| Cooking, the two-minute file from the table above, third version (this one) | 4 | third version, 4 of 4 (2 clear, 2 narrow) | no guide, 4 of 4 | first version, 4 of 4 |
+
+The second version lost through a nearly black second with the graphic pushed to the left, no lasting names for the three noises the speaker compares, and a last caption of four lines. The first version won there with one large cost comparison ("$145 more") and big labels. Those findings made the third version. It won on a recording the guide had already been corrected on, so the win may be partly practice; a recording nobody has seen is the next honest test.
+
 ## Where the values come from (read 22 December 2026)
 
 - **Promise within 3 s:** [TikTok's advice for ads](https://ads.tiktok.com/resources/help/article/creative-best-practices). In 10,110 brand Reels on Facebook, speech in the first 3 s went with 24.7% more people still there after 10 s, and text over speech with 6% fewer ([Emplifi 2026](https://emplifi.io/resources/facebook-reels-data/); a correlation that does not separate titles from captions). So: one title, then get out of the way.
