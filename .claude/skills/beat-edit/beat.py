@@ -588,6 +588,16 @@ def lettering(t, W, H):
     return art
 
 
+def room(t, art):
+    """How far lettering may be enlarged on its first pictures before a letter leaves the screen at the side."""
+    W = art.shape[1]; x = t.get('pos', [.5, .5])[0] * W; used = np.flatnonzero(art[..., 3].max(0) > .02)
+    if not len(used):
+        return 1.
+    left, right = x - used[0], used[-1] + 1 - x
+    rim = .015 * W
+    return max(1., min((x - rim) / left if left > 0 else 9, (W - rim - x) / right if right > 0 else 9))
+
+
 def render_clip(job):
     import cv2
     cv2.setNumThreads(1)
@@ -692,7 +702,7 @@ def render_clip(job):
         M[:, 2] = [W * (.5 + x) - co * fx + si * fy, H * (.5 + y) - si * fx - co * fy]
         return M, src_t
     corners = np.array([[sw / 2 - 200, sh / 2 - 200, 1], [sw / 2 + 200, sh / 2 + 200, 1]]).T
-    texts = [(t, lettering(t, W, H)) for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
+    texts = [(t, art := lettering(t, W, H), room(t, art)) for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
     yy, xx = np.mgrid[0:H, 0:W]
     vig = 1 - g.get('vignette', 0) * np.clip(((xx / W - .5) ** 2 + ((yy / H - .5) * .9) ** 2) * 2.1, 0, 1)[..., None].astype(np.float32)
     grain = (rng.normal(0, 1, (H // 2 + 64, W // 2 + 64)) * g.get('grain', 0)).astype(np.float32)
@@ -701,12 +711,12 @@ def render_clip(job):
                             '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
     fb = e['music']['beat'] * fps
 
-    def write(im, t, art, now):
+    def write(im, t, art, most, now):
         a0 = t['at'] * fb; a1 = t.get('until', 1e9) * fb
         if not a0 - .5 <= now < a1:
             return im
         d = (now - a0) / fps
-        z = 1 + .22 * math.exp(-d / .05) if t.get('style', 'slam') == 'slam' else 1
+        z = min(most, 1 + .22 * math.exp(-d / .05)) if t.get('style', 'slam') == 'slam' else 1
         o = 1 if t.get('style', 'slam') == 'slam' else min(1, d / .35)
         x, y = t.get('pos', [.5, .5])
         A = cv2.warpAffine(art, np.array([[z, 0, (1 - z) * x * W], [0, z, (1 - z) * y * H]]), (W, H)) if z > 1.003 else art
@@ -753,9 +763,9 @@ def render_clip(job):
             if flat is not None:
                 m = cv2.erode(m, np.ones((5, 5)))[..., None]  # no rim of the old background
             back = im if flat is None else np.broadcast_to(flat, im.shape)
-            for t, art in texts:
+            for t, art, most in texts:
                 if t.get('behind'):
-                    back = write(back, t, art, now)
+                    back = write(back, t, art, most, now)
             im = back * (1 - m) + im * m
         if g.get('glow'):
             sm = cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
@@ -780,9 +790,9 @@ def render_clip(job):
         if g.get('grain'):
             ox, oy = rng.integers(0, 60, 2)
             im += cv2.resize(grain[oy:oy + H // 2, ox:ox + W // 2], (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
-        for t, art in texts:
+        for t, art, most in texts:
             if not (poster and t.get('behind')):
-                im = write(im, t, art, now)
+                im = write(im, t, art, most, now)
         if band:
             q = int(H * band); im[:q] = 0; im[H - q:] = 0
         enc.stdin.write(np.clip(im, 0, 255).astype(np.uint8).tobytes())
@@ -1015,9 +1025,11 @@ def test():
         ok('the same with an uneven recording', abs(seen - 8.0) < .12, f'recording at {seen:.2f} s, wanted 8.00')
         ones = dict(edit, clips=[dict(src='a.mp4', at=0, **{'in': 6.0}, poster=dict(keep='light', color='#c01010'))], beats_long=4, hits=[], sounds=[],
                     text=[dict(at=0, text='MM', size='fit', color='#00ff00', behind=True, pos=[.5, .15])]); (td / 'poster.json').write_text(json.dumps(ones))
-        render(td / 'poster.json', td / 'poster.mp4'); pic = list(read_frames(td / 'poster.mp4', 0, 99, 270, 480))[20].astype(int)
+        render(td / 'poster.json', td / 'poster.mp4'); pics = [q.astype(int) for q in read_frames(td / 'poster.mp4', 0, 99, 270, 480)]; pic = pics[20]
         red, green, grey = ((np.abs(pic - q).max(2) < 45).mean() for q in ((16, 16, 192), (0, 255, 0), pic.mean(2, keepdims=True)))
         ok('poster: flat colour, lettering behind, subject in front', min(red, green, grey) > .03, f'{red:.2f} colour, {green:.2f} lettering, {grey:.2f} subject')
+        edge = (np.abs(pics[0][:, [0, 1, -2, -1]] - (0, 255, 0)).max(2) < 90).mean()
+        ok('wide lettering is whole from its first picture', edge == 0, f'{edge:.3f} of the edge is lettering')
         yy, xx = np.mgrid[0:480, 0:270]; sky = np.stack([200 + yy / 12, 150 + yy / 8, 90 + xx / 9], 2).astype(np.uint8)
         sky[200:300, 60:120] = 20; sky[200:300, 120:180] = 250; m = subject(sky, 'any')[0][..., 0]
         ok('dark and white parts are both kept in front of a plain sky', m[205:295, 65:175].min() > .9 and np.delete(m, slice(50, 190), 1).max() < .1)
