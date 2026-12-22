@@ -11,9 +11,9 @@
 
   "models": {
     "claude": {
-      "lead": "claude-opus-5-5",
-      "standard": "claude-sonnet-5",
-      "cheap": "claude-haiku-4-5-20251001",
+      "lead": "claude-opus-5-6",
+      "standard": "claude-sonnet-5-6",
+      "cheap": "claude-haiku-5-5",
       "cheapSubagent": "ccx-scout",
       "reviewSubagent": "ccx-reviewer",
       "headless": { "command": "claude.exe", "antigravityModel": "claude-opus-5-5-high", "note": "A claude-owned task launched through codex-dispatch.ps1 (for example from Obsidian) runs claude -p: acceptEdits for implement (file edits, no shell except the permitted checks), plan mode otherwise. Interactive Claude sessions are unchanged. While a recorded Claude limit lasts, it runs antigravityModel through agy on the Google AI Pro quota instead (AGY-LANES-1); the owner stays claude and Codex or the user reviews." }
@@ -21,7 +21,7 @@
     "codex": {
       "default": "gpt-6.3-astra",
       "fallbacks": ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol"],
-      "note": "default serves complex and higher classes; a class's codexModel overrides it. A model missing from the catalog falls back to default, then fallbacks.",
+      "note": "default serves normal and higher classes (normal since 2026-12-22, MODELS-1); a class's codexModel overrides it. A model missing from the catalog falls back to default, then fallbacks.",
       "catalogFile": "models_cache.json",
       "unavailableBackoffMinutes": 60,
       "onUnavailable": "defer"
@@ -34,7 +34,7 @@
       "allowedClasses": ["exceptional"],
       "requiredVerification": ["independent-review", "deterministic", "human-approval-if-consequential"],
       "fallback": [
-        { "agent": "claude", "model": "claude-opus-5-5", "effort": "max" },
+        { "agent": "claude", "model": "claude-opus-5-6", "effort": "max" },
         { "agent": "codex", "model": "gpt-6.3-astra", "effort": "xhigh" }
       ],
       "note": "Escalation-only tier. Set available=true, agent and model only when the account has legitimate, authorised access. Never spoof identifiers or work around provider controls."
@@ -45,7 +45,7 @@
     "ollama": { "kind": "local", "enabled": false, "note": "Installed 2026-10-01 (Ollama 0.35.0). Smoke test on this 4 GB GPU: qwen2.5-coder:3b printed a fake tool call, qwen3:4b saw no file tool; neither edited a file, so routing them would waste one of the two attempts. Enable with a model that passes a real codex exec edit.", "command": "ollama", "codexFlags": ["--oss", "--local-provider", "ollama"], "reasoningEffort": "none", "model": "qwen2.5-coder:3b", "use": ["routine"] },
     "lmstudio": { "kind": "local", "enabled": false, "note": "not installed; same small-model limit as ollama", "command": "lms", "codexFlags": ["--oss", "--local-provider", "lmstudio"], "reasoningEffort": "none", "model": "qwen2.5-coder-3b-instruct", "use": ["routine"] },
     "deepseek": { "kind": "cloud", "enabled": false, "note": "Codex CLI accepts only wire_api=responses (chat was removed); enable once the endpoint or a local proxy serves /v1/responses and ~/.codex/config.toml has [model_providers.deepseek]", "envKey": "DEEPSEEK_API_KEY", "codexFlags": ["-c", "model_provider=deepseek"], "model": "deepseek-chat", "use": ["fallback"] },
-    "gemini": { "kind": "cloud", "enabled": true, "cli": "agy", "auth": "account", "note": "Antigravity CLI 1.5.17, installed under %USERPROFILE%\\.local\\agy\\bin, uses the Google AI Pro sign-in. Headless runs edit with file tools, use a shell inside Antigravity's offline terminal sandbox that may write the workspace and TEMP but never .git (so writable runs run tests and builds; read-only runs cannot write the checkout; AGY-PARITY-1), may write paths their task owns (other protected paths denied), drop the sandbox only in turbo (-Sandbox danger-full-access, codex-full-access approval), and turn off AI-credit purchases. Crucible runs permitted follow-up checks. Routes by class via classes.<class>.geminiModel (gemini-4-neon-low routine, gemini-4-neon-medium normal, gemini-4-neon-high complex, gemini-4-neon-xhigh critical/exceptional); explicit -Model can select any slug from agy models. Gemini leads its own briefs and is the first fallback while Codex is at its limit.", "command": "agy.exe", "codexFlags": [], "model": "gemini-4-neon-medium", "use": ["fallback"] },
+    "gemini": { "kind": "cloud", "enabled": true, "cli": "agy", "auth": "account", "note": "Antigravity CLI 1.6.1, installed under %USERPROFILE%\\.local\\agy\\bin, uses the Google AI Pro sign-in. Headless runs edit with file tools, use a shell inside Antigravity's offline terminal sandbox that may write the workspace and TEMP but never .git (so writable runs run tests and builds; read-only runs cannot write the checkout; AGY-PARITY-1), may write paths their task owns (other protected paths denied), drop the sandbox only in turbo (-Sandbox danger-full-access, codex-full-access approval), and turn off AI-credit purchases. Crucible runs permitted follow-up checks. Routes by class via classes.<class>.geminiModel (gemini-helium-medium routine, gemini-helium-high normal, gemini-4-neon-high complex, gemini-4-neon-xhigh critical/exceptional); explicit -Model can select any slug from agy models. Gemini leads its own briefs and is the first fallback while Codex is at its limit.", "command": "agy.exe", "codexFlags": [], "model": "gemini-helium-high", "use": ["fallback"] },
     "ollama-cloud": { "kind": "local", "enabled": true, "note": "Ollama free-plan cloud model, reached through the local Ollama app (signed in). Passed a one-file codex exec edit 2026-10-01 (137 s, ~281k tokens; its summary misnamed the file). Free-plan DeepSeek, GLM, Kimi and MiniMax cloud models return 402.", "command": "ollama", "probeUrl": "http://localhost:11434/api/version", "codexFlags": ["--oss", "--local-provider", "ollama"], "reasoningEffort": "medium", "model": "nemotron-3-super:cloud", "use": ["fallback"] }
   },
 
@@ -54,14 +54,14 @@
   "classes": {
     "routine": {
       "codexModel": "gpt-6.2-sol",
-      "geminiModel": "gemini-4-neon-low",
+      "geminiModel": "gemini-helium-medium",
       "effort": { "codex": { "base": "low", "max": "medium" }, "claude": { "base": "medium", "max": "medium" }, "min": "low" },
       "verification": ["deterministic"],
       "budget": { "maxDispatches": 2, "maxModelEscalations": 1, "maxReviewCycles": 1, "maxAgents": 1, "maxParallel": 1, "timeoutMinutes": 30, "tokenTarget": 150000 }
     },
     "normal": {
-      "codexModel": "gpt-6.2-sol",
-      "geminiModel": "gemini-4-neon-medium",
+      "codexModel": "gpt-6.3-astra",
+      "geminiModel": "gemini-helium-high",
       "effort": { "codex": { "base": "medium", "max": "high" }, "claude": { "base": "medium", "max": "high" }, "min": "low" },
       "verification": ["deterministic", "cross-model-review"],
       "budget": { "maxDispatches": 2, "maxModelEscalations": 1, "maxReviewCycles": 1, "maxAgents": 2, "maxParallel": 1, "timeoutMinutes": 60, "tokenTarget": 400000 }

@@ -1157,11 +1157,11 @@ function Invoke-CcxRoute {
             if ($index -gt $baseIndex) {
                 $decision.escalation = @{ from=$efforts.base; to=$decision.effort; reason='failed attempts or ambiguity' }
                 if (($decision.agent -eq 'gemini' -or $decision.provider -eq 'gemini') -and $decision.model) {
-                    $tier = if ($decision.effort -eq 'max') { 'xhigh' } else { $decision.effort }
-                    if ($decision.model -match '^(gemini-3\.8-flash)-(low|medium|high)$' -and $tier -in @('low','medium','high')) {
-                        $decision.model = $Matches[1] + '-' + $tier
-                    } elseif ($decision.model -match '^(gemini-4-neon|gemini-4-hydrogen)-(low|medium|high|xhigh)$' -and $tier -in @('low','medium','high','xhigh')) {
-                        $decision.model = $Matches[1] + '-' + $tier
+                    # As many steps up as the effort took, from the model's own level: a class may start above its effort
+                    # (normal is medium effort on gemini-helium-high). Families without xhigh stop at high.
+                    if ($decision.model -match '^(gemini-3\.8-flash|gemini-4-carbon|gemini-helium|gemini-4-neon|gemini-4-hydrogen)-(low|medium|high|xhigh)$') {
+                        $family = $Matches[1]; $tiers = @('low','medium','high'); if ($family -notin @('gemini-3.8-flash','gemini-4-carbon')) { $tiers += 'xhigh' }
+                        $decision.model = $family + '-' + $tiers[[Math]::Min($tiers.IndexOf($Matches[2]) + $index - $baseIndex, $tiers.Count - 1)]
                     }
                 }
             }

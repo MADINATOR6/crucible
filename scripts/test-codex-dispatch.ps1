@@ -1034,10 +1034,10 @@ else {
     try {
       $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
       Check-Code $r 0
-      Assert ($r.Stdout -match 'Route: \w+ gemini/gemini-4-neon-medium') 'gemini route absent'
+      Assert ($r.Stdout -match 'Route: \w+ gemini/gemini-helium-high') 'gemini route absent'
       $args = [IO.File]::ReadAllText($argLog)
       # The launcher quotes every argument.
-      Assert ($args -match '"--mode" "accept-edits"' -and $args -match '"--sandbox"' -and $args -match '"--settings"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-4-neon-medium"') "agy flags wrong: $args"
+      Assert ($args -match '"--mode" "accept-edits"' -and $args -match '"--sandbox"' -and $args -match '"--settings"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-helium-high"') "agy flags wrong: $args"
       Assert ($args -match '"--disable-slash-commands"') "writable agy run lost --disable-slash-commands: $args"
       $task = (Read-CcxState).tasks.T1
       Assert ($task.lastDispatch.provider -eq 'gemini' -and $task.lastDispatch.status -eq 'READY_FOR_CLAUDE_REVIEW') 'gemini dispatch not recorded'
@@ -1107,7 +1107,7 @@ else {
         $r = Run-Launcher $repo ($common + @('-TaskId','T1','-Role',$reviewRole,'-Reviewer','gemini')) 'ready'
         Check-Code $r 0
         $args = [IO.File]::ReadAllText($argLog)
-        Assert ($args -match '"--mode" "plan"' -and $args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-4-neon-medium"') "agy flags wrong: $args"
+        Assert ($args -match '"--mode" "plan"' -and $args -match '"--sandbox"' -and $args -notmatch 'dangerously' -and $args -match '"--model" "gemini-helium-high"') "agy flags wrong: $args"
         Assert ($r.Stdout -match 'reviewer gemini requested') 'route reason missing'
         $task = (Read-CcxState).tasks.T1
         Assert ($task.lastDispatch.provider -eq 'gemini' -and $task.lastDispatch.role -eq $reviewRole -and $task.owner -eq 'codex') 'provider, role or owner wrong'

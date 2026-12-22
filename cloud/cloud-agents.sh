@@ -7,7 +7,9 @@
 # Cloud-only exception to ccx: no ccx gates here; the user approves the PR.
 # Logins are per container: `codex login --device-auth` and `agy` (Google OAuth) once per session.
 # Codex uses the PC's two models (ccx/policy.json), picked here by role, not by ccx class: Astra 6.3 (high) plans and
-# reviews, Sol 6.2 (medium) researches. CODEX_MODEL=<name> changes the model, not the effort.
+# reviews, Sol 6.2 (medium) researches. CODEX_MODEL=<name> changes the model, not the effort. Antigravity plans and
+# reviews with Gemini Neon (high) and researches with Gemini Helium (medium); AGY_MODEL=<name> changes it. A container
+# whose agy does not list the name yet runs agy's own default and says so.
 # Every run stops after 30 minutes (exit 124; 137 if it ignores the stop and is killed 30 s later): no agent runs
 # without a time limit (AGENTS.md, Unattended Sessions). The PC launchers' 20-minute silence guard is not copied here.
 set -euo pipefail
@@ -52,5 +54,9 @@ if [ "$agent" = codex ]; then
   exec timeout -k 30 1800 codex exec --skip-git-repo-check -s read-only -m "$model" -c model_reasoning_effort="$effort" \
     -c project_doc_max_bytes=65536 "$full" </dev/null
 else
-  exec timeout -k 30 1800 agy -p "$full" --mode plan --sandbox
+  case "$role" in research) model=gemini-helium-medium ;; *) model=gemini-4-neon-high ;; esac
+  model=${AGY_MODEL:-$model}
+  if timeout 60 agy models </dev/null 2>/dev/null | cut -f1 | grep -qxF -- "$model"; then set -- --model "$model"; else echo "agy does not list $model: running its default" >&2; set --; fi
+  echo "agy: ${2:-default model}" >&2
+  exec timeout -k 30 1800 agy -p "$full" --mode plan --sandbox "$@" </dev/null
 fi

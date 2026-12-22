@@ -786,6 +786,11 @@ function Invoke-CcxHealth {
         $notes += @($catalog.models | Where-Object { $_.slug -in $known -and $_.upgrade } | ForEach-Object { $_.slug + ' retiring; catalog suggests ' + $_.upgrade.model })
         $checks += @{ name='codex-updates'; result=$(if ($notes.Count) { 'WARN' } else { 'PASS' }); details=@($(if ($notes.Count) { $notes } else { 'policy models are current' })) }
     } catch { $checks += @{ name='codex-model'; result='WARN'; details=@('catalog missing or unreadable') } }
+    # New Claude and Gemini models have no local catalog: scripts/models.mjs reads the makers' pages, health only says when it is due.
+    try {
+        $days = [int][Math]::Floor(([DateTime]::UtcNow - [DateTime]::ParseExact([string]$script:CcxJson.DeserializeObject([IO.File]::ReadAllText((Join-Path $Root 'ccx/models.json'), $script:CcxUtf8)).checked, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).TotalDays)
+        $checks += @{ name='models-checked'; result=$(if ($days -gt 14) { 'WARN' } else { 'PASS' }); details=@("model list checked $days day(s) ago" + $(if ($days -gt 14) { ': run node scripts/models.mjs' })) }
+    } catch { $checks += @{ name='models-checked'; result='WARN'; details=@('ccx/models.json missing or unreadable: run node scripts/models.mjs --accept') } }
     $claude = @(Get-Command claude.exe,claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)
     # Presence only: health never invokes Claude.
     $checks += @{ name='claude'; result=$(if ($claude.Count) { 'PASS' } else { 'WARN' }); details=@($(if ($claude.Count) { 'CLI present' } else { 'CLI missing; desktop app may be in use' })) }
