@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-22 [claude] [web] To find words that lie on other words, ask the browser at the spot (elementsFromPoint) instead of reading the styles: the styles gave 23 false alarms on 58 trial pages, the spot none. Keep such a rule a LOOK, never a FAIL (source: SHOWPIECE-7)
 - 2026-12-22 [claude] [agents] Suggestion cards multiply: two cards became four sessions in 90 minutes, because side jobs end with cards and questions of their own, and the user was lost. Do a small follow-up in the session that found it, and never end a side job with another card (source: user, 22 Dec 2026)
 - 2026-12-22 [claude] [docs] A task that moves a folder owns every place that says where it is (AGENTS.md, CLAUDE.md, .obsidian/app.json, its README, its checks in ccx/policy.json) or names the follow-up task: LIFT-0 did neither, and they were wrong for 15 days (source: tasks/LIFT-0.md)
 - 2026-12-22 [claude] [web] Test a page's weak moments on purpose: WebGL off, worker blocked, scripts 5 seconds late, phone held sideways. Late scripts gave phones the desk layout, sideways a card covered the sign, missing WebGL hid a house, and every test was green each time (source: Caravel Street site; gym model)

@@ -12,8 +12,7 @@ User request, 22 Dec 2026: a 3D page passed every check, and at 844 x 390, a pho
 
 ## Decisions
 
-- Built on SHOWPIECE-5's commit 3263a01 (pull request 22, not in `main` on 22 Dec 2026), because both change the same file. Its visit is used as it is.
-- The number is 7: two open pull requests call themselves SHOWPIECE-5, and a lesson on a third already points to a SHOWPIECE-6 that does not exist yet.
+- Built on commit 3263a01 (pull request 22, now SHOWPIECE-6), because both change the same file. Its visit is used as it is.
 - The width verdict is the one of the upright phone, moved into one helper that both visits call. So a page that hides what sticks out gets a LOOK here too, not a FAIL.
 - "Placed" means that the words, or something around them, are `fixed` or `absolute`. Measured are the words, line by line, less a fifth of the height above and below, which is air.
 - "Visible" is asked of the browser at the spot where the words meet, not read from the styles. Taken literally, the rule of the request (placed, not hidden, words overlap) gave 23 false alarms on 58 small trial pages made to fool it, this one none: words for screen readers, menus off the screen, cut-off slides, a page behind a waiting screen, a bar over a page that is itself placed, letters on a ring.
@@ -29,9 +28,10 @@ Can be a false alarm: words wholly hidden by a picture, a gradient or a card of 
 - [x] `node scripts/page-check.mjs --test`: 44 of 44, 22 to 23 seconds (39 of 39 in 20 before). A small page whose card meets the heading only at 844 x 390 gives the LOOK; its twin, where the card lies on the box of the heading but not on its words, does not. 22 short cases, each for one rule. 30 copies with one rule or part broken each: the self-test noticed every one.
 - [x] Eight existing pages (`harbour.html`, `explore.html`, the scroll-site template, `lifting-tracker`, `archive/social-studio`, `archive/wallpaper` and its `pals.html`, `tools/crucible-cockpit/public`): the old checks and the exit codes are the same as before, about 5 seconds longer each (27 to 31 instead of 22 to 26). Neither new check found anything on them, and their pictures agree.
 - [x] A copy of `harbour.html` with its heading pinned to the top and its card to the bottom, as in the request: the new visit alone reports the card on the words, and the picture shows it.
+- [x] The page that started this, in its repaired version: nothing sticks out and no words on each other at 844 x 390, and the picture agrees. The card that opens there after a press is not part of the visit (Not found, above).
 - [x] AGENTS.md and CLAUDE.md change together, and no line stands in both.
 - [ ] Review by Codex or the user: `.claude/skills/` is Claude's and Gemini's own access.
 
-INTENT: no expectation of an old test changed. The helper of SHOWPIECE-5's small test pages now starts each one from an empty tab, so that no page inherits the last one's scroll position.
-TWINS: searched "five visits" and "five times" - found 3 sites, all changed. Searched `px wider than the screen` - found 1 other site: SHOWPIECE-5's visit, which measures `body` too and has its own words, left as it is.
-Untested: the page that started this (not in this repository); a real phone; the installed Chrome and Playwright on the user's PC; `ccx verify` and the whole of `scripts/test-external-tools.ps1` - next owner: the user or Codex, on the PC.
+INTENT: no expectation of an old test changed. The helper of SHOWPIECE-6's small test pages now starts each one from an empty tab, so that no page inherits the last one's scroll position.
+TWINS: searched "five visits" and "five times" - found 3 sites, all changed. Searched `px wider than the screen` - found 1 other site: SHOWPIECE-6's visit, which measures `body` too and has its own words, left as it is.
+Untested: a real phone; the installed Chrome and Playwright on the user's PC; `ccx verify` and the whole of `scripts/test-external-tools.ps1` - next owner: the user or Codex, on the PC.

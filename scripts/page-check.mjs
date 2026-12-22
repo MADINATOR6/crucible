@@ -2,8 +2,9 @@
 //   node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled, default 5>]
 //   node scripts/page-check.mjs --test
 // Six visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
-// on the way, a phone held sideways, a guest who asked for less motion, and a guest whose network blocks every other host. Writes look.jpg
-// (all pictures on one sheet) and look.json into --out (default media-out/look/<name>). FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
+// on the way, a phone held sideways, a guest who asked for less motion and then makes the window half as wide, and a guest whose network
+// blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out (default media-out/look/<name>).
+// FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
 // It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 no browser here.
 // Playwright and Chrome: CRUCIBLE_PLAYWRIGHT_DIR and CRUCIBLE_CHROME_EXE, with the same defaults as scripts/flow.mjs; where
 // those are missing (a cloud session on Linux), the installed `playwright` package and the browser it brings along.
@@ -231,7 +232,10 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
 
     // 5. a guest who asked for less motion
     v = await visit({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); await v.page.waitForTimeout(wait * 1000); const calm = await v.shot('less motion'); let moved = 0; for (const ms of [450, 800]) { await v.page.waitForTimeout(ms); moved = Math.max(moved, await share(calm, await v.shot())); }   // two uneven steps: a loop can stand at the same spot after one of them
-    verdict('less motion is respected', moved > .01, `${(moved * 100).toFixed(0)}% of the picture still changes within a second`); verdict('less motion: not empty', await blank(calm), 'the page is empty for this guest'); await v.close();
+    verdict('less motion is respected', moved > .01, `${(moved * 100).toFixed(0)}% of the picture still changes within a second`); verdict('less motion: not empty', await blank(calm), 'the page is empty for this guest');
+    // the same guest makes the window half as wide, like a page beside a chat or on a small tablet: nothing was pressed here, and nothing is still sliding in
+    await v.page.setViewportSize({ width: 720, height: 900 }); await v.page.waitForTimeout(700); await v.shot('half a window'); const half = await v.page.evaluate(FACTS, 720);
+    sticksOut('half a window', half); verdict('half a window: no cut words', half.cut.length > 0 && 'look', few(half.cut)); await v.close();
 
     // 6. a guest whose network blocks other hosts
     if (hosts.length) {
@@ -257,6 +261,8 @@ const BAD = `<!doctype html><html><head><meta charset="utf-8"><script src="OTHER
 const WAITS = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Waits</title><style>body{margin:0;background:linear-gradient(#030308,#05060b);color:#ccc;font:13px sans-serif}p{position:fixed;top:50%;left:330px;margin:0}.phone p{left:50%}@media(max-width:600px){body{border-top:90px solid #fc6}}</style></head><body><p>Compiling</p><script src="last.js"></script></body></html>`;
 // Only its last script gives the phone its layout and fills its card; the twin has the same class in the HTML. The bar sticks out on purpose, with and without scripts.
 const LATE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Late</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111;overflow:hidden}main{width:1100px;padding:24px}.phone main{width:auto}i{display:block;width:500px;height:90px;background:#fc6;text-indent:340px}@media(max-width:600px){.card{opacity:0}.phone .card{opacity:1}}</style></head><body><main><h1>Late</h1><p>These words can be read at once, with or without a script.</p><p class="card">This card stays empty on a phone until the last script has come, though its words are in the HTML from the start and a fast machine never shows the gap.</p></main><i>Ferry</i><script src="last.js"></script></body></html>`;
+// Fits a desk and a phone, upright and sideways (844), but not half a window (720).
+const HALF = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Half</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}main{padding:24px}@media(min-width:601px){main{width:780px}}</style></head><body><main><h1>Half</h1><p>These words fit a desk and a phone, but not a window that is half as wide as the desk.</p></main></body></html>`;
 const LAST = "if (matchMedia('(max-width: 600px)').matches) document.body.className = 'phone'";
 // Upright and on a desk the card stands far below the heading; a phone held sideways is so low that they meet. In the twin the card steps aside there: it still lies on the heading's box, which runs the full width, but not on its words.
 const SIDE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Side</title><style>body{margin:0;font:17px/1.5 sans-serif;background:#fff;color:#111}h1{position:absolute;top:24px;left:24px;right:24px;margin:0}div{position:fixed;left:24px;bottom:24px;width:300px;height:315px;padding:16px;background:#ffd8}</style></head><body><h1>Harbour Baths</h1><div>Open every day from six</div></body></html>`;
@@ -339,10 +345,10 @@ async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
-    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`), side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>') };
+    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`), side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>'), half: HALF };
     for (const [name, html] of Object.entries(pages)) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); fs.writeFileSync(path.join(dir, name, 'last.js'), LAST); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits, late, early, one, side, aside] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits, late, early, one, side, aside, half] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone sideways: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
@@ -356,6 +362,8 @@ async function selfTest(chromium) {
     const meet = 'phone sideways: no words on each other';
     say('notices a card on a heading that meet only on a phone held sideways, and shows the picture', side.labels.includes('phone sideways') && !side.fail.length && side.look.includes(`${meet}: "Open every day from six" on "Harbour Baths"`), [...side.labels, ...side.fail, ...side.look].join(' | '));
     say('the same page passes once the card steps aside, onto the box of the heading but not onto its words', !aside.fail.length && ['phone sideways: nothing sticks out', meet].every(f => aside.ok.includes(f)), [...aside.fail, ...aside.look].join(' | '));
+    say('finds: a page that fits a desk and a phone but not half a window, and shows the picture', half.labels.includes('half a window') && half.fail.length === 1 && half.fail[0].startsWith('half a window: nothing sticks out: 108px wider'), [...half.labels, ...half.fail].join(' | '));
+    say('notices a scene cut off in half a window, where nobody can scroll to it', one.look.some(f => /^half a window: nothing sticks out: 428px .*out of reach/.test(f)), one.look.join(' | '));
     say('notices a scene that holds the finger', bad.look.some(f => f.startsWith('phone: a finger scrolls the page')), bad.look.join(' | '));
     say('notices sound in a hidden tab', bad.look.some(f => f.startsWith('quiet in a hidden tab')), bad.look.join(' | '));
     say('writes the sheet', fs.statSync(path.join(dir, 'bad-look', 'look.jpg')).size > 5000);

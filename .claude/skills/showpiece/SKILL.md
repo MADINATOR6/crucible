@@ -75,7 +75,7 @@ Short, concrete, kind, in the subject's own language. A choice says what it is f
 node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
 ```
 
-Six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
+Six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion with the window then halved, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
 
 1. Can I tell a friend in one sentence what happens when you touch it?
 2. Is the first picture finished, and would it look wrong with another client's name?
