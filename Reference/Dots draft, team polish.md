@@ -77,6 +77,21 @@ Costs to plan for: on a computer without a graphics chip a walking frame took ab
 5. **Check the result yourself:** the page checker, the real viewer, and the fixed pictures at phone and desk width. Then **a blind judge.** An AI that built none of it compares old and new screenshots without being told which is which. Use its faults and fixes more than its score (Team map, Measured).
 6. **You decide** about publishing or merging, as always.
 
+## A real place from design pictures
+
+A gym rebuilt as a walk-through from 23 design pictures, Tue 22 Dec 2026: Claude with its own helpers, no Dots draft. What brought the model close to the design, in the order of gain:
+
+1. **Solve the cameras first.** Mark known points in each picture and let a solver find position, direction and lens: they then land within 2 to 6 px at 1600 px width. A camera fitted on a repeating floor grid can sit exactly one tile off, so check it on something that does not repeat.
+2. **Measure every item in two pictures.** 133 items, median spread 2.5 cm.
+3. **Ask on day one who made the products.** The makers' catalogues gave sizes, names and movements and corrected a dozen guesses. The user named the makers half-way through; asked first, it saves a rebuild.
+4. **Compare small windows.** The same small window of design and model side by side, 3 to 6 times enlarged. It found wrong doors, a sign too low, lamps turned the wrong way, tiles of the wrong size and black handles that are chrome. The whole picture had hidden all of them. To find what causes a glare or a tint, leave out one layer at a time.
+5. **Light adds up.** Bake each group of lamps alone (15 to 30 s each), solve their strengths from the design's pixels, then bake once for good and store that picture without loss.
+6. **One helper per group of machines,** each with its own file and one shared kit of shapes.
+7. **Seat figures by measuring.** Test every skin point against every part (solid angle, not the nearest surface) and let a small solver move the body. By eye the figures sat up to 10 cm deep in the pads, afterwards 1 to 4 cm.
+8. **Two reviewers who see different things.** A blind judge got pictures only, Codex got code only. Codex found ten faults that neither the pictures nor 52 green tests had shown, one of them three drawing loops running at once.
+9. **Test a frozen copy** while editing goes on. Look at button rows at 320 to 390 px, at side panels in windows 600 to 800 px high, and at a phone whose scripts arrive five seconds late: it showed the desk layout, and no test had seen it because everything loads at once on the test machine.
+10. **It is somebody's real business.** Say "unofficial" on the page itself, no join form, no prices, own pictures in place of the brand's photos, and get the owner's yes before the link goes round.
+
 ## The quality bar (paste after the five lines)
 
 ```text
@@ -88,6 +103,7 @@ Quality bar:
 - Mark every invented value as an assumption in a comment, and say on screen what is illustrative.
 - Real sizes for furniture and fittings (for example a queen bed is 1.53 x 2.03 m), so the model shows what fits.
 - No default look: no cream paper, serif headlines, bordered cards or rust buttons unless the five lines ask for them.
+- The first view stands finished in the HTML, in the right layout for a phone, before any script has loaded.
 - Zero console errors. Say what you could not test.
 ```
 
