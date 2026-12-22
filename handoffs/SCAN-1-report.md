@@ -14,12 +14,12 @@ SCAN-1 of PRACTICAL-10, a change to the secrets policy that the owner approved o
   - The list has two readers, and both now use the new patterns:
     - ccx on the PC, through Protect-CcxText and Find-CcxSecrets, so `ccx verify`'s secrets stage and the memory-file check;
     - team-route in the cloud, through redactText for events and the ledger, and scanText for `guard diff`, `guard scan`, briefs and the gate.
-- `tools/codex-mcp/src/redact.js`: the bridge that carries Codex's answers to Claude keeps its own list. It gains the two token patterns. They come last, after Bearer and the key patterns, with bounded repeats as that file requires. Its key pattern now takes a quoted value to the quote that opened it, with the same doubled quotes, backtick escape and Python prefixes as pattern 10.
+- `tools/codex-mcp/src/redact.js`: the bridge that carries Codex's answers to Claude keeps its own list. It gains the two token patterns. They come last, after Bearer and the key patterns, with bounded repeats as that file requires. Its key pattern hides a quoted value to the end of its line, as pattern 10 does, with the same doubled quotes, backtick escape and Python prefixes.
 - Tests, with every test value built at run time:
   - `scripts/test-ccx.ps1`: the case "all secret patterns redact, metadata-only scanning and truncation" gets one sample per new pattern, 13 in all.
   - `scripts/test-ccx-linux.ps1`: a new case for the two .NET-only rules, a token after `é` and capital keys under tr-TR.
   - `scripts/test-team-route.mjs`: a new test, "redaction: Google access and refresh tokens and quoted keys are caught; empty, short and redacted values are not".
-  - `tools/codex-mcp/test/bridge.test.js`: two new tests, "redact removes Google access and refresh tokens, bare or as a value" and "redact takes a quoted value to the quote that opened it, and never into the next field".
+  - `tools/codex-mcp/test/bridge.test.js`: two new tests, "redact removes Google access and refresh tokens, bare or as a value" and "redact hides a quoted value to the end of its line (SCAN-1, Codex reviews 2 and 3)".
 
 Fix round 1 (Codex's review 1, handoffs/SCAN-1-review-1.md on the integration branch). All seven findings were read in the code, reproduced and held:
 
@@ -48,9 +48,20 @@ Fix round 3 (Codex's review 3, handoffs/SCAN-1-review-3.md on the integration br
 - A quoted value still needs 8 characters before its quote ends (an escape or a doubled quote counts as one, and triple quotes need 8 characters after them). So an empty value, a short value and a placeholder in prose such as `"…"` are left alone, as before. Without this rule, two lines in this repository's own notes (Reference/Quality_Scorecard.md and MEMORY.md, each with `"access_token": "…"` in a sentence) would have failed the scan.
 - Finding 4: a marker is exempt only when nothing but closing punctuation follows it on its line, so `'[REDACTED]''tail1234'` and a marker followed by another field are hidden. Pattern 10 no longer uses `(?i)`. Its keys are spelled letter by letter (`[pP][aA]…`), so .NET's culture cannot fold anything. Only the exact, lower-case markers the code writes are exempt, and `[REDACTED:emaİl]` under en-AU is now hidden, as in JavaScript. A marker in other letter case, such as `[redacted]`, is no longer exempt.
 - Finding 5's first case is the accepted cost: a line of code that compares a field with the quoted word password and then has a colon and a word of 8 letters (Codex's Python example) still reads as a secret, and a test pins that it does. The current tree has no such line; this report's first draft quoted the example and failed `guard diff` for it.
-- Finding 6: the token patterns' place against the key pattern does not change a result, because either order hides the key's whole value. The bridge's comment and this report no longer claim an order there; the order that matters, tokens after Bearer, keeps its test.
+- Finding 6: in the bridge, either order hides a quoted value; for an unquoted token followed by a comma and more text the order does change the result (Codex's review 4 corrected this report). The tokens come last there, after Bearer and the key pattern, and the Bearer test pins it.
 - Finding 7, `guard diff` reading one added line at a time, is unchanged and still waits for the owner (fix round 2, item 3).
 - Speed, on 61 kB hostile texts: 1 ms or less in JavaScript and 14 ms or less in .NET.
+
+Fix round 4 (Codex's review 4, handoffs/SCAN-1-review-4.md on the integration branch, an extra check the owner approved; this round on the owner's yes of Tue 22 Dec 2026). All six findings were reproduced and are fixed the same way in both lists where both have them:
+
+1. A backtick took the next character as an escape, so a value of 8 characters with a backtick was missed, and one before a backslash-escaped quote exposed the rest. A backtick is now an ordinary character unless a double quote follows it (PowerShell's escape).
+2. The bridge allowed 10 white-space characters around the separator and missed U+0085. It now takes any number, and U+0085. That stays linear, since no value starts with white space: a 60,000-space text takes 2 ms.
+3. A second bridge pass read the marker of an unquoted value as an array and hid the next field. A marker with nothing glued to it is now no value there.
+4. `"…" ===fieldName` and an empty triple-quoted value before another field read as secrets. A separator followed by `=` is no separator in pattern 10, and a triple-quoted value needs 8 characters before its closing quotes in both lists.
+5. The test put " after" behind every case, which ends the marker exemption and hid two mutations. Each case now also runs as the last thing on its line; any marker label, and the tokens before pattern 10, each fail the test.
+6. This report's closing-quote text and its claim about the order are corrected above.
+
+Beyond the findings: 20,000 random strings of quotes, escapes, markers and keys gave the same result in JavaScript and .NET, and a second bridge pass changed none of them. The two saved reviews on the integration branch that quote Codex's synthetic examples (SCAN-1-review-3.md and -4.md) match pattern 10; the integrator writes those examples out in words before this slice merges.
 
 INTENT: text holding a Google access or refresh token, or a secret under a quoted key, is now redacted in ccx state, team-route events and the ledger, and a file holding one fails `guard scan` and `ccx verify`'s secrets stage, which read whole files. `guard diff` fails a change that adds one with the key and its value on one line. The reason: Reference/Quality_Scorecard.md showed such test values passing `guard scan`. Fix round 1: quoted values are taken whole, unquoted ones stop at a separator, `1//` replaces `1//0`, only an exact marker is exempt, and the bridge redacts Bearer first, because Codex's review 1 showed secrets left visible in each case. Fix round 2: doubled quotes, PowerShell's backtick escape and Python's prefixes are part of a quoted value; the bridge's quoted value stops at its own quote; only the markers the code writes are exempt; and white space and escapes read the same in .NET and JavaScript, because Codex's review 2 showed a secret, or part of one, left visible in each case. Fix round 3: a quoted value is hidden to the end of its line, a marker is exempt only at the end of its line and in its exact letters, and pattern 10 has no case-blind flag, because Codex's review 3 showed six more ways for the old reading to leave a secret, or part of one, visible; the owner chose this design on Mon 21 Dec 2026. The owner approved this change to the secrets policy on Mon 21 Dec 2026.
 
@@ -66,7 +77,9 @@ Known limits of patterns 10 to 12, not fixed here (fix round 3 adds the first tw
 - Text after a quoted secret value on the same line is hidden with it, by design.
 - Code that compares a value with a quoted key and then has a colon and a long word (finding 5) reads as a secret.
 - A quoted key inside an escaped JSON string, as in a log line that holds JSON (`{\"key\": \"value\"}`), is not caught, by either list: the quote after the key follows a backslash.
-- `guard diff` reads one added line at a time (fix round 2, item 3).
+- `guard diff` reads one added line at a time (fix round 2, item 3); the owner approved the change on Tue 22 Dec 2026, and it is its own slice, GUARD-LINES-1.
+- A triple-quoted value that starts on the line after its opening quotes is not read, nor is a value after PHP's or Ruby's `=>`.
+- In the bridge, text that already holds `[REDACTED]` straight after a key keeps what follows the next separator.
 
 Next owner for both: the integrator, as their own change to the secrets policy, which needs the owner's approval. Codex also noted that the e-mail pattern in scripts/team/guard.mjs (and its twin in scripts/team/core.mjs) slows down quadratically on long text; that is outside this slice (next owner: the integrator).
 
