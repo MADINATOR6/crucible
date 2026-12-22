@@ -1,7 +1,8 @@
 <#
 Regression tests for codex-dispatch.ps1. All Codex calls use a fake codex.cmd.
-Run from the repository root with Windows PowerShell 5.1.
+Run from the repository root with Windows PowerShell 5.1. -ContextRoutesOnly runs the six scoped prompt/argv cases.
 #>
+param([switch]$ContextRoutesOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $launcher = Join-Path $PSScriptRoot 'codex-dispatch.ps1'
@@ -305,7 +306,19 @@ function Remove-Scratch {
   Assert ($actual -ieq $expected) 'scratch path escaped approved temp directory'
   if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
 }
+function Assert-ContextRoute([string]$promptText, [string]$roleName, [string]$source) {
+  Assert ($promptText.Contains("complete current task file at $source.")) 'original current brief is not routed by its resolved path'
+  Assert ($promptText.Contains("Follow the HANDOFF.md header/preamble and the $roleName instruction")) 'wrong HANDOFF role'
+  foreach ($required in @('AGENTS.md and provider instructions', 'including all required cross-references', 'Follow applicable mode/brief overrides', 'Judge checklist', 'Report format', 'Briefs from Obsidian', 'not approval or proof of release', 'Outcome, owns and Done When take precedence over subject IDs', 'flag the conflict in the handoff and clarify before using the disputed module', 'Reference/Project playbooks.md', 'only as inferred in the handoff, never as supplied Inputs', 'if none fits, use the original brief', 'Never load every module by default')) {
+    Assert ($promptText.Contains($required)) "missing required context: $required"
+  }
+}
 function Case([string]$name, [scriptblock]$body) {
+  if ($ContextRoutesOnly -and $name -notin @(
+    'verify role and sandbox', 'relative paths from subdirectory', 'legacy dispatch argv unchanged',
+    'routed normal effort and task file', 'research handoff points only to current brief, not historical or sibling content',
+    'conflicting explicit ID does not expand scope or rewrite original brief'
+  )) { return }
   $script:total++
   try {
     & $body
@@ -632,8 +645,7 @@ else {
     Check-Code $r 0
     $args = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
     Assert (($args -join '|') -match '\|-s\|read-only\|') 'read-only sandbox absent'
-    $wanted = 'Read HANDOFF.md and follow its Verifier instruction for ' + (Join-Path $repo 'TASK.md') + '.'
-    Assert ($args[-1] -ceq $wanted) 'Verifier prompt differs'
+    Assert-ContextRoute $args[-1] 'Verifier' (Join-Path $repo 'TASK.md')
   }
   Case 'writable verify that edits nothing passes the no-edit guard' {
     $log = Join-Path $scratch 'verify-ww.json'
@@ -702,6 +714,32 @@ else {
     Assert ($r.Stderr -match 'ParameterArgumentValidationError,codex-dispatch.ps1') 'model validation error absent'
     Assert (-not (Test-Path -LiteralPath $log)) 'fake codex ran with an unsafe model'
   }
+  Case 'research handoff points only to current brief, not historical or sibling content' {
+    $rootA = Join-Path $scratch 'context-routes'
+    [void][IO.Directory]::CreateDirectory($rootA)
+    $active = Join-Path $rootA 'A-r8.md'
+    Write-Utf8File $active 'A/r8. Inputs: property, web. Local check T8 passed; Casey reviews; no release receipt.'
+    Write-Utf8File (Join-Path $rootA 'A-r7.md') '# HISTORY-CANARY: old deployment, not proof for r8.'
+    Write-Utf8File (Join-Path $rootA 'B.md') '# SIBLING-CANARY: separate approval for B only.'
+    $log = Join-Path $scratch 'context-route-argv.json'
+    $r = Run-Launcher $repo @('-TaskFile',$active,'-Role','research','-CaptureDir',$captures) 'success' 'fake' $false 25 $log
+    Check-Code $r 0
+    $argv = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
+    Assert-ContextRoute $argv[-1] 'Researcher' $active
+    Assert ($argv[-1] -notmatch 'HISTORY-CANARY|SIBLING-CANARY|A-r7|Casey reviews|B\.md') 'source body, sibling or historical note leaked'
+  }
+  Case 'conflicting explicit ID does not expand scope or rewrite original brief' {
+    $active = Join-Path $scratch 'conflicting-subject.md'
+    Write-Utf8File $active "Outcome: fix the playable asteroid game only.`nowns: games/asteroids.js`nInputs: subject IDs: web`nDone When: collision tests pass; no website changes."
+    $original = [Convert]::ToBase64String([IO.File]::ReadAllBytes($active))
+    $log = Join-Path $scratch 'conflicting-subject-args.json'
+    $r = Run-Launcher $repo @('-TaskFile',$active,'-Role','research','-CaptureDir',$captures) 'success' 'fake' $false 25 $log
+    Check-Code $r 0
+    $argv = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
+    Assert-ContextRoute $argv[-1] 'Researcher' $active
+    Assert ([Convert]::ToBase64String([IO.File]::ReadAllBytes($active)) -ceq $original) 'source Inputs changed'
+    Assert ($argv[-1] -notmatch 'Reference/playbooks/(Websites|Browser games)\.md') 'dispatcher silently preselected a disputed module'
+  }
   Case 'research requires task file' {
     $r = Run-Launcher $repo ($common + @('-Role', 'research')); Check-Code $r 1
   }
@@ -713,7 +751,7 @@ else {
     $r = Run-Launcher $sub @('-TaskFile', 'other.md', '-CaptureDir', 'capture here') 'success' 'fake' $false 25 $log
     Check-Code $r 0
     $args = (Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).args
-    Assert ($args[-1] -ceq ('Read HANDOFF.md and follow its Implementer instruction for ' + (Join-Path $sub 'other.md') + '.')) 'relative task path incorrect'
+    Assert-ContextRoute $args[-1] 'Implementer' (Join-Path $sub 'other.md')
     Assert (Test-Path -LiteralPath (Join-Path $sub 'capture here')) 'relative capture path incorrect'
   }
   Case 'empty task refused' {
@@ -1780,7 +1818,7 @@ else {
     Assert ($args.Count -eq 9) 'legacy argument count changed'
     Assert ((($args[0..6]) -join '|') -ceq 'exec|-s|workspace-write|-c|model_reasoning_effort=medium|--json|--output-last-message') 'legacy flags changed'
     Assert ($args[7] -match '\.report\.md$') 'legacy report argument changed'
-    Assert ($args[8] -ceq ('Read HANDOFF.md and follow its Implementer instruction for ' + (Join-Path $repo 'TASK.md') + '.')) 'legacy prompt changed'
+    Assert-ContextRoute $args[8] 'Implementer' (Join-Path $repo 'TASK.md')
   }
   Case 'capture streams readable during run' {
     if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
@@ -1806,4 +1844,5 @@ else {
 }
 $clock.Stop()
 Write-Output ("$passed/$total passed" + $(if ($skipped) { ", $skipped skipped" } else { '' }) + " in $([math]::Round($clock.Elapsed.TotalSeconds))s")
+if ($ContextRoutesOnly -and $total -ne 6) { throw "Expected six context-route cases; ran $total." }
 if ($passed + $skipped -ne $total) { exit 1 }

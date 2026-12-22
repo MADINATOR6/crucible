@@ -6,6 +6,8 @@ Your project home. The live board below is rebuilt from ccx every time a run sta
 
 ---
 
+Pick the [project playbooks](<Reference/Project playbooks.md>) that match the job; keep the current brief as the source of scope.
+
 ## Start a task
 1. **Ctrl+P → Crucible: New brief.** Type the outcome, pick the owner: Automatic, Gemini, Claude or Codex. A brief opens in `tasks/`.
 2. Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`).
