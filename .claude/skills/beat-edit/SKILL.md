@@ -5,28 +5,29 @@ description: Cut footage to music - phonk edits, car and drift edits, velocity e
 
 # /beat-edit (footage plus music to a finished edit)
 
-Any agent can work from this page and [beat.py](beat.py) beside it (Python, numpy, opencv-python-headless, pillow, ffmpeg; `python beat.py test` proves it on your machine). Upright, 1080x1920, 30 pictures a second, 12 to 20 s, unless the brief says otherwise.
+Any agent can work from this page and [beat.py](beat.py) beside it (Python, numpy, opencv-python-headless, pillow, ffmpeg; `python beat.py test` proves it on your machine). Upright, 1080x1920, 30 pictures a second, 12 to 18 s, unless the brief says otherwise.
 
-**The one idea: the build-up promises one thing, the drop delivers it.** An engine starts and the car leaves; a hand turns the key and the wheels spin. Find that moment in the footage first. Everything else is arranged around it.
+**The one idea: the build-up promises one thing, the drop delivers it.** An engine starts, the car leaves. Find that moment in the footage first and arrange the rest around it.
 
 ## 1. What a good one looks like
 
-- **First second: words and movement.** A story of 6 to 9 words on two or three cards, each cut on the beat: "53 YEARS / NOBODY WENT BACK / UNTIL THEM". One odd true fact beats a big phrase. It opens a question that the drop answers. Behind it something that burns, moves or looks at you. `at` 0, `size` "fit".
-- **The drop comes at second 3 to 3.5** (at 150 beats a minute the drop is beat 8): set `from_beat` so. Before it a tension you can count or hear: 3-2-1 on the beats, an engine starting, one quiet word. The last quarter to half beat is black, the sound sucked away.
-- **The drop throws the picture itself:** the promised action exactly on the beat (`land`), and within half a second the picture turns (`turn` from level to steep) or rushes in, while the subject grows. Plus flash, shake, punch. Then something new at once, not three more views of the same take-off.
-- **The name straight after it,** 1 to 1.5 s after the drop, for two or three beats: huge letters in the real sky with the subject passing in front (`poster` without `color`). That is the picture people screenshot. A flat `color` instead only when the cut-out is clean at full size.
-- **Then one beat a shot, and movement carries one shot into the next.** After the drop two of three cuts have a move that goes on in the same direction in the next shot (section 4); the rest are hard cuts, best as bursts of four half beats. 35 to 47 cuts in 16 s, nothing longer than four beats.
+- **Words somebody can retell.** Six to nine of them on two or three cards in the first two seconds, each cut on the beat; the last shot brings the answer. "THE DEVIL HAS A GATE / THEY BROUGHT A RUBBER BOAT", at the end "THE DEVIL WAS HOME". Or one odd true fact: "53 YEARS / NOBODY WENT BACK / UNTIL THEM". Numbers and places mean nothing to a stranger. Behind the words something burns, moves or looks at you.
+- **The drop comes at second 3 to 3.5** (at 150 beats a minute that is beat 8). Before it a tension you can count or hear: 3-2-1, an engine starting. The last quarter to half beat is black, the sound sucked away.
+- **The drop throws the picture itself:** the promised action exactly on the beat (`land`), best with a person or the whole subject in it, and within half a second the picture turns (`turn` from level to steep) or rushes in. Plus flash, shake, punch.
+- **The name straight after it,** 1 to 1.5 s after the drop, for two or three beats: huge letters in the real picture with the subject in front of them (`poster` without `color`). That is what people screenshot.
+- **From the drop on the story only goes forward.** People getting ready, doors, walkways, an empty place: before the drop or not at all.
+- **Then one beat a shot, and movement carries one shot into the next.** Two of three cuts have a move that goes on in the same direction (section 4); the rest are hard cuts, best as bursts of four half beats. 35 to 47 cuts in 16 s, nothing longer than four beats.
+- **The middle climbs.** Three similar shots in a row are one too many. Two thirds in, a second peak: the biggest hit held for two or three beats, slowed, with a face. A strong effect, such as all red, keeps a rule (only on the heaviest beats); scattered, it is flicker.
 - **The subject fills the height.** A long thing seen from the side (jet, train, board, boat, a car from above) stands upright: `turn` 90 or -90 shows all of it, sharper than any crop. A car on the road stays level or leans 10 to 20 degrees; go close instead.
-- **It is not a report.** No row of similar views, no split screens, no explaining captions. A person gets one or two beats, with a face you can see.
-- **The end is the beginning.** A last line answers the first ("ALWAYS THE QUIET ONES"), then the last clip runs into the first picture: same recording, `land` = the second where clip 1 starts, on the last beat, ending at its `focus` and `zoom`. That buys the second look.
-- **One look for all of it:** `night`, `hot`, `mono` or `clean`; for one strong colour `mono` with `accent`. The subject stays bright: what is moody on your screen is mud on a phone.
+- **The end is the beginning.** After the last line the last clip runs into the first picture: same recording, `land` = the second where clip 1 starts, on the last beat, ending at its `focus` and `zoom`. That buys the second look.
+- **One look for all of it:** `night`, `hot`, `mono` or `clean`; for one strong colour `mono` with `accent`. The subject stays bright: what is moody on your screen is mud on a phone. No split screens, no explaining captions.
 
 ## 2. Order of work
 
-1. `beat.py beats song.wav --out beats.json`: speed, grid, drop. Feels twice as fast or slow as you count? `--bpm 85`. The drop it names is a guess on a real song: compare `loud_per_beat`. The user's song, or `beat.py track` for an own practice track free of rights.
-2. `beat.py shots a.mp4 b.mp4 --out shots/`: every shot with number, seconds, movement and three pictures. **Open all sheets and look.** Write down the promise, the words of the first cards, the action for the drop, the shot for the poster, and which shots move left, right, towards you.
+1. `beat.py beats song.wav --out beats.json`: speed, grid, drop. Twice as fast or slow as you count? `--bpm 85`. The drop is a guess on a real song: compare `loud_per_beat`. No song yet? `beat.py track` makes one free of rights.
+2. `beat.py shots a.mp4 b.mp4 --out shots/`: every shot with number, seconds, movement and three pictures. **Open all sheets and look.** Write down the words of the first cards and the last line, the action for the drop, the second peak, the shot for the name, and which shots move left, right, towards you.
 3. Write `edit.json` (section 3). Clips by **beat**, never by second.
-4. `beat.py render edit.json --out draft.mp4 --draft` (seconds), then `beat.py check draft.mp4 --edit edit.json` and **open the sheet it writes: one picture for each beat.** Is the subject in every picture, large, not cut in half? Is any shot dull, twice the same, or from the wrong place? Would beat 0 stop your own thumb? Which picture would somebody screenshot? Repair, again; only changed clips are made again. Expect three rounds.
+4. `beat.py render edit.json --out draft.mp4 --draft` (seconds), then `beat.py check draft.mp4 --edit edit.json` and **open the sheet it writes: one picture for each beat.** Is the subject in every picture, large, not cut in half? Is any shot dull, twice the same, or from an earlier moment? Would beat 0 stop your own thumb? Repair, again; only changed clips are made again. Expect three rounds.
 5. Render without `--draft`, check again, look at the first, the drop and the last picture at full size.
 
 ## 3. edit.json
@@ -50,9 +51,9 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 - `speed`: a number, `ramp` (slow on the cut, racing into the next), `settle` (fast, then floating), `through` (fast, slow, fast), `pulse` (slow on every beat), or a list of `[part, speed]`.
 - Upright from wide footage: `focus` = the point kept in the middle (two points: the picture glides along the subject), `follow` = a box `[x, y, width, height]` round a moving subject at the start of the clip. `zoom` = one number or from and to. `place` = where on the screen the subject stands.
 - `turn`: degrees clockwise, one number or `[from, to]`; it gets there quickly and settles in half the clip. A subject flying left points up with 90, one flying right with -90. In between (30 to 60 degrees) the picture is enlarged about 2 times.
-- `leave` and `enter`: `whip-left/-right/-up/-down`, `zoom-in/-out`, `spin`, `spin-back`. Use the same one on both sides of the cut.
+- `leave` and `enter`: `whip-left/-right/-up/-down`, `zoom-in/-out`, `spin`, `spin-back`. Use the same one on both sides of the cut; in short shots the tool makes them shorter.
 - `hits`: `punch`, `shake`, `flash`, `split`, `negative`, and `black`, which stays for half a beat (`beats` changes it).
-- `sound`: the recording's own sound under the music, in dB (an engine at -10 is worth more than any effect). It plays at normal speed; with `land` it is in step at that moment.
+- `sound`: the recording's own sound in dB (an engine, a shout or laughter is worth more than any effect). It plays at normal speed; with `land` it is in step at that moment.
 - `poster` of a clip cuts the subject out, and text with `"behind": true` stands behind it: `{"keep": "any"}` keeps everything that differs from a plain background, best a clear sky. With hills or clouds say what the subject is: `light`, `dark`, `warm`, `cool` or `[hue, width]`. `level` (0 to 1) moves the border; `"color": "#d00808"` replaces the background by one flat colour. **Look at one picture at full size:** wheels gone, a ragged rim, holes? Another shot, or no `color`.
 - `text`: `size` a part of the width or `"fit"`, `tall` 1.7 and `slant` 0.12 for the poster look, `font`, `color`, `spacing`, `style` (`slam`, `fade`).
 - `look` may be your own, on top of a named one: `{"base": "mono", "accent": [0, 20]}` keeps red; also contrast, gamma, saturation, black, shadows, lights, glow, grain, vignette. A clip may have its own.
@@ -64,19 +65,19 @@ Any agent can work from this page and [beat.py](beat.py) beside it (Python, nump
 | --- | --- | --- |
 | Hard cut on the beat | the build-up, the drop, the bursts | off by more than one picture |
 | Match cut: same shape, place and direction on both sides | two shots allow it; the best of all | explained with an effect |
-| Whip | after the drop, the workhorse: up, then up again; left, then left | the picture moves against the subject, or the way changes at the cut |
+| Whip | after the drop, the workhorse: up, then up again; left, then left | against the subject's own way, or the way changes at the cut |
 | Zoom through | from wide to close, into a window, a wheel, a visor | every time |
 | Turn (`turn`) | on the drop, and to fill the height | a road or horizon that people read as level |
 | Spin | one or two times, between two turned shots | anywhere else |
 | Punch on the kick | small (`amount` 0.3 to 0.5), after the drop only | on every sound |
 | Flash, shake, colour split | the drop and one second peak | a third time |
 
-**Fast motion:** from about 1.3x the tool draws the trail between the recorded pictures: the background streaks, the followed subject stays sharp. 2 to 3x on a panning shot looks best. **Slow motion:** 30 pictures a second allow 0.5x with care, 60 allow 0.3x. Invented pictures tear at wheels, spokes, fences and lettering: look at them at full size. **Size:** the check names clips that are enlarged more than 2.2 times. Take the 4K version of just these seconds; `src` may be a web address, then only that part is loaded.
+**Fast motion:** 2 to 3x on a panning shot looks best: the background streaks, the followed subject stays sharp. **Slow motion:** 30 pictures a second allow 0.5x with care, 60 allow 0.3x; invented pictures tear at wheels, paddles, fences and lettering, so look at them at full size. **Size:** the check names clips enlarged more than 2.2 times. Take the 4K version of just these seconds; `src` may be a web address, then only that part is loaded.
 
 ## 5. Rights, before the first cut
 
 - **Music:** a known phonk song may be posted only through the app's own music library, and a business account may use only the commercial one. So: deliver the film with an own or licensed track, or with `"silent": true` plus a note "song X, start at second Y". An advert needs a licence that says so.
-- **Footage:** the user's own, a client's, or a source whose licence you have read. Look at what is in it: we found a "free" drifting car that was a recording of a PlayStation game. Films, races and other people's reels are for learning, not for posting or selling. Blur number plates; faces need consent.
+- **Footage:** the user's own, a client's, or a source whose licence you have read. Look at what is in it: a "free" drifting car was a recording of a PlayStation game. Films, races and other people's reels are for learning, not for posting or selling. Blur number plates; faces need consent.
 - YouTube does not pay for clips edited together without something of your own.
 
 ## 6. Handing over

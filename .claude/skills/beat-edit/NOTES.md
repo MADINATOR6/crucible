@@ -58,3 +58,18 @@ What they praised in ours: one look held to the end, and the lift-off itself. Se
 What they praised in ours: the opening words, the story, the black gap before the drop, the last line. What they called dead weight: split screens with black parts, and two seconds of pilot and cheering ("a news recap set to phonk"). The sound measured the same for both.
 
 **The lesson for the guide:** it was too careful. It warned against moves ("three of four cuts are hard", "a spin is cheap") where the better film moved all the time. Section 1 and 4 now ask for movement; the tool learned `turn` and `"keep": "any"`.
+
+**The rocket again, same day, with the guide of round two: 2 to 2,** all four narrow (round one was 0 to 4). The same judges' brief, the same rival film. For it: one look from start to end, a drop with a new picture, the last line. Against it, all four: three seconds after the drop it goes back to people boarding and a hatch being closed.
+
+**Round three, a job nobody had tuned anything for: the guide won 4 to 0,** all four narrow. A raft in a rapid (Bureau of Land Management, Creative Commons BY 2.0, shaky recordings on board), a third song, new builders and judges.
+
+| | with the guide | without |
+| --- | --- | --- |
+| Words | THE DEVIL HAS A GATE / THEY BROUGHT A RUBBER BOAT ... THE DEVIL WAS HOME | MILE 5.7, CLASS III, THE WARM-UP ... AGAIN? |
+| Drop | black, flash, the paddler under the wave | sky and forest turn red for the rest of the film |
+| End | runs into the first picture | a last shot that stands almost still |
+| Cuts within 40 ms of a half beat | 52 of 56 | 40 of 63 |
+
+The reason all four gave: a joke with a pay-off that can be retold, and the loop. What the other film did better: one strong idea of colour that changes the world at the drop. What all four want changed in ours: the middle is a row of similar shots with red flashes that follow no rule, and two whips are only smear. The first went into section 1, the second into the tool.
+
+The judges see pictures and measurements, not the running film with sound, and they are Claude, like the builders. No viewer has seen any of these films.
