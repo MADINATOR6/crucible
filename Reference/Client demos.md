@@ -114,12 +114,13 @@ A demo needs somebody who opens it. A film of 12 to 17 seconds plays by itself, 
 
 It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a second beside it. The recorder holds the page's clock, so the film is smooth on the slowest computer, and its finger is a real touch: the page answers as it would to a customer. `tools/film.js` says how to write one; `fence-line/film.html` is a finished example.
 
-1. **It speaks to the owner,** not to the owner's customers: their trouble in the words that land in their inbox, the page doing its one thing under a finger, the message they get (enlarged, with the lines marked that answer the opening), one sentence and one request.
+1. **It speaks to the owner,** not to the owner's customers: their trouble in the words that land in their inbox, the page doing its one thing under a finger, the message on their phone, one sentence and one request. The question of the opening is the one the end answers.
 2. **Words never lie on busy parts of the page.** Open on a plain board from the page's own world and let it lift off the picture; hide the page's own headline while yours stands there.
 3. **Zoom until it can be read on a phone,** and look whether a line is cut off at the edge.
-4. **It shows only what the page can do.** No savings, no customers, no numbers that are not on the page. The last picture says that the business is an example.
+4. **It shows only what the page can do.** The demo pages send nothing: the customer copies the text and sends it. Test viewers noticed at once when a film skipped that step, so show the tap on the copy button, then the message arriving: three to five large lines, read from the page by code, not the whole letter. A price is the owner's own, say so or leave it out. No savings, no customers, no numbers that are not on the page. The last picture says that the business is an example.
 5. **It has no sound.** Add licensed music only when it is posted as an advert.
-6. A film is a sales message like any other: section 7 decides whether you may send it.
+6. **Let a stranger see it** who knows neither the demo nor your plan: another AI gets the film as pictures, two a second, and answers which trade it is for after one second, what it does for the owner and when that was clear, what could not be read, what looks untrue, and the one change that would help most. Repair once.
+7. A film is a sales message like any other: section 7 decides whether you may send it.
 
 ## 7. The first contact
 
