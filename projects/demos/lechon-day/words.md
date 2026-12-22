@@ -9,7 +9,19 @@ The Cebuano is a sample translation, to be checked by a native speaker. Words in
 | title | plan your lechon back from the meal | planoha ang lechon paatras gikan sa kaon |
 | place | Cebu, an example | Sugbo, pananglitan |
 | example | Example | Pananglitan |
-| turn | Turn the spit for more guests | Tuyoka ang tuhogan alang sa dugang bisita |
+| turn | Turn for more guests | Tuyoka alang sa dugang bisita |
+| t0 | Time to light the coals | Oras sa pagdagkot |
+| t2 | Time to rest | Oras sa pahulay |
+| t3w | Time to wrap | Oras sa pagputos |
+| t3c | Time to chop | Oras sa pagtadtad |
+| t4 | Time to collect | Oras sa pagkuha |
+| t5 | Time to eat | Oras sa pagkaon |
+| toorder | See my order request | Tan-awa ang akong hangyo |
+| p0 | For the pit | Para sa baga |
+| p1 | On the pit | Sa baga |
+| p2 | Off the pit | Gikan sa baga |
+| p4 | Packed | Giputos na |
+| p5 | On the table | Sa lamesa |
 | nopic | The picture needs a browser with 3D switched on. The hours and your request work without it. | Ang hulagway nanginahanglan og browser nga may 3D. Mogana gihapon ang mga oras ug ang imong hangyo. |
 | guests | Guests | Mga bisita |
 | fewer | One guest fewer | Kunhoran og usa ka bisita |
@@ -18,7 +30,7 @@ The Cebuano is a sample translation, to be checked by a native speaker. Words in
 | light | Light the coals at {t}{d}. | Dagkoti ang uling sa {t}{d}. |
 | lightoff | Check your meal below. | Susiha ang inyong kaon sa ubos. |
 | before | the day before | sa miaging adlaw |
-| spit | On the pit: {list}, enough for {cap}. Sample sizes, cooked weight. | Sa baga: {list}, igo sa {cap}. Pananglitan nga gidak-on, timbang human maluto. |
+| spit | {where}: {list}, enough for {cap}. Sample sizes, cooked weight. | {where}: {list}, igo sa {cap}. Pananglitan nga gidak-on, timbang human maluto. |
 | handle | Turn the spit: number of guests | Tuyoka ang tuhogan: pila ka bisita |
 | handletext | {n} guests, light the coals at {t}{d} | {n} ka bisita, dagkoti ang uling sa {t}{d} |
 | hours | The hours, counted back from the meal. Press one to see it. | Ang mga oras, giihap paatras gikan sa kaon. Pislita ang usa aron makita. |

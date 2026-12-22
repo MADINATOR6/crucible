@@ -35,11 +35,13 @@ h1{font:400 21px/1.1 Caprasimo,Georgia,serif;color:var(--ember)}h1 small{font:50
 #slot{position:absolute;pointer-events:none;left:15%;right:7%;top:43%;height:22%}
 #handle{position:absolute;width:150px;height:168px;margin:-84px 0 0 -75px;touch-action:none;cursor:grab;border-radius:50%}#handle:active{cursor:grabbing}
 #handle:focus-visible{outline-offset:-8px;border-radius:50%}
-.turnme{position:absolute;pointer-events:none;font-weight:700;font-size:17px;line-height:1.25;width:170px;margin-left:-85px;transform:translateY(-100%);text-align:center;color:#2b1608;transition:opacity .4s;}.turnme span{display:inline-block;background:#dcb47e;border-radius:3px 7px 4px 6px;padding:6px 11px 8px;box-shadow:0 3px 9px rgba(0,0,0,.45);transform:rotate(-1.5deg)}.turnme svg{display:block;margin:0 auto 2px;width:74px;height:34px;overflow:visible;filter:drop-shadow(0 1px 4px #1a0c06)}
-.touched .turnme{opacity:0}
+.turnme{position:absolute;pointer-events:none;font-weight:700;font-size:15px;line-height:1.2;width:124px;margin-left:-62px;transform:translateY(-100%);text-align:center;color:#2b1608;transition:opacity .4s,top .4s;text-wrap:balance}.turnme span{display:inline-block;background:#dcb47e;border-radius:3px 7px 4px 6px;padding:5px 9px 6px;box-shadow:0 3px 9px rgba(0,0,0,.45);transform:rotate(-1.5deg)}.turnme svg{display:block;margin:4px auto 0;width:48px;height:22px;overflow:visible;filter:drop-shadow(0 1px 4px #1a0c06)}
+.turnme:not(.hint) svg{display:none}.touched .turnme.hint{opacity:0}
 /* the board with the hours is the front of the table */
-#hours{position:absolute;left:0;right:0;bottom:0;height:104px;display:grid;grid-template-columns:repeat(6,1fr);padding:0 clamp(4px,3vw,44px);}
-#boardart{position:absolute;left:0;right:0;bottom:0;width:100%;height:104px}
+.shed{--high:104px;--row:0px;--side:284px}
+#hours{position:absolute;left:0;right:var(--side);bottom:var(--row);height:var(--high);display:grid;grid-template-columns:repeat(6,1fr);padding:0 clamp(4px,3vw,44px);}
+#boardart{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(var(--high) + var(--row))}
+.toorder{position:absolute;right:clamp(16px,3vw,44px);bottom:calc((var(--high) - 60px)/2);width:244px;height:58px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:10px;background:#dcb47e;color:#2b1608;border-radius:4px 8px 5px 7px;box-shadow:0 4px 12px rgba(0,0,0,.5);font-weight:700;font-size:18px;line-height:1.15;text-align:center;text-wrap:balance;text-decoration:none;transform:rotate(-.6deg);transition:background .2s,transform .12s}.toorder:hover{background:#efcb98}.toorder:active{transform:rotate(-.6deg) scale(.97)}.toorder svg{flex:none;width:18px;height:22px}
 #hours:before{content:"";position:absolute;left:calc(clamp(4px,3vw,44px) + 100%/14);right:calc(clamp(4px,3vw,44px) + 100%/14);top:17px;height:3px;border-radius:2px;background:rgba(255,214,160,.35)}
 #hours button{position:relative;width:100%;height:100%;background:none;border:0;padding:29px 2px 0;text-align:center;display:block;line-height:1.2}
 #hours button:before{content:"";position:absolute;left:50%;top:18px;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#c59468;transition:background .3s,box-shadow .3s,transform .3s}
@@ -78,16 +80,17 @@ h2{font:400 clamp(27px,3.2vw,38px)/1.1 Caprasimo,Georgia,serif;margin:0 0 14px}
 .status{font-weight:700;min-height:1.5em}
 .owner p{margin:0 0 13px}.owner strong{color:var(--ember);font-weight:700}
 footer{padding:22px clamp(16px,4vw,48px) 34px;text-align:center;font-size:15px;color:var(--dim)}footer p{margin:4px 0}
+@media(max-width:900px){.shed{--row:58px;--side:0px}.toorder{left:50%;right:auto;bottom:9px;width:min(332px,calc(100% - 28px));height:48px;margin-left:calc(min(332px,100% - 28px)/-2)}}
 @media(max-width:820px){.meal,.bench .in{grid-template-columns:1fr}}
 @media(max-width:640px){
 h1{font-size:19px}h1 small{display:none}.bar{top:6px}.plain{padding:0 14px}
 .top{top:52px}.say{font-size:min(27px,7.5vw);line-height:1.18}:lang(ceb) .say{font-size:min(25px,6.9vw)}.example{left:100%;top:-13px;transform:translateX(-10px)}.say>span{display:block}.say>span+span{white-space:normal;text-wrap:balance}.say #eat>span{display:block}.on-spit{margin-top:3px;font-size:15px;line-height:1.3}
 #slot{left:2%;right:3%;top:48%;height:14%}
-#handle{width:112px;height:132px;margin:-66px 0 0 -56px}.turnme{font-size:15px;width:160px;margin-left:-80px}.turnme svg{width:58px;height:26px}
-#hours{height:92px;padding:0 2px}#boardart{height:92px}#hours button{padding-top:26px}#hours span{font-size:14px}#hours b{font-size:18px}#hours i{font-size:13px;top:-2px}
+#handle{width:112px;height:132px;margin:-66px 0 0 -56px}.turnme{font-size:14px;width:106px;margin-left:-53px}.turnme span{padding:4px 7px 5px}.turnme svg{width:40px;height:18px;margin-top:3px}
+.shed{--high:84px}#hours{padding:0 2px}#hours:before{top:28px}#hours button{padding-top:38px}#hours button:before{top:29px;width:12px;height:12px;margin:-6px}#hours [aria-pressed=true]:before{box-shadow:0 0 0 4px rgba(255,122,40,.55),0 0 12px 3px rgba(255,98,20,.6);transform:none}#hours span{font-size:14px}#hours b{font-size:18px}#hours i{font-size:13px;top:-1px}
 .shed:before{height:226px}
 }
-@media(max-height:720px) and (min-width:641px){.top{top:50px}.say{font-size:clamp(28px,3.3vw,46px)}.on-spit{margin-top:4px}#hours,#boardart{height:92px}#hours button{padding-top:26px}}
+@media(max-height:720px) and (min-width:641px){.top{top:50px}.say{font-size:clamp(28px,3.3vw,46px)}.on-spit{margin-top:4px}.shed{--high:92px}#hours button{padding-top:26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <main>
@@ -100,10 +103,11 @@ h1{font-size:19px}h1 small{display:none}.bar{top:6px}.plain{padding:0 14px}
    <p class="on-spit" id="onspit"></p></div>
    <div id="slot"></div>
    <div id="handle" role="slider" tabindex="0"></div>
-   <p class="turnme" id="turnme"><svg viewBox="0 0 74 34" fill="none" stroke="#fff3dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 30C14 10 48 2 64 22M66 8v15H51"/></svg><span data-t="turn"></span></p>
+   <p class="turnme hint" id="turnme"><span id="sign"></span><svg viewBox="0 0 74 34" fill="none" stroke="#fff3dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 30C14 10 48 2 64 22M66 8v15H51"/></svg></p>
    <p class="nopic" data-t="nopic"></p>
    <canvas id="boardart" aria-hidden="true"></canvas>
    <ol id="hours"></ol>
+   <a class="toorder" href="#requestpart"><span data-t="toorder"></span><svg viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v17M2 12.5l7 7 7-7"/></svg></a>
   </div>
  </section>
  <section class="leaf" id="mealpart"><canvas id="leafart" aria-hidden="true"></canvas><div class="in">
@@ -138,8 +142,8 @@ const SAMPLE = {
 };
 const WORDS = {
   en: {
-    title: 'plan your lechon back from the meal', place: 'Cebu, an example', other: 'Binisaya', otherName: 'Switch to Cebuano', example: 'Example', turn: 'Turn the spit for more guests', nopic: 'The picture needs a browser with 3D switched on. The hours and your request work without it.',
-    guests: 'Guests', fewer: 'One guest fewer', more: 'One guest more', eat: 'guests <span>eat at {t}.</span>', light: 'Light the coals at <b>{t}</b>{d}.', lightoff: 'Check your meal below.', before: ' the day before', spit: 'On the pit: {list}, enough for {cap}. Sample sizes, cooked weight.',
+    title: 'plan your lechon back from the meal', place: 'Cebu, an example', other: 'Binisaya', otherName: 'Switch to Cebuano', example: 'Example', turn: 'Turn for more guests', t0: 'Time to light the coals', t2: 'Time to rest', t3w: 'Time to wrap', t3c: 'Time to chop', t4: 'Time to collect', t5: 'Time to eat', toorder: 'See my order request', nopic: 'The picture needs a browser with 3D switched on. The hours and your request work without it.',
+    guests: 'Guests', fewer: 'One guest fewer', more: 'One guest more', eat: 'guests <span>eat at {t}.</span>', light: 'Light the coals at <b>{t}</b>{d}.', lightoff: 'Check your meal below.', before: ' the day before', p0: 'For the pit', p1: 'On the pit', p2: 'Off the pit', p4: 'Packed', p5: 'On the table', spit: '{where}: {list}, enough for {cap}. Sample sizes, cooked weight.',
     handle: 'Turn the spit: number of guests', handletext: '{n} guests, light the coals at {t}{d}',
     s0: 'Coals', s1: 'Roast', s2: 'Rest', s3w: 'Wrap', s3c: 'Chop', s4: 'Collect', s5: 'Eat', hours: 'The hours, counted back from the meal. Press one to see it.', min: 'min', h: 'h',
     meal: 'Your meal', weeat: 'We eat on', at: 'at', road1: 'The road takes', road2: 'minutes.', comes: 'It comes', whole: 'whole', chopped: 'chopped and packed', with: 'With', rice: 'hanging rice (pusô)', vinegar: 'spiced vinegar', atchara: 'pickled papaya (atchara)',
@@ -151,8 +155,8 @@ const WORDS = {
     footer: 'Example business, invented for this demo.', translation: 'Cebuano: sample translation, to be checked by a native speaker.'
   },
   ceb: {
-    title: 'planoha ang lechon paatras gikan sa kaon', place: 'Sugbo, pananglitan', other: 'English', otherName: 'Balhin sa Iningles (switch to English)', example: 'Pananglitan', turn: 'Tuyoka ang tuhogan alang sa dugang bisita', nopic: 'Ang hulagway nanginahanglan og browser nga may 3D. Mogana gihapon ang mga oras ug ang imong hangyo.',
-    guests: 'Mga bisita', fewer: 'Kunhoran og usa ka bisita', more: 'Dugangan og usa ka bisita', eat: 'ka bisita, <span>kaon sa {t}.</span>', light: 'Dagkoti ang uling sa <b>{t}</b>{d}.', lightoff: 'Susiha ang inyong kaon sa ubos.', before: ' sa miaging adlaw', spit: 'Sa baga: {list}, igo sa {cap}. Pananglitan nga gidak-on, timbang human maluto.',
+    title: 'planoha ang lechon paatras gikan sa kaon', place: 'Sugbo, pananglitan', other: 'English', otherName: 'Balhin sa Iningles (switch to English)', example: 'Pananglitan', turn: 'Tuyoka alang sa dugang bisita', t0: 'Oras sa pagdagkot', t2: 'Oras sa pahulay', t3w: 'Oras sa pagputos', t3c: 'Oras sa pagtadtad', t4: 'Oras sa pagkuha', t5: 'Oras sa pagkaon', toorder: 'Tan-awa ang akong hangyo', nopic: 'Ang hulagway nanginahanglan og browser nga may 3D. Mogana gihapon ang mga oras ug ang imong hangyo.',
+    guests: 'Mga bisita', fewer: 'Kunhoran og usa ka bisita', more: 'Dugangan og usa ka bisita', eat: 'ka bisita, <span>kaon sa {t}.</span>', light: 'Dagkoti ang uling sa <b>{t}</b>{d}.', lightoff: 'Susiha ang inyong kaon sa ubos.', before: ' sa miaging adlaw', p0: 'Para sa baga', p1: 'Sa baga', p2: 'Gikan sa baga', p4: 'Giputos na', p5: 'Sa lamesa', spit: '{where}: {list}, igo sa {cap}. Pananglitan nga gidak-on, timbang human maluto.',
     handle: 'Tuyoka ang tuhogan: pila ka bisita', handletext: '{n} ka bisita, dagkoti ang uling sa {t}{d}',
     s0: 'Uling', s1: 'Sa baga', s2: 'Pahulay', s3w: 'Putos', s3c: 'Tadtad', s4: 'Kuha', s5: 'Kaon', hours: 'Ang mga oras, giihap paatras gikan sa kaon. Pislita ang usa aron makita.', min: 'min', h: 'oras',
     meal: 'Ang inyong kaon', weeat: 'Mangaon mi sa', at: 'sa', road1: 'Ang biyahe', road2: 'ka minuto.', comes: 'Ang lechon', whole: 'tibuok', chopped: 'tinadtad ug giputos', with: 'Uban ang', rice: 'pusô', vinegar: 'sukang tuba nga may halang', atchara: 'atsara nga kapayas',
@@ -514,10 +518,11 @@ function text() { const p = PLANS[turned], t = times.map(m => clock(m) + before(
   const day = date.value ? new Intl.DateTimeFormat(lang === 'ceb' ? 'fil-PH' : 'en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d)) : say('nodate');
   return [say('r0', { b: SAMPLE.business, p: SAMPLE.place }), `${say('r1')}: ${turned}`, `${say('r2')}: ${lang === 'ceb' && date.value ? date.value : day}`, `${say('r3')}: ${t[5]}`, `${say('r4')}: ${say('r4b', { list: kilos(p), cap: p.cap })}`, `${say('r5')}: ${say(style())}`, `${say('r6')}: ${sides}`, `${say('r7')}: ${+road.value} ${say('min')}`, `${say('r8')}: ${t[4]}`, `${say('r9')}: ${say('r9b', { a: t[0], b: t[1], c: t[2], w: say(style() === 'whole' ? 'w' : 'c'), d: t[3] })}`, say('r10')].join('\n'); }
 function numbers(n) { const p = PLANS[n], bad = faults(), [h, m] = time.value.split(':').map(Number), ok = /^\d\d:\d\d/.test(time.value) && !bad.some(b => b !== say('baddate')); times = ok ? hoursFor(n, h * 60 + m, +road.value, style()) : null;
-  el('eat').innerHTML = times ? say('eat', { t: clock(times[5]) }) : say('guests').toLowerCase(); el('light').innerHTML = times ? say('light', { t: clock(times[0]), d: before(times[0]) }) : say('lightoff'); el('onspit').textContent = say('spit', { list: kilos(p), cap: p.cap });
+  el('eat').innerHTML = times ? say('eat', { t: clock(times[5]) }) : say('guests').toLowerCase(); el('light').innerHTML = times ? say('light', { t: clock(times[0]), d: before(times[0]) }) : say('lightoff'); el('onspit').textContent = say('spit', { where: say(['p0', 'p1', 'p2', 'p2', 'p4', 'p5'][stop]), list: kilos(p), cap: p.cap }); hang(n); el('turnme').classList.toggle('hint', stop === 1); el('sign').textContent = say(stop === 1 ? 'turn' : stop === 3 ? style() === 'whole' ? 't3w' : 't3c' : 't' + stop);
   const names = ['s0', 's1', 's2', style() === 'whole' ? 's3w' : 's3c', 's4', 's5']; stops.forEach((b, i) => { b.children[0].textContent = say(names[i]); b.children[1].textContent = times ? clock(times[i]) : '–'; b.disabled = !times; b.setAttribute('aria-pressed', i === stop); if (gaps[i]) gaps[i].textContent = times ? length(times[i + 1] - times[i]) : ''; });
   handle.setAttribute('aria-valuenow', n); handle.setAttribute('aria-valuetext', say('handletext', { n, t: times ? clock(times[0]) : '–', d: times ? before(times[0]) : '' }));
   el('sizes').innerHTML = SAMPLE.sizes.map((s, i) => `<tr class="${p.count[i] ? 'used' : ''}"><th scope="row"><b>${s.kg} kg</b></th><td>${say('feeds', { n: s.feeds })}</td><td>${say('over', { n: s.roast / 60 })}</td></tr>`).join(''); }
+let crests = []; const hang = n => { const c = crests.slice(0, PLANS[n].list.length); if (!c.length) return; el('turnme').style.left = c.reduce((a, q) => a + q.x, 0) / c.length + 'px'; el('turnme').style.top = Math.min(...c.map(q => q.y)) - 5 + 'px'; };   // the sign hangs above the highest wheel in use, never in front of one
 function scene(how = SHOW) { if (!times) return; hour.set(times[stop] / 60, how); off.set(stop >= 2 ? 1 : 0, how); packed.set(stop === 4 ? 1 : 0, how); on.set(stop === 0 || stop === 4 || stop === 5 && style() === 'chopped' ? 0 : 1, how); fire.set([.72, 1, .5, .34, .22, .12][stop], how); served.set(stop === 5 && style() === 'chopped' ? 1 : 0, how); wake(); }
 const fit = () => { draft.style.height = 'auto'; draft.style.height = draft.scrollHeight + 4 + 'px'; };   // the whole request is always in sight
 function refresh({ rewrite = false } = {}) { numbers(turned); if (+guests.value !== turned && document.activeElement !== guests) guests.value = turned; const bad = faults(); el('warn').textContent = bad.join(' '); el('copy').disabled = el('again').disabled = bad.length > 0; if (!bad.length) { if (rewrite || !edited) { draft.value = text(); fit(); edited = false; if (!rewrite) el('status').textContent = ''; } else el('status').textContent = say('kept'); } scene(); }
@@ -543,11 +548,11 @@ if (!S) root.classList.add('flat'); else {
   P = buildPit(S); const T = THREE, mid = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion(), pa = new T.Vector3(), pb = new T.Vector3(), eu = new T.Euler(), size = [0, 0, 0].map(() => spring(1)), hub = new T.Vector3();
   for (const s of P.spits) { S.scene.add(s.roast); s.show = spring(0); s.big = spring(1); }
   places = () => { const W = canvas.clientWidth, H = canvas.clientHeight, tall = W < H * .8; S.aim({ box: tall ? [[-.80, .80, -.25], [1.52, 1.26, .25]] : [[-.86, .80, -.25], [1.55, 1.26, .25]], yaw: 0, pitch: tall ? .085 : .055, slot: el('slot') });
-    P.layout(H - el('hours').offsetHeight, W, H, tall); P.spits[0].g.updateWorldMatrix(true, false); hub.set(1.40, P.AX, 0).applyMatrix4(P.pit.matrixWorld); const a = S.where(hub.x, hub.y, hub.z), b = S.where(hub.x, hub.y + .30, hub.z); wheelAt = { x: a.x, y: a.y, r: Math.max(34, a.y - b.y) }; handle.style.left = a.x + 'px'; handle.style.top = a.y + 'px'; el('turnme').style.left = Math.min(W - (tall ? 84 : 90), a.x) + 'px'; el('turnme').style.top = a.y - wheelAt.r - (tall ? 2 : 6) + 'px'; lampPower = tall ? 15 : 9; };
+    P.layout(H - el('boardart').offsetHeight, W, H, tall); P.spits[0].g.updateWorldMatrix(true, false); hub.set(1.40, P.AX, 0).applyMatrix4(P.pit.matrixWorld); const a = S.where(hub.x, hub.y, hub.z), b = S.where(hub.x, hub.y + .30, hub.z); wheelAt = { x: a.x, y: a.y, r: Math.max(34, a.y - b.y) }; handle.style.left = a.x + 'px'; handle.style.top = a.y + 'px'; crests = P.spits.slice(0, 3).map(s => { s.g.updateWorldMatrix(true, false); hub.set(1.40, P.AX + s.y + .33, 0).applyMatrix4(s.g.matrixWorld); const q = S.where(hub.x, hub.y, hub.z); return { x: Math.min(W - (tall ? 60 : 70), q.x), y: q.y }; }); hang(turned); lampPower = tall ? 15 : 9; };
   const LEVEL = [12, 18, 25].reduce((o, k, i) => (o[k] = [.82, .91, 1][i], o), {});
   const place = (s, i, dt) => { const list = PLANS[clamp(Math.round(turn.x), SAMPLE.guests.min, SAMPLE.guests.max)].list, has = i < list.length; const big = has ? LEVEL[list[i].kg] ?? 1 : s.big.to; if (s.big.to !== big) s.big.set(big);   /* set() asks for one more picture: only when something is new */ if (s.show.to !== (has ? 1 : 0)) s.show.set(has ? 1 : 0, PRESS); let m = s.show.step(dt) | s.big.step(dt);
-    const ang = -(turn.x / PER * Math.PI * 2 + settle.x), k = Math.max(1e-3, s.big.x * clamp(s.show.x, 0, 1.1) * clamp(on.x, 0, 1)), o = clamp(off.x); s.turn.rotation.x = ang; s.g.visible = s.show.x > .02;
-    s.turn.getWorldPosition(pa); s.turn.getWorldQuaternion(qa); pb.set(-.12 + i * .06, P.TOP + .10 + i * .17 + .205 * s.big.x, P.zBack - .10 - i * .34); const rack = P.racks[i]; const wrapped = clamp(packed.x) * clamp(s.show.x), heap = i ? 0 : clamp(served.x); rack.visible = o > .01 && (k > .05 || wrapped > .02 || heap > .02); rack.userData.box.visible = wrapped > .02; rack.userData.box.scale.setScalar(Math.max(.01, wrapped * s.big.x)); if (!i) { rack.userData.heap.visible = heap > .02; rack.userData.heap.scale.set(1, Math.max(.01, heap), 1); } rack.position.set(pb.x, (o - 1) * .75, pb.z); rack.rotation.y = -.10; qb.setFromEuler(eu.set(-.06, -.10, 0)); s.roast.position.lerpVectors(pa, pb, o); s.roast.position.y += Math.sin(o * Math.PI) * .22; s.roast.quaternion.slerpQuaternions(qa, qb, o); s.roast.scale.setScalar(k); s.roast.visible = k > .01; return m; };
+    const ang = -(turn.x / PER * Math.PI * 2 + settle.x), k = Math.max(1e-3, s.big.x * clamp(s.show.x, 0, 1.1) * clamp(on.x, 0, 1)), o = clamp(off.x), near = mix(1, .80, o); s.turn.rotation.x = ang; s.g.visible = s.show.x > .02;
+    s.turn.getWorldPosition(pa); s.turn.getWorldQuaternion(qa); pb.set(-.12 + i * .06, P.TOP + .10 + i * .17 + .205 * .80 * s.big.x, P.zBack - .10 - i * .34); const rack = P.racks[i]; const wrapped = clamp(packed.x) * clamp(s.show.x), heap = i ? 0 : clamp(served.x); rack.visible = o > .01 && (k > .05 || wrapped > .02 || heap > .02); rack.userData.box.visible = wrapped > .02; rack.userData.box.scale.setScalar(Math.max(.01, wrapped * s.big.x * .88)); if (!i) { rack.userData.heap.visible = heap > .02; rack.userData.heap.scale.set(1, Math.max(.01, heap), 1); } rack.position.set(pb.x, (o - 1) * .75, pb.z); rack.rotation.y = -.10; qb.setFromEuler(eu.set(-.06, -.10, 0)); s.roast.position.lerpVectors(pa, pb, o); s.roast.position.y += Math.sin(o * Math.PI) * .22; s.roast.quaternion.slerpQuaternions(qa, qb, o); s.roast.scale.setScalar(k * near); s.roast.visible = k > .01; return m; };
   let burst = 9, drawn = null; let base = [1, 1, 1], seen = 0, late = 0, slow = false, soft = false; const size3 = () => S.size(base[0], base[1], base[2] * (soft ? .5 : 1));
   surface(canvas, (w, h, r) => { base = [w, h, r]; size3(); places(); drawn = null; });
   // a machine that needs more than a tenth of a second for one picture: soft while something moves, one sharp picture at the end, and no fire that flickers for its own sake
