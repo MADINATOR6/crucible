@@ -36,9 +36,10 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 /* the sentence in the sky is the search */
 #ask { position: absolute; z-index: 5; left: clamp(18px, 3vw, 44px); top: clamp(74px, 11vh, 98px); color: var(--word); font: 560 clamp(34px, 4.7vw, 66px)/1.08 Bricolage, sans-serif; letter-spacing: -.022em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .24em; max-width: calc(100% - 36px) }
 #ask label { white-space: nowrap }
-#word { width: 4.87em; max-width: 100%; min-height: 1.15em; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; border-bottom: .07em solid var(--under); border-radius: 0; padding: 0 .06em .02em; caret-color: var(--under); outline: 0; transition: border-color .8s }
+#word { width: 5.81em; max-width: 100%; min-height: 1.15em; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; border-bottom: .07em solid var(--under); border-radius: .1em .1em 0 0; padding: 0 1em .02em .16em; caret-color: var(--under); outline: 0; transition: border-color .8s }
+#field { position: relative; display: inline-flex; max-width: 100%; border-radius: .1em .1em 0 0; background: color-mix(in srgb, currentColor 15%, transparent) } #field svg { position: absolute; right: .17em; top: 50%; width: .66em; height: .66em; margin-top: -.36em; fill: none; stroke: var(--under); stroke-width: 3; stroke-linecap: round; pointer-events: none }
 #word::placeholder { color: inherit; opacity: .8; font-style: normal }
-[data-view=thing] #ask label, [data-view=room] #ask label { padding: 10px 0; margin: -10px 0 } [data-view=thing] #word, [data-view=room] #word { padding-top: 16px; margin-top: -16px }
+[data-near] #ask label { padding: 10px 0; margin: -10px 0 } [data-near] #word { padding-top: 16px; margin-top: -16px }
 #word:focus { border-bottom-width: .11em; margin-bottom: -.04em }
 #word:focus-visible { outline: 3px solid var(--under); outline-offset: 6px; box-shadow: none; border-radius: 4px }
 #example { font: 600 14px/1 Instrument, sans-serif; letter-spacing: 0; align-self: center; background: var(--amber); color: #2a1604; padding: 7px 10px; border-radius: 3px; transform: rotate(-3deg) }
@@ -48,9 +49,9 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 #list li span { font-size: 15px; color: #5b4a35 }
 #list li[aria-selected=true], #list li:hover { background: var(--ink); color: #fff6e3 } #list li[aria-selected=true] span, #list li:hover span { color: #f3dfb4 }
 #list li.none { cursor: default; display: block; padding: 10px 14px } #list li.none:hover { background: none; color: inherit }
-/* close to a thing the sentence stands on paper, so that it reads on every wall */
-[data-view=thing] #ask, [data-view=room] #ask { font-size: clamp(26px, 2.5vw, 36px); top: 20px; padding: 9px 20px 13px 18px; color: var(--ink); --under: #a23f1d; background: linear-gradient(100deg, var(--paper2), var(--paper) 30%); box-shadow: 0 12px 26px -6px rgba(8, 14, 26, .5), 0 2px 3px rgba(8, 14, 26, .3) }
-[data-view=thing] .name, [data-view=room] .name { opacity: 0 }
+/* close to a thing the sentence stands on paper, so that it reads on every wall; data-near goes when the camera is back outside */
+[data-near] #ask { font-size: clamp(26px, 2.5vw, 36px); top: 20px; padding: 9px 20px 13px 18px; color: var(--ink); --under: #a23f1d; background: linear-gradient(100deg, var(--paper2), var(--paper) 30%); box-shadow: 0 12px 26px -6px rgba(8, 14, 26, .5), 0 2px 3px rgba(8, 14, 26, .3) }
+[data-near] .name, [data-near] #return { opacity: 0; visibility: hidden }
 
 /* three keys on their hooks */
 #keys { position: absolute; z-index: 5; right: clamp(10px, 2.4vw, 36px); top: 0; display: flex; gap: 2px; margin: 0; padding: 0; border: 0 }
@@ -67,8 +68,8 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 .tag span { display: block; background: linear-gradient(100deg, var(--paper2), var(--paper) 30%); color: var(--ink); font-weight: 600; font-size: 15.5px; line-height: 1; padding: 9px 13px 10px 27px; clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 9px), 0 9px); position: relative; white-space: nowrap }
 .tag span::before { content: ''; position: absolute; left: 9px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #3a2a1c; box-shadow: 0 0 0 2.5px #c98a4b }
 .tag { filter: drop-shadow(0 3px 4px rgba(8, 14, 26, .45)) } .tag:hover span { background: var(--amber) }
-.tag.done span { background: #cfe0c4 } .tag.done span::after { content: ' ✓'; font-weight: 700 }
-[data-view=thing] .tag { opacity: 0; pointer-events: none; visibility: hidden }
+.tag.todo span::after { content: ''; display: inline-block; vertical-align: -4px; width: 18px; height: 18px; margin: -3px -2px -3px 10px; border: 2px solid #8a6a45; border-radius: 3px; background: #fffaf0 } .tag.done span { background: #d5e6c8 } .tag.done span::after { border-color: #246b3c; background: #246b3c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat }
+[data-view=thing] .tag { opacity: 0; pointer-events: none; visibility: hidden } [data-near][data-view=house] :is(.tag, #strings) { opacity: 0; pointer-events: none }
 
 /* the big tag that says how */
 #card { position: absolute; z-index: 4; right: clamp(24px, 5vw, 84px); top: 50%; width: min(392px, 36vw); transform: translateY(-46%) rotate(-1.2deg); filter: drop-shadow(0 22px 34px rgba(8, 14, 26, .5)) drop-shadow(0 2px 3px rgba(8, 14, 26, .35)) }
@@ -87,7 +88,8 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 #ground { position: absolute; z-index: 3; right: clamp(18px, 3vw, 44px); bottom: 12px; max-width: 660px; display: flex; flex-direction: column; align-items: flex-end; color: #fff6e3; text-shadow: 0 1px 3px #0b1420, 0 0 14px #0b1420 }
 #rooms { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 24px; font-weight: 600; font-size: 16.5px }
 #rooms button { min-height: 44px; border-bottom: 2px solid transparent } #rooms button:hover, #rooms button[aria-pressed=true] { border-color: var(--amber) }
-#private { text-align: right; font-size: 15px; line-height: 1.4 } #left { font-weight: 700; color: #ffd08a; display: block } #left:empty { display: none }
+#private { text-align: right; font-size: 15px; line-height: 1.4 } #left { font-weight: 700; font-size: 18px; line-height: 1.5; color: #ffd08a; display: block } #left:empty { display: none }
+#return { position: absolute; z-index: 4; left: clamp(18px, 3vw, 44px); bottom: 12px; min-height: 44px; display: flex; align-items: center; gap: 9px; color: #fff6e3; font-weight: 600; font-size: 16.5px; text-decoration: none; text-shadow: 0 1px 3px #0b1420, 0 0 14px #0b1420; transition: opacity .3s } #return span { border-bottom: 2px solid var(--amber); padding-bottom: 2px } #return svg { width: 15px; height: 18px; fill: none; stroke: var(--amber); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round } #return:hover svg { transform: translateY(3px) }
 #place::after { content: ''; position: absolute; inset: auto 0 0; height: 150px; z-index: 1; background: linear-gradient(transparent, rgba(10, 18, 26, .62)); pointer-events: none }
 #blind { position: absolute; z-index: 3; left: clamp(18px, 3vw, 44px); top: 210px; max-width: 560px; color: var(--word) }
 
@@ -117,16 +119,16 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 
 @media (max-width: 760px) {
   #place { min-height: 640px }
-  .name { top: 12px; font-size: 14px } h1 { font-size: 18px }
-  #ask { top: 62px; font-size: 38px } #word { min-width: 0 } [data-view=thing] #ask, [data-view=room] #ask { font-size: 21px; top: 12px; padding: 8px 14px 11px }
+  .name { top: 12px; font-size: 14px } #return { left: auto; right: 16px; bottom: auto; top: 23px; font-size: 15px; gap: 7px; color: var(--soft); text-shadow: none; transition: color .8s } #return svg { stroke: var(--under) } #return span { border-color: var(--under) } h1 { font-size: 18px }
+  #ask { top: 62px; font-size: 38px } #word { min-width: 0 } [data-near] #ask { font-size: 21px; top: 12px; padding: 8px 14px 11px }
   #keys { left: 12px; right: 12px; top: auto; bottom: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
   .key { width: auto; height: 50px; transform-origin: 50% 0 } .key svg { display: none } .key b { position: static; display: grid; place-items: center; height: 50px; font-size: 16.5px; background: #35456b; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%) } .key:nth-child(2) b { background: #2c5160 } .key:nth-child(3) b { background: #7b4a31 } .key[aria-pressed=true] b { background: var(--amber) }
   #tags { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 112px; display: flex; flex-wrap: wrap; gap: 0 8px; align-content: end } .tag { position: static; transform: none !important } .tag span { font-size: 15.5px; padding: 9px 11px 10px 25px }
-  [data-view=thing] .tag { display: none }
-  [data-view=thing] #example { position: absolute; left: 14px; top: calc(100% + 7px) }
+  [data-view=thing] .tag { display: none } [data-state=leaving] #tags { bottom: 134px } .which { display: none }
+  [data-near] #example { position: absolute; left: 14px; top: calc(100% + 7px) }
   [data-flat] #tags { top: auto; left: 12px; right: 12px; gap: 0 8px }
   #ground { left: 14px; right: 14px; bottom: 68px; max-width: none } #private { text-align: left; font-size: 13.5px; line-height: 1.3 }
-  #rooms { display: none } [data-view=thing] #private { display: none }
+  #rooms { display: none } :is([data-view=thing], [data-near][data-view=house]) #private { display: none }
   #card { left: 10px; right: 10px; top: auto; bottom: 72px; width: auto; transform: rotate(-.5deg) } .paper { padding: 18px 16px 14px 46px; clip-path: polygon(26px 0, 100% 0, 100% 100%, 26px 100%, 0 calc(100% - 26px), 0 26px) } .paper::before { left: 13px; width: 15px; height: 15px; box-shadow: 0 0 0 4px #c98a4b, 0 0 0 5px #9c6430 }
   #card h2 { font-size: 27px } #card p { font-size: 17.5px; margin-top: 6px } .does { margin-top: 12px; gap: 2px 16px } #lids { margin-top: 8px; gap: 0 } #lids button { font-size: 16px }
   #place::after { height: 330px; background: linear-gradient(transparent, rgba(10, 18, 26, .72) 60%) }
@@ -144,7 +146,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
   <div class="name"><h1 data-business></h1><span data-place></span></div>
   <div id="ask" role="search">
     <label for="word">Show me the</label>
-    <input id="word" type="text" placeholder="hot water" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list">
+    <span id="field"><input id="word" type="text" placeholder="hot water" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6"/></svg></span>
     <span id="example" hidden>Example</span>
     <ul id="list" role="listbox" aria-label="Things in the house" hidden></ul>
   </div>
@@ -155,6 +157,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
     <div class="does"><button type="button" class="do" id="do"></button><button type="button" class="go" id="next"></button><button type="button" class="go" id="back">Back to the house</button></div>
   </div></article>
   <div id="ground"><p id="private"><span id="left"></span>Your door code, Wi-Fi password and exact address are sent privately. None is shown here.</p><div id="rooms" role="group" aria-label="Walk into a room"></div></div>
+  <a id="return" href="#table"><span>Want to come back?</span><svg viewBox="0 0 15 18" aria-hidden="true"><path d="M7.500 1.500v14M2 10.500l5.500 5.500 5.500-5.500"/></svg></a>
   <p id="blind" hidden>The picture of the house needs another browser. Everything else works: choose a thing and read how it goes.</p>
   <p class="away" id="say" role="status"></p>
 </section>
@@ -206,20 +209,20 @@ const ROOMS = {
 // box for the camera, turn, height, the point where the string is tied, where the paper tag hangs from it (desk), other words for it
 const THINGS = {
   door: { room: 'deck', name: 'front door', in: 'arriving leaving', how: { arriving: 'Your door code is in your private message. Type it in, then turn the handle.', leaving: 'Pull the door shut; it locks itself.' }, act: ['Open the door', 'Shut the door'], box: [[-4.3, .6, .1], [-3.6, 2.85, 1.5]], yaw: -1.02, pitch: .1, at: [-3.76, F1 + 1.16, .328], tag: [-120, 46], also: 'entry entrance key code lock get in outside handle' },
-  water: { room: 'bathroom', name: 'hot water', in: 'arriving', how: 'Lever left for hot, right for cold.', act: ['Turn it on', 'Turn it off'], box: [[3.4, F2 + .8, -2.05], [4.2, F2 + 2.1, -1.3]], yaw: -.5, pitch: .05, at: [4.12, F2 + 1.0, -1.68], tag: [26, 42], also: 'shower tap warm cold bath' },
+  water: { room: 'bathroom', name: 'hot water', in: 'arriving', how: 'Lever left for hot, right for cold.', act: ['Turn it on', 'Turn it off'], box: [[3.4, F2 + .8, -2.05], [4.2, F2 + 2.1, -1.3]], yaw: -.5, pitch: .05, at: [4.12, F2 + 1.0, -1.68], tag: [96, -52], also: 'shower tap warm cold bath' },
   kettle: { room: 'kitchen', name: 'kettle', in: 'arriving', how: 'Fill it at the sink, put it back on its base and press the switch down. It turns itself off.', act: ['Switch it on', 'Switch it off'], box: [[3.45, F1 + .82, -1.4], [4.2, F1 + 1.5, -.7]], yaw: -.2, pitch: .16, at: [3.93, F1 + 1.13, -1.02], tag: [34, 38], also: 'tea coffee boil jug' },
   wifi: { room: 'living', name: 'Wi-Fi', in: 'arriving', how: 'The network name and password are in your private message, never on this page. The router is the white box beside the small lamp.', act: ['Show me the light', 'Thanks, found it'], box: [[.2, F1 + .42, -.95], [.85, F1 + 1.0, .05]], yaw: -.78, pitch: .2, at: [.56, F1 + .6, -.44], tag: [16, 52], also: 'internet wifi network password router online' },
   blind: { room: 'bedroom', name: 'blind', in: 'arriving', how: 'Pull the cord beside the window: one side lowers the blind, the other lifts it.', act: ['Lower it', 'Lift it'], box: [[.1, F2 + .55, -2.2], [1.6, F2 + 2.15, -1.7]], yaw: -.3, pitch: .06, at: [1.4, F2 + 1.3, -2.1], tag: [22, 24], also: 'curtain shade dark sleep window' },
   lamp: { room: 'living', name: 'floor lamp', in: 'arriving', how: 'Pull the little chain under the shade.', act: ['Turn it on', 'Turn it off'], box: [[-2.7, F1 + .75, -2.1], [-1.2, F1 + 1.95, -1.2]], yaw: -.22, pitch: .04, at: [-1.86, F1 + 1.25, -1.7], tag: [22, 78], also: 'light switch reading' },
-  bedlamp: { room: 'bedroom', name: 'bedside lamp', in: 'arriving', how: 'Press the switch on the cord, just behind the lamp.', act: ['Turn it on', 'Turn it off'], box: [[-.4, F2 + .35, -2.2], [1.1, F2 + 1.35, -1.3]], yaw: -.26, pitch: .12, at: [.56, F2 + .74, -1.92], tag: [-58, -62], also: 'light switch night reading' },
+  bedlamp: { room: 'bedroom', name: 'bedside lamp', in: 'arriving', how: 'Press the switch on the cord, just behind the lamp.', act: ['Turn it on', 'Turn it off'], box: [[-.4, F2 + .35, -2.2], [1.1, F2 + 1.35, -1.3]], yaw: -.26, pitch: .12, at: [.56, F2 + .74, -1.92], tag: [-64, 74], also: 'light switch night reading' },
   stove: { room: 'kitchen', name: 'cooktop', in: 'staying', how: 'Push the knob in and turn it left to the big flame. Hold it in for a few seconds until the flame stays. Turn it back to off when you finish.', act: ['Light it', 'Turn it off'], box: [[2.85, F1 + .62, -2.1], [3.7, F1 + 1.25, -1.5]], yaw: -.5, pitch: .3, at: [3.135, F1 + .95, -1.7], tag: [38, 74], also: 'stove hob cooker gas flame burner cook oven' },
   tv: { room: 'living', name: 'television', in: 'staying', how: 'Press the red button on the remote. It lives on the cabinet, in front of the screen.', act: ['Switch it on', 'Switch it off'], box: [[.2, F1 + .3, -.7], [.8, F1 + 1.45, 1.2]], yaw: -1.0, pitch: .1, at: [.7, F1 + 1.28, .3], tag: [-104, 66], also: 'tv telly screen remote film' },
   fan: { room: 'living', name: 'ceiling fan', in: 'staying', how: 'The switch is on the wall beside the stairs. Press once for slow, twice for fast.', act: ['Start it', 'Stop it'], box: [[-2.0, C1 - .95, .2], [-.2, C1, 1.7]], yaw: -.3, pitch: -.13, at: [-1.1, C1 - .38, .9], tag: [-104, 58], also: 'cool air hot breeze' },
   shower: { room: 'deck', name: 'outdoor shower', in: 'staying', how: 'Rinse off the sand here before you come inside.', act: ['Turn it on', 'Turn it off'], box: [[-7.3, .5, -2.2], [-5.7, 2.85, -1.3]], yaw: -.2, pitch: .08, at: [-6.5, 2.52, -1.68], tag: [-34, -66], also: 'sand rinse beach tap wash feet' },
   blankets: { room: 'bedroom', name: 'spare blankets', in: 'staying', how: 'Lift the lid of the chest at the foot of the bed. Take what you need.', act: ['Open the chest', 'Close the chest'], box: [[-1.3, F2 + .02, -.1], [.3, F2 + 1.05, .7]], yaw: -.24, pitch: .3, at: [-.5, F2 + .3, .6], tag: [62, -34], also: 'cold warm bed linen chest quilt doona' },
   dishes: { room: 'kitchen', name: 'dishwasher', in: 'leaving', how: 'Fill it, shut the door and press start. You need not wait for it.', act: ['Open it', 'Shut it'], box: [[1.55, F1 + .02, -1.9], [2.6, F1 + 1.05, -.8]], yaw: -.34, pitch: .3, at: [2.04, F1 + .8, -1.6], far: [2.33, F1 + .83, -1.5], tag: [26, 84], also: 'dish wash plates washing up kitchen' },
-  towels: { room: 'bathroom', name: 'used towels', in: 'leaving', how: 'Drop them in the basket under the rail. Leave the beds as they are.', act: ['Drop it in', 'Hang it up'], box: [[3.3, F2 + .02, -1.0], [4.2, F2 + 1.45, .1]], yaw: -.5, pitch: .16, at: [4.08, F2 + 1.1, -.33], tag: [24, 40], also: 'towel laundry basket bath bed sheets' },
-  bins: { room: 'deck', name: 'bins', in: 'leaving', how: 'Three lids, three kinds. Your host tells you the bin day.', act: ['Open them all', 'Close them'], box: [[-7.45, .1, 2.3], [-5.2, 1.75, 3.5]], yaw: -.18, pitch: .34, at: [-6.31, 1.0, 3.3], tag: [18, 44], also: 'rubbish garbage trash recycling recycle bin waste garden lid' },
+  towels: { room: 'bathroom', name: 'used towels', in: 'leaving', how: 'Drop them in the basket under the rail. Leave the beds as they are.', act: ['Drop it in', 'Hang it up'], box: [[3.3, F2 + .02, -1.0], [4.2, F2 + 1.45, .1]], yaw: -.5, pitch: .16, at: [4.08, F2 + 1.1, -.33], tag: [62, -40], also: 'towel laundry basket bath bed sheets' },
+  bins: { room: 'deck', name: 'bins', in: 'leaving', how: 'Three lids, three kinds. Your host tells you the bin day.', act: ['Open them all', 'Close them'], box: [[-7.45, .1, 2.3], [-5.2, 1.75, 3.5]], yaw: -.18, pitch: .34, at: [-6.31, 1.0, 3.3], tag: [-196, -8], also: 'rubbish garbage trash recycling recycle bin waste garden lid' },
   window: { room: 'bedroom', name: 'bedroom window', in: 'leaving', how: 'Slide it shut and press the catch down.', act: ['Slide it open', 'Slide it shut'], box: [[.1, F2 + .6, -2.4], [1.6, F2 + 2.1, -1.8]], yaw: -.28, pitch: .06, at: [.66, F2 + 1.2, -2.25], tag: [54, -62], also: 'air close shut lock' } };
 const LIDS = [['Red lid', 'general rubbish.', '#a93226'], ['Yellow lid', 'recycling, loose, not in bags.', '#e0a81f'], ['Green lid', 'garden waste only.', '#3f7d3f']];
 const capital = s => s[0].toUpperCase() + s.slice(1), ids = Object.keys(THINGS), forState = s => ids.filter(k => THINGS[k].in.includes(s)).sort((a, b) => ORDER[s].indexOf(a) - ORDER[s].indexOf(b));
@@ -243,12 +246,13 @@ const frames = { house: () => small.matches ? [-.02, .27, 1.04, .33] : [.02, .2,
 const pose = { c: [0, 0, 0], e: [1, 1, 1], yaw: 0, pitch: 0, f: [0, 0, 1, 1] }, from = structuredClone(pose), to = structuredClone(pose); let fly = 1, flyTime = 1.35, arrive = null;
 const HOUSEBOX = () => small.matches ? [[-4.75, .3, -2.2], [4.55, 6.35, 2.2]] : [[-7.45, .1, -2.2], [4.9, 6.45, 2.4]];
 function aimAt(now, then) {
-  const [box, yaw, pitch] = view === 'thing' ? [THINGS[thing].box, THINGS[thing].yaw, THINGS[thing].pitch] : view === 'room' ? ROOMS[room].slice(1) : [HOUSEBOX(), small.matches ? -.46 : -.36, small.matches ? .1 : .1];
+  const [box, yaw, pitch] = view === 'thing' ? [THINGS[thing].box, THINGS[thing].yaw, THINGS[thing].pitch] : view === 'room' ? ROOMS[room].slice(1) : [HOUSEBOX(), small.matches ? -.38 : -.36, .1];
   for (const q of ['c', 'e', 'f']) from[q] = [...pose[q]]; from.yaw = pose.yaw; from.pitch = pose.pitch;
   to.c = box[0].map((x, k) => (x + box[1][k]) / 2); to.e = box[0].map((x, k) => (box[1][k] - x) / 2); to.yaw = yaw; to.pitch = pitch; to.f = frames[view]();
   arrive = then || null; go.turn.set(0, PRESS); if (now || calm.matches || !s) { fly = 1; place(1); aim(); arrive?.(); arrive = null; } else { fly = 0; const far = Math.hypot(...to.c.map((x, k) => x - from.c[k])); flyTime = 1.05 + Math.min(.55, far * .07); } wake();
 }
 function place(k) {   // near and far at an even pace: the size changes by equal steps of the same factor
+  if (view === 'house') { if (k > .42) $('card').hidden = true; if (k > .6) delete root.dataset.near; }   // the answer leaves with its thing, not before
   const t = k * k * k * (k * (k * 6 - 15) + 10); for (let q = 0; q < 3; q++) pose.e[q] = Math.exp(mix(Math.log(from.e[q]), Math.log(to.e[q]), t)); const a = Math.max(from.e[0], from.e[1]), b = Math.max(to.e[0], to.e[1]), now = Math.max(pose.e[0], pose.e[1]), w = Math.abs(a - b) > .15 ? mix(t, clamp((a - now) / (a - b)), .8) : t;
   for (let q = 0; q < 3; q++) pose.c[q] = mix(from.c[q], to.c[q], w); for (let q = 0; q < 4; q++) pose.f[q] = mix(from.f[q], to.f[q], t); pose.yaw = mix(from.yaw, to.yaw, t); pose.pitch = mix(from.pitch, to.pitch, t);
 }
@@ -271,23 +275,23 @@ const SELF = { lamp: () => { act(false); later(1100, () => act(true)); }, bedlam
 const HOLDS = ['lamp', 'bedlamp', 'blind', 'towels', 'window'];   // stays as the visitor left it; everything else goes back when one walks away
 function tidy(all) { stopLater(); for (const k of ids) if (k in on && (all || !HOLDS.includes(k)) && on[k]) { on[k] = false; SETS[k](0); } if (all) { on = { lamp: true, bedlamp: true, window: state === 'leaving', door: state === 'leaving' }; go.lamp.set(1); go.bedlamp.set(1); go.blind.set(state === 'arriving' ? .3 : .16); go.sash.set(state === 'leaving' ? 1 : 0); go.door.set(state === 'leaving' ? 1 : 0); go.towel.set(0); } }
 function finish(id) { if (done.has(id)) return; done.add(id); count(); names(); }
-function count() { const all = forState('leaving'), n = all.filter(k => done.has(k)).length; $('left').textContent = state !== 'leaving' ? '' : n === all.length ? 'All done. Safe trip home. ' : n ? `${n} of ${all.length} done. ` : `${all.length} things before you go. `; }
+function count() { const all = forState('leaving'), n = all.filter(k => done.has(k)).length; $('left').innerHTML = state !== 'leaving' ? '' : n === all.length ? 'All done. Safe trip home. ' : n ? `${n} of ${all.length} done<span class="which">: ${all.filter(k => done.has(k)).map(k => THINGS[k].name).join(', ')}</span>. ` : `${all.length} things before you go. `; }
 
 function show1(id, { focus, self = true } = {}) {   // walk to a thing
-  const t = THINGS[id]; if (view === 'thing' && thing === id) return act(!on[id]); tidy(); came = focus ? id : came; thing = id; room = t.room; view = 'thing'; root.dataset.view = view; $('word').value = t.name; fitWord(); shut();
-  $('what').textContent = capital(t.name); $('how').textContent = typeof t.how === 'string' ? t.how : t.how[state] || t.how.arriving; $('lids').hidden = id !== 'bins'; const row = forState(state), next = row[(row.indexOf(id) + 1) % row.length]; $('next').dataset.go = next; $('next').textContent = 'Next: ' + THINGS[next].name; $('card').hidden = false; button(); names();
+  const t = THINGS[id]; if (view === 'thing' && thing === id) return act(!on[id]); tidy(); came = focus ? id : came; thing = id; room = t.room; view = 'thing'; root.dataset.view = view; root.dataset.near = ''; $('word').value = t.name; fitWord(); shut();
+  $('what').textContent = capital(t.name); $('how').textContent = typeof t.how === 'string' ? t.how : t.how[state] || t.how.arriving; $('lids').hidden = id !== 'bins'; const row = forState(state), next = row[(row.indexOf(id) + 1) % row.length]; $('next').dataset.go = next; $('next').textContent = 'Next: ' + THINGS[next].name; $('card').hidden = $('card').inert = false; button(); names();
   aimAt(false, () => { if (self) (SELF[id] || (() => act(true)))(); }); if (focus) $('what').focus({ preventScroll: true });
 }
-function enter(id) { tidy(); if (view === 'room' && room === id) return home(); view = 'room'; room = id; thing = null; root.dataset.view = view; $('card').hidden = true; $('word').value = ROOMS[id][0].toLowerCase(); fitWord(); names(); aimAt(); $('say').textContent = `${ROOMS[id][0]}. ${ids.filter(k => THINGS[k].room === id).length} things to touch.`; }
-function home(focus) { tidy(); const old = thing || came; view = 'house'; thing = room = null; root.dataset.view = view; $('card').hidden = true; $('word').value = ''; fitWord(); names(); aimAt(); if (focus) ($('tags').querySelector(`[data-go="${old}"]`) || $('word')).focus({ preventScroll: true }); }
+function enter(id) { tidy(); if (view === 'room' && room === id) return home(); view = 'room'; room = id; thing = null; root.dataset.view = view; root.dataset.near = ''; $('card').hidden = true; $('word').value = ROOMS[id][0].toLowerCase(); fitWord(); names(); aimAt(); $('say').textContent = `${ROOMS[id][0]}. ${ids.filter(k => THINGS[k].room === id).length} things to touch.`; }
+function home(focus) { tidy(); const old = thing || came; view = 'house'; thing = room = null; root.dataset.view = view; $('card').inert = true; $('word').value = ''; fitWord(); names(); aimAt(); if (focus) ($('tags').querySelector(`[data-go="${old}"]`) || $('word')).focus({ preventScroll: true }); }
 function be(next) { stale = true; state = next; root.dataset.state = next; for (const b of $('keys').children) b.setAttribute('aria-pressed', b.dataset.state === next); document.querySelector('meta[name=theme-color]').content = { arriving: '#152540', staying: '#a9cfe0', leaving: '#e8b48c' }[next];
-  tidy(true); view = 'house'; thing = room = null; root.dataset.view = view; $('card').hidden = true; $('word').value = ''; $('word').placeholder = { arriving: 'hot water', staying: 'outdoor shower', leaving: 'bins' }[next]; fitWord(); count(); names(); aimAt(); if (s) { MOOD[next].forEach((x, k) => moods[k].set(x, [2.6, 1])); go.others.set(LAMPS[next] / 2.1, [2.6, 1]); go.kitchen.set(KITCHEN[next] / 1.95, [2.6, 1]); go.sun.set(0, [7, 1]); if (calm.matches) { sunTo(STATES.findIndex(q => q[0] === next)); go.sun.set(1); } } }
+  tidy(true); view = 'house'; thing = room = null; root.dataset.view = view; $('card').inert = true; $('word').value = ''; $('word').placeholder = { arriving: 'hot water', staying: 'outdoor shower', leaving: 'bins' }[next]; fitWord(); count(); names(); aimAt(); if (s) { MOOD[next].forEach((x, k) => moods[k].set(x, [2.6, 1])); go.others.set(LAMPS[next] / 2.1, [2.6, 1]); go.kitchen.set(KITCHEN[next] / 1.95, [2.6, 1]); go.sun.set(0, [7, 1]); if (calm.matches) { sunTo(STATES.findIndex(q => q[0] === next)); go.sun.set(1); } } }
 
 // ---- tags, keys, rooms
 let shown = '';
 function names() {
   const list = view === 'room' ? ids.filter(k => THINGS[k].room === room) : forState(state), key = list.join(); if (shown !== key) { shown = key; const had = $('tags').contains(document.activeElement) ? document.activeElement.dataset.go : null; $('tags').replaceChildren(...list.map(k => { const b = document.createElement('button'), i = document.createElement('span'); b.type = 'button'; b.className = 'tag'; b.dataset.go = k; i.textContent = capital(THINGS[k].name); b.append(i); return b; })); $('tags').querySelector(`[data-go="${had}"]`)?.focus({ preventScroll: true }); }
-  for (const b of $('tags').children) { const d = state === 'leaving' && done.has(b.dataset.go); b.classList.toggle('done', d); d ? b.setAttribute('aria-label', capital(THINGS[b.dataset.go].name) + ', done') : b.removeAttribute('aria-label'); }
+  for (const b of $('tags').children) { const d = state === 'leaving' && done.has(b.dataset.go); b.classList.toggle('done', d); b.classList.toggle('todo', state === 'leaving' && THINGS[b.dataset.go].in.includes('leaving')); d ? b.setAttribute('aria-label', capital(THINGS[b.dataset.go].name) + ', done') : b.removeAttribute('aria-label'); }
   for (const b of $('rooms').children) b.setAttribute('aria-pressed', b.dataset.room === room); if (s) tags();
 }
 const NS = 'http://www.w3.org/2000/svg', strings = $('strings'); const rope = (k, tag) => strings.children[k] || strings.appendChild(document.createElementNS(NS, tag));
@@ -295,7 +299,7 @@ function tags() {   // the paper hangs from its thing, wherever the camera goes
   let n = 0; strings.replaceChildren(); const W = canvas.clientWidth, H = canvas.clientHeight, k = clamp(W / 1280, .72, 1.25);
   const string = (x0, y0, x1, y1) => { const p = rope(n++, 'path'); p.setAttribute('d', `M${x0.toFixed(1)} ${y0.toFixed(1)}Q${((x0 + x1) / 2).toFixed(1)} ${(Math.max(y0, y1) + Math.abs(x1 - x0) * .1).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`); }, dot = (x, y) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', small.matches ? 5 : 4); strings.append(c); n++; };
   if (view === 'thing') { const p = s.where(...THINGS[thing].at), c = $('card').getBoundingClientRect(), r = canvas.getBoundingClientRect(); if (fly > .55) { small.matches ? string(p.x, p.y, c.left - r.left + 21, c.top - r.top + c.height / 2) : string(p.x, p.y, c.left - r.left + 30, c.top - r.top + c.height / 2 + 4); dot(p.x, p.y); } return; }
-  let q = 0; const laid = []; for (const b of $('tags').children) { const t = THINGS[b.dataset.go], p = s.where(...(view === 'house' && t.far || t.at)), away = fly < 1 && !small.matches && (p.x < 0 || p.x > W || p.y < 0 || p.y > H); b.style.visibility = away ? 'hidden' : ''; if (away) { q++; continue; } if (small.matches) { dot(p.x, p.y); continue; } const w = b.offsetWidth, x = clamp(p.x + t.tag[0] * k, 6, W - w - 6); let y = clamp(p.y + t.tag[1] * k, 150, H - 100); for (const o of laid) if (x < o[0] + o[2] + 4 && o[0] < x + w + 4 && Math.abs(y - o[1]) < 42) y = o[1] + (y < o[1] - 20 && o[1] > 210 ? -42 : 42); laid.push([x, y, w]); const lean = [-3, 2.4, -1.6, 3.2, -2.4, 1.8, -3.4][q++ % 7]; b.style.transform = `translate(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px) rotate(${lean}deg)`; b.style.transformOrigin = '13px 50%'; string(p.x, p.y, x + 13, y); dot(p.x, p.y); }
+  let q = 0; const laid = []; for (const b of $('tags').children) { const t = THINGS[b.dataset.go], p = s.where(...(view === 'house' && t.far || t.at)), away = fly < 1 && !small.matches && (p.x < 0 || p.x > W || p.y < 0 || p.y > H); b.style.visibility = away ? 'hidden' : ''; if (away) { q++; continue; } if (small.matches) { dot(fly < 1 ? p.x : clamp(p.x, 9, W - 9), p.y); continue; } const w = b.offsetWidth, x = clamp(p.x + t.tag[0] * k, 6, W - w - 6); let y = clamp(p.y + t.tag[1] * k, 150, H - 100); for (const o of laid) if (x < o[0] + o[2] + 4 && o[0] < x + w + 4 && Math.abs(y - o[1]) < 42) y = o[1] + (y < o[1] - 20 && o[1] > 210 ? -42 : 42); laid.push([x, y, w]); const lean = [-3, 2.4, -1.6, 3.2, -2.4, 1.8, -3.4][q++ % 7]; b.style.transform = `translate(${x.toFixed(1)}px, ${(y - 22).toFixed(1)}px) rotate(${lean}deg)`; b.style.transformOrigin = '13px 50%'; string(p.x, p.y, x + 13, y); dot(p.x, p.y); }
 }
 $('keys').innerHTML = STATES.map(([id, name]) => `<button type="button" class="key" data-state="${id}" aria-pressed="${id === state}"><svg viewBox="0 0 112 176" aria-hidden="true"><path d="M52 0v8q0 9 8 8t6-9" fill="none" stroke="#8d6a2c" stroke-width="5" stroke-linecap="round"/><path d="M52 0v8q0 9 8 8t6-9" fill="none" stroke="#e2bd6d" stroke-width="2.6" stroke-linecap="round"/><circle cx="53" cy="33" r="18" fill="none" stroke="#8d6a2c" stroke-width="4.6"/><circle cx="53" cy="33" r="18" fill="none" stroke="#e2bd6d" stroke-width="2.4"/><g transform="rotate(-27 60 46)"><path fill-rule="evenodd" d="M60 42a16 16 0 0 1 6 31v66l-6 7-6-7v-5l-7-4 7-5-5-5 5-5-7-5 7-5V73a16 16 0 0 1 6-31zm0 6a4.6 4.6 0 1 0 .1 0z" fill="#d9b266" stroke="#80602a" stroke-width="1.4"/><path d="M61 76v62" stroke="#a37d3c" stroke-width="1.6"/></g><path d="M50 48l33 21q5 3 5 9v40q0 5-5 8l-29 21q-5 3-10 0l-29-21q-5-3-5-8V78q0-6 5-9z" class="fob" stroke="rgba(8,14,26,.4)" stroke-width="1.5"/><path d="M50 56l29 18q3 2 3 6v36q0 3-3 5l-27 19q-3 2-6 0l-27-19q-3-2-3-5V80q0-4 3-6z" fill="none" stroke="rgba(255,244,221,.42)" stroke-width="1.5"/><circle cx="50" cy="65" r="5" fill="#152033" stroke="#e2bd6d" stroke-width="2.2"/></svg><b>${name}</b></button>`).join('');
 $('rooms').replaceChildren(...Object.entries(ROOMS).map(([k, r]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.room = k; b.textContent = r[0]; b.setAttribute('aria-pressed', 'false'); return b; }));
@@ -306,7 +310,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('list').hidden) 
 
 // ---- the sentence: type and it finds
 const word = $('word'), list = $('list'), ruler = document.createElement('canvas').getContext('2d'); let found = [], pickAt = -1;
-function fitWord() { if (document.fonts && !document.fonts.check('560 40px Bricolage')) return; ruler.font = '560 100px Bricolage, sans-serif'; word.style.width = (ruler.measureText(word.value || word.placeholder).width * .0099 + .28).toFixed(2) + 'em'; }   // in em: right at every size of the sentence
+function fitWord() { if (document.fonts && !document.fonts.check('560 40px Bricolage')) return; ruler.font = '560 100px Bricolage, sans-serif'; word.style.width = (ruler.measureText(word.value || word.placeholder).width * .0099 + 1.22).toFixed(2) + 'em'; }   // in em: right at every size of the sentence
 const PLACES = Object.entries(ROOMS).map(([k, r]) => ({ room: k, name: r[0].toLowerCase(), also: { deck: 'outside veranda porch', living: 'lounge sofa sitting', kitchen: 'cook food', bedroom: 'bed sleep upstairs', bathroom: 'toilet bath loo upstairs' }[k] }));
 function search(q) { q = q.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\b(the|a|an|how|where|is|are|do|does|i|we|my|to|of|can|find|use|turn|open|work|works)\b/g, ' ').trim(); if (!q) return forState(state).map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0] }));
   const words = q.split(/\s+/), rank = (name, also) => { const n = name.toLowerCase().replace(/[^a-z\s]/g, ''), own = n.split(' '), other = also.split(' '), each = words.map(w => own.some(x => x === w) ? 4 : own.some(x => x.startsWith(w)) ? 3 : other.some(x => x === w) ? 2 : w.length > 1 && other.some(x => x.startsWith(w)) ? 1 : 0); return each.every(Boolean) ? each.reduce((a, b) => a + b) + (n.startsWith(q) ? 2 : 0) : 0; };
@@ -385,7 +389,7 @@ for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && playing) { 
 be('arriving'); aimAt(true); if (s) { for (const m of moods) m.x = m.to; go.others.x = go.kitchen.x = go.sun.x = 1; } count(); document.fonts?.load('560 40px Bricolage').then(() => { fitWord(); if (s) tags(); });
 if (s) loop(draw);
 // a slow machine flies slowly: go home only when the water has been seen running
-const wait = f => setTimeout(() => playing && f(), 250), back = () => fly < 1 || go.bath.x < .95 ? wait(back) : setTimeout(() => { if (playing) { home(); stopShow(); } }, 2300);
+const wait = f => setTimeout(() => playing && f(), 250), back = () => fly < 1 || go.bath.x < .95 ? wait(back) : setTimeout(() => { if (playing) { home(); stopShow(); } }, 2800);
 if (s) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
 </script>
 </body>
