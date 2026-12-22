@@ -26,8 +26,8 @@ Not found: tests of titles in the first frame, of zoom size, of pause length, an
 
 ## Four videos about AI and editing (seen 22 December 2026)
 
-- Evan Burger, [Opus 5.6 + C++](https://www.youtube.com/watch?v=Lsiz7mzwrRM) (sponsored by Higgsfield): good-looking motion graphics came without any instruction, but "nothing like my actual channel"; a one-page look (type, sizes, colours with a meaning, movement, never-rules) fixed that. Side by side they preferred the slower edit, 50 minutes for one minute of film. Their notes go in all at once, because every note renders again.
-- Nate Herk, [I tested Opus 5.6](https://www.youtube.com/watch?v=e_7gMyGeM1Q): the best result came from one reference film and a sentence on what was good about it; "impress me" gave the weakest. A film about facts still held a wrong one: check every claim.
+- Evan Burger, [motion graphics drawn by a C++ program](https://www.youtube.com/watch?v=Lsiz7mzwrRM) (sponsored by Higgsfield): good-looking motion graphics came without any instruction, but "nothing like my actual channel"; a one-page look (type, sizes, colours with a meaning, movement, never-rules) fixed that. Side by side they preferred the slower edit, 50 minutes for one minute of film. Their notes go in all at once, because every note renders again.
+- Nate Herk, [a test of one new model](https://www.youtube.com/watch?v=e_7gMyGeM1Q): the best result came from one reference film and a sentence on what was good about it; "impress me" gave the weakest. A film about facts still held a wrong one: check every claim.
 
 ## Measured here (2026-12-20)
 
