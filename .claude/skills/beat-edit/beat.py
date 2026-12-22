@@ -558,6 +558,8 @@ def lettering(t, W, H):
     if tall != 1 or slant:
         import cv2
         art = cv2.warpAffine(art, np.array([[1, -slant, slant * y * H], [0, tall, (1 - tall) * y * H]]), (W, H))
+    if art[[0, -1], :, 3].any() or art[:, [0, -1], 3].any():
+        raise SystemExit(f'lettering {t["text"]!r} runs off the picture: make it smaller or move it')
     return art
 
 
