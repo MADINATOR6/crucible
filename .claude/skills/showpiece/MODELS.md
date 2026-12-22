@@ -34,7 +34,7 @@ The user gave these public pages as models on 21 December 2026. Open one when yo
 
 ## In Explore, not opened yet
 
-Explore is Claude's public gallery (web and desktop, beta since 9 December 2026). An outside list of its first 43 pages, compared on 22 December 2026: 22 of them are in the table above, 21 are not. Those 21 and a few newer ones stand here with what the lists say about them. **Nobody on the team has opened them**, so nothing here says how they are built or whether they are good. The links come from outside lists and were not tried; where there is none, search the title in Explore. After studying one, move it to the table above with its sentence.
+Explore is Claude's public gallery (web and desktop, beta since 9 December 2026). An outside list of its first 43 pages, compared on 22 December 2026: 22 of them are in the table above, 21 are not. Those 21 and five that are not in that list (Little Wins, Gift Whisperer, How far is far, Anatomy of a watch, Cell with a cut slider) stand here, 19 in the table and seven below it, with what the lists say about them. **Nobody on the team has opened them**, so nothing here says how they are built or whether they are good. The links come from outside lists and were not tried; where there is none, search the title in Explore. After studying one, move it to the table above with its sentence.
 
 | Page | What the lists say | Open it before you make |
 | --- | --- | --- |

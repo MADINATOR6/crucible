@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- A PICTURE YOU CAN WALK INTO (SKILL.md, section 9). The sample is an invented roastery; its pictures are not in Git.
+     Make your own: overview.webp and one file per room, then change the list "rooms". Colours, letters and words are the sample's, not a house look. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Low Tide Coffee: how your cup is made</title>
+<meta name="description" content="Walk through a small coffee roastery by the sea, open its four rooms and find your cup.">
+<style>
+  :root { --ink: #0e2a2e; --foam: #f4f7f3; --mist: #b9cfcb; --ember: #ff9a5c; --stem: 26px; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--ink); color: var(--foam); font: 400 17px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; display: grid; grid-template: 1fr auto / minmax(340px, 27vw) 1fr; min-height: 100svh; }
+  h1, h2, .brand { font-family: Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; font-weight: 700; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
+  #scene { grid-area: 1 / 1 / 3 / 3; position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; }
+  #scene:active { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; width: 1344px; height: 756px; transform-origin: 0 0; will-change: transform; }
+  #world img { position: absolute; display: block; user-select: none; }
+  #world img + img { opacity: 0; mask: linear-gradient(90deg, #0000, #000 6%, #000 94%, #0000), linear-gradient(#0000, #000 8%, #000 92%, #0000); mask-composite: intersect; }
+  .pin { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+  button.pin { font: inherit; font-size: 16px; font-weight: 600; line-height: 1; color: var(--ink); background: var(--foam); border: 0; padding: 15px 18px; border-radius: 3px; cursor: pointer; box-shadow: 0 3px 14px #0e2a2e66; }
+  button.pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: var(--stem); margin-left: -1px; background: var(--foam); }
+  button.pin.seen::before { content: "✓ "; }
+  span.pin { font-weight: 600; font-size: 15px; line-height: 1; padding: 7px 10px; color: var(--foam); background: var(--ink); border-left: 3px solid var(--ember); pointer-events: none; }
+  .brand { grid-area: 1 / 1; align-self: start; justify-self: start; z-index: 2; font-size: 21px; padding: 13px 20px; background: var(--ink); color: var(--foam); text-decoration: none; }
+  #words { grid-area: 2 / 1; z-index: 2; background: var(--ink); padding: 28px 30px 30px; min-height: 356px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  #words h1, #words h2 { font-size: clamp(30px, 2.5vw, 42px); }
+  #words p { max-width: 38ch; color: #dfe9e6; }
+  #words .go { margin-top: auto; }
+  .go, .cup { font: inherit; font-weight: 600; cursor: pointer; border-radius: 3px; min-height: 48px; padding: 10px 18px; }
+  .go { background: var(--ember); color: #2b1204; border: 0; }
+  .cup { background: none; color: var(--foam); border: 1.5px solid #6e918d; width: 100%; text-align: left; }
+  .cup[aria-pressed=true] { background: var(--foam); color: var(--ink); border-color: var(--foam); }
+  nav { grid-area: 2 / 2; align-self: end; z-index: 2; margin: 0 28px 24px; background: var(--ink); padding: 12px 20px 10px; justify-self: end; display: flex; gap: 4px; align-items: center; }
+  nav button { font: inherit; font-size: 15px; font-weight: 600; color: var(--mist); background: none; border: 0; min-height: 44px; padding: 6px 12px; cursor: pointer; border-bottom: 3px solid #35575a; }
+  nav button.seen { border-color: var(--mist); }
+  nav button[aria-current=true] { color: var(--foam); border-color: var(--ember); }
+  #count { font-size: 14px; color: var(--mist); padding-right: 12px; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+  @media (hover: hover) { button.pin:hover, .go:hover { filter: brightness(1.08); } .cup:hover, nav button:hover { color: #fff; border-color: var(--foam); } .cup[aria-pressed=true]:hover { color: var(--ink); } }
+  @media (max-width: 820px), (max-height: 520px) and (max-width: 940px) {
+    body { height: auto; grid-template: minmax(300px, 52svh) auto auto / 1fr; }
+    #scene { grid-area: 1 / 1; }
+    nav { grid-area: 2 / 1; margin: 0; padding: 4px 8px; justify-self: stretch; justify-content: space-between; gap: 0; }
+    nav button { padding: 6px 5px; font-size: 14px; } #count { display: none; }
+    #words { grid-area: 3 / 1; padding: 18px 20px 26px; min-height: 0; }
+    :root { --stem: 12px; } .brand { align-self: end; font-size: 18px; padding: 13px 20px; } button.pin { font-size: 15px; padding: 14.5px 12px; }
+  }
+</style>
+
+<main id="scene" aria-label="Model of the roastery on the beach"><div id="world"><img src="overview.webp" width="1344" height="756" alt="A small coffee roastery on the beach: a timber shed, a brick roastery, a glass workshop and an open bar along a boardwalk"></div></main>
+<a class="brand" href="#">Low Tide Coffee</a>
+<section id="words" aria-live="polite"></section>
+<nav aria-label="Rooms"></nav>
+
+<script src="kit.js"></script>
+<script>
+// Every picture lies on ONE map, the overview, 1344 by 756. box = where a room's picture lies on it; look = the middle of the view;
+// pin = the name in the overview; parts = what is named once the room is open.
+const rooms = [
+  { id: 'shed', name: 'Green shed', file: 'place-shed', box: [0, 108, 512, 288], look: [205, 240], pin: [205, 118],
+    title: 'The green shed', text: 'Coffee arrives raw, green and hard. It waits on wooden pallets, in sacks that can breathe, away from the damp sea air. Kept cool and dry, it does not turn musty or flat. You taste that as a clean, lively cup.',
+    parts: [['Raw coffee', 192, 250], ['Dry air', 252, 232]] },
+  { id: 'roast', name: 'Roastery', file: 'place-roast', box: [347, 108, 512, 288], look: [585, 245], pin: [620, 118],
+    title: 'The roastery', text: 'Beans tumble in a hot drum until they brown and crack open with a pop. Then they drop into the tray, where moving air cools them within minutes. Stop early and the cup stays bright. Go on longer and it turns to chocolate and smoke.',
+    parts: [['Hot drum', 640, 258], ['Cooling tray', 588, 322]] },
+  { id: 'grind', name: 'Grinder', file: 'place-grind', box: [602, 190, 512, 288], look: [835, 330], pin: [872, 216],
+    title: 'The grinder', text: 'Fresh beans rest for some days, because they still give off gas. Right before brewing, two steel burrs cut them into even grains. Uneven grains give up their flavour at different speeds, and one cup turns sour and bitter at the same time.',
+    parts: [['Steel burrs', 866, 306], ['Resting beans', 934, 334]] },
+  { id: 'brew', name: 'Brew bar', file: 'place-brew', box: [768, 290, 576, 324], look: [1125, 425], pin: [1165, 298],
+    title: 'The brew bar', text: 'Espresso: hot water is pushed through fine coffee in about half a minute, short and strong. Filter: water runs through by itself in a few minutes, and the paper holds the oils back. The same beans, two quite different cups.',
+    parts: [['Espresso', 1106, 378], ['Filter', 1168, 396]] },
+];
+const cups = [
+  ['Filter coffee', 'Light and clear, almost like tea. The paper holds the oils back.', 'brew'],
+  ['Espresso', 'Small, thick and strong. It lives on an even grind.', 'grind'],
+  ['Flat white', 'Soft and sweet under warm milk. A longer roast keeps its taste through the milk.', 'roast'],
+];
+const $ = s => document.querySelector(s), scene = $('#scene'), world = $('#world'), words = $('#words'), nav = $('nav');
+const seen = new Set((keep.get('lowtide') || '').split(',').filter(id => rooms.some(r => r.id === id)));
+let here = '', cup = -1, W = 1, H = 1;
+const button = (cls, text, act) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.onclick = act; return b; };
+const say = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+
+for (const r of rooms) {
+  const [x, y, w, h] = r.box; r.img = new Image(w, h); r.img.alt = ''; r.img.src = r.file + '.webp'; r.img.style.cssText = `left:${x}px;top:${y}px`; world.append(r.img);
+  r.button = button('pin', r.name, () => go(r.id)); scene.append(r.button);
+  r.tags = r.parts.map(([t, px, py]) => { const s = say('span', t); s.className = 'pin'; s.x = px; s.y = py; scene.append(s); return s; });
+  r.tab = button('', r.name, () => go(r.id)); nav.append(r.tab);
+}
+const cupTab = button('', 'Your cup', () => go('cup')); nav.append(cupTab);
+const count = say('span', ''); count.id = 'count'; nav.prepend(count);
+
+// THE CAMERA: a middle and a width on that one map. The width runs in steps of doubling, so near and far feel equally fast.
+const cx = spring(672), cy = spring(378), zoom = spring(Math.log2(1344));
+const widest = () => Math.min(1344, 756 * W / H);
+const goal = id => { const r = rooms.find(r => r.id === id); return r ? [...r.look, Math.min(widest(), Math.max(330, 232 * W / H))] : [W < 700 ? 610 : 672, 372, widest()]; };
+const fly = (id, how) => { const [x, y, w] = goal(id); cx.set(x, how); cy.set(y, how); zoom.set(Math.log2(w), how); };
+
+function draw(dt) {
+  const moves = [cx.step(dt), cy.step(dt), zoom.step(dt)].some(Boolean), w = Math.min(widest(), 2 ** zoom.x), h = w * H / W, k = W / w;
+  const x = clamp(cx.x, w / 2, 1344 - w / 2), y = clamp(cy.x, h / 2, 756 - h / 2);
+  world.style.transform = `translate(${W / 2 - x * k}px, ${H / 2 - y * k}px) scale(${k})`;
+  const put = (e, px, py, on, up) => { const X = W / 2 + (px - x) * k, half = e.offsetWidth / 2, f = X < half || X > W - half ? 0 : clamp(on); e.style.transform = `translate(${X}px, ${H / 2 + (py - y) * k}px) translate(-50%, ${up})`; e.style.opacity = f; e.style.visibility = f > .05 ? 'visible' : 'hidden'; };
+  let open = 0;
+  for (const r of rooms) {                                                            // a room opens because the camera is near, so it also closes by itself on the way out
+    const [gx, gy, gw] = goal(r.id), far = Math.abs(Math.log2(w / gw)) * .9 + Math.hypot(cx.x - gx, cy.x - gy) / gw * 1.5, o = clamp(1.25 - far * 1.6);
+    r.img.style.opacity = o * o * (3 - 2 * o); open = Math.max(open, o); for (const s of r.tags) put(s, s.x, s.y, (o - .75) * 4, '-50%');
+  }
+  // a name that does not fit on a narrow screen is not shown; the row below reaches every room
+  for (const r of rooms) put(r.button, ...r.pin, 1 - open * 2.2, 'calc(-100% - var(--stem))');
+  return moves;
+}
+
+function tell(id) {
+  const r = rooms.find(r => r.id === id), next = rooms[(rooms.indexOf(r) + 1)], left = rooms.filter(r => !seen.has(r.id)).length;
+  words.replaceChildren(...(r ? [say('h2', r.title), say('p', r.text), next ? button('go', next.name + ' next', () => go(next.id)) : button('go', 'Find your cup', () => go('cup'))]
+    : id === 'cup' ? [say('h2', 'Which cup is yours?'), ...cups.map(([name], i) => { const b = button('cup', name, () => { cup = i; tell('cup'); words.querySelectorAll('.cup')[i].focus(); }); b.setAttribute('aria-pressed', cup === i); return b; }),
+        ...(cup < 0 ? [] : [say('p', cups[cup][1]), button('go', 'See where that comes from', () => go(cups[cup][2]))])]
+    : [say('h1', 'Four rooms make your cup'), say('p', 'Raw beans go in on the left, coffee comes out on the right. Open a room and see what it does to the taste.'), button('go', seen.size && left ? 'Go on walking' : 'Start in the shed', () => go((rooms.find(r => !seen.has(r.id)) || rooms[0]).id))]));
+  for (const q of rooms) { q.tab.classList.toggle('seen', seen.has(q.id)); q.button.classList.toggle('seen', seen.has(q.id)); q.tab.setAttribute('aria-current', q.id === id); }
+  cupTab.setAttribute('aria-current', id === 'cup'); count.textContent = `${seen.size} of ${rooms.length} rooms seen`;
+}
+const go = id => { if (location.hash.slice(1) === id) arrive(); else location.hash = id; };
+function arrive() {
+  here = location.hash.slice(1); if (rooms.some(r => r.id === here)) { seen.add(here); keep.set('lowtide', [...seen].join()); }
+  tell(here); fly(here);
+}
+addEventListener('hashchange', arrive);
+addEventListener('keydown', e => { if (e.key === 'Escape') go(''); const i = rooms.findIndex(r => r.id === here), to = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key]; if (rooms[to]) go(rooms[to].id); });
+let grip; drag(scene, (e, dx, dy) => { const k = W / Math.min(widest(), 2 ** zoom.x); grip ||= [cx.x, cy.x]; cx.set(clamp(grip[0] - dx / k, 0, 1344), HAND); cy.set(clamp(grip[1] - dy / k, 0, 756), HAND); });
+scene.addEventListener('lostpointercapture', () => { grip = null; });                 // comes after every lift, cancel or lost finger, as in the kit
+scene.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopImmediatePropagation(); }, true);
+
+new ResizeObserver(() => { W = scene.clientWidth || 1; H = scene.clientHeight || 1; const [x, y, w] = goal(here); [cx.x, cy.x, zoom.x] = [cx.to, cy.to, zoom.to] = [x, y, Math.log2(w)]; draw(0); wake(); }).observe(scene);
+for (const t of FIRST) addEventListener(t, () => here || fly(''), { capture: true, once: true });   // whoever interrupts the opening flight gets the overview the words speak of
+here = location.hash.slice(1); if (here) arrive(); else { tell(''); show([1100, () => here || fly('roast')], [4300, () => here || fly('')]); }
+loop(draw);
+</script>
+</html>
