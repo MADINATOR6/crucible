@@ -66,6 +66,10 @@ Learned while building the twelve, so that nobody pays for it twice:
 | A drag broke off half way | Putting the dragged element into the page again ends its hold on the pointer. Move it, do not re-insert it |
 | Pulling felt nervous as the scene grew | When the camera backs away while a thing grows, give each step at least 5 px of hand travel |
 | The picture went blank under a scrolling panel on a small phone | Make the panel fit instead of scrolling over a 3D picture |
+| On a slow computer the opening show still counted when somebody looked, so the picture said 14.2 and the request 14.7 | Run the show by the clock, not by the drawn picture: after the same seconds every machine is at the end |
+| A dark house with fifteen lamps took .8 s for one picture | Bake lamp and sky light once into the corner points, keep one real light for the thing just touched, no mirrors on matt surfaces: .5 s, and it looked warmer |
+| A close-up lost its paper while the camera was still flying back | Labels and papers of a close-up go when the camera has left, not at the click |
+| Chopped meat looked like firewood | Food needs irregular pieces in two or three layers (skin, fat, meat), a wet shine on one of them, daylight and something fresh beside it. Ask "would I eat it?" before anything else |
 
 ## 5. Test, look, judge
 
@@ -93,6 +97,8 @@ What the judge saw and the builders and their coordinator had not, on ten pages 
 ## 6. One file for the phone
 
 `node projects/demos/tools/build.mjs <name>` puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file, so a green build means it is complete.
+
+A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 
 ## 7. The first contact
 

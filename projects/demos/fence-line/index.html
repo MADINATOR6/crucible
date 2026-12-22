@@ -107,7 +107,7 @@ footer{margin-top:22px;font-weight:600}
 @media(max-width:1260px){#dock{flex-wrap:wrap;width:min(740px,calc(100% - 16px));padding:7px 12px 8px}#yard{bottom:26%}#say{bottom:216px}#none{bottom:216px}}
 @media(max-width:759px){
   .head{padding:12px 14px 0}.brand{font-size:15px}h1{margin:5px 0 5px;font-size:min(13.4vw,60px)}h1 span{display:block}.lead{font-size:15px;line-height:1.35}
-  #yard{left:5%;right:6.500%;top:246px;bottom:250px}#none{bottom:262px}
+  #yard{left:5%;right:10%;top:246px;bottom:250px}#none{bottom:262px}
   #dock{left:0;right:0;bottom:56px;width:auto;transform:none;border-radius:0;padding:7px 6px 8px;gap:4px;justify-content:space-between}
   #dock .set{gap:2px;flex:1 1 auto}.pick{flex:1 1 auto;justify-content:center;padding:4px 8px;min-height:44px;font-size:15px}
   #dock .set:first-child{flex-basis:100%}
@@ -197,7 +197,7 @@ let s = { p: SAMPLE.start.map(a => [...a]), material: 'Timber palings', height: 
 
 // ---- the calculation: one line in, every number out
 function quantities(st) {
-  const runs = st.p.slice(1).map((b, i) => len(st.p[i], b)), total = runs.reduce((a, b) => a + b, 0), span = SAMPLE.spans[st.material], w = SAMPLE.gateWidth, n = st.p.length;
+  const runs = st.p.slice(1).map((b, i) => len(st.p[i], b)), total = runs.reduce((a, b) => a + +m1(b), 0) /* the sum of the sides as they are shown */, span = SAMPLE.spans[st.material], w = SAMPLE.gateWidth, n = st.p.length;
   const closed = n > 3 && len(st.p[0], st.p[n - 1]) < .01, g = st.gate && runs[st.seg] >= w;
   let gate = null; if (g) { const L = runs[st.seg], rest = L - w; let lo = rest * st.pos; if (rest < .3) gate = { i: st.seg, lo: 0, hi: L }; else { if (lo < .3) lo = 0; else if (rest - lo < .3) lo = rest; gate = { i: st.seg, lo, hi: lo + w }; } }   // no panel narrower than .3 m beside a gate: the gate moves to the post
   const posts = new Map(), frame = [], at = (i, d) => lerp(st.p[i], st.p[i + 1], d / runs[i]); let far = 0;
@@ -510,7 +510,8 @@ function follow(wave) {
   s.seg = clamp(s.seg, 0, Math.max(0, s.p.length - 2)); q = quantities(s); photosOld = true;
   if (W) { const g = W.build(q, s, now(), wave && !calm.matches); if (calm.matches) W.place(now() + 99); gateAt = g.gp ? lerp(...g.gp, .5) : null; gateY = g.gateBase; letters(m1(q.total) + ' m');
     const xs = [], hit = { r: 0, l: 0 }; for (let i = 1; i < s.p.length; i++) for (let t = 0; t <= 1; t += .05) { const [x, z] = lerp(s.p[i - 1], s.p[i], t); if (z > -1.4 && z < 9.6 && x > 0) hit.r = Math.max(hit.r, x - 7.85); if (z > -12) hit.l = Math.min(hit.l, x + 11.4); xs.push([x, z]); }
-    room.set(hit.r); shrub.set(hit.l); settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - W.hoist.position.x, z + 3.6) < 2.2); }
+    room.set(hit.r + (phone() ? .9 : 0)); shrub.set(hit.l);   // on the phone the roof stands clear of the last peg
+    settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - W.hoist.position.x, z + 3.6) < 2.2); }
   else gateAt = q.gate ? lerp(s.p[s.seg], s.p[s.seg + 1], (q.gate.lo + q.gate.hi) / 2 / q.runs[s.seg]) : null;
   $('sum').textContent = q.total ? `${touched ? 'Your line' : 'Example'}: ${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${q.corners}\u00a0${q.corners === 1 ? 'corner' : 'corners'}${q.gate ? ', 1\u00a0gate' : ''}` : 'Tap the grass to set a peg';
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v); for (const b of document.querySelectorAll('[data-flip]')) b.setAttribute('aria-checked', !!s[b.dataset.flip]);
