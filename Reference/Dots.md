@@ -165,6 +165,35 @@ Take what the job needs from the attached kit.js. It has no look on purpose: lay
 Give me plain files with relative paths that open without a build step. Claude checks them on the PC with page-check, and another AI judges the pictures without knowing who made them.
 ```
 
+### Which guide goes with which job
+
+Dots knows only what its brief gives it. Give it the one guide for the job, never the whole collection: long or many instructions help an AI less than one short page (measured on other tasks: [SkillsBench](https://arxiv.org/abs/2602.12670)). This repository is public, so a link is enough. The start of every link is `https://raw.githubusercontent.com/MADINATOR6/crucible/main/.claude/skills/`.
+
+| Job for Dots | Rest of the link | Dots hands back | The team then |
+| --- | --- | --- | --- |
+| A page, demo or small tool that a client or guest will see | `showpiece/SKILL.md` and `showpiece/template/kit.js` | plain files, `five-lines.md`, pictures at 390 and 1440 px | runs `page-check`, judges the pictures blind, tries it on a phone |
+| A short clip from a recording | `edit-video/SKILL.md` | the film, the cut list with reasons, one script per graphic, a picture of the first frame and every finished graphic | listens to every joint, checks section 3 of the guide, changes single beats |
+| An edit to music: cars, travel, sport, phonk | `beat-edit/SKILL.md` and `beat-edit/beat.py` | the film, `edit.json`, the sheet with one picture for each beat, where every clip and the song come from | runs `beat.py check`, listens once with headphones, checks the rights |
+| An advert | `video-ad/SKILL.md`, and the one guide for how it is made | the film with three openings, the script table, the list of claims with proof | checks every claim and price with the client, looks muted and at second 3 |
+| A 2D loop or short film drawn by code | `animate-2d/SKILL.md` | the source, the film, one strip of frames | measures the loop point, looks at weight and staging |
+| A Blender picture or scene | `blender/SKILL.md` and `blender/pitfalls.md` | the build script, the `.blend`, the picture at full size | runs `audit` before opening the file, compares with a photo |
+| Study notes | `nursing-notes/SKILL.md` | one file | compares every fact with the source |
+| AI video with Flow or Higgsfield | none: it spends credits | | stays with Claude and the user |
+
+Put these lines under the standard lines of the brief:
+
+```text
+Read this guide first and follow it: <link>. If you cannot open it, stop and ask me for the file.
+Parts about our own PC, our scripts or our other AIs are not for you: skip them.
+Look at your result at full size, fix the worst fault, look again, two rounds at most.
+Hand back what the guide lists for the first version, and say what you did not test.
+```
+
+- **A recording, photo or voice of a person** goes to Dots only with that person's yes. **Course text** goes there only if you paste it yourself; nothing from `nursing-a2/`.
+- **A home for sale or rent:** read [Property pages](Property%20pages.md) before the brief: whose pictures, what must be labelled, no scraping.
+- The look of a channel or client is one page, too: typefaces and sizes, colours and what each one means, how things move, what never happens. Send it with the guide. Without it every AI falls back on its own taste.
+- **Not proven yet:** the guides were tested with Claude as the builder (results: Team map, Measured). Whether they help Dots as much is unknown until one job has run with the guide and once without.
+
 To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
 
 ## 5. General use
