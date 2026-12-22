@@ -27,7 +27,12 @@
    - Finding 2: a session name carries the run's own random id (`crucible-<12 hex digits>-<attempt>`), so no two runs share one and a stop cannot end an older run's session in place of this one's.
    - Finding 3: only the file `team/approvals/<job>-colab.json` itself counts, not one in a subfolder or under another name.
    - Finding 4: `parseColabUsage` needs the CLI's three lines (balance, rate, active assignments), each exactly once; a missing or doubled one refuses the job. `closeSession` reads the active count through the same function.
-   - Finding 5: the download of the result is tried twice. If it fails, the job ends `failed` with that reason and no claim that the result was kept; the checkpoint stays, so a later run resumes from it. Beyond the finding: a result file left by an earlier run is no longer shown as this run's.
+   - Finding 5: the download of the result is tried twice. If it fails, the job ends `failed` with that reason and no claim that the result was kept; a later run resumes from the last checkpoint that was downloaded, or from the start if none was. Beyond the finding: a result file left by an earlier run is no longer shown as this run's.
+12. Codex's review (cycle 8, which the owner approved; REQUEST_CHANGES) found one High, one Medium and two Low points. On the owner's yes of Tue 22 Dec 2026 ("Fix and check again") all are fixed; where items 9 to 11 differ, this item replaces them.
+   - Finding 1: when `colab new` fails, the server's count of active sessions is no longer asked, because a session that is still starting is not in it. The job goes on only after a `stop` that exits 0, or when the CLI printed one of its two clear refusals ("Allocation refused (precondition failed)", "Backend rejected accelerator"; read in colab_cli/commands/session.py, `assign_runtime`). After a timeout, an HTTP 502 to 504 or any other failure the job ends `failed` and names the session to look for. The cost: a passing capacity error (503) ends the job too, instead of trying the next accelerator. For a session that `new` said was there, a count of none still settles a failed stop.
+   - Finding 2: a number in the usage lines has at most 9 digits before and after the point, so none can read as Infinity, and the active count is a whole number.
+   - Finding 3: a test fetches the result on the second try, and fails without that try.
+   - Finding 4: the checkpoint sentence in item 11 is corrected. A finished job, on the CPU too, shows `result.json` only if this run wrote it. A checkpoint that cannot be downloaded is still not reported (older than this slice; the job then repeats work, and spends no more than its attempts allow).
 
 INTENT: a signed-in Colab CLI no longer spends units while the registry blocks Colab, and a block, a full meter, an empty or unreadable live balance or the kill switch set before a session is asked for stops that session. Since cycle 6's round no Colab session starts at all without the owner's approval of that one job. A short gap remains between the check's last read and `colab new`. This changes behaviour on purpose: before, `auto` used Colab whenever the CLI was signed in and the meter had room at the start, and retries never asked again; the kill switch was read once, at the start of a job.
 
@@ -64,8 +69,8 @@ TWINS: the compute decision has one source, `route()`, for routing and for the j
 Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
-# tests 64
-# pass 64
+# tests 65
+# pass 65
 # fail 0
 ok   registry: 12 workers, 8 steps
 ok   quotas: 35 meters, 20 task classes
@@ -89,6 +94,7 @@ Each review cycle's tests on the commit before its fix (that commit's code with 
 - 7ba271d's rules put back one at a time in this round's code, with this round's tests: only the kill switch read before `colab new`, 6 tests fail; the live balance not read, 1; no kill check on the CPU, 1; a 301-character error, 6; an error that escapes, 1; and no stop after a failed `new`, 1.
 - 2fd451f's rules put back one at a time in this round's code, nine undo checks, each failing a test: no approval asked, an approval for any action, the meters read before the CLI call, the live balance not judged alone, the loose balance pattern, a further session after an uncertain stop, an uncertain stop not reported, the server's count not asked, and an id of any length.
 - 8752238's rules put back one at a time in this round's code, seven undo checks, each failing a test: the approval not read after the CLI's answer, session names that repeat, any approval path, the first balance line wins, a missing rate accepted, a lost result ignored, and an old result file shown.
+- 909bc0a's rules put back one at a time in this round's code, five undo checks, each failing a test: the count trusted after a failed `new`, no clear refusal known, one download try, an old result shown after a CPU run, and numbers of any length.
 - ce01eea, the integration branch, the four tests of cycle 1: 0 pass, 4 fail; the first fails at its first `colab run`, which exited 1 because the job tried Colab.
 
 Status: done

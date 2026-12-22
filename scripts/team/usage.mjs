@@ -287,10 +287,10 @@ export function parseColabUsage(text) {
   const num = (label, unit) => {
     const own = lines.filter((l) => l.toLowerCase().startsWith(label.toLowerCase()));
     const v = own.length === 1 && own[0].startsWith(label + ' ') && own[0].endsWith(unit) ? own[0].slice(label.length + 1, own[0].length - unit.length) : '';
-    return /^[0-9]+(?:\.[0-9]+)?$/.test(v) ? Number(v) : null;
+    return /^[0-9]{1,9}(?:\.[0-9]{1,9})?$/.test(v) ? Number(v) : null; // so many digits and no more: a longer one could read as Infinity
   };
   const balance = num('Current balance:', ' compute units'), rate = num('Usage rate:', '/hr'), active = num('Active assignments:', '');
-  return balance == null || rate == null || active == null ? null : { balance, rate, active };
+  return balance == null || rate == null || !Number.isInteger(active) ? null : { balance, rate, active };
 }
 export function pollColab(root = ROOT, injectedText = null) {
   // The same CLI as the jobs (colab.mjs COLAB): the Colab CLI lives in its own folder, not on PATH.

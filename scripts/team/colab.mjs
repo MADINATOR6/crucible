@@ -5,7 +5,7 @@
 // (exit 75 or a dropped session) resumes from the last checkpoint after a backoff. Secrets reach a job only as --env
 // from the environment.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { ROOT, writeEvent, correlationId, killState, now } from './core.mjs';
 import { registry, route } from './route.mjs';
@@ -54,16 +54,21 @@ function localAttempt(spec, root, { failAt, timeoutSec }) {
   return { code: r.status ?? (r.signal ? 124 : 1), seconds: (Date.now() - t0) / 1000, stderr: (r.stderr || '').trim().split('\n').slice(-1)[0] || '', accelerator: 'local CPU' };
 }
 // Stops a session and says whether that is certain: `stop` exits 0 only once the server let the session go. Otherwise (it
-// failed, or knows no such session, which is also true of one the server started as `new` timed out) only a server count
-// of no active sessions settles it. Not certain after two tries: the session may still be charging, and the job ends.
-function closeSession(session) {
+// failed, or knows no such session) a server count of no active sessions settles it, but only for a session that `new`
+// said was there: one whose `new` failed may still be starting, and is not counted yet. Not certain after two tries: the
+// session may be charging, or start to, and the job ends.
+function closeSession(session, started = true) {
   for (let n = 0; n < 2; n++) {
     if (colab(['stop', '-s', session], { timeoutSec: 120 }).ok) return true;
+    if (!started) continue;
     const u = colab(['usage'], { timeoutSec: 60 });
     if (u.ok && parseColabUsage(u.out)?.active === 0) return true;
   }
   return false;
 }
+// The two answers of the CLI (colab_cli/commands/session.py, assign_runtime) that say the server refused, so nothing was
+// started. A timeout, a 502 to 504 or any other failure leaves that open.
+const REFUSED = /^\[colab\] (?:Allocation refused \(precondition failed\)|Backend rejected accelerator )/m;
 // The script that runs the job on the Colab VM and prints its exit code.
 const DRIVER = (argv) => `import os, subprocess, sys\nos.makedirs('/content/ckpt', exist_ok=True); os.makedirs('/content/out', exist_ok=True)\nr = subprocess.run([sys.executable, '/content/job.py', *${JSON.stringify(argv)}])\nprint('CRUCIBLE_EXIT=%d' % r.returncode)\n`;
 // One attempt on a Colab VM: new session on one accelerator, upload, run a driver, download, always stop.
@@ -79,8 +84,8 @@ function colabAttempt(spec, root, { gpu, session, failAt, timeoutSec, refusal })
   // Every reason to refuse, asked once here: nothing stands between this and `colab new`, the call that spends units.
   const no = refusal(); if (no) return { code: null, refused: true, ...no, accelerator: gpu };
   const made = colab(['new', '-s', session, ...flags], { timeoutSec: 300 });
-  // A `new` that failed or timed out may still have started the session, so it is stopped too.
-  if (!made.ok) { const left = !closeSession(session); return { left, code: null, allocFailed: true, reason: short(made.out.trim().split('\n').slice(-1)[0] || made.error || 'session not created'), accelerator: gpu }; }
+  // A `new` that failed without a clear no may still start the session: only a stop that worked lets the job go on.
+  if (!made.ok) { const left = !(made.code === 1 && REFUSED.test(made.out)) && !closeSession(session, false); return { left, code: null, allocFailed: true, reason: short(made.out.trim().split('\n').slice(-1)[0] || made.error || 'session not created'), accelerator: gpu }; }
   const t0 = Date.now();
   const work = () => {
     if (!colab(['upload', '-s', session, join(root, spec.script), '/content/job.py']).ok) return { code: null, dropped: true, reason: 'upload failed', accelerator: gpu };
@@ -148,6 +153,7 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   } else use = 'local';
   if (use === 'local' && spec.compute !== 'cpu' && !spec.allowCpuFallback) { writeEvent({ type: 'job', job: spec.id, status: 'queued', ...waits(`Colab unavailable (${why}); the job does not allow the CPU fallback`) }, root); return { ok: false, queued: true, reason: why }; }
   writeEvent({ type: 'job', job: spec.id, status: 'running', worker: use === 'colab' ? 'colab' : 'local_cpu', phase: 'build', correlation_id: cor, reason: why ? `fallback to the local CPU: ${why}` : null }, root);
+  const resultFile = join(root, spec.outDir, 'result.json'); const written = () => { try { return statSync(resultFile).mtimeMs; } catch { return null; } }; const before = written();
   const attempts = []; let gi = 0; let failAt = simulateDisconnectAt; let result = null, left = null;
   // An error nobody foresaw ends the job as failed with its reason, never as a job that says "running" for ever.
   // ponytail: an attempt already running (spawnSync, up to timeoutSec) is not interrupted; the upgrade runs `colab exec`
@@ -186,8 +192,8 @@ export async function runJob(spec, { root = ROOT, runtime = 'auto', simulateDisc
   // A session that may still run is the last word, also over a finished job: its result is kept, and somebody must look.
   if (left) { use = 'colab'; result = `the Colab session ${left} may still be running and using units: run "colab sessions" and stop it by hand${attempts.at(-1)?.code === 0 ? ' (the job itself finished; its result is kept)' : result ? ` (${result})` : ''}`; }
   const ok = result === 'success';
-  // Only a finished attempt has a result; a file from an earlier run of the job is not this run's.
-  let out = null; if (attempts.at(-1)?.code === 0) try { out = JSON.parse(readFileSync(join(root, spec.outDir, 'result.json'), 'utf8')); } catch { /* no result */ }
+  // Only a finished attempt has a result; a file this run did not write, from an earlier run of the job, is not its result.
+  let out = null; if (attempts.at(-1)?.code === 0 && written() !== before) try { out = JSON.parse(readFileSync(resultFile, 'utf8')); } catch { /* no result */ }
   writeEvent({ type: 'job', job: spec.id, status: ok ? 'review' : use === 'queue' ? 'queued' : 'failed', reason: ok ? null : result || 'attempts used up', correlation_id: cor }, root);
   return { ok, queued: use === 'queue', job: spec.id, correlation_id: cor, runtime: use, fallbackReason: why, reason: ok ? null : result || 'attempts used up', attempts: attempts.map(({ stderr, ...x }) => x), result: out };
 }

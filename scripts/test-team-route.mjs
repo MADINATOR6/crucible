@@ -480,11 +480,11 @@ const approveColab = (root, id, body = {}, author = OWNER) => {
   writeFileSync(join(root, f), JSON.stringify({ job: id, action: 'colab', decision: 'approve', ...body }));
   sh(root, ['add', '--', f]); sh(root, ['commit', '-q', '-m', 'approval', '--', f], author);
 };
-function colabStage(root, { onNew = ':', onExec = ':', onStop = ':', onUsage = ':', active = 0, exit = 75, result = 0, lost = false, rate = 'Usage rate: 0.00/hr', balance = 'Current balance: 198.40 compute units', busy = 'no accelerator of that type is free' } = {}) {
+function colabStage(root, { onNew = ':', onExec = ':', onStop = ':', onUsage = ':', active = 0, exit = 75, result = 0, lost = false, rate = 'Usage rate: 0.00/hr', balance = 'Current balance: 198.40 compute units', busy = '[colab] Allocation refused (precondition failed). This can mean too many active sessions' } = {}) {
   mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
   writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args(); ck = os.path.join(a.checkpoint_dir, "ckpt.json")', 's = json.load(open(ck))["step"] if os.path.exists(ck) else 0', 'start = s', 'while s < 3:', '    s += 1', '    json.dump({"step": s}, open(ck, "w"))', 'json.dump({"steps": s, "resumed_from_step": start}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
   const calls = join(root, 'colab-calls.log'); const bin = join(root, 'colab-signed-in');
-  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) ${onUsage}; echo '${balance}'; echo '${rate}'; echo 'Active assignments: ${active}' ;;\n  new) ${onNew}; ${lost ? ':' : `echo '${busy}'; exit 1`} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=${exit}' ;;\n  download) if [ "$4" = /content/ckpt/ckpt.json ]; then echo '{"step": 2}' > "$5"; elif [ ${result} != 0 ]; then exit 1; else echo '{"steps": 3}' > "$5"; fi ;;\n  stop) ${onStop} ;;\n  upload) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) ${onUsage}; echo '${balance}'; echo '${rate}'; echo 'Active assignments: ${active}' ;;\n  new) ${onNew}; ${lost ? ':' : `echo '${busy}'; exit 1`} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=${exit}' ;;\n  download) if [ "$4" = /content/ckpt/ckpt.json ]; then echo '{"step": 2}' > "$5"; elif [ ${result} = 2 ] && [ ! -e '${root}/tried' ]; then : > '${root}/tried'; exit 1; elif [ ${result} = 1 ]; then exit 1; else echo '{"steps": 3}' > "$5"; fi ;;\n  stop) ${onStop} ;;\n  upload) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
   const job = (id, allowCpuFallback, maxAttempts = 1, approve = true) => { if (approve) approveColab(root, id); writeFileSync(join(root, `${id}.yaml`), JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts })); return `${id}.yaml`; };
   const log = () => (existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : []);
   return { bin, job, log };
@@ -541,13 +541,19 @@ test('colab: the off switch: without the owner\'s approval of that one job the C
 test('colab: a session whose stop is not certain ends the job and is named; no further session opens, and a finished job is not called done', () => {
   // [id, stage, sessions asked for, ok, status, reason]
   for (const [id, stage, news, ok, status, why] of [
-    ['CS-1', { onStop: 'exit 1', active: 1 }, 1, false, 'failed', /^the Colab session crucible-[0-9a-f]+-1 may still be running and using units/], // `new` and `stop` both fail
+    ['CS-1', { onStop: 'exit 1', active: 1, busy: 'Error: connection reset' }, 1, false, 'failed', /^the Colab session crucible-[0-9a-f]+-1 may still be running and using units/], // `new` and `stop` both fail
     ['CS-2', { onStop: 'exit 1', active: 1, lost: true, exit: 0 }, 1, false, 'failed', /stop it by hand \(the job itself finished; its result is kept\)$/],
     ['CS-3', { onStop: 'exit 1', active: 1, lost: true }, 1, false, 'failed', /may still be running/], // a lost runtime
-    ['CS-4', { onStop: 'exit 1', active: 0 }, 3, false, 'failed', /^attempts used up/], // the server counts none: the chain goes on
+    ['CS-4', { onStop: 'exit 1', active: 0 }, 3, false, 'failed', /^attempts used up/], // a clear refusal: nothing started, the chain goes on
+    // `new` timed out or the backend failed: the server's count of none is not asked, since the session may still be starting.
+    ['CS-8', { onStop: 'exit 1', active: 0, busy: '[colab] Allocation request for T4 timed out.' }, 1, false, 'failed', /-1 may still be running and using units/],
+    ['CS-9', { onStop: 'exit 1', active: 0, busy: '[colab] Backend returned HTTP 503 while allocating T4.' }, 1, false, 'failed', /-1 may still be running and using units/],
+    ['CS-10', { active: 0, busy: '[colab] Allocation request for T4 timed out.' }, 3, false, 'failed', /^attempts used up/], // but a stop that worked settles it
+    ['CS-11', { onStop: 'exit 1', active: 0, lost: true, exit: 0 }, 1, true, 'review', null], // `new` said it was there, and the count says it is gone
     ['CS-5', { lost: true, exit: 0 }, 1, true, 'review', null],
     // The result cannot be fetched: not a success, and a file from an earlier run is not shown as this run's.
     ['CS-6', { lost: true, exit: 0, result: 1 }, 1, false, 'failed', /^the job finished, but its result could not be downloaded$/],
+    ['CS-12', { lost: true, exit: 0, result: 2 }, 1, true, 'review', null], // the second download works
     ['CS-7', { lost: true, exit: 0, result: 1, onStop: 'exit 1', active: 1 }, 1, false, 'failed', /stop it by hand \(the job finished, but its result could not be downloaded\)$/]
   ]) {
     const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root, stage);
@@ -555,7 +561,7 @@ test('colab: a session whose stop is not certain ends the job and is named; no f
     const r = JSON.parse(cli(root, ['colab', 'run', job(id, true, 3)], { COLAB_CLI: bin }).stdout); const last = lastJobEvent(root, id);
     assert.equal(log().filter((c) => c === 'new').length, news, id); assert.equal(r.ok, ok, `${id}: ${JSON.stringify(r)}`); assert.equal(last.status, status, id);
     if (why) { assert.match(last.reason, why, id); assert.equal(r.reason, last.reason); }
-    if (stage.exit === 0) assert.deepEqual(r.result, stage.result ? null : { steps: 3 }, id);
+    if (stage.exit === 0) assert.deepEqual(r.result, stage.result === 1 ? null : { steps: 3 }, id);
     if (stage.active) assert.equal(log().filter((c) => c === 'stop').length, 2, `${id}: two tries`);
   }
 });
@@ -563,6 +569,13 @@ test('colab: each run names its sessions anew, so stopping one never stops an ol
   const root = fixture(); openColab(root); const names = join(root, 'names.log'); const { bin, job } = colabStage(root, { onNew: `echo "$3" >> '${names}'` });
   job('CN-1', true, 2); for (let i = 0; i < 2; i++) cli(root, ['colab', 'run', 'CN-1.yaml'], { COLAB_CLI: bin });
   const seen = readFileSync(names, 'utf8').trim().split('\n'); assert.equal(seen.length, 4); assert.equal(new Set(seen).size, 4, seen.join(' '));
+});
+test('colab: a finished CPU job that writes no result does not show an earlier run\'s', () => {
+  const root = fixture(); const { job } = colabStage(root); job('CP-1', true, 1, false);
+  const run = () => JSON.parse(cli(root, ['colab', 'run', 'CP-1.yaml', '--runtime', 'local']).stdout);
+  const first = run(); assert.equal(first.ok, true, JSON.stringify(first)); assert.equal(first.result.steps, 3);
+  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), 'pass\n');
+  const second = run(); assert.equal(second.ok, true); assert.equal(second.result, null);
 });
 test('colab: a job id is short and plain, so the job\'s last event always fits', () => {
   const spec = { compute: 'gpu', script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/X/ck', outDir: 'media-out/colab/X/out', checkpointEvery: 1 };
@@ -691,7 +704,7 @@ test('colab: the live balance decides, also with an empty ledger: at zero, or un
     ['CL-3', 'Current balance: unavailable', /could not be read/], ['CL-4', 'Current balance: -5.00 compute units', /could not be read/], ['CL-5', 'Your balance page moved in 2026', /could not be read/], ['CL-6', 'Current balance: 10.00 compute units', /^colab_compute_units_month is at 95% by the live balance/],
     // Two balance lines that disagree, in either order, and a rate that is missing or there twice.
     ['CL-7', "Current balance: 190.00 compute units'; echo 'Current balance: 0.00 compute units", /could not be read/], ['CL-8', "Current balance: 190.00 compute units'; echo '  current balance: none", /could not be read/],
-    ['CL-9', 'Current balance: 190.00 compute units', /could not be read/, 'no rate today'], ['CL-10', 'Current balance: 190.00 compute units', /could not be read/, "Usage rate: 0.00/hr'; echo 'Usage rate: 9.00/hr"]]) {
+    ['CL-9', 'Current balance: 190.00 compute units', /could not be read/, 'no rate today'], ['CL-11', `Current balance: ${'9'.repeat(310)} compute units`, /could not be read/], ['CL-10', 'Current balance: 190.00 compute units', /could not be read/, "Usage rate: 0.00/hr'; echo 'Usage rate: 9.00/hr"]]) {
     const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root, { balance, ...(rate ? { rate } : {}) });
     const r = JSON.parse(cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }).stdout);
     assert.deepEqual([...new Set(log())], ['usage'], id); assert.equal(r.runtime, 'local', JSON.stringify(r)); assert.match(String(r.fallbackReason), why);
