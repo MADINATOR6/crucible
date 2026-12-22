@@ -18,14 +18,15 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 #stage{--m:min(13.3vw,23svh);position:relative;height:100svh;min-height:640px;max-height:1100px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#c:active{cursor:grabbing}
 #mast{position:absolute;left:32px;right:32px;top:12px;height:var(--m);pointer-events:none}
-#slot{position:absolute;left:32px;right:32px;top:calc(var(--m)*.49);bottom:246px;pointer-events:none}
+#slot{position:absolute;left:32px;right:92px;top:calc(var(--m)*.49);bottom:246px;pointer-events:none}
 #nails button{position:absolute;touch-action:none;border-radius:40% 40% 46% 46%;cursor:none}
 #say{position:absolute;left:34px;top:calc(var(--m) + 16px);width:206px;margin:0;font-size:19px;line-height:1.32;font-weight:450}
-#cut{position:absolute;right:24px;top:calc(var(--m) + 14px);display:grid;grid-template-columns:repeat(3,44px);gap:2px;justify-items:center}
-#cut button{width:44px;height:56px;border-radius:12px;display:grid;place-items:end center;padding-bottom:6px;position:relative}
-#cut svg{scale:1.16;transform-origin:bottom;filter:drop-shadow(0 2px 2px #2b162030);fill:#f6f2f8;stroke:var(--ink);stroke-width:1.5;overflow:visible;transition:fill .2s}
+#cut{position:absolute;right:28px;top:calc(var(--m) + 14px);display:grid;gap:6px;justify-items:end}#cut>div{display:grid;justify-items:end}
+#cut p{margin:0;font-size:15px;line-height:1.3;text-align:right;white-space:nowrap}#cut b{font-weight:600}
+.kinds{display:grid;grid-template-columns:repeat(3,52px);justify-items:center;align-items:end}
+#cut button{width:50px;padding:5px 0;border-radius:12px;display:grid;place-items:end center;position:relative}
+#cut svg{width:44px;height:auto;display:block;filter:drop-shadow(0 2px 2px #2b162030);fill:#f6f2f8;stroke:var(--ink);stroke-width:1.2;overflow:visible;transition:fill .2s}#length svg{width:48px}
 #cut button:hover svg{fill:#fff}#cut [aria-pressed=true] svg{fill:var(--cherry);stroke:var(--cherry)}
-#cut p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.3;justify-self:end;text-align:right}#cut p span{display:block;white-space:nowrap}
 #tag{position:absolute;left:0;top:0;font-weight:500;font-size:15px;line-height:1.2;padding:7px 12px;border-radius:16px 16px 16px 3px;background:var(--cherry);color:#fff;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 
 #pane{position:absolute;left:0;right:0;bottom:0;height:244px;padding:0 32px;pointer-events:none}#pane button,#pane a,#pane .tones{pointer-events:auto}
@@ -33,10 +34,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 #top b{font-weight:600}#load{margin:0 auto 0 0}
 .pill{min-height:44px;padding:0 15px;border-radius:22px;font-weight:500;font-size:16px;background:#fff8;transition:background .2s}.pill:hover{background:#fff}.pill:disabled{opacity:.45;cursor:default}
 #goods{height:126px;display:flex;justify-content:space-between;align-items:stretch}
-#goods>div{display:flex}
+#goods>div,.choice{display:flex}.choice>b{align-self:end;font-weight:600;font-size:15px;line-height:18px;padding:0 9px 3px 0}#finish{margin-left:16px;padding-left:18px;position:relative}#finish::before{content:'';position:absolute;left:0;top:18px;bottom:4px;width:2px;border-radius:1px;background:linear-gradient(90deg,#8d8398,#fff)}
 #goods button{border-radius:14px;width:76px;position:relative}#goods i{display:none}#tips button{width:58px}#tips span{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;line-height:18px}#tips [aria-pressed=true] span{font-weight:650;color:var(--cherry)}
 #lip{height:68px;position:relative}
 #run{position:absolute;left:0;top:12px;height:24px;right:calc(430px)}#num{position:absolute;left:0;top:7px;transform:translateX(var(--x,0));white-space:nowrap;font:400 31px/1 Yeseva,serif;color:var(--ink);will-change:transform}
+#what{position:absolute;left:0;top:42px;margin:0;font:600 15px/1.2 Outfit,sans-serif}
 #num small{display:block;font:450 14px/1.2 Outfit,sans-serif;color:var(--soft);margin-top:5px}
 #go{position:absolute;right:0;top:9px;display:grid;place-items:center;height:52px;padding:0 24px;border-radius:26px;background:var(--cherry);color:#fff;text-decoration:none;font-weight:550;font-size:17px;box-shadow:inset 0 2px 1px #ffffff55,inset 0 -8px 14px #38000f80,0 5px 12px #2b162040;transition:transform .12s}#go:hover{transform:translateY(-1px)}#go:active{transform:scale(.97)}
 .tones{display:flex}.tones button{width:44px;height:44px;display:grid;place-items:center}.tones i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff6,#fff0 46%),var(--t);transition:transform .2s;box-shadow:0 2px 4px #2b162033}.tones [aria-pressed=true] i{box-shadow:0 0 0 3px #f1edf4,0 0 0 5px var(--ink)}
@@ -60,25 +62,26 @@ textarea{font-size:16px;line-height:1.5;resize:vertical;border-radius:10px;borde
 dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:34px}dt{font-weight:600;font-size:19px;margin-bottom:4px}dd{margin:0;color:#f7e4e9}
 footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,calc(50vw - 580px)) 34px;font-size:15px}
 
-@media(min-width:1500px){#pane{height:282px}#slot{bottom:284px}#goods{height:160px}#goods button{width:104px}#tips button{width:80px}#tips span{font-size:16px}#lip{height:72px}#say{font-size:23px;width:250px}#cut{grid-template-columns:repeat(3,58px)}#cut p{font-size:17px}#cut button{width:58px;height:72px}#cut svg{scale:1.6}#num{font-size:36px}#run{right:460px}}
+@media(min-width:1500px){#pane{height:282px}#slot{bottom:284px}#goods{height:160px}#goods button{width:104px}#tips button{width:80px}#tips span{font-size:16px}#lip{height:72px}#say{font-size:23px;width:250px}.kinds{grid-template-columns:repeat(3,66px)}#cut p{font-size:17px}#cut button{width:64px}#cut svg{width:56px}#length svg{width:60px}.choice>b{font-size:17px;padding-right:12px}#what{font-size:16px;top:44px}#num{font-size:36px}#run{right:460px}}
+@media(min-width:1100px) and (max-width:1279px){#cut{right:18px}#cut p{font-size:14px}#say{font-size:17px;width:188px}#goods button{width:64px}#tips button{width:52px}}
 /* narrow: one row of tools at a time */
 @media(max-width:1099px){
-  #stage{--m:14vw}#mast{top:36px}#slot{top:calc(var(--m)*.5 + 30px);bottom:366px}
+  #stage{--m:14vw}#mast{top:36px}#slot{right:32px;top:calc(var(--m)*.5 + 30px);bottom:388px}
   #say{left:0;right:0;top:8px;width:auto;text-align:center;font-size:17px;line-height:1.25;padding:0 40px}
-  #pane{height:362px;padding:0 24px}
+  #pane{height:384px;padding:0 24px}
   #top{height:50px;gap:2px;padding:0 4px}#load{display:none}.tabs{display:flex;margin-right:auto}.tabs button{min-height:44px;padding:0 11px;font-size:16px;font-weight:500;border-radius:22px}.tabs [aria-pressed=true]{background:#fff;color:var(--cherry);font-weight:650}
-  #goods{height:226px;flex-direction:column}#goods>div{flex:1;justify-content:space-between}#goods button,#tips button{width:auto;flex:1}#bottles{flex:0 0 112px!important}
-  #lip{height:86px;padding:0 8px}#run{left:8px;right:8px;top:auto;bottom:10px;height:18px}#num{left:8px;top:5px;transform:none;font-size:27px}#num small{margin-top:2px;font-size:13px}#go{right:6px;top:3px;height:46px;padding:0 18px;font-size:16px}
+  #goods{height:242px;flex-direction:column}#goods>div{flex:1;justify-content:space-between}.choice{padding-top:20px;position:relative}#design{flex:5}#finish{flex:2;margin-left:7px;padding-left:7px}#finish::before{top:4px}.choice>b{position:absolute;top:2px;left:4px;padding:0}#finish>b{left:15px}#goods button,#tips button{width:auto;flex:1}#bottles{flex:0 0 112px!important}
+  #lip{height:92px;padding:0 8px}#what{display:none}#run{left:8px;right:8px;top:50px;height:18px}#num{left:8px;top:18px;transform:none;font-size:29px}#num small{position:absolute;top:54px;margin:0;font-size:14px}#go{right:6px;top:3px;height:46px;padding:0 18px;font-size:16px}
   #pane[data-tab=polish]~#cut,#pane[data-tab=skin]~#cut,#pane[data-tab=polish] .tones,#pane[data-tab=shape] .tones,#pane[data-tab=shape] #goods>div,#pane[data-tab=skin] #goods>div{display:none}
-  #cut{top:auto;bottom:120px;left:12px;right:12px;height:146px;grid-template-columns:repeat(6,minmax(0,90px));justify-content:center;align-content:center;gap:12px 0}#cut p{order:-1;justify-self:center;font-size:16px;text-align:center}#cut p span{display:inline}#cut button{width:52px;height:84px}#cut svg{scale:1.8}
+  #cut{top:auto;bottom:132px;left:12px;right:12px;height:160px;grid-template-columns:repeat(2,auto);justify-content:space-evenly;align-content:center;gap:0 12px;justify-items:start}#cut>div{justify-items:start}#cut p{text-align:left;font-size:16px;padding-left:6px}
   .tones{position:absolute;left:12px;right:12px;bottom:170px;justify-content:space-evenly}.tones button{width:56px;height:56px}.tones i{width:42px;height:42px}
   #form{column-gap:32px;padding:30px 28px}
 }
 /* phone: one hand at a time as well */
 @media(max-width:759px){
   #stage{min-height:600px;max-height:900px}
-  #mast{left:14px;right:14px;top:48px;height:152px}#slot{left:8px;right:8px;top:140px;bottom:300px}
-  #say{font-size:15px}#pane{height:296px;padding:0 6px}#goods{height:162px}#bottles{flex:0 0 80px!important}#lip{height:84px}#cut{bottom:88px;grid-template-columns:repeat(6,1fr)}.tones{bottom:128px}
+  #mast{left:14px;right:14px;top:48px;height:152px}#slot{left:8px;right:8px;top:140px;bottom:322px}
+  #say{font-size:15px}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
   .pill{padding:0 11px;font-size:15px}.w{display:none}.n{display:inline}
   #other{display:grid;place-items:center;position:absolute;top:222px;min-height:44px;padding:0 13px;border-radius:22px;background:#f6f2f8d9;font-weight:500;font-size:15px}#other.l{right:8px}#other.r{left:8px}
   #tag{font-size:14px;padding:6px 10px}
@@ -105,10 +108,10 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
   <button id="other" type="button"></button>
   <div id="pane" data-tab="polish">
     <div id="top"><div class="tabs" role="group" aria-label="What to change"><button data-tab="polish">Polish</button><button data-tab="shape">Shape</button><button data-tab="skin">Skin</button></div><p id="load"></p><button class="pill" id="all"><span class="w">Same on all ten</span><span class="n">All ten</span></button><button class="pill" id="undo">Undo</button><div class="tones" role="group" aria-label="Skin tone, only for this picture"></div></div>
-    <div id="goods"><div id="bottles" role="group" aria-label="Polish"></div><div id="tips" role="group" aria-label="Finish and art"></div></div>
-    <div id="lip"><div id="run"></div><div id="num"><span id="time"></span><small id="sub"></small></div><a id="go" href="#ask">Ask for a time</a></div>
+    <div id="goods"><div id="bottles" role="group" aria-label="Polish"></div><div id="tips" role="group" aria-label="Design and finish"><div class="choice" id="design" role="group" aria-labelledby="dn"><b id="dn">Design</b></div><div class="choice" id="finish" role="group" aria-labelledby="fn"><b id="fn">Finish</b></div></div></div>
+    <div id="lip"><div id="run"></div><p id="what">Appointment time</p><div id="num"><span id="time"></span><small id="sub"></small></div><a id="go" href="#ask">Ask for a time</a></div>
   </div>
-  <div id="cut" role="group" aria-label="Shape and length of all ten nails"></div>
+  <div id="cut"><div role="group" aria-label="Shape of all ten nails"><p id="shapename"></p><div class="kinds" id="shape"></div></div><div role="group" aria-label="Length of all ten nails"><p id="lengthname"></p><div class="kinds" id="length"></div></div></div>
 </section>
 <section id="ask">
   <div id="card">
@@ -387,8 +390,8 @@ function buildBrush() {   // the cap of the open bottle with its brush; the tip 
 function placeShelf(W, H) {   // reads the buttons' places from the page
   const r0 = $('c').getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left - r0.left, r: r.right - r0.left, t: H - (r.top - r0.top), b: H - (r.bottom - r0.top), w: r.width, h: r.height }; };
   lens.right = W; lens.top = H; lens.updateProjectionMatrix(); const pane = rect($('pane')), U = back.material.uniforms; back.scale.set(W, pane.h, 1); back.position.set(W / 2, pane.h / 2, -900); U.uTop.value = pane.h; U.uLip.value = rect($('lip')).t; U.uLight.value = W * .3;
-  const floors = []; const put = (list, box) => list.forEach((b, i) => { const r = rect(box.children[i]); b.shown = r.w > 0; b.g.visible = b.shown; if (!b.shown) return; b.x = (r.l + r.r) / 2; b.w = r.w; b.floor = r.b + b.lift0; b.r = Math.min(r.w * b.fit, (r.h - b.lift0) * b.tall); if (!floors.some(f => Math.abs(f - b.floor) < 3)) floors.push(b.floor); });
-  bottles.forEach(b => { b.lift0 = 16; b.fit = .43; b.tall = .272; }); tips.forEach(b => { b.lift0 = 34; b.fit = .66; b.tall = .38; }); put(bottles, $('bottles')); put(tips, $('tips'));
+  const floors = []; const put = (list, box) => list.forEach((b, i) => { const r = rect(box[i]); b.shown = r.w > 0; b.g.visible = b.shown; if (!b.shown) return; b.x = (r.l + r.r) / 2; b.w = r.w; b.floor = r.b + b.lift0; b.r = Math.min(r.w * b.fit, (r.h - b.lift0) * b.tall); if (!floors.some(f => Math.abs(f - b.floor) < 3)) floors.push(b.floor); });
+  bottles.forEach(b => { b.lift0 = 16; b.fit = .43; b.tall = .272; }); tips.forEach(b => { b.lift0 = 34; b.fit = .66; b.tall = .38; }); put(bottles, $('bottles').children); put(tips, $('tips').querySelectorAll('button'));
   U.uFloor.value.set(floors[0] ?? -1, floors[1] ?? -1); placeLine();
 }
 function placeLine() { const H = $('c').clientHeight, r0 = $('c').getBoundingClientRect(), r = $('run').getBoundingClientRect(); line.x = r.left - r0.left; line.y = H - (r.top + r.height / 2 - r0.top); line.max = r.width; line.h = r.height * .36; line.mesh.scale.set(r.width + 60, r.height * 1.5, 1); line.mesh.position.set(line.x + r.width / 2, line.y, -100); line.u.uRun.value.set(line.x, line.y, line.h, 0); }
@@ -443,11 +446,10 @@ const lookOf = n => !n ? 'natural nail' : `${n.polish}, ${n.finish.toLowerCase()
 const timeWords = () => `Sample time ${hours(total())}.`, say = t => { $('voice').textContent = t; };
 const button = (box, label, html, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: html, onclick: act }); b.setAttribute('aria-label', label); b.title = label; box.append(b); return b; };
 INKS.forEach(p => button($('bottles'), p === 'Bare' ? 'Remover, back to the natural nail' : p + ' polish', `<i style="--t:${p === 'Bare' ? '#f4f1f8' : SAMPLE.polish[p]}"></i>`, () => { brush.polish = p; pick(); }).dataset.k = p);
-TIPS.forEach(o => { const v = o.art || o.finish; button($('tips'), o.art ? `Art: ${lookOf({ polish: '', finish: '', art: v }).replace(/^[, ]+/, '') || 'plain'}` : `Finish: ${v.toLowerCase()}`, `<span>${v}</span>`, () => { if (o.art) brush.art = v; else brush.finish = v; if (brush.polish === 'Bare') brush.polish = 'Cherry'; pick(); }).dataset.k = v; });
+TIPS.forEach(o => { const v = o.art || o.finish; button($(o.art ? 'design' : 'finish'), o.art ? `Design: ${lookOf({ polish: '', finish: '', art: v }).replace(/^[, ]+/, '') || 'plain'}` : `Finish: ${v.toLowerCase()}`, `<span>${v}</span>`, () => { if (o.art) brush.art = v; else brush.finish = v; if (brush.polish === 'Bare') brush.polish = 'Cherry'; pick(); }).dataset.k = v; });
 const OUTLINE = { Round: 'M-9 12V-1C-9 -9 -5 -13 0 -13S9 -9 9 -1V12Q0 19 -9 12Z', Almond: 'M-9 12V1C-9 -7 -4 -16 0 -16S9 -7 9 1V12Q0 19 -9 12Z', Square: 'M-9 12L-8 -10Q-8 -13 -5 -13H5Q8 -13 8 -10L9 12Q0 19 -9 12Z' }, LONG = { Short: -3, Medium: -10, Long: -18 };
-$('cut').insertAdjacentHTML('beforeend', '<p id="cutname"></p>');
-for (const x of SHAPES) button($('cut'), `${x} shape for all ten`, `<svg width="24" height="36" viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { past.push(JSON.stringify(set)); set.shape = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.shape = x;
-for (const x of Object.keys(LONG)) button($('cut'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg width="24" height="40" viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { past.push(JSON.stringify(set)); set.length = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.length = x;
+for (const x of SHAPES) button($('shape'), `${x} shape for all ten`, `<svg viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { past.push(JSON.stringify(set)); set.shape = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.shape = x;
+for (const x of Object.keys(LONG)) button($('length'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { past.push(JSON.stringify(set)); set.length = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.length = x;
 const tones = document.querySelector('.tones'); SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { SAMPLE.tone = i; if (s) uSkin.value.set(t), uBed.value.copy(bedOf(t)); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
 const bedOf = t => new THREE.Color(t).lerp(new THREE.Color('#f0a08f'), .42);
 for (let i = 0; i < 10; i++) { const b = button($('nails'), '', '', null); b.dataset.i = i; let from = null;
@@ -469,8 +471,8 @@ $('all').onclick = () => { hush(); paintAll(); }; $('undo').onclick = () => { hu
 
 function changed() {   // the one place where picture, words, line and request follow the set
   const press = (box, on) => [...box.children].forEach(b => b.matches('button') && b.setAttribute('aria-pressed', !!on(b)));
-  press($('bottles'), b => b.dataset.k === brush.polish); press($('tips'), b => brush.polish !== 'Bare' && (b.dataset.k === brush.art || b.dataset.k === brush.finish)); press($('cut'), b => b.dataset.shape === set.shape || b.dataset.length === set.length); [...tones.children].forEach((b, i) => b.setAttribute('aria-pressed', i === SAMPLE.tone));
-  $('load').innerHTML = `On the brush: <b>${brush.polish === 'Bare' ? 'remover' : lookOf(brush)}</b>`; $('cutname').innerHTML = `${set.shape} shape, <span>${set.length === 'Short' ? 'your own length' : set.length.toLowerCase() + ', with tips'}</span>`;
+  press($('bottles'), b => b.dataset.k === brush.polish); press($('design'), b => brush.polish !== 'Bare' && b.dataset.k === brush.art); press($('finish'), b => brush.polish !== 'Bare' && b.dataset.k === brush.finish); press($('shape'), b => b.dataset.shape === set.shape); press($('length'), b => b.dataset.length === set.length); [...tones.children].forEach((b, i) => b.setAttribute('aria-pressed', i === SAMPLE.tone));
+  $('load').innerHTML = `On the brush: <b>${brush.polish === 'Bare' ? 'remover' : lookOf(brush)}</b>`; $('shapename').innerHTML = `<b>Shape:</b> ${set.shape.toLowerCase()}`; $('lengthname').innerHTML = `<b>Length:</b> ${set.length === 'Short' ? 'short, your own' : set.length.toLowerCase() + ', with tips'}`;
   $('undo').disabled = !past.length; [...$('nails').children].forEach((b, i) => { b.setAttribute('aria-label', `${nameOf(i)}: ${lookOf(set.nails[i])}. Paint it.`); if (!s) b.style.setProperty('--t', set.nails[i] ? SAMPLE.polish[set.nails[i].polish] : '#e8bfae'); });
   $('sub').textContent = example ? 'Example' : 'sample time, the salon sets its own'; clock.set(total({ ...set, nails: seen() }), touched ? [7, .9] : SHOW); if (!s) $('time').textContent = hours(total());
   if (s) { bottles.forEach(b => b.up.set(b.p === brush.polish ? 1 : 0, PRESS)); tips.forEach(t => { const on = t.o.art ? t.o.art === brush.art : t.o.finish === brush.finish; t.up.set(on && brush.polish !== 'Bare' ? 1 : 0, PRESS); wear(t.m, { polish: brush.polish === 'Bare' ? 'Pearl' : brush.polish, art: t.o.art || 'Plain', finish: t.o.finish || brush.finish }); });
@@ -482,6 +484,7 @@ function changed() {   // the one place where picture, words, line and request f
 const lean = v3(-.3, .56, -.72).normalize(), leanTo = v3(), rest = v3(), away = v3(); let mouse = null, tilt0 = null;
 function aim() { const phone = innerWidth < 760, k = side.x; s.aim({ box: phone ? [[k * 6.4 - 5.9, 0, -11.8], [k * 6.4 + 5.9, 1.2, -.6]] : [[-12.1, 0, -11.9], [12.1, 1.2, -.8]], yaw: 0, pitch: 1.32, slot: $('slot') }); }
 function nailButtons() { const W = $('c').clientWidth, phone = innerWidth < 760; nails.forEach((n, i) => { const b = $('nails').children[i], c = [placeOn(n, -1.16, 0, 0, O.clone()), placeOn(n, 1.16, 0, 0, O.clone()), placeOn(n, -1.16, 1, 0, O.clone()), placeOn(n, 1.16, 1, 0, O.clone())].map(p => s.where(p.x, p.y, p.z)); let l = Math.min(...c.map(p => p.x)) - 6, r = Math.max(...c.map(p => p.x)) + 6, t = Math.min(...c.map(p => p.y)) - 8, d = Math.max(...c.map(p => p.y)) + 8; const wide = Math.max(0, 44 - (r - l)) / 2; b.style.cssText = `left:${(l - wide).toFixed(1)}px;top:${t.toFixed(1)}px;width:${(r - l + 2 * wide).toFixed(1)}px;height:${(d - t).toFixed(1)}px`; b.hidden = phone && (i < 5) !== (side.to < 0) || l > W || r < 0; }); }
+let then = 0;
 function draw(dt, now) {
   let on = false; for (const l of light) on = l.step(dt) || on; if (side.step(dt)) { aim(); if (mast && innerWidth < 760) mast.position.x = mast.userData.x + side.x * 6.4; on = dirty = true; } if (on) setLamp(light[0].x, light[1].x);
   hands.forEach((h, k) => { let m = false; h.pose.forEach((p, f) => { const i = k * 5 + f; const up = i === hover || lead?.i === i || busy === nails[i] ? .055 : p.rest || 0; if (up !== p.lift.to) p.lift.set(up, [9, .8]); m = p.lift.step(dt) || m; }); if (m) { bend(h); on = dirty = true; } });
@@ -490,7 +493,8 @@ function draw(dt, now) {
   const p = tip.p, home = lead || busy ? tip.to : mouse ? mouse : restPlace(); for (const a of ['x', 'y', 'z']) { const [w, z] = lead ? [26, 1] : busy ? [17, .95] : mouse ? [15, .95] : [5, .85]; for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); tip.v[a] += (w * w * (home[a] - p[a]) - 2 * z * w * tip.v[a]) * h; p[a] += tip.v[a] * h; } if (Math.abs(home[a] - p[a]) + Math.abs(tip.v[a]) > 2e-3) on = true; } if (calm.matches) { p.copy(home); tip.v.set(0, 0, 0); }
   on = tip.press.step(dt) || on; brush3D.position.copy(p); Q1.setFromAxisAngle(XX, clamp(tip.v.z * .012, -.3, .3)); Q2.setFromAxisAngle(v3(0, 0, 1), clamp(-tip.v.x * .012, -.3, .3)); leanTo.set(clamp((p.x - Math.sign(p.x || 1) * 6.3) / 4, -1, 1) * .36, .56, -.72).normalize(); lean.lerp(leanTo, calm.matches ? 1 : 1 - Math.exp(-dt * 6)).normalize(); brush3D.quaternion.setFromUnitVectors(YY, lean).premultiply(Q1).premultiply(Q2); brush3D.children[0].scale.set(1 + .28 * tip.press.x, 1 - .10 * tip.press.x, 1);
   // the shelf
-  if (clock.step(dt)) on = true; const m = clock.x; if (line.max) { let at = 0, k = 1; const px = line.max / SAMPLE.longest, seg = line.seg, col = line.col; col[0].set('#d9b9b4'); at = SAMPLE.base; let sum = 0; const now10 = seen(); for (let i = 0; i < 10; i++) { const n = now10[i], w = minutesOf(n); if (!w) continue; seg[k].set((SAMPLE.base + sum) * px, 1, n.polish === 'Chrome' ? 1 : 0, 0); col[k].set(SAMPLE.polish[n.polish]); sum += w; k++; } for (; k < 11; k++) seg[k].set(0, 0, 0, 0);
+  if (clock.step(dt < .05 ? dt : Math.min(.5, now - then))) on = true; then = now;   // in real time, so the number also arrives in time on a slow machine
+  const m = clock.x; if (line.max) { let at = 0, k = 1; const px = line.max / SAMPLE.longest, seg = line.seg, col = line.col; col[0].set('#d9b9b4'); at = SAMPLE.base; let sum = 0; const now10 = seen(); for (let i = 0; i < 10; i++) { const n = now10[i], w = minutesOf(n); if (!w) continue; seg[k].set((SAMPLE.base + sum) * px, 1, n.polish === 'Chrome' ? 1 : 0, 0); col[k].set(SAMPLE.polish[n.polish]); sum += w; k++; } for (; k < 11; k++) seg[k].set(0, 0, 0, 0);
     line.u.uRun.value.w = Math.max(20, m * px); $('time').textContent = hours(Math.round(m)); const end = m * px + 16; $('num').style.setProperty('--x', end.toFixed(1) + 'px'); }
   const U = back.material.uniforms; [...bottles, ...tips].forEach((b, i) => { if (b.up.step(dt)) on = true; if (!b.shown) { U.uSpot.value[i].z = 0; return; } const u = b.up.x, bottle = !!b.cap, r = b.r * (1 + .10 * u); b.g.scale.setScalar(bottle ? r : r / 1.15); b.g.position.set(b.x, b.floor + (bottle ? r * .9 : 0) + 5 * u, 0); if (bottle) b.cap.position.y = .98 + 9 * ease(u * 1.0) * (u > .02 ? 1 : 0), b.cap.visible = u < .55, b.cap.scale.setScalar(1 - .5 * ease(u)); U.uSpot.value[i].set(b.x, b.floor - 1, bottle ? r * 1.05 : r * .55, 1 - .35 * u); U.uTint.value[i].copy(inkOf(bottle ? b.p : brush.polish)).convertLinearToSRGB(); });
   if (dirty) { nailButtons(); dirty = false; } tagPlace();
@@ -511,7 +515,7 @@ if (s) {
   // press anywhere beside the nails: the lamp follows, the reflections slide and the shadows turn
   const lampTo = (e, k) => { const r = $('c').getBoundingClientRect(); light[0].set(clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * k, HAND); light[1].set(clamp((e.clientY - r.top) / r.height * 2 - .8, -1, 1) * k * .7, HAND); };
   const c = $('c'); c.addEventListener('pointerdown', e => { hush(); lampTo(e, 1); }); drag(c, e => lampTo(e, 1));
-  $('stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || lead || !(e.movementX || e.movementY)) return; const on = e.target.closest('#c,#nails button'), g = on && s.ground(e, 1.15); mouse = g ? away.set(g.x, 1.15 + .25, g.z) : null; const i = e.target.closest('#nails button')?.dataset.i ?? -1; if (+i !== hover) { hover = +i; if (touched || hover >= 0) hover >= 0 ? show3() : tagText(''); } if (on && !e.buttons) lampTo(e, .30); wake(); });
+  $('stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || lead || !(e.movementX || e.movementY)) return; const on = e.clientY < $('pane').getBoundingClientRect().top && e.target.closest('#c,#nails button'), g = on && s.ground(e, 1.15); mouse = g ? away.set(g.x, 1.15 + .25, g.z) : null; const i = e.target.closest('#nails button')?.dataset.i ?? -1; if (+i !== hover) { hover = +i; if (touched || hover >= 0) hover >= 0 ? show3() : tagText(''); } if (on && !e.buttons) lampTo(e, .30); wake(); });
   $('stage').addEventListener('pointerleave', () => { mouse = null; hover = -1; wake(); });
   addEventListener('deviceorientation', e => { if (e.gamma == null || calm.matches) return; tilt0 ||= [e.gamma, e.beta]; const x = clamp((e.gamma - tilt0[0]) / 28, -1, 1), y = clamp((e.beta - tilt0[1]) / 34, -1, 1); if (Math.abs(x - light[0].to) + Math.abs(y - light[1].to) > .015) { light[0].set(x, HAND); light[1].set(y, HAND); } });
   loop(draw);

@@ -12,30 +12,30 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; } button, in
 .only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* the street */
-.yard { position: relative; height: 100svh; min-height: 620px; max-height: 1100px; overflow: hidden; background: linear-gradient(#94cbe0, #e9f4f0 25%, #2f8aa0 25.2%, #6fc0ba 36%, #e6d3a6 37%, #93a65a 42%, #5d6467 46%, #5d6467 56%, #7da04a 58%); isolation: isolate; user-select: none; -webkit-user-select: none; }
+.yard { position: relative; height: 100svh; min-height: 620px; max-height: 1100px; overflow: hidden; background: linear-gradient(#a6cadb, #fbe3c6 28%, #a3b39a 28.2%, #93a262 42%, #5d6467 46%, #5d6467 56%, #7da04a 58%); isolation: isolate; user-select: none; -webkit-user-select: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 #bay { position: absolute; left: 31%; right: 8%; top: 24.5%; bottom: calc(var(--strip) + 78px); pointer-events: none; }
 .name { position: absolute; left: var(--edge); top: 22px; font-size: 21px; } .name span { display: block; font: 500 14px/1.4 Archivo, sans-serif; letter-spacing: 0; }
 .go { position: absolute; right: var(--edge); top: 20px; min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; background: var(--tape); color: #fff; font-weight: 700; text-decoration: none; border-radius: 3px; transition: transform .25s cubic-bezier(.2,.8,.2,1); } .go:hover { transform: translateY(-2px); } .go:active { transform: translateY(1px); }
-.words { position: absolute; left: var(--edge); top: 86px; width: min(860px, 61vw); pointer-events: none; } #verdict { font-size: clamp(30px, 3.7vw, 56px); text-wrap: balance; } .words h1 { font: 500 clamp(16px, 1.35vw, 19px)/1.4 Archivo, sans-serif; margin-bottom: 6px; }
+.words { position: absolute; left: var(--edge); top: 86px; width: min(860px, 53vw); pointer-events: none; } #verdict { font-size: clamp(30px, 3.7vw, 56px); text-wrap: balance; } .words h1 { font: 500 clamp(16px, 1.35vw, 19px)/1.4 Archivo, sans-serif; margin-bottom: 6px; }
 #tag { position: absolute; left: 0; top: 0; padding: 5px 12px 6px; background: var(--tape); color: #fff; white-space: nowrap; pointer-events: none; font-size: 27px; border-radius: 2px; will-change: transform; } #tag::after { content: ''; position: absolute; left: var(--at, 50%); top: 100%; width: 5px; height: 12px; margin-left: -2.5px; background: var(--tape); } #tag small { display: block; font: 600 14px/1.2 Archivo, sans-serif; letter-spacing: 0; } #tag:not(.eg) small { display: none; }
-.trucks { position: absolute; left: var(--edge); bottom: calc(var(--strip) + 176px); display: grid; gap: 6px; }
+.trucks { position: absolute; right: calc(var(--edge) + 163px); top: 20px; display: flex; gap: 6px; }
 .trucks button { display: grid; grid-template-columns: 74px auto; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px 4px 8px; text-align: left; border-radius: 3px; background: rgba(12, 34, 38, .82); color: #fff; font-weight: 600; font-size: 15px; line-height: 1.15; } .trucks svg { height: 30px; width: 74px; display: block; } .trucks b { font-weight: 800; font-stretch: 112%; } .trucks span { display: block; font-size: 14px; font-weight: 500; }
 .trucks [aria-pressed=true] { background: var(--salt); color: var(--ink); } .trucks button:not([aria-pressed=true]):hover { background: #0c2226; }
-.trip { position: absolute; bottom: calc(var(--strip) + 294px); min-height: 48px; padding: 0 16px; background: var(--salt); color: var(--ink); font-weight: 700; border-radius: 3px; } .trip[hidden] { display: none; } #before { left: 0; border-radius: 0 3px 3px 0; } #after { right: 0; border-radius: 3px 0 0 3px; }
+.trip { position: absolute; top: var(--gap, 40%); transform: translateX(-50%); white-space: nowrap; min-height: 48px; padding: 0 16px; background: var(--salt); color: var(--ink); font-weight: 700; border-radius: 3px; } .trip[hidden] { display: none; } #before { left: var(--before, 20%); } #after { left: var(--after, 90%); }
 #pick { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 14px; background: var(--salt); border-radius: 3px; font-weight: 600; font-size: 15px; box-shadow: 0 6px 18px rgba(10, 30, 34, .28); white-space: nowrap; } #pick[hidden] { display: none; } #pick button { min-height: 44px; padding: 0 14px; background: var(--ink); color: #fff; border-radius: 2px; font-weight: 700; }
 
 /* the pieces stand on the grass, their names lie on cardboard */
 .shed { position: absolute; inset: auto 0 0; isolation: isolate; }
 .shed::before { content: ''; z-index: -1; position: absolute; inset: auto 0 0; height: var(--strip); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 0h16v12H0z' fill='%23a97b46'/%3E%3Cpath d='M0 9.5q4-7.500 8 0t8 0' fill='none' stroke='%23e2bd8b' stroke-width='2.200'/%3E%3Cpath d='M0 1h16M0 11.300h16' stroke='%23dcb37d' stroke-width='2'/%3E%3C/svg%3E") repeat-x top / 16px 12px, linear-gradient(#dcb582, #cfa26a 60%, #c99c64); box-shadow: 0 -8px 22px rgba(20, 40, 20, .28); }
-#row { position: relative; display: flex; padding: 0 calc(var(--edge) - 14px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } #row::-webkit-scrollbar { display: none; }
-.slot { flex: none; width: var(--w); display: grid; justify-items: center; text-align: center; } .lift { width: 100%; height: 136px; cursor: grab; touch-action: pan-x; border-radius: 6px; } .lift:active { cursor: grabbing; } .slot b { font-weight: 700; font-size: 15.500px; line-height: 1.2; margin-top: 21px; white-space: nowrap; } .slot small { font-size: 14px; line-height: 21px; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+#row { position: relative; display: flex; --side: max(var(--edge), 56px); margin: 0 var(--side); scroll-snap-type: x mandatory; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } #row::-webkit-scrollbar { display: none; }
+.slot.page { scroll-snap-align: start; } .slot { flex: none; width: var(--w); display: grid; justify-items: center; text-align: center; } .lift { width: 100%; height: 136px; cursor: grab; touch-action: pan-x; border-radius: 6px; } .lift:active { cursor: grabbing; } .slot b { font-weight: 700; font-size: 15.500px; line-height: 1.2; margin-top: 21px; white-space: nowrap; } .slot small { font-size: 14px; line-height: 21px; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
 .slot i { font: 700 13px/17px Archivo, sans-serif; padding: 0 5px; background: var(--ink); color: #fff; } .slot i.frail { background: var(--tape); transform: rotate(-2deg); }
 .step { display: flex; align-items: center; } .step button { width: 44px; height: 44px; font-size: 23px; font-weight: 600; line-height: 1; border-radius: 50%; } .step button:hover { background: rgba(255, 246, 228, .5); } .step button:active { transform: scale(.92); } .step button:disabled { opacity: .35; } .step input { width: 44px; height: 44px; padding: 0 0 2px; text-align: center; border: 0; background: linear-gradient(var(--ink), var(--ink)) 0 37px / 100% 2px no-repeat; font-weight: 800; font-size: 18px; border-radius: 0; appearance: textfield; -moz-appearance: textfield; } .step input::-webkit-inner-spin-button, .step input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .slot.has .step input { background: linear-gradient(var(--ink), var(--ink)) 0 37px / 100% 2px no-repeat, linear-gradient(var(--salt), var(--salt)) 0 5px / 100% 32px no-repeat; } .slot.found b { background: var(--salt); box-shadow: 0 0 0 5px var(--salt); }
 .bar { position: relative; display: flex; align-items: center; gap: 8px; padding: 3px var(--edge) 11px; } .bar form { display: flex; flex: 0 1 460px; } .bar input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 0; background: var(--salt); border-radius: 3px 0 0 3px; font-size: 16px; } .bar input::placeholder { color: #5b6664; opacity: 1; } .bar form button { min-height: 46px; padding: 0 20px; background: var(--ink); color: #fff; font-weight: 700; border-radius: 0 3px 3px 0; }
 .plain { min-height: 46px; padding: 0 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.500px; } .plain:disabled { opacity: .55; text-decoration: none; } .bar p { font-size: 15px; font-weight: 500; line-height: 1.25; margin-left: 6px; }
-.nudge { position: absolute; top: 46px; width: 48px; height: 48px; border-radius: 50%; background: var(--salt); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(10, 30, 20, .3); } .nudge svg { width: 20px; } #left { left: 10px; } #right { right: 10px; } .nudge[hidden] { display: none; }
+.nudge { position: absolute; top: 46px; width: 48px; height: 48px; border-radius: 50%; background: var(--salt); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(10, 30, 20, .3); } .nudge svg { width: 20px; } #left { left: calc((max(var(--edge), 56px) - 48px) / 2); } #right { right: calc((max(var(--edge), 56px) - 48px) / 2); } .nudge[hidden] { display: none; }
 .flat #view, .flat #tag, .flat .nudge { display: none; } #sorry { position: absolute; left: 31%; top: 42%; margin: 0; padding: 12px 16px; background: var(--salt); max-width: 40ch; border-radius: 3px; }
 
 @media (max-width: 760px) {
@@ -43,25 +43,26 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; } button, in
   :root { --strip: 164px; } .yard { min-height: 600px; max-height: 860px; } .name { top: 13px; font-size: 16px; } .name span { font-size: 13.500px; } .go { top: 9px; min-height: 44px; padding: 0 14px; font-size: 15px; }
   .words { top: 66px; width: auto; right: 16px; } #verdict { font-size: clamp(24px, 7.500vw, 34px); } .words h1 { font-size: 15px; line-height: 1.3; margin-bottom: 7px; }
   #bay { left: 10px; right: 10px; top: calc(31% + 6px); bottom: calc(var(--strip) + 184px); } #tag { font-size: 21px; padding: 3px 9px 4px; } #tag small { font-size: 13px; }
-  .trucks { left: 12px; right: 12px; bottom: calc(var(--strip) + 130px); display: flex; } .trucks button { grid-template-columns: auto; padding: 0 10px; min-height: 44px; font-size: 14px; flex: 1; text-align: center; } .trucks svg { display: none; } .trucks span { font-size: 13.500px; }
-  .lift { height: 118px; } .slot b { font-size: 15px; } .bar { padding: 2px 12px 9px; gap: 2px; } .bar { position: static; } .bar p { position: absolute; left: 12px; right: 12px; bottom: calc(var(--strip) + 10px); margin: 0; padding: 9px 12px; background: var(--salt); border-radius: 3px; box-shadow: 0 6px 18px rgba(10, 30, 34, .28); } .bar p:empty { display: none; } .plain { padding: 0 8px; font-size: 14.500px; min-height: 44px; } .bar input { padding: 0 10px; } .bar form { flex: 1; min-width: 0; } .bar form button { padding: 0 12px; } #sound { display: none; } #before { bottom: auto; top: calc(var(--cab, 260px) - 56px); } .nudge { display: none; } .trip { bottom: calc(var(--strip) + 190px); width: 54px; white-space: normal; line-height: 1.15; min-height: 44px; padding: 0 10px; font-size: 14.500px; }
+  .trucks { left: 12px; right: 12px; top: auto; bottom: calc(var(--strip) + 130px); } #row { margin: 0; padding: 0 2px; scroll-snap-type: none; } .trucks button { grid-template-columns: auto; padding: 0 10px; min-height: 44px; font-size: 14px; flex: 1; text-align: center; } .trucks svg { display: none; } .trucks span { font-size: 13.500px; }
+  .lift { height: 118px; } .slot b { font-size: 15px; } .bar { padding: 2px 12px 9px; gap: 2px; } .bar { position: static; } .bar p { position: absolute; left: 12px; right: 12px; bottom: calc(var(--strip) + 10px); margin: 0; padding: 9px 12px; background: var(--salt); border-radius: 3px; box-shadow: 0 6px 18px rgba(10, 30, 34, .28); } .bar p:empty { display: none; } .plain { padding: 0 8px; font-size: 14.500px; min-height: 44px; } .bar input { padding: 0 10px; } .bar form { flex: 1; min-width: 0; } .bar form button { padding: 0 12px; } #sound { display: none; } #before { left: 10px; } #after { left: auto; right: 10px; } .nudge { display: none; } .trip { transform: none; top: var(--flag, 200px); width: 54px; white-space: normal; line-height: 1.15; min-height: 44px; padding: 0 3px; font-size: 14.500px; }
 }
 @media (max-width: 760px) and (max-height: 700px) { .words h1 { display: none; } #bay { top: 27%; } }
-@media (min-width: 761px) and (max-height: 720px) { .words { top: 72px; } #verdict { font-size: clamp(28px, 3.2vw, 44px); } .lift { height: 116px; } .trucks { bottom: calc(var(--strip) + 140px); } .trip { bottom: calc(var(--strip) + 252px); } }
+@media (min-width: 761px) and (max-height: 720px) { .words { top: 72px; width: 50vw; } #verdict { font-size: clamp(28px, 3.2vw, 44px); } .lift { height: 116px; } }
+@media (min-width: 761px) and (max-width: 1080px) { .trucks button { grid-template-columns: auto; padding: 4px 12px; } .trucks svg { display: none; } }
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) { #verdict { font-size: 46px; } .words { width: auto; right: var(--edge); } }
 @media (min-width: 1700px) { #bay { left: 30%; right: 12%; } }
 
 /* below: the same cardboard goes on */
 .box { position: relative; background: linear-gradient(#c99c64, #d2a771 180px); padding: clamp(56px, 8vw, 110px) var(--edge); }
 .box h2, .own h2 { font-size: clamp(30px, 4.400vw, 58px); max-width: 17ch; text-wrap: balance; } .lead { margin-top: 14px; max-width: 52ch; font-size: clamp(17px, 1.400vw, 20px); }
-.carry { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 80px); margin-top: clamp(24px, 3vw, 44px); } .carry svg { display: block; width: 100%; height: auto; overflow: visible; } .carry h3 { font-size: 24px; } .carry p { min-height: 3em; margin: 4px 0 12px; max-width: 46ch; font-size: 16.500px; }
+.head { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--edge); align-items: end; } .carry { display: grid; grid-template-columns: 1fr 1fr; margin: clamp(10px, 1.500vw, 24px) calc(-1 * var(--edge)) 0; } .asks { padding: 10px var(--edge) 0; } .end { display: none; width: 100%; height: clamp(300px, 29vw, 520px); } .drawn .end { display: block; } .carry.drawn svg { display: none; } .carry svg { display: block; width: 100%; height: auto; overflow: visible; } .carry h3 { font-size: 24px; } .carry p { min-height: 3em; margin: 4px 0 12px; max-width: 46ch; font-size: 16.500px; }
 .way { fill: none; stroke: var(--tape); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } .ask { margin-top: 12px; display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 4px 12px; } .ask legend { float: left; font-weight: 700; font-size: 16px; } .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips label { position: relative; } .chips input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; } .chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 13px; border-radius: 3px; background: rgba(255, 246, 228, .42); font-weight: 600; font-size: 15.500px; } .chips input:checked + span { background: var(--ink); color: #fff; } .chips input:hover:not(:checked) + span { background: rgba(255, 246, 228, .75); } .chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--salt); }
 .docket { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 80px); align-items: start; margin-top: clamp(64px, 9vw, 130px); scroll-margin-top: 32px; } .paper { position: relative; background: #fffdf7; box-shadow: 0 1px 0 #e6dcc6, 0 18px 40px rgba(70, 40, 10, .28); transform: rotate(-.6deg); padding: 38px clamp(16px, 2.400vw, 34px) 22px; } .paper::before, .paper::after { content: ''; position: absolute; width: 118px; height: 34px; background: rgba(197, 48, 31, .9); top: -14px; } .paper::before { left: 7%; transform: rotate(-4deg); } .paper::after { right: 7%; transform: rotate(3deg); }
-textarea { display: block; width: 100%; height: clamp(360px, 52vh, 560px); border: 0; background: transparent; resize: vertical; font-size: 16px; line-height: 1.55; } .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 22px; } .acts .go { position: static; font-size: 18px; min-height: 54px; } #note { font-weight: 600; min-height: 1.5em; flex-basis: 100%; }
+textarea { display: block; width: 100%; field-sizing: content; min-height: clamp(360px, 52vh, 560px); border: 0; background: transparent; resize: vertical; font-size: 16px; line-height: 1.55; } .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 22px; } .acts .go { position: static; font-size: 18px; min-height: 54px; } #note { font-weight: 600; min-height: 1.5em; flex-basis: 100%; }
 .own { position: relative; background: linear-gradient(var(--sea), #115a54); color: #fff; padding: clamp(56px, 7vw, 100px) var(--edge) 0; overflow: hidden; } .own::before { content: ''; position: absolute; inset: 0 0 auto; height: 14px; background: linear-gradient(#e6e8e2, #aeb6b3); } .own .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); margin-top: 34px; } .own h3 { font-size: 21px; margin-bottom: 8px; } .own p { max-width: 46ch; } .own svg { display: block; width: calc(100% + 2 * var(--edge)); margin: clamp(36px, 5vw, 70px) calc(-1 * var(--edge)) 0; height: clamp(60px, 9vw, 130px); }
 footer { background: var(--salt); padding: 26px var(--edge) 34px; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 15px; }
-@media (max-width: 760px) { .carry, .docket, .own .cols { grid-template-columns: minmax(0, 1fr); } .ask { grid-template-columns: 1fr; } .carry p { min-height: 0; } }
+@media (max-width: 760px) { .head, .carry, .docket, .own .cols { grid-template-columns: minmax(0, 1fr); } .carry > div + div { margin-top: 36px; } .end { height: 236px; } .ask { grid-template-columns: 1fr; } .carry p { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 <main>
@@ -79,7 +80,7 @@ footer { background: var(--salt); padding: 26px var(--edge) 34px; display: flex;
     <div class="bar"><form id="type"><label class="only" for="list">Type your furniture</label><input id="list" autocomplete="off" enterkeyhint="done" placeholder="Type: 12 cartons, desk"><button>Add</button></form><button class="plain" id="undo" disabled>Undo</button><button class="plain" id="empty">Empty</button><p id="said" role="status"></p></div></div>
 </section>
 <section class="box">
-  <h2 class="wide">How far is the carry at each door?</h2><p class="lead">The red line is the way from the truck to your door. Tell the crew now, and they can plan the hands and the trolley before the day.</p>
+  <div class="head"><h2 class="wide">How far is the carry at each door?</h2><p class="lead">The red line is the way from the truck to your door. Tell the crew now, and they can plan the hands and the trolley before the day.</p></div>
   <div class="carry" id="carry"></div>
   <div class="docket" id="request"><div><h2 class="wide">Your request, ready to copy</h2><p class="lead">Change any line you like. Nothing is sent from this page: copy the text and send it to the removalist yourself.</p><p class="lead">Volumes are samples and the removalist confirms the truck.</p>
     <div class="acts"><button class="go" id="copy">Copy the request</button><button class="plain" id="again" hidden>Write it again from my load</button><p id="note" role="status"></p></div></div>
@@ -130,8 +131,12 @@ const SAMPLE = {
     { id: 'bench', name: 'Garden bench', litres: 750, size: [1.32, .8, .52], fit: [.93, .96, .94], ways: ' r', near: 1, top: 1, say: 'garden bench outdoor bench garden seat' },
     { id: 'plant', name: 'Potted plant', litres: 200, guess: 1, fragile: 1, size: [.42, 1.05, .42], ways: ' ', top: 0, say: 'potted plant pot' }
   ],
-  // the order in which the example goes on; the last piece is carried in while you watch
-  load: 'bed fridge bookcase sofa washer tallboy carton carton carton carton armchair carton carton table carton carton chair chair carton carton desk bedside bedside carton carton carton carton chair chair mirror tv lamp bike'.split(' '),
+  // the order in which the example goes on; the last three are carried in while you watch
+  load: 'bed fridge bookcase sofa table tallboy desk bedside bedside carton carton carton carton carton carton carton carton armchair carton carton carton carton carton carton mirror tv lamp chair chair chair washer bike chair'.split(' '),
+  // how the removalist has packed it: piece, way, metres from the cab, metres from the far wall, height (left out: it stands on what is under it)
+  stowed: [['bed', 's', 0, 0], ['mirror', ' ', 1, .39], ['bookcase', ' ', 2.02, 0], ['lamp', ' ', 3, .02], ['tallboy', ' ', 0, .48], ['table', ' ', 1.73, .38, 0], ['desk', ' ', 1.92, .5, 0], ['sofa', ' ', 0, 1.22, 0], ['fridge', ' ', 2.01, 1.39], ['washer', ' ', 2.72, 1.46],
+    ...[0, 1, 2, 3, 4].map(() => ['carton', ' ', 1.1, .5]), ['bedside', ' ', 0, .5], ['bedside', ' ', .5, .5], ['carton', 'r', 0, 0], ['carton', 'r', .53, 0], ['armchair', ' ', .06, 1.3], ['carton', ' ', .17, 1.42],
+    ...[0, 1, 2].flatMap(n => [['carton', ' ', .86 + n * .015, 1.46], ['carton', ' ', 1.42 - n * .02, 1.5]]), ['chair', ' ', 1.76, .45], ['chair', ' ', 2.19, .45], ['chair', ' ', 2.62, .45], ['tv', ' ', 2, .88], ['bike', ' ', 1.62, 1.08], ['chair', ' ', 2.81, 1.58]],
   access: [
     { key: 'stairs', ask: 'Stairs', say: ['Not sure', 'None', '1 flight', '2 flights', '3 or more'] },
     { key: 'lift', ask: 'Lift', say: ['Not sure', 'Yes', 'No'] },
@@ -140,7 +145,7 @@ const SAMPLE = {
   ends: ['Pick-up', 'Drop-off']
 };
 // THE PAGE. One truth: `state`, a list of pieces in the order they went on. Everything else (trips, words, picture, request) is worked out from it.
-let scene = null, shown = 0;   // shown: which truck stands in front of you
+let scene = null, redraw = null, shown = 0;   // shown: which truck stands in front of you
 const $ = id => document.getElementById(id), P = SAMPLE.pieces, index = id => P.findIndex(p => p.id === id), fmt = litres => (litres / 1000).toLocaleString('en-AU', { maximumFractionDigits: 2 });
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], count = n => COUNT[n] || String(n), low = s => /^TV/.test(s) ? s : s[0].toLowerCase() + s.slice(1), KEY = 'saltwater-load';
 let serial = 0; const fresh = t => ({ t, id: ++serial });
@@ -193,7 +198,7 @@ const slots = [...document.querySelectorAll('.slot')], fields = slots.map(s => s
 function write() {
   const p = plan(); $('tag').classList.toggle('eg', example || p.n > 1); [...$('trucks').children].forEach((b, i) => b.setAttribute('aria-pressed', i === state.truck));
   slots.forEach((s, t) => { const n = amount(t); fields[t].value = n; s.classList.toggle('has', n > 0); s.querySelector('.step button').disabled = !n; s.querySelector('.step button:last-child').disabled = n >= 99; });
-  $('undo').disabled = !past.length; $('empty').disabled = !p.n && !state.other.length; trips(); doors(); if (!edited) $('draft').value = request(); $('again').hidden = !edited; talk();
+  $('undo').disabled = !past.length; $('empty').disabled = !p.n && !state.other.length; trips(); doors(); redraw?.(); if (!edited) $('draft').value = request(); $('again').hidden = !edited; talk();
 }
 function trips() { const n = Math.max(plan().n, wants ? wants.k + 1 : 0); shown = clamp(shown, 0, Math.max(0, n - 1)); $('tag').firstChild.textContent = n > 1 ? `Trip ${shown + 1} of ${n}` : 'Example load'; $('before').hidden = shown < 1; $('after').hidden = shown >= n - 1; $('before').textContent = `← Trip ${shown}`; $('after').textContent = `Trip ${shown + 2} →`; }
 const look = k => { shown = k; scene?.sync(); trips(); talk(); };
@@ -228,7 +233,7 @@ function door(d) {
   return s;
 }
 const doorLine = d => { const [stairs, lift, park] = state.doors[d], a = SAMPLE.access, bits = [park ? `${a[2].say[park]} from the truck` : 'Distance not sure yet', stairs === 1 ? 'no stairs' : stairs ? `${stairs === 4 ? '3 or more flights' : a[0].say[stairs]} of stairs` : 'stairs not sure yet', lift === 1 ? 'with a lift' : lift === 2 ? 'no lift' : 'lift not sure yet']; return bits.join(', ') + '.'; };
-$('carry').innerHTML = SAMPLE.ends.map((e, d) => `<div><svg viewBox="0 20 660 282" aria-hidden="true"${d ? '' : ' style="transform:scaleX(-1)"'}></svg><h3 class="wide">${e}</h3><p></p>${SAMPLE.access.map((a, i) => `<fieldset class="ask"><legend>${a.ask}</legend><div class="chips">${a.say.map((o, v) => `<label><input type="radio" name="d${d}${a.key}" value="${v}" aria-label="${e}, ${a.ask.toLowerCase()}: ${o.toLowerCase()}"><span>${o}</span></label>`).join('')}</div></fieldset>`).join('')}</div>`).join('');
+$('carry').innerHTML = SAMPLE.ends.map((e, d) => `<div><canvas class="end" aria-hidden="true"></canvas><svg viewBox="0 20 660 282" aria-hidden="true"${d ? '' : ' style="transform:scaleX(-1)"'}></svg><div class="asks"><h3 class="wide">${e}</h3><p></p>${SAMPLE.access.map((a, i) => `<fieldset class="ask"><legend>${a.ask}</legend><div class="chips">${a.say.map((o, v) => `<label><input type="radio" name="d${d}${a.key}" value="${v}" aria-label="${e}, ${a.ask.toLowerCase()}: ${o.toLowerCase()}"><span>${o}</span></label>`).join('')}</div></fieldset>`).join('')}</div></div>`).join('');
 const ends = [...$('carry').children]; ends.forEach((box, d) => box.addEventListener('change', e => { const i = SAMPLE.access.findIndex(a => e.target.name === `d${d}${a.key}`); change(() => { state.doors[d][i] = +e.target.value; }); }));
 function doors() { ends.forEach((box, d) => { const now = JSON.stringify(state.doors[d]); if (box.dataset.now === now) return; box.dataset.now = now; box.querySelector('svg').innerHTML = door(d); box.querySelector('p').textContent = doorLine(d); SAMPLE.access.forEach((a, i) => { box.querySelector(`[name=d${d}${a.key}][value="${state.doors[d][i]}"]`).checked = true; }); const w = box.querySelector('.way'); if (!calm.matches && !w.getAttribute('stroke-dasharray')) { const n = w.getTotalLength(); w.animate([{ strokeDasharray: n, strokeDashoffset: n }, { strokeDasharray: n, strokeDashoffset: 0 }], { duration: 750, easing: 'cubic-bezier(.3,.7,.2,1)' }); } }); }
 
@@ -237,15 +242,29 @@ $('draft').oninput = () => { edited = true; $('again').hidden = false; $('note')
 $('again').onclick = () => { edited = false; write(); $('note').textContent = 'Written again from your load.'; };
 $('copy').onclick = async () => { const t = $('draft'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch {} } $('note').textContent = ok ? 'Copied. Paste it into your message to the removalist.' : 'The text is marked. Copy it with your device’s own copy command.'; };
 // PACKING. The bay is 2.1 m wide and 2.1 m high in both trucks, so one cubic metre is the same 23 cm of length in each.
-// pack(list of piece numbers, length) gives each piece its place, one after the other like a removalist: from the cab back, floor first, light on heavy.
+// pack(list of piece numbers, length) gives each piece its place like a removalist: from the cab back, floor first, light on heavy.
+// The example is stowed by hand (SAMPLE.stowed) and stays so while most of it is on board; new pieces go on after it. Other loads: a few orders are tried, and the pile that ends nearest to the red strap is taken.
 const BAY = { w: 2.1, h: 2.1, floor: 1 }, CELL = .05, bayLength = litres => litres / 1000 / (BAY.w * BAY.h);
-const packed = new Map();
+const packed = new Map(), rank = (p, back) => (p.top ? 0 : 1e6) + (p.id === 'carton' ? 5e5 : 0) - (back && p.back ? 2e5 : 0) - p.litres, ORDERS = [(p, i) => i, p => rank(p, 1), p => rank(p)];
 function stand([w, h, d], way) { return way === 'r' ? [d, h, w] : way === 's' ? [w, d, h] : way === 'e' ? [h, w, d] : [w, h, d]; }
 function pack(list, length) {
-  const key = length.toFixed(3); let job = packed.get(key);
-  if (!job || job.list.some((t, i) => t !== list[i])) { const nx = Math.floor(length / CELL + .01), nz = Math.floor(BAY.w / CELL + .01); packed.set(key, job = { nx, nz, top: new Float32Array(nx * nz), rule: new Uint8Array(nx * nz).fill(2), list: [], put: [], front: 0 }); }
-  while (job.list.length < list.length) { const t = list[job.list.length]; job.put.push(place(job, SAMPLE.pieces[t])); job.list.push(t); }
-  return job.put;
+  const key = length.toFixed(3) + ':' + list; if (packed.has(key)) return packed.get(key); if (packed.size > 60) packed.clear();
+  const P = SAMPLE.pieces, litres = t => t.reduce((s, x) => s + P[x].litres, 0), line = bayLength(litres(list)), nx = Math.floor(length / CELL + .01), nz = Math.floor(BAY.w / CELL + .01), left = list.map((t, i) => i), byHand = [];
+  for (const how of SAMPLE.stowed) { const n = left.findIndex(i => P[list[i]].id === how[0]); if (n >= 0) byHand.push([left.splice(n, 1)[0], how]); }
+  const hand = litres(byHand.map(([i]) => list[i])) > litres(SAMPLE.stowed.map(h => P.findIndex(p => p.id === h[0]))) * .7; let best = null;
+  for (const order of ORDERS) {
+    const job = { nx, nz, top: new Float32Array(nx * nz), rule: new Uint8Array(nx * nz).fill(2), front: 0 }, put = []; let cost = 0;
+    if (hand) for (const [i, [, way, x, z, y]] of byHand) put[i] = settle(job, P[list[i]], way, x, z, y);
+    for (const i of (hand ? left : [...list.keys()]).map(i => [order(P[list[i]], i), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[1])) { put[i] = place(job, P[list[i]]); if (put[i].squeezed) cost += .15; }
+    cost += Math.max(0, ...put.map(q => q.x + q.w / 2 - line)); if (!best || cost < best.cost - .2) best = { cost, put }; if (cost < .3) break;
+  }
+  packed.set(key, best.put); return best.put;
+}
+function settle(job, piece, way, x, z, y) {
+  const { nx, nz, top, rule } = job, [w, h, d] = stand(piece.size, way), x0 = Math.floor(x / CELL + .3), z0 = Math.floor(z / CELL + .3), x1 = Math.min(nx, Math.ceil((x + w) / CELL - .3)), z1 = Math.min(nz, Math.ceil((z + d) / CELL - .3)); let under = 0;
+  for (let i = x0; i < x1; i++) for (let k = z0; k < z1; k++) under = Math.max(under, top[i * nz + k]); y ??= under;
+  for (let i = x0; i < x1; i++) for (let k = z0; k < z1; k++) if (y + h >= top[i * nz + k]) { top[i * nz + k] = y + h; rule[i * nz + k] = piece.top; }
+  job.front = Math.max(job.front, x1); return { x: x + w / 2, y: Math.min(y, BAY.h - h), z: z + d / 2 - BAY.w / 2, way, w, h, d, end: x + w, squeezed: y + h > BAY.h + .03 };
 }
 function place(job, piece) {
   const { nx, nz, top, rule } = job; let best = null;
@@ -258,7 +277,7 @@ function place(job, piece) {
         if (y + h > BAY.h + (ease ? .06 : 0) + (ease > 1 ? 9 : 0)) continue;
         let held = 0, good = true; if (y > 0) for (let i = x; i < end && good; i++) for (let k = z, r = i * nz; k < z + cz; k++) if (top[r + k] > y - .06) { held++; const s = rule[r + k]; if (!ease && (s === 0 || s === 1 && piece.heavy)) { good = false; break; } }
         if (!good || y > 0 && held < area * (ease ? .35 : .62)) continue;
-        const cost = reach + y * (piece.heavy ? 14 : 7) + (piece.near ? (nz - z - cz) * .5 : z * (piece.back ? .5 : .05)) + (way === "r" ? piece.near ? 60 * w : 2.4 : 0) + (ease > 1 ? Math.max(0, y + h - BAY.h) * 200 : 0);
+        const cost = reach + y * (piece.heavy ? 14 : 7) + (piece.near ? (nz - z - cz) * .5 : z * (piece.back ? .5 : .05)) + (way === 'r' ? piece.near ? 60 * w : 2.4 : 0) + (ease > 1 ? Math.max(0, y + h - BAY.h) * 200 : 0);
         if (!best || cost < best.cost) best = { cost, x, z, y, way, cx, cz, h, w, d };
       }
     }
@@ -270,7 +289,7 @@ function place(job, piece) {
 }
 // MODELS. Every thing is built once from bevelled parts, one geometry each, and drawn as many times as it is needed.
 // Each corner carries its own colour and surface (roughness, metal, kind), so the whole yard needs a single material.
-// kind: 0 plain, 1 2 3 timber with the grain along x y z, 4 cloth, 5 cardboard, 6 weatherboard, 7 iron roof, 8 grass, 9 asphalt, 10 concrete, 11 sand
+// kind: 0 plain, 1 2 3 timber with the grain along x y z, 4 cloth, 5 cardboard, 6 weatherboard, 7 iron roof, 8 grass, 9 asphalt, 10 concrete, 12 brick
 const PI = Math.PI, C = { salt: '#f6f3ea', sea: '#17766f', deep: '#0d4b49', kraft: '#c99c66', tape: '#d0392b', ink: '#1c2a2a', steel: '#c9cfd0', oak: '#c8935a', walnut: '#7d4e30', rubber: '#1d2021' };
 function dress(g, color, { rough = .74, metal = 0, kind = 0 } = {}) {
   if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.morphAttributes = {};
@@ -377,17 +396,17 @@ else if (kind == 7) { float f = sin(vObj.x * 6.2832 / .19); diffuseColor.rgb *= 
 else if (kind == 8) { float a = vn(vObj.xz * .55), b = vn(vObj.xz * 3.1 + 9.), c = vn(vObj.xz * vec2(26., 13.)), d = vn(vObj.xz * vec2(85., 40.)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.32, 1.12, .72), smoothstep(.35, .8, a) * .6); diffuseColor.rgb *= .66 + .22 * b + .26 * c + .22 * d * smoothstep(.03, .008, px); }
 else if (kind == 9) { float a = vn(vObj.xz * vec2(.5, 2.4)), c = vn(vObj.xz * 60.), d = vn(vObj.xz * 21.); diffuseColor.rgb *= .84 + .2 * a + (.2 * c + .12 * d) * smoothstep(.05, .01, px); }
 else if (kind == 10) { float a = vn(vObj.xz * 1.7), c = vn(vObj.xz * 70.); diffuseColor.rgb *= .88 + .16 * a + .08 * c * smoothstep(.04, .01, px); }
-else if (kind == 11) { float a = vn(vObj.xz * vec2(.35, 1.1)), c = vn(vObj.xz * 5.); diffuseColor.rgb *= .88 + .16 * a + .07 * c; }`)
+else if (kind == 12) { vec2 b = vec2((vObj.x + vObj.z) / .24, vObj.y / .086); b.x += .5 * mod(floor(b.y), 2.); vec2 f = fract(b); float a = h21(floor(b)), m = max(smoothstep(.09, .02, f.x), smoothstep(.2, .06, f.y)), n = vn((vObj.xy + vObj.zy) * .8); diffuseColor.rgb *= mix(.95, (.84 + .22 * a) * (1. - .2 * m), smoothstep(.07, .018, px)) * (.94 + .12 * n); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.x + shine, .03, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;');
   };
   return m;
 }
-// THE STREET. One removal truck with its long side open, seen from the front yard: grass, footpath, kerb, road, dune, beach, sea.
+// THE STREET, early in the morning. One removal truck with its long side open, seen from the front yard: grass, footpath, kerb, road, and the neighbours: brick flats, a front fence, letterboxes, a driveway.
 // Metres. x runs along the street (the cab looks to the left, so we stand on its kerb side; the driver sits on the far side, as in Australia), y up, z towards the yard.
 const LAWN = .13, TALL = 7.4;   // TALL: metres of truck wall painted on one picture
 const AXLE = .4, frontAxle = -.94, rearAxle = L => L * .67;
 function outdoorLight(renderer, scene, power) {   // what glass, chrome and lacquer reflect: this sky, not a photo studio
-  const s = new THREE.Scene(), g = new THREE.SphereGeometry(20, 32, 24), p = g.attributes.position, ink = new Float32Array(p.count * 3), top = new THREE.Color('#5fa8cf'), low = new THREE.Color('#f3f7f2'), grass = new THREE.Color('#8f9c6a'), c = new THREE.Color();
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(20, 32, 24), p = g.attributes.position, ink = new Float32Array(p.count * 3), top = new THREE.Color('#7fadcb'), low = new THREE.Color('#fdebd3'), grass = new THREE.Color('#8f9c6a'), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 20; if (y > 0) c.copy(low).lerp(top, Math.pow(y, .55)); else c.copy(low).lerp(grass, Math.min(1, -y * 7)); ink.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(ink, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   const sun = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 12.5, 10) })); sun.position.set(-9, 9.5, 9); s.add(sun);
@@ -396,69 +415,52 @@ function outdoorLight(renderer, scene, power) {   // what glass, chrome and lacq
 }
 const NOISE = `float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
-function skyAndSea(scene) {
+function morning(scene) {
   const c = h => ({ value: new THREE.Color(h) });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: c('#79bcd8'), mid: c('#b9dfe8'), low: c('#eef6f1') },
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: c('#9cc3d8'), mid: c('#dfe5e1'), low: c('#fde0bd') },
     vertexShader: 'varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 d; uniform vec3 top, mid, low; ${NOISE}
-      void main() { vec3 n = normalize(d); float y = max(0., n.y), a = atan(n.x, -n.z); vec3 k = mix(low, mid, smoothstep(0., .075, y)); k = mix(k, top, smoothstep(.05, .3, y));
+      void main() { vec3 n = normalize(d); float y = max(0., n.y), a = atan(n.x, -n.z); vec3 k = mix(low, mid, smoothstep(0., .11, y)); k = mix(k, top, smoothstep(.07, .34, y));
         vec2 p = vec2(a * 9., y * 38.); float f = vn(p) * .5 + vn(p * 2.1 + 3.) * .27 + vn(p * 4.3 + 9.) * .15 + vn(p * 9. + 1.) * .08; float band = smoothstep(.004, .03, y) * (1. - smoothstep(.07, .19, y)); float cloud = smoothstep(.5, .74, f) * band * smoothstep(-.25, .3, a);
-        k = mix(k, vec3(1., .995, .97), cloud * .85); gl_FragColor = vec4(k, 1.);
+        k = mix(k, vec3(1., .955, .9), cloud * .8); gl_FragColor = vec4(k, 1.);
         #include <colorspace_fragment>
       }` })); sky.renderOrder = -2; scene.add(sky);
-  const g = new THREE.PlaneGeometry(6000, 3000, 1, 1); g.rotateX(-PI / 2); g.translate(0, -.55, -1524);
-  const sea = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { near: c('#a5dccd'), mid: c('#3fa6ad'), deep: c('#23748f'), haze: c('#9fcfdb'), foam: c('#ffffff') },
-    vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 w; uniform vec3 near, mid, deep, haze, foam; ${NOISE}
-      void main() { float s = -w.z - 24., bend = vn(vec2(w.x * .07, 1.)) * 4. + vn(vec2(w.x * .4, 5.)) * .7; s -= bend; float far = clamp(length(w.xz) / 1500., 0., 1.); if (s < 0.) discard;
-        vec3 k = mix(near, mid, smoothstep(1., 26., s)); k = mix(k, deep, smoothstep(22., 130., s));
-        float ripple = vn(vec2(w.x * .22, w.z * 1.5)) * .5 + vn(vec2(w.x * .05, w.z * .3)) * .5; k *= .9 + .2 * ripple * (1. - smoothstep(60., 500., s)) + .1 * smoothstep(60., 500., s);
-        float l1 = smoothstep(.55, .0, abs(s - 1.2)), l2 = smoothstep(.45, .0, abs(s - 7. - 2.5 * vn(vec2(w.x * .11, 9.)))) * smoothstep(.42, .62, vn(vec2(w.x * .09, 3.))), l3 = smoothstep(.6, .0, abs(s - 15. - 3. * vn(vec2(w.x * .08, 19.)))) * smoothstep(.5, .66, vn(vec2(w.x * .06, 13.)));
-        k = mix(k, foam, clamp(l1 + l2 * .95 + l3 * .9, 0., 1.) * .92); k = mix(k, haze, smoothstep(.1, 1., far) * .85); gl_FragColor = vec4(k, 1.);
-        #include <colorspace_fragment>
-      }` })); sea.renderOrder = -1; scene.add(sea);
 }
 function street(mat) {
   const k = kit3(), far = kit3(), slab = (x0, x1, z0, z1, y, color, kind, how = {}) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, how.nx || 1, how.nz || 1); g.rotateX(-PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); if (how.lift) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, y + how.lift(p.getX(i), p.getZ(i))); g.computeVertexNormals(); } k.add(g, color, { rough: how.rough ?? .95, kind }); };
-  const bump = (x, z) => Math.sin(x * .31 + z * .2) * .5 + Math.sin(x * .13 - z * .43 + 2) * .5 + Math.sin(x * .71 + z * .53) * .22;
   slab(-60, 60, 1.62, 2.62, LAWN - .005, '#7da04a', 8); slab(-60, 60, 2.6, 3.8, LAWN + .012, '#cfc9ba', 10); slab(-60, 60, 3.8, 26, LAWN, '#7da04a', 8);
   for (let x = -30; x < 30; x += 1.5) k.bar(.018, .004, 1.18, x + .3, LAWN + .009, 3.2, '#8f8a7d', { rough: 1 });
   slab(-90, 90, -5.42, 1.46, 0, '#5d6467', 9); k.box(180, .16, .17, 0, -.02, 1.545, '#d3cdbf', { kind: 10, rough: .9, r: .03, seg: 2 }); slab(-90, 90, 1.12, 1.46, .012, '#bdb8ab', 10); k.box(180, .15, .17, 0, -.02, -5.5, '#cdc7b9', { kind: 10, rough: .9, r: .03 });
   for (let x = -58; x < 58; x += 5) k.bar(2.2, .006, .11, x, .001, -2.15, '#eceae0', { rough: .8 });
-  slab(-90, 90, -8.6, -5.58, LAWN - .01, '#93a65a', 8); slab(-90, 90, -19.5, -8.4, .1, '#e6d3a6', 11, { nx: 110, nz: 16, lift: (x, z) => Math.max(0, bump(x, z) * .32 + .34) * Math.sin(clamp((-8.4 - z) / 11.1) * PI) * (x > 4 && x < 17 && z > -15.5 ? .15 : 1) }); slab(-300, 300, -36, -19, .06, '#ecdcb3', 11, { nx: 1, nz: 6, lift: (x, z) => (z + 19) * .045 });
-  // a rope along the dune, and bushes that the salt wind keeps low
-  for (let x = -24; x < 5.4; x += 1.8) { const h = .82 + Math.sin(x * 7) * .05; k.can(.055, .05, h, x, .08, -8.1, '#a08a6c', { n: 7, ...wood(2, .9) }); for (const y of [.42, .7]) k.rod([x, .08 + y, -8.1], [x + .9, .02 + y, -8.1], .014, '#c8b48c', { n: 4 }), k.rod([x + .9, .02 + y, -8.1], [x + 1.8, .08 + y, -8.1], .014, '#c8b48c', { n: 4 }); }
-  let seed = 5; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const bush = (x, y, z, size, color) => { for (let i = 0; i < 7; i++) { let g = new THREE.IcosahedronGeometry(size * (.34 + r() * .26), 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = THREE.mergeVertices(g, 1e-3); const p = g.attributes.position; for (let j = 0; j < p.count; j++) { const q = 1 + .16 * Math.sin(p.getX(j) * 31 / size + i) * Math.sin(p.getY(j) * 27 / size + p.getZ(j) * 23 / size); p.setXYZ(j, p.getX(j) * q, p.getY(j) * q, p.getZ(j) * q); } g.computeVertexNormals(); g.translate(x + (r() - .5) * size * 1.5, y + size * (.2 + r() * .22), z + (r() - .5) * size * .6); const c = new THREE.Color(color).offsetHSL((r() - .5) * .03, 0, (r() - .5) * .07); far.add(g, c, { rough: .95 }); } };
-  for (const [x, z, s, c] of [[-13.4, -9.6, 1.5, '#6f8f5c'], [-10.2, -10.4, 1.1, '#87a077'], [-5.9, -9.8, 1.2, '#6f8f5c'], [-3.8, -11, 1, '#8ea56c'], [1.6, -9.9, 1.35, '#75935f'], [4.3, -9.4, 1, '#87a077'], [-19, -10, 1.6, '#75935f'], [16.6, -8.3, 1.2, '#6f8f5c'], [18.5, -9, 1.6, '#87a077'], [6.35, -6.9, .75, '#6f8f5c'], [13.9, -6.9, .8, '#87a077']]) bush(x, .1, z, s, c);
-  // the cottage across the road
-  const X = 10.1, F = -9.1, wall = '#e3e9e2', trim = '#fbfaf4', iron = '#8fa3a3', b = { kind: 6, rough: .8, r: .01 };
-  k.box(7.2, 2.75, 4.8, X, .5, F - 2.4, wall, b); for (let x = -3.4; x <= 3.5; x += 1.7) k.box(.16, .5, .16, X + x, .05, F - .1, '#7d6a55', wood(2)); k.bar(7.1, .42, .06, X, .08, F - .12, '#6d5d4b', wood(2));
-  for (const s of [-1, 1]) { k.cut([[-2.4, 3.2], [2.4, 3.2], [0, 4.85]], .1, 0, wall, { ...b, turn: [0, PI / 2, 0], bevel: 0 }); move(k.parts.at(-1), X + s * 3.55, 0, F - 2.4); }
-  const slope = Math.atan2(1.72, 2.55); for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(8, .05, 3.2); move(g, X, 4.06, F - 2.4 + s * 1.36, [s * slope, 0, 0]); k.add(g, iron, { kind: 7, rough: .45, metal: .25 }); } k.box(8.05, .07, .3, X, 4.93, F - 2.4, '#a5b7b6', { rough: .5 }); k.box(.62, 1.3, .62, X + 1.9, 4.1, F - 3.2, '#b9694c', { rough: .95 }); k.box(.72, .1, .72, X + 1.9, 5.4, F - 3.2, '#c98264');
-  { const g = new THREE.BoxGeometry(7.7, .05, 2.2); move(g, X, 2.86, F + .92, [.2, 0, 0]); k.add(g, iron, { kind: 7, rough: .45, metal: .25 }); } k.box(7.7, .14, .05, X, 2.5, F + 1.98, trim); k.box(7.3, .1, 1.95, X, .5, F + .95, '#b39470', wood(3)); k.bar(7.3, .4, .05, X, .1, F + 1.85, '#7d6a55', wood(2));
-  for (const x of [-3.55, -1.35, 1.05, 3.55]) { k.box(.11, 2.0, .11, X + x, .6, F + 1.85, trim); for (const s of [-1, 1]) k.cut(s > 0 ? [[X + x, 2.24], [X + x + .34, 2.58], [X + x, 2.58]] : [[X + x, 2.24], [X + x, 2.58], [X + x - .34, 2.58]], .04, F + 1.85, trim, { bevel: .004 }); }
-  for (const [a, e] of [[-3.55, -1.35], [1.05, 3.55]]) { for (const y of [.72, 1.42]) k.box(e - a, .05, .05, X + (a + e) / 2, y, F + 1.85, trim); for (let x = a + .13; x < e; x += .15) k.bar(.03, .68, .03, X + x, .74, F + 1.85, trim); }
-  k.box(.94, 2.1, .06, X - .15, .6, F + .02, C.sea, { rough: .5 }); k.box(1.12, .1, .09, X - .15, 2.7, F + .02, trim); for (const s of [-1, 1]) k.box(.09, 2.12, .09, X - .15 + s * .52, .6, F + .02, trim); k.box(.6, .8, .03, X - .15, 1.65, F + .05, '#9fc3c2', { rough: .06, metal: .3 }); k.ball(.035, X + .18, 1.55, F + .08, '#d9b36a', chrome);
-  for (const x of [-2.35, 2.2]) { k.box(1.5, 1.35, .05, X + x, 1.3, F + .02, '#3b5a60', { rough: .05, metal: .35 }); for (const [w, h, dx, y] of [[1.7, .1, 0, 2.62], [1.74, .08, 0, 1.24], [.09, 1.4, -.78, 1.28], [.09, 1.4, .78, 1.28], [.05, 1.35, 0, 1.3], [1.5, .05, 0, 1.94]]) k.box(w, h, .1, X + x + dx, y, F + .05, trim); for (const s of [-1, 1]) k.box(.3, 1.3, .02, X + x + s * .55, 1.32, F + .05, '#f0e6cf', { kind: 4 }); }
-  for (let i = 0; i < 4; i++) k.box(1.5, .13, .3, X - .15, .08 + (3 - i) * .12, F + 2.05 + i * .27, '#b39470', wood(1)); k.bar(1.3, .02, 2.0, X - .15, .12, F + 3.9, '#d6cfbf', { kind: 10 });
-  k.can(.75, .75, 1.7, X + 4.6, .1, F - 1.1, '#a9bab6', { n: 28, rough: .5, metal: .2 }); for (let i = 0; i < 9; i++) k.ring(.755, .018, X + 4.6, .25 + i * .18, F - 1.1, '#95a8a5', { turn: [PI / 2, 0, 0], n: 28, m: 4, rough: .5, metal: .2 });
-  for (let x = 6.2; x < 14.2; x += .17) if (Math.abs(x - X + .15) > .75) k.cut([[x - .045, .1], [x + .045, .1], [x + .045, .85], [x, .93], [x - .045, .85]], .022, -6.35, trim, { bevel: 0 }); for (const y of [.3, .7]) for (const [a, e] of [[6.15, X - .9], [X + .6, 14.2]]) k.bar(e - a, .06, .03, (a + e) / 2, y, -6.38, trim);
-  // Norfolk pines, the trees of this coast
-  const pine = (x, z, h) => { far.can(.24, .06, h, x, 0, z, '#6e5a48', { n: 8, rough: 1 }); const tiers = Math.round(h * 1.55); for (let i = 0; i < tiers; i++) { const t = i / tiers, y = h * (.14 + t * .84), len = (1 - t) ** .8 * h * .235 + .25, n = 7; for (let j = 0; j < n; j++) { const a = j / n * PI * 2 + i * .9, g = new THREE.ConeGeometry(.2 + len * .07, len, 5, 2, true); g.translate(0, len / 2, 0); const p = g.attributes.position; for (let q = 0; q < p.count; q++) p.setZ(q, p.getZ(q) * .42 - (p.getY(q) / len) ** 2 * len * .16); g.rotateX(PI / 2 + .02); g.rotateY(a); g.computeVertexNormals(); g.translate(x, y, z); far.add(g, new THREE.Color(j % 2 ? '#3d6b4d' : '#335e44').offsetHSL(0, 0, t * .05 + (r() - .5) * .03), { rough: .9 }); } } };
-  pine(16.4, -11.5, 12.5); pine(19.2, -13.5, 15); pine(-24, -14, 9);
-  // the headland, two sails
-  for (const [x, z, w, h, c] of [[-250, -560, 190, 17, '#8fb0a6'], [-155, -520, 80, 10, '#86aa9a'], [-330, -600, 160, 27, '#9dbdb8']]) { const g = new THREE.SphereGeometry(1, 40, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + .2 * Math.sin(p.getX(i) * 9 + x) + .1 * Math.sin(p.getX(i) * 23))); g.scale(w, h, 40); g.translate(x, -2, z); g.computeVertexNormals(); far.add(g, c, { rough: 1 }); }
-  for (const [x, z, s] of [[-128, -500, 1], [30, -430, 1.2]]) { far.cut([[x, 1], [x + 4.2 * s, 1], [x, 9 * s]], .1, z, '#fffdf6', { bevel: 0 }); far.cut([[x - .4, 1], [x - .4, 7 * s], [x - 3 * s, 1]], .1, z, '#f4efe2', { bevel: 0 }); far.cut([[x - 3.4 * s, .6], [x - 2.8 * s, -.4], [x + 3.8 * s, -.4], [x + 4.6 * s, .6]], .6, z, '#e9efee', { bevel: 0 }); }
+  slab(-90, 90, -7.0, -5.58, LAWN - .01, '#8d9f58', 8); slab(-90, 90, -8.5, -7.0, LAWN, '#cfc9ba', 10); slab(-400, 400, -400, -8.5, LAWN - .02, '#93a262', 8); for (let x = -30; x < 30; x += 1.5) k.bar(.02, .004, 1.5, x, LAWN, -7.75, '#8f8a7d', { rough: 1 });
+  let seed = 5; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, brick = { kind: 12, rough: .92, r: .012 }, trim = '#f7f3e8', glass = { rough: .05, metal: .35 }, Z = -8.95;
+  const bush = (x, y, z, size, color, fine = 2, n = 7) => { for (let i = 0; i < n; i++) { let g = new THREE.IcosahedronGeometry(size * (.34 + r() * .26), fine); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = THREE.mergeVertices(g, 1e-3); const p = g.attributes.position; for (let j = 0; j < p.count; j++) { const q = 1 + .16 * Math.sin(p.getX(j) * 31 / size + i) * Math.sin(p.getY(j) * 27 / size + p.getZ(j) * 23 / size); p.setXYZ(j, p.getX(j) * q, p.getY(j) * q, p.getZ(j) * q); } g.computeVertexNormals(); g.translate(x + (r() - .5) * size * 1.5, y + size * (.2 + r() * .22), z + (r() - .5) * size * .6); const c = new THREE.Color(color).offsetHSL((r() - .5) * .03, 0, (r() - .5) * .07); far.add(g, c, { rough: .95 }); } };
+  // the neighbour on the left: brick front fence with a letterbox in the pier, hedge, driveway, garage, a low tiled roof
+  const fence = (a, e) => { k.box(e - a, .62, .23, (a + e) / 2, .1, Z, '#b0694c', brick); k.box(e - a + .04, .07, .3, (a + e) / 2, .72, Z, trim, { r: .015 }); }, pier = x => { k.box(.44, 1.02, .44, x, .1, Z, '#a86247', brick); k.box(.54, .08, .54, x, 1.12, Z, trim, { r: .02 }); };
+  fence(-30, -4.1); for (const x of [-3.9, -8.4, -12.9, -17.4]) pier(x); k.box(.3, .2, .02, -3.9, .72, Z + .23, trim); k.box(.22, .03, .02, -3.9, .83, Z + .245, '#26373a'); for (let x = -22; x < -4.6; x += 1.15) bush(x, .1, Z - .75, 1.1, r() < .5 ? '#5f8350' : '#6d9159', 1, 5);
+  slab(-3.6, -.5, -12.2, -5.42, LAWN + .012, '#d8d2c4', 10); k.box(4.2, 2.45, 5.5, -2.05, .1, -15, '#e4dccb', { rough: .85 }); k.box(4.6, .2, 6, -2.05, 2.55, -15, trim, { r: .02 }); for (let i = 0; i < 7; i++) k.box(3.2, .28, .05, -2.05, .16 + i * .3, -12.22, '#2f7d75', { rough: .5 });
+  k.box(9.5, 2.3, 6, -9.6, .1, -15.5, '#c08a68', brick); { const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(PI / 4); g.scale(7.5, 1.05, 5.2); g.translate(-9.6, 2.9, -15.5); k.add(g.toNonIndexed(), '#b0644a', { kind: 7, rough: .8 }); } for (const x of [-12, -7.6]) { k.box(1.9, 1.15, .06, x, .95, -12.48, '#3c555b', glass); k.box(2.1, .1, .16, x, .85, -12.45, trim); k.box(2.1, .1, .1, x, 2.1, -12.45, trim); }
+  for (const [x, lid] of [[-5.25, '#c5412f'], [-6.05, '#dfb23c']]) { k.box(.56, .9, .62, x, .2, -6.25, '#31483f', { rough: .55, r: .04, seg: 2 }); k.box(.62, .09, .7, x, 1.1, -6.24, lid, { rough: .5, r: .03, seg: 2 }); k.can(.1, .1, .6, x, .22, -6.52, '#1d2324', { axis: 'x', n: 12 }); }
+  // the flats on the right: cream brick, two floors, open stairs in the middle, balconies, a bank of letterboxes at the gate
+  const X = 11.9, F = -11.6, FLOORS = innerWidth <= 760 ? 1 : 2, up = FLOORS * 2.9 + .1, cream = '#dcc79c', dark = '#33494c'; k.box(14.2, up, 7, X + .8, .1, F - 3.5, cream, brick); k.box(14.6, .34, 7.4, X + .8, up + .1, F - 3.5, trim, { r: .02 }); k.box(1.9, up - .5, .1, X, .12, F + .02, dark, { rough: .7 });
+  for (let f = 0; f < FLOORS; f++) { const y = .12 + f * 2.9; k.rod([X - .82, y + .1, F + .46], [X + .78, y + 2.75, F + .46], .05, '#d8d2c4', { n: 6 }); for (let i = 0; i < 8; i++) k.box(.2, .1, .5, X - .72 + i * .2, y + .2 + i * .34, F + .2, '#d8d2c4', { rough: .9 }); k.rod([X - .8, y + 1.1, F + .45], [X + .75, y + 3.3, F + .45], .028, trim, { n: 6 }); }
+  for (const x of [-.98, .98]) k.box(.16, up, .55, X + x, .1, F + .2, trim); k.box(2.5, .16, 1.3, X, 2.95, F + .5, trim); 
+  for (const x of [-3.7, 3.7, -7.2]) for (let f = 0; f < FLOORS; f++) { const y = .3 + f * 2.9; k.box(2.7, 2.1, .06, X + x, y, F + .02, '#46636a', glass); for (const q of [-1.38, 0, 1.38]) k.box(.08, 2.16, .1, X + x + q, y, F + .05, trim); k.box(2.84, .09, .1, X + x, y + 2.1, F + .05, trim); k.box(.72, 2.0, .02, X + x - .98, y + .05, F + .065, '#f0e2c8', { kind: 4 });
+    if (f) { k.box(3.3, .16, 1.35, X + x, y - .22, F + .66, trim, { r: .015 }); k.box(3.3, .07, .07, X + x, y + .92, F + 1.28, '#2f7d75'); for (let q = -1.6; q <= 1.61; q += .16) k.bar(.03, .96, .03, X + x + q, y - .04, F + 1.28, '#2f7d75'); for (const q of [-1.62, 1.62]) k.box(.05, .07, 1.3, X + x + q, y + .92, F + .64, '#2f7d75'); } }
+  k.bar(1.5, .02, 4.6, X, LAWN - .015, -9.2, '#d8d2c4', { kind: 10 }); k.box(X - 1.2 - 5.3, .62, .23, (X - 1.2 + 5.3) / 2, .1, Z, cream, brick); k.box(X - 1.1 - 5.3, .07, .3, (X - 1.2 + 5.3) / 2, .72, Z, trim, { r: .015 }); k.box(9, .62, .23, X + 6.9, .1, Z, cream, brick); k.box(9, .07, .3, X + 6.9, .72, Z, trim, { r: .015 });
+  k.box(1.5, 1.42, .4, X + 1.65, .1, Z, cream, brick); k.box(1.62, .08, .52, X + 1.65, 1.52, Z, trim, { r: .015 }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = X + 1.21 + i * .44, y = .72 + j * .38; k.box(.38, .32, .03, x, y, Z + .205, '#eef0ea', { rough: .4 }); k.box(.27, .035, .02, x, y + .2, Z + .222, '#26373a'); }
+  for (const x of [6.1, 7.5, 8.9, 14.9, 16.4]) bush(x, .1, Z - .7, 1, '#6d9159', 1, 5); k.can(.13, .19, 3.1, 15.4, .1, -6.3, '#8a7762', { n: 10, rough: 1 }); bush(15.4, 2.7, -6.3, 2.9, '#6b8c57', 2, 9); 
+  // further off, roofs and trees in the haze
+  for (let x = -60; x < 110; x += 4.4) bush(x, 0, -66 - r() * 10, 4.3 + r() * .9, r() < .5 ? '#a3b39a' : '#b3bfa5', 1, 4); for (const [x, z, w, c] of [[-6, -36, 10, '#b98a74'], [9, -44, 9, '#a9aca6'], [-24, -42, 11, '#c09a80']]) { k.box(w, 2.3, 7, x, 0, z, '#e6dccb'); const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(PI / 4); g.scale(w * .8, 1.15, 6); g.translate(x, 2.85, z); k.add(g.toNonIndexed(), c, { rough: .9 }); }
   // the letterbox on our side
   k.box(.09, .95, .09, -5.6, LAWN, 4.25, C.oak, wood(2)); k.cut([[-5.8, 1.06], [-5.4, 1.06], [-5.4, 1.26], [-5.6, 1.4], [-5.8, 1.26]], .3, 4.25, C.salt, { bevel: .012 }); k.box(.24, .035, .02, -5.6, 1.17, 4.41, '#2b3a3c');
   const m = new THREE.Mesh(k.done(), mat), trees = new THREE.Mesh(far.done(), mat); m.receiveShadow = m.castShadow = trees.receiveShadow = true; m.add(trees); return m;   // the trees stand too far off for their shadows to be seen
 }
-function grass(mat) {   // real blades where the pieces stand, and dune grass across the road
+function grass(mat) {   // real blades where the pieces stand
   const k = kit3(); let s = 3; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 6; i++) { const a = r() * 6.3, h = .05 + r() * .055, w = .007, x = (r() - .5) * .09, z = (r() - .5) * .09, lean = .02 + r() * .035, dx = Math.cos(a), dz = Math.sin(a), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x - w, 0, z, x + w, 0, z, x + dx * lean, h, z + dz * lean]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, .1, 0, 1, .1, 0, 1, .1]), 3)); k.add(g, i % 3 ? '#86ab4c' : '#9fbb5c', { rough: 1 }); }
-  const g = k.done(), n = innerWidth <= 760 ? 3000 : 4600, dune = 700, m = new THREE.InstancedMesh(g, material(), n + dune), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); m.material.side = THREE.DoubleSide;
-  for (let i = 0; i < n + dune; i++) { const far = i >= n, z = far ? -8.6 - r() * 9 : 3.84 + r() ** 1.2 * 7.5, x = far ? (r() - .5) * 46 : (r() - .5) * 21, size = far ? 4 + r() * 4 : .7 + r() * .8; if (far && x > 5 && x < 16) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); continue; } q.setFromAxisAngle(up, r() * 6.3); M.compose(new THREE.Vector3(x, far ? .15 : LAWN - .005, z), q, new THREE.Vector3(size, size, size)); m.setMatrixAt(i, M); c.set(far ? '#e8e3b0' : '#ffffff').offsetHSL((r() - .5) * .04, 0, (r() - .6) * .2); m.setColorAt(i, c); }
+  const g = k.done(), n = innerWidth <= 760 ? 3000 : 4600, m = new THREE.InstancedMesh(g, material(), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); m.material.side = THREE.DoubleSide;
+  for (let i = 0; i < n; i++) { const z = 3.84 + r() ** 1.2 * 7.5, x = (r() - .5) * 21, size = .7 + r() * .8; q.setFromAxisAngle(up, r() * 6.3); M.compose(new THREE.Vector3(x, LAWN - .005, z), q, new THREE.Vector3(size, size, size)); m.setMatrixAt(i, M); c.set('#ffffff').offsetHSL((r() - .5) * .04, 0, (r() - .6) * .2); m.setColorAt(i, c); }
   m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 // painted on plywood: the scale, one stroke for each cubic metre; and the name above the bay
@@ -523,30 +525,71 @@ function makeTruck(mat) {
     line(x) { strap.position.x = x; }, roll(x) { front.rotation.z = back.rotation.z = -x / AXLE; } };
   return t;
 }
+// THE CARRY, one picture right across the page: the truck from the street in the middle, a home built of moving cartons at each side.
+// Same truck, same load, same furniture and light as above. It is drawn only when an answer or the load has changed and the picture is in sight.
+function carryPicture(s, mat, crowd, restore) {
+  const room = new THREE.Scene(), sun = new THREE.DirectionalLight('#ffe2bb', 2.9), cams = [new THREE.OrthographicCamera(), new THREE.OrthographicCamera()], views = [...document.querySelectorAll('canvas.end')], STOREY = 2.45, WIDE = 3.8, STAIR = 3, SHAFT = 1.55; let built = null, key = '', asked = 0, inSight = false;
+  room.environment = s.scene.environment; room.environmentIntensity = .5; room.add(new THREE.HemisphereLight('#e4e8ea', '#c79c68', 1.25), sun, sun.target); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 16, bottom: -16, near: 1, far: 70 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .04; sun.shadow.bias = -.0004; sun.shadow.radius = 4; sun.position.set(-14, 17, 21); sun.target.position.set(0, 2, 0);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), new THREE.ShadowMaterial({ color: '#4a2c0c', opacity: .34 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; room.add(floor);
+  const card = { kind: 5, rough: .92, r: .02 }, KRAFT = '#c9955c', INSIDE = '#dcb07a', levels = d => [1, 0, 1, 2, 3][state.doors[d][0]];
+  function build() {
+    const k = kit3(), small = innerWidth <= 760, g = new THREE.Group(), cap = SAMPLE.trucks[state.truck].litres, L = bayLength(cap), mid = (L + .45 - 2.1) / 2, half = (L + .45 + 2.1) / 2, things = [], thing = (id, x, y, z, turn = 0, size = 1) => { const m = new THREE.Mesh(crowd[index(id)].geometry, mat); m.position.set(x, y, z); m.rotation.y = turn; m.scale.setScalar(size); m.castShadow = m.receiveShadow = true; g.add(m); };
+    const truck = makeTruck(mat), first = plan().trips[0]; truck.set(L); truck.g.position.x = -mid; truck.line(clamp((first?.used || 0) / cap, .004, .996) * L); g.add(truck.g);
+    if (first) pack(first.load.map(p => p.t), L).forEach((p, i) => { const m = new THREE.Mesh(crowd[first.load[i].t].geometry, mat); m.position.set(p.way === 'e' ? p.x - p.w / 2 : p.x, BAY.floor + p.y + (p.way === 's' || p.way === 'e' ? p.h / 2 : 0), p.way === 's' ? p.z - p.d / 2 : p.z); if (p.way === 'r') m.rotation.y = -PI / 2; if (p.way === 's') m.rotation.x = PI / 2; if (p.way === 'e') m.rotation.z = -PI / 2; m.castShadow = m.receiveShadow = true; truck.body.add(m); });
+    const need = d => WIDE + (levels(d) ? STAIR : 0) + (state.doors[d][1] === 1 ? SHAFT : 0), reach = Math.max(small ? 12.4 : 13.4, half + 1.2 + Math.max(need(0), need(1)) + .5), tall = Math.max(levels(0), levels(1), 1) * STOREY + STOREY + .75, scale = Math.min(views[0].clientWidth / reach, views[0].clientHeight / tall), wide = views[0].clientWidth / scale;
+    for (const d of [0, 1]) {
+      const [stairs, lift, park] = state.doors[d], n = levels(d), S = d ? 1 : -1, X = u => S * u, most = wide - .5 - need(d) - half, gap = Math.max(1.1, most * [.7, .12, .5, 1][park]), u0 = half + gap, uLift = u0 + (n ? STAIR : 0), uRoom = uLift + (lift === 1 ? SHAFT : 0), box = (u, w, y, h, z, deep, color, how) => k.box(w, h, deep, X(u + w / 2), y, z, color, how), unsure = !stairs || !park;
+      // the home: closed cartons, and the open one on top is where the furniture belongs
+      for (let f = 0; f < n; f++) { const y = f * STOREY; box(uRoom, WIDE, y, STOREY - .02, 0, 2.3, KRAFT, card); box(uRoom - .01, WIDE + .02, y + STOREY - .1, .1, 0, 2.33, '#d8a66d', card); k.box(.3, .62, .012, X(uRoom + WIDE / 2), y + STOREY - .64, 1.155, '#e8cf9f', { rough: .4 }); k.box(1, .62, .012, X(uRoom + WIDE - .8), y + .3, 1.156, C.salt); k.box(.86, .1, .014, X(uRoom + WIDE - .8), y + .74, 1.157, C.tape); for (const q of [.44, .58]) k.box(.7, .05, .014, X(uRoom + WIDE - .84), y + q, 1.157, '#5a5a55'); for (const q of [.5, .95]) { k.box(.07, .5, .012, X(uRoom + q), y + .32, 1.156, '#6d4a29'); k.cut([[X(uRoom + q) - .17, y + .82], [X(uRoom + q) + .17, y + .82], [X(uRoom + q), y + 1.08]], .012, 1.156, '#6d4a29', { bevel: 0 }); } }
+      const y = n * STOREY, H = STOREY - .1; box(uRoom, WIDE, y, .09, 0, 2.3, '#d8a66d', card); box(uRoom, WIDE, y + .09, H - .1, -1.11, .07, d ? '#d9dfd3' : '#8fb8ac', { rough: .95 }); box(uRoom + WIDE - .07, .07, y + .09, H - .1, 0, 2.3, INSIDE, card); box(uRoom, .07, y + 2.12, H - 2.13, 0, 2.3, INSIDE, card); box(uRoom, .07, y + .09, 2.05, -.75, .8, INSIDE, card);
+      k.box(WIDE, .06, .95, X(uRoom + WIDE / 2), y + H + .22, 1.36, '#d8a66d', { ...card, turn: [-.62, 0, 0] }); k.box(WIDE, .06, .95, X(uRoom + WIDE / 2), y + H + .22, -1.36, KRAFT, { ...card, turn: [.62, 0, 0] }); k.box(.06, 1.9, .9, X(uRoom + WIDE + .3), y + .2, 1.45, '#d8a66d', { ...card, turn: [0, S * .72, 0] });
+      const inside = (id, u, z, turn) => thing(id, X(uRoom + u), y + .09, z, turn * S); if (d) { inside('bookcase', 3.1, -.8, 0); inside('armchair', 2.2, -.3, -.3); inside('plant', 1.35, -.6, 0); } else { inside('sofa', 2.45, -.4, 0); inside('lamp', 1.15, -.65, 0); }
+      // the stairs, one flight for each storey, and the lift beside them
+      for (let f = 0; f < n; f++) { const out = f % 2 === 0, z = f % 2 ? -.3 : .1; for (let i = 0; i < 9; i++) { const u = .2 + (STAIR - .4) * (i + .5) / 9; box(u0 + (out ? u : STAIR - u) - .16, .32, f * STOREY + (i + 1) * STOREY / 9 - .13, .13, z, 1.4, i % 2 ? '#dcae74' : '#d3a267', card); } const a = [X(u0 + (out ? .2 : STAIR - .2)), f * STOREY + .06], b = [X(u0 + (out ? STAIR - .2 : .2)), (f + 1) * STOREY - .14]; for (const q of [-.6, .6]) k.rod([...a, z + q], [...b, z + q], .055, '#a9733d', { n: 6 }); }
+      if (n) { for (const u of [.05, STAIR - .05]) for (const z of [-1, .85]) k.box(.09, y + .02, .09, X(u0 + u), 0, z, '#a9733d', { ...card, r: .01 }); if (n % 2 === 0) box(u0, STAIR, y - .04, .1, -.1, 1.8, '#d8a66d', card); }
+      const top = y + STOREY - .05, cab = n ? y - (n > 1 ? 1.15 : .75) : .02; if (lift === 1) { box(uLift, SHAFT, 0, top, -1.05, .08, '#e9e4d6', { rough: .8 }); for (const u of [.04, SHAFT - .04]) box(uLift + u - .04, .08, 0, top, 1.0, .08, C.sea, { rough: .4 }); box(uLift, SHAFT, top, .16, 0, 2.2, C.sea, { rough: .4 }); k.rod([X(uLift + SHAFT / 2), cab + 2.1, 0], [X(uLift + SHAFT / 2), top, 0], .03, '#2b3435'); box(uLift + .14, SHAFT - .28, cab, .1, 0, 1.7, '#9aa5a5', { rough: .4, metal: .5 }); box(uLift + .14, SHAFT - .28, cab + 2.02, .1, 0, 1.7, C.salt); box(uLift + .14, SHAFT - .28, cab, 2.1, -.85, .05, '#f6f3ea', { rough: .4 }); thing('fridge', X(uLift + SHAFT / 2), cab + .1, 0); }
+      else { const u = half + gap * .5, x = X(u); k.box(.62, .04, .5, x, .16, 1.75, '#2f3a3b', { metal: .5, rough: .4 }); for (const q of [-.24, .24]) { k.rod([x - S * .33, .16, 1.75 + q], [x - S * .52, 1.5, 1.75 + q], .022, C.tape, { n: 8 }); k.can(.12, .12, .07, x - S * .36, .12, 1.75 + q * 1.25, C.rubber, { axis: 'z', n: 16 }); } for (const q of [0, .385, .77]) thing('carton', x, .2 + q, 1.75, .02 * q); }
+      // the red line: from the open side of the truck to the room
+      const path = [[half * .25, .1]]; if (lift === 1 && n) path.push([uLift + SHAFT / 2, .1], [uLift + SHAFT / 2, y + .3], [uRoom + 1.1, y + .3]); else if (n) { path.push([u0 + .12, .1]); for (let f = 0; f < n; f++) path.push([u0 + (f % 2 ? .2 : STAIR - .2), (f + 1) * STOREY + .3]); path.push([uRoom + 1.1, y + .3]); } else path.push([uRoom + 1.1, .1], [uRoom + 1.1, .4]);
+      for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], dx = X(b[0]) - X(a[0]), dy = b[1] - a[1], long = Math.hypot(dx, dy), turn = [0, 0, Math.atan2(dy, dx)], bits = unsure ? Math.max(1, Math.round(long / .62)) : 1; for (let q = 0; q < bits; q++) { const t = (q + .5) / bits, w = unsure ? .36 : long + .13; const geo = new THREE.BoxGeometry(w, .13, .02); k.add(move(geo, X(a[0]) + dx * t, a[1] + dy * t, 1.24, turn), C.tape, { rough: .5 }); } }
+    }
+    const m = new THREE.Mesh(k.done(), mat); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.own = m.geometry; cams.forEach((c, d) => { const pitch = .13, up = tall / 2 - .3, h = views[0].clientHeight / scale; c.left = d ? 0 : -wide; c.right = d ? wide : 0; c.top = h - .55; c.bottom = -.55; c.near = 1; c.far = 120; c.position.set(0, Math.sin(pitch) * 50, Math.cos(pitch) * 50); c.lookAt(0, 0, 0); c.updateProjectionMatrix(); }); return g;
+  }
+  function paint() {
+    asked = 0; if (!inSight || !views[0].clientWidth) return; const now = JSON.stringify([state.doors, state.truck, state.load.map(p => p.t), innerWidth, views[0].clientHeight]); if (now === key) return; key = now;
+    if (built) { room.remove(built); built.userData.own.dispose(); } room.add(built = build()); const r = Math.min(2, devicePixelRatio || 1);
+    views.forEach((v, d) => { const w = v.clientWidth, h = v.clientHeight, pen = v.getContext('2d'); s.renderer.setPixelRatio(r); s.renderer.setSize(w, h, false); s.renderer.render(room, cams[d]); v.width = s.renderer.domElement.width; v.height = s.renderer.domElement.height; pen.drawImage(s.renderer.domElement, 0, 0); }); restore();
+  }
+  const ask = () => { clearTimeout(asked); asked = setTimeout(paint, 60); }; new IntersectionObserver(e => { inSight = e.at(-1).isIntersecting; if (inSight) ask(); }, { rootMargin: '300px' }).observe($('carry')); addEventListener('resize', ask); $('carry').classList.add('drawn'); return ask;
+}
 // THE MOVING PICTURE. It only shows `state`: every piece on the list is a body that knows its place, and flies, slides or is carried there.
 const ease = p => p * p * (3 - 2 * p), YAW = -.26;
 async function picture() {
   const canvas = $('view'), yard = $('yard'), row = $('row'), phone = () => innerWidth <= 760;
   await Promise.race([Promise.all([800, 850].map(w => document.fonts.load(`expanded ${w} 20px Archivo`))), new Promise(r => setTimeout(r, 1500))]);
-  const az = -.85, al = .6, s = window.THREE && stage(canvas, { fov: 28, sun: [Math.sin(az) * Math.cos(al) * 16, Math.sin(al) * 16, Math.cos(az) * Math.cos(al) * 16], sunColor: '#ffe9cc', sunPower: 3.1, sky: '#cfe6f2', ground: '#b7a27c', fill: 1.1, env: 0, area: 11, shadow: phone() ? 2048 : 4096 });
+  const az = -.85, al = .47, s = window.THREE && stage(canvas, { fov: 28, sun: [Math.sin(az) * Math.cos(al) * 16, Math.sin(al) * 16, Math.cos(az) * Math.cos(al) * 16], sunColor: '#ffdcae', sunPower: 3.2, sky: '#d6e2ee', ground: '#b7a27c', fill: 1.15, env: 0, area: 11, shadow: phone() ? 2048 : 4096 });
   if (!s) { yard.classList.add('flat'); yard.insertAdjacentHTML('beforeend', '<p id="sorry">The picture needs another browser. The furniture list, the trips and your request work here too.</p>'); return; }
-  s.camera.near = 1; s.camera.far = 6000; s.light.target.position.set(1.5, 0, 1.5); s.light.position.add(s.light.target.position); outdoorLight(s.renderer, s.scene, .5); skyAndSea(s.scene);
+  s.camera.near = 1; s.camera.far = 6000; s.light.target.position.set(1.5, 0, 1.5); s.light.position.add(s.light.target.position); outdoorLight(s.renderer, s.scene, .5); morning(s.scene);
   const mat = material(); s.scene.add(street(mat), grass()); const fleet = [0, 1, 2].map(() => { const t = makeTruck(mat); s.scene.add(t.g); return Object.assign(t, { k: -1, dip: { x: 0, v: 0 }, hit(m) { this.dip.v -= m; } }); });
   const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), Q = (x, y) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0)), turns = { ' ': Q(0, 0), r: Q(0, -PI / 2), s: Q(PI / 2, 0), e: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -PI / 2) }, facing = P.map((p, t) => Q(0, YAW - .16 - (t % 3) * .09));
   const CAP = 180, crowd = P.map(p => { const m = new THREE.InstancedMesh(shape(p), mat, CAP); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData.who = []; m.setColorAt(0, new THREE.Color(1, 1, 1)); s.scene.add(m); return m; });
 
   // springs for the whole street
   const length = spring(bayLength(SAMPLE.trucks[state.truck].litres)), eye = spring(0), bodies = new Map(), line = []; let held = null, first = true, dirty = true, chosen = null, plans = plan();
-  const X = k => (k - eye.x) * (length.x + 4.1), truckOf = k => fleet[k % 3];
+  const X = k => (k - eye.x) * (length.x + 4.6), truckOf = k => fleet[k % 3];
 
   // the pieces on the grass: each stands over its name, wherever the row is scrolled to
-  const stand = P.map(() => ({ pos: V(), size: 1, seen: false, pop: 1, wait: 0 })), a = V(), b = V(), ndc = new THREE.Vector2(), ray = new THREE.Raycaster(); let rowY = 0, rowH = 120;
+  const stand = P.map(() => ({ pos: V(), size: 1, show: 1, seen: false, pop: 1, wait: 0 })), a = V(), b = V(), ndc = new THREE.Vector2(), ray = new THREE.Raycaster(); let rowY = 0, rowH = 120;
   const span = p => p.size[0] * .97 + p.size[2] * .34, perMetre = p => (phone() ? 92 : 112) / Math.max(1, span(p)) ** (phone() ? .5 : .22);   // pixels for a metre: long pieces stand a little further back, so that more of them are in sight
-  function widths() { const h = slots[0].querySelector('.lift').offsetHeight - 16; P.forEach((p, t) => { const k = Math.min(perMetre(p), h / p.size[1]); slots[t].style.setProperty('--w', Math.round(Math.max(span(p) * k + 24, 134, p.name.length * 8.3 + 16, p.heavy && p.fragile ? 176 : 0, p.heavy || p.fragile ? 140 : 0)) + 'px'); }); rowH = h; dirty = true; }
-  function lineUp() { const r = canvas.getBoundingClientRect(), lift = slots[0].querySelector('.lift').getBoundingClientRect(), w = r.width; rowY = lift.bottom - r.top - 13; const from = row.scrollLeft;
-    P.forEach((p, t) => { const q = stand[t], x = slots[t].offsetLeft + slots[t].offsetWidth / 2 - from; q.seen = x > -140 && x < w + 140; const g = s.ground({ clientX: r.left + clamp(x, -160, w + 160), clientY: r.top + rowY }, LAWN); if (!g) return; q.pos.copy(g); const p0 = s.where(g.x, g.y, g.z).x, p1 = s.where(g.x + Math.cos(YAW), g.y, g.z - Math.sin(YAW)).x; q.size = Math.min(perMetre(p), rowH / p.size[1], (slots[t].offsetWidth - 14) / span(p)) / Math.abs(p1 - p0); }); dirty = false; }
+  function widths() {   // on a desk the row turns page by page: every page is filled exactly with whole columns
+    const h = slots[0].querySelector('.lift').offsetHeight - 16, W = row.clientWidth, w = P.map(p => { const k = Math.min(perMetre(p), h / p.size[1]); return Math.max(span(p) * k + 24, 134, p.name.length * 8.3 + 16, p.heavy && p.fragile ? 176 : 0, p.heavy || p.fragile ? 140 : 0); }), first = new Set();
+    if (!phone()) { const pages = limit => { const out = [[]]; let sum = 0; w.forEach((x, t) => { if (sum + x > limit && sum) { out.push([]); sum = 0; } out.at(-1).push(t); sum += x; }); return out; }, all = pages(W * 1.045), end = all.at(-1), before = all.at(-2); while (before && end.length < 4 && before.length > 4) end.unshift(before.pop());
+      for (const page of all) { const more = (W - page.reduce((a, t) => a + w[t], 0)) / page.length; first.add(page[0]); for (const t of page) w[t] += more; } }
+    slots.forEach((el, t) => { el.style.setProperty('--w', w[t].toFixed(2) + 'px'); el.classList.toggle('page', first.has(t)); }); rowH = h; dirty = true; }
+  function lineUp() { const r = canvas.getBoundingClientRect(), lift = slots[0].querySelector('.lift').getBoundingClientRect(), w = r.width; rowY = lift.bottom - r.top - 13; const from = row.scrollLeft, left = row.getBoundingClientRect().left - r.left, W = row.clientWidth, whole = phone();
+    P.forEach((p, t) => { const q = stand[t], at = slots[t].offsetLeft - from, wide = slots[t].offsetWidth, x = left + at + wide / 2; q.show = whole ? 1 : ease(clamp(((Math.min(W, at + wide) - Math.max(0, at)) / wide - .45) / .5)); q.seen = x > -140 && x < w + 140 && q.show > .02; const g = s.ground({ clientX: r.left + clamp(x, -160, w + 160), clientY: r.top + rowY }, LAWN); if (!g) return; q.pos.copy(g); const p0 = s.where(g.x, g.y, g.z).x, p1 = s.where(g.x + Math.cos(YAW), g.y, g.z - Math.sin(YAW)).x; q.size = Math.min(perMetre(p), rowH / p.size[1], (slots[t].offsetWidth - 14) / span(p)) / Math.abs(p1 - p0); }); dirty = false; }
   row.addEventListener('scroll', () => { dirty = true; $('left').hidden = row.scrollLeft < 20; $('right').hidden = row.scrollLeft > row.scrollWidth - row.clientWidth - 20; wake(); }, { passive: true });
-  for (const [id, way] of [['left', -1], ['right', 1]]) $(id).onclick = () => row.scrollBy({ left: way * row.clientWidth * .7, behavior: calm.matches ? 'auto' : 'smooth' });
+  for (const [id, way] of [['left', -1], ['right', 1]]) $(id).onclick = () => row.scrollBy({ left: way * row.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
 
   // where a piece rests inside its truck (the model's origin is the middle of its foot)
   const rest = (p, out) => p.way === 's' ? out.set(p.x, BAY.floor + p.y + p.h / 2, p.z - p.d / 2) : p.way === 'e' ? out.set(p.x - p.w / 2, BAY.floor + p.y + p.h / 2, p.z) : out.set(p.x, BAY.floor + p.y, p.z);
@@ -585,11 +628,11 @@ async function picture() {
   // ONE PICTURE
   const m4 = new THREE.Matrix4(), size = V(), c = new THREE.Color(), lean = new THREE.Quaternion(), roll = new THREE.Vector3(Math.sin(YAW), 0, Math.cos(YAW)), aim = () => { s.aim({ box: [[-2.1, 0, -1.1], [length.x + .45, 3.3, 1.15]], yaw: YAW, pitch: .09, slot: $('bay') }); yard.style.setProperty('--cab', s.where(-1.8, 2.6, 1).y + 'px'); dirty = true; };
   const put = (t, pos, q, k, tint, who) => { const m = crowd[t]; if (m.count >= CAP) return; m4.compose(pos, q, size.setScalar(k)); m.setMatrixAt(m.count, m4); m.setColorAt(m.count, c.setScalar(tint)); m.userData.who[m.count++] = who; };
-  let said = '', landed = false, words = { right: 0, bottom: 0 };
-  const measure = () => { const r = document.createRange(), top = yard.getBoundingClientRect().top; r.selectNodeContents($('verdict')); const lines = [...r.getClientRects()]; words = { right: Math.max(0, ...lines.slice(-1).map(l => l.right)), bottom: lines.length ? lines.at(-1).bottom - top - 4 : 0 }; };   // the red number keeps clear of the headline
+  let said = '', landed = false, words = [];
+  const measure = () => { const r = document.createRange(), top = yard.getBoundingClientRect().top; r.selectNodeContents($('verdict')); const lines = [...r.getClientRects()]; words = lines.map(l => ({ right: l.right, bottom: l.bottom - top })); };   // the red number keeps clear of the headline
   // a slow machine may move in a softer picture (kit.js), but what stands still is always sharp
   let pixels = [1, 1, 1], soft = true, still = 0; const full = () => Math.min(2, devicePixelRatio || 1), sharpen = () => { if (pixels[2] < full()) { soft = false; s.size(pixels[0], pixels[1], full()); s.render(); } };
-  function draw(dt) { const busy = dirty, moves = oneFrame(dt); clearTimeout(still); if (moves || busy) { if (!soft) { soft = true; s.size(...pixels); s.render(); } } if (!moves) still = setTimeout(sharpen, 160); return moves; }
+  let clock = 0, pace = 1; function draw(dt) { const now = performance.now(); if (clock) dt = Math.min(.5, (now - clock) / 1000 * pace); if (![...bodies.values()].some(b => b.fly)) pace = 1; const busy = dirty, moves = oneFrame(dt); clock = moves ? now : 0; clearTimeout(still); if (moves || busy) { if (!soft) { soft = true; s.size(...pixels); s.render(); } } if (!moves) still = setTimeout(sharpen, 160); return moves; }
   function oneFrame(dt) {
     let moves = false; if (length.step(dt) || !fleet[0].length) { moves = true; aim(); } if (eye.step(dt)) moves = true; if (dirty) lineUp();
     for (const m of crowd) { m.count = 0; m.userData.who.length = 0; }
@@ -605,21 +648,22 @@ async function picture() {
         if (body.fly) { put(body.t, body.pos, body.q, body.size, body.tint, null); continue; } }
       if (body.pos.distanceToSquared(body.home) > 1e-6) { moves = true; body.pos.lerp(body.home, soft); body.q.slerp(body.turn, soft); } else { body.pos.copy(body.home); body.q.copy(body.turn); }
       a.copy(body.pos); a.x += X(body.k); a.y += sag; put(body.t, a, body.q, 1, body === chosen ? 1.25 : body.tint, body); }
-    stand.forEach((g, t) => { if (g.wait > 0) { g.wait -= dt; moves = true; } else if (g.pop < 1) { g.pop = Math.min(1, g.pop + dt / .34); moves = true; } if (g.seen && g.pop > .02) { const u = g.pop, k = u >= 1 ? 1 : 1 - (1 - u) ** 3 + Math.sin(u * PI) * .1; put(t, g.pos, facing[t], g.size * k, 1, null); } });
+    stand.forEach((g, t) => { if (g.wait > 0) { g.wait -= dt; moves = true; } else if (g.pop < 1) { g.pop = Math.min(1, g.pop + dt / .34); moves = true; } if (g.seen && g.pop > .02) { const u = g.pop, k = u >= 1 ? 1 : 1 - (1 - u) ** 3 + Math.sin(u * PI) * .1; put(t, g.pos, facing[t], g.size * k * g.show, 1, null); } });
     if (held) { const vx = held.to.x - held.pos.x, u = 1 - Math.exp(-17 * dt); held.pos.lerp(held.to, u); held.size = mix(held.size, held.want, u); held.lean = mix(held.lean, clamp(-vx * .5, -.3, .3), u); held.q.slerp(facing[held.t], u); lean.setFromAxisAngle(roll, held.lean); lean.multiply(held.q); put(held.t, held.pos, lean, held.size, 1.03, null); const T = truckOf(held.k); if (frame.parent !== T.body) T.body.add(frame); frameMat.opacity = held.over ? 1 : .55; fill.material.opacity = held.over ? .42 : .2; if (vx * vx + (held.to.y - held.pos.y) ** 2 > 1e-5) moves = true; }
     for (const m of crowd) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.visible = m.count > 0; }
     for (const t of fleet) if (t.g.visible) { const to = Math.max(0, (plans.trips[t.k]?.used || 0) - (away[t.k] || 0)), now = line[t.k] ?? to; line[t.k] = Math.abs(to - now) < 4 || calm.matches ? to : mix(now, to, 1 - Math.exp(-10 * dt)); if (line[t.k] !== to) moves = true; t.line(clamp(line[t.k] / plans.cap, .004, .996) * length.x); }
     if (landed) { landed = false; talk(); } s.render(); if (said !== $('verdict').textContent + innerWidth) { said = $('verdict').textContent + innerWidth; measure(); }
-    const w = s.where(X(shown) + clamp((line[shown] || 0) / plans.cap) * length.x, 3.3, 1.15), tag = $('tag'), wide = tag.offsetWidth, y = w.y - tag.offsetHeight - 9, from = clamp(w.x - wide / 2, y < words.bottom ? words.right + 14 : 6, canvas.clientWidth - wide - 6); tag.style.transform = `translate(${from}px, ${y}px)`; tag.style.setProperty('--at', clamp(w.x - from, 6, wide - 6) + 'px');
+    const w = s.where(X(shown) + clamp((line[shown] || 0) / plans.cap) * length.x, 3.3, 1.15), tag = $('tag'), wide = tag.offsetWidth, y = w.y - tag.offsetHeight - 9, small = phone(), from = clamp(w.x - wide / 2, small && !$('before').hidden ? 72 : Math.max(6, ...words.filter(l => l.bottom > y - 6).map(l => l.right + 14)), canvas.clientWidth - wide - (small && !$('after').hidden ? 72 : 6)); yard.style.setProperty('--flag', y + 'px'); tag.style.transform = `translate(${from}px, ${y}px)`; tag.style.setProperty('--at', clamp(w.x - from, 6, wide - 6) + 'px');
+    for (const [name, x] of [['--before', X(shown) - 2.1 - 1.02], ['--after', X(shown) + length.x + .45 + 1.02]]) { const g = s.where(x, 1.75, .9); yard.style.setProperty(name, clamp(g.x, 58, canvas.clientWidth - 58) + 'px'); yard.style.setProperty('--gap', g.y + 'px'); }
     if (chosen) { const h = s.where(chosen.pos.x + X(chosen.k), chosen.pos.y + P[chosen.t].size[1] * .8, 1.2), e = $('pick'); e.style.transform = `translate(${clamp(h.x - e.offsetWidth / 2, 8, canvas.clientWidth - e.offsetWidth - 8)}px, ${h.y - 58}px)`; }
     return moves;
   }
   // the first five seconds: the example load, and its last pieces are carried in while you look on
-  widths(); surface(canvas, (w, h, r) => { pixels = [w, h, r]; soft = true; s.size(w, h, r); widths(); if (fleet[0].length) aim(); }); aim(); lineUp(); const last3 = example && !calm.matches ? state.load.slice(-3) : [];
+  widths(); surface(canvas, (w, h, r) => { pixels = [w, h, r]; soft = true; s.size(w, h, r); widths(); if (fleet[0].length) aim(); }); aim(); lineUp(); const left = 3.7 - performance.now() / 1000, last3 = example && !calm.matches && left > .6 ? state.load.slice(-3) : [];   // it is over within four seconds of opening the page, or it does not start
   air = k => { let n = 0; for (const b of bodies.values()) if (b.fly && !b.fly.out && b.k === k) n += P[b.t].litres; return n; };
-  sync(); scene = { sync, wake, s, bodies, crowd }; last3.forEach((p, i) => { const body = bodies.get(p.id), g = stand[p.t]; if (!body) return; body.pos.copy(g.pos); body.q.copy(facing[p.t]); body.size = g.size; body.inside = false; fly(body, 1.1 + i * .75); }); line[0] = plans.trips[0] ? plans.trips[0].used - last3.reduce((n, p) => n + P[p.t].litres, 0) : 0;
+  sync(); scene = { sync, wake, s, bodies, crowd }; last3.forEach((p, i) => { const body = bodies.get(p.id), g = stand[p.t]; if (!body) return; body.pos.copy(g.pos); body.q.copy(facing[p.t]); body.size = g.size; body.inside = false; fly(body, .5 + i * .54); }); line[0] = plans.trips[0] ? plans.trips[0].used - last3.reduce((n, p) => n + P[p.t].litres, 0) : 0;
   for (const type of FIRST) addEventListener(type, () => { for (const body of bodies.values()) if (body.fly?.wait > 0) body.fly.wait = 0; wake(); }, { once: true, passive: true, capture: true });
-  loop(draw); canvas.style.opacity = 1; write();
+  if (last3.length) { clock = performance.now(); pace = clamp(2.5 / left, 1, 4); } const again = carryPicture(s, mat, crowd, () => { s.size(pixels[0], pixels[1], soft ? pixels[2] : full()); s.render(); }); redraw = again; loop(draw); canvas.style.opacity = 1; write();
 }
 write(); picture();
 </script>

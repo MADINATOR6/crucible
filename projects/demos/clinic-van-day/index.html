@@ -59,7 +59,7 @@ h1 button{line-height:1;height:1.12em;border-bottom:.075em solid var(--coral)}
 .pull u{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--coral);color:#2b0d06;box-shadow:0 3px 0 #a8351f,0 6px 14px rgba(20,30,30,.3);text-decoration:none;transition:transform .09s}
 .pull svg{width:28px;height:28px}
 .pull em{position:absolute;bottom:4px;left:72px;font-style:normal;font-weight:700;font-size:15px;line-height:1.2;background:var(--ink);color:#fff;padding:8px 11px;border-radius:5px;white-space:nowrap;transition:opacity .3s}
-.pull.left em{left:auto;right:72px}
+.pull.left em{left:auto;right:72px;bottom:-12px}
 .pull.used em{opacity:0;pointer-events:none}
 .bar{position:absolute;inset:auto 0 0;z-index:3;display:flex;align-items:center;gap:12px 20px;padding:0 clamp(16px,3.2vw,48px) 18px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -131,7 +131,7 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
  .set{margin-top:2px;flex-direction:column;align-items:flex-start;font-size:15px}.set select{border-bottom-width:1px}
  .sample{order:9;flex:0 0 100%;margin-top:7px;font-size:13px}
  .name{font-size:16px}.name svg{width:26px;height:26px}
- .tag{font-size:13px}.tag span{padding:4px 5px 5px}.tag i{display:none}
+ .tag{font-size:13px}.tag span{padding:4px 5px 5px}.tag:not(.slow) i{display:none}
  .bar{flex-wrap:wrap;gap:0 10px;padding-bottom:12px}
  .bar .go{flex:1;padding:0 12px;font-size:15px;min-height:50px}
  .clock{flex:0 0 100%;max-width:none;order:-1;font-size:14px}
@@ -143,7 +143,7 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
 </style></head>
 <body>
 <main>
-<section class="yard" id="yard" aria-label="The yard on the day: a queue in front of the check-up van">
+<section class="yard" id="yard" aria-label="The yard on the day: one group in line at the check-up van, the others waiting beside a board with their hour">
  <canvas id="scene" aria-hidden="true"></canvas>
  <div class="top"><div class="name"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#ff7259"/><path d="M4 18c3.7-4.6 7.3-4.6 11 0s7.3 4.6 11 0" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><circle cx="15" cy="8.6" r="2.8" fill="#fff"/></svg><span data-business></span></div></div>
  <div class="say" id="say">
@@ -217,9 +217,10 @@ function calculate(head, vans, sessions, ids, staff) {
 const clockText = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
 // Where the day stands after m minutes of work (nights and lunch are skipped).
 function moment(plan, m) { let b = 0; while (b < plan.batches.length - 1 && m >= plan.batches[b].end) m -= plan.batches[b++].end; const batch = plan.batches[b]; return { b, batch, t: Math.min(m, batch.end), hour: batch.start + Math.min(m, batch.end) }; }
-// People asked to come at each full hour, so nobody stands for a whole session.
+// People asked to come at each full hour, so nobody stands for a whole session. The yard, the plan and the request all read this list.
+function hours(plan) { const out = []; for (const b of plan.batches) b.people.forEach((p, i) => { const at = b.start + Math.floor(p[0] / 60) * 60, g = out.at(-1); if (g?.at === at && g.day === b.day) g.n++; else out.push({ day: b.day, at, first: b.first + i, n: 1 }); }); return out; }
 function groups(plan) {
-  const days = []; for (const b of plan.batches) { const d = days[b.day - 1] ||= []; for (const p of b.people) { const h = b.start + Math.floor(p[0] / 60) * 60, g = d.at(-1); if (g?.[0] === h) g[1]++; else d.push([h, 1]); } }
+  const days = []; for (const g of hours(plan)) (days[g.day - 1] ||= []).push([g.at, g.n]);
   const lines = days.map(d => d.map(([h, n]) => n + (n === 1 ? ' person at ' : ' people at ') + clockText(h)).join(', ')), out = [];
   lines.forEach((text, i) => { const o = out.at(-1); if (o?.text === text) o.to = i + 1; else out.push({ from: i + 1, to: i + 1, text }); });
   return out.map(o => (days.length === 1 ? '' : o.from === o.to ? `Day ${o.from}: ` : `Days ${o.from} to ${o.to}, each: `) + o.text);
@@ -448,7 +449,7 @@ function palm(x, z, h, lean, size = 1, leaves = 19) {
   crown.position.set(lean * h * .3, h, 0); g.add(crown); g.position.set(x, 0, z); S.scene.add(g); crowns.push([crown, rnd(0, 6)]); return g;
 }
 
-// THE QUEUE. It winds over the yard; person n stands n steps from its head. The longer it is, the closer people stand.
+// THE LINE AT THE VAN. Only the group whose turn it is stands here; it winds when the group is large. The more people, the closer they stand.
 const Q = { xL: -9.9, xR: 4.7, head: -3.2, z: 3.45 }, close = n => { const t = clamp((n - 90) / 420); return t * t * (3 - 2 * t); };
 const stepOf = n => mix(wide() ? .56 : .53, wide() ? .43 : .37, close(n)), rowOf = n => mix(wide() ? .98 : .95, wide() ? .74 : .61, close(n));
 function along(s, row, out) {   // the point s metres from the head of the queue; dx, dz: the way the line runs there
@@ -460,6 +461,24 @@ function along(s, row, out) {   // the point s metres from the head of the queue
   }
 }
 const spotOut = { x: 0, z: 0, dx: 1, dz: 0 };
+// THE GROUPS. Everybody else waits with the people of the same hour, beside a board with that hour, exactly as the request asks them to come.
+const yard = { key: '', of: [], list: [], turn: 0 }, cell = { x: 0, z: 0 }, tight = (a, b, n) => mix(a, b, close(n));
+function arrange() {   // who belongs to which hour does not depend on the headcount, so the places are worked out once, for the longest queue
+  const w = wide(), key = JSON.stringify([w, state.vans, state.sessions, state.pack, state.staff]); if (key === yard.key) return; yard.key = key;
+  Q.head = w ? -3.2 : -2.2; Q.xL = Q.head - .1; Q.xR = w ? 4.7 : 5.2; Q.z = (w ? 3.45 : 4.15) + (state.vans - 1) * SITE[1][1]; SITE[1][0] = w ? 1.6 : .5;
+  yard.list = hours(calculate(SAMPLE.max, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff)); yard.of = yard.list.flatMap((g, i) => Array(g.n).fill(i)); const most = yard.most = Math.max(...yard.list.map(g => g.n));
+  yard.per = clamp(Math.round((w ? 80 : 30) / most), 1, w ? 4 : 2); yard.x = w ? -9.9 : -5.3; yard.w = (w ? 14.8 : 10.5) / yard.per; yard.board = w ? 1.2 : 2.5; yard.sx = .4; yard.gap = w ? .46 : .36;
+  yard.cols = Math.min(Math.max(2, Math.ceil(most / 2)), Math.floor((yard.w - yard.board - yard.gap - .14 - yard.sx / 2) / yard.sx) + 1); yard.rows = Math.ceil(most / yard.cols);
+  yard.left = w && yard.w <= 5 ? Math.max(0, Math.floor((backRow(20) - .95) / pitch(20))) : 0;   // on a wide screen some groups fit to the left of the line
+}
+const sz = n => tight(wide() ? .5 : .42, .36, n), sx = n => yard.sx * tight(1, .8, n), pitch = n => (yard.rows - 1) * sz(n) + tight(wide() ? 1.4 : 1.5, .6, n);
+const lineDepth = n => { along((yard.most - 1) * stepOf(n), rowOf(n), spotOut); return spotOut.z - Q.z; }, backRow = n => Q.z + lineDepth(n) + tight(wide() ? yard.per < 3 ? 2.2 : 1.35 : Math.max(1.2, 1.95 - (yard.rows - 1) * .42), 1, n);
+function cellOf(g, n) { const i = g - 1 - yard.left; cell.x = yard.x + (i < 0 ? 0 : i % yard.per) * yard.w; cell.z = backRow(n) + pitch(n) * (i < 0 ? i : Math.floor(i / yard.per)); return cell; }
+function seat(k, n, from, out) {   // where person k waits when n people come; from: how many the desk has called
+  const g = yard.of[k]; if (g <= yard.turn) { along(Math.max(0, k - from) * stepOf(n), rowOf(n), spotOut); out.x = spotOut.x; out.z = spotOut.z; out.f = Math.atan2(-spotOut.dx, -spotOut.dz); return out; }
+  const c = cellOf(g, n), i = k - yard.list[g].first, row = i % yard.rows, a = sx(n), x = yard.board + yard.gap + (Math.floor(i / yard.rows) + (row % 2) / 2) * a + Math.sin(k * 7.3) * .05, z = row * sz(n) + Math.sin(k * 3.7) * .05;
+  out.x = c.x + x; out.z = c.z + z; out.f = Math.atan2(yard.board + yard.gap + (yard.cols - .5) * a / 2 - x, (yard.rows - 1) * sz(n) / 2 + .15 - z); return out;   // they stand together and talk
+}
 const state = { count: SAMPLE.count, vans: SAMPLE.vans, sessions: SAMPLE.sessions, pack: SAMPLE.pack, staff: Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.staff])), chosen: null, day: null, playing: false };
 let plan, still = 0, admitted = 0;   // still: the minute at which the queue is shown while nobody watches the day
 const has = id => plan.stages.findIndex(s => s.id === id);
@@ -488,53 +507,63 @@ function whereIs(k, now, out) {   // person k at this moment of the day
     if (j) stopPlace(plan.stages[j - 1].id, lane(j - 1), v, A); else { A.x = Q.head; A.y = 0; A.z = Q.z; } route(j ? plan.stages[j - 1].id : null, A, stage.id, B, v); const u = since / WALK; stroll(u * u * (3 - 2 * u), out); return out;
   }
   if (i < 0 || i < b.people.length && b.people[i][0] <= now.t) { out.on = 0; out.x = Q.xR + 9; out.z = 2.6; out.f = 1.57; return out; }
-  along(Math.max(0, k - admitted) * stepOf(state.count), rowOf(state.count), spotOut); out.x = spotOut.x; out.z = spotOut.z; out.f = Math.atan2(-spotOut.dx, -spotOut.dz); return out;
+  return seat(k, state.count, admitted, out);
 }
+function turnAt(now) { const p = now.batch.people; let i = 0; while (i < p.length - 1 && p[i][0] <= now.t) i++; return yard.of[now.batch.first + i]; }
 function admit(now) { const p = now.batch.people; let i = 0; while (i < p.length && p[i][0] <= now.t) i++; const from = i ? p[i - 1][0] : 0, to = i < p.length ? p[i][0] : from + 1; return now.batch.first + i - 1 + (i ? clamp((now.t - from) / Math.min(WALK, Math.max(.2, to - from))) : 0); }
 
-// The line on the ground, the flags where a new session or day starts, and the sign at the end.
-let line, sign, signFace, dial, dialShade, dialMark; const flags = [];
-const DIAL = { rod: .5 }, sunAt = h => { const x = clamp((h - 12) / 5, -1, 1.05), a = -Math.sign(x) * Math.pow(Math.abs(x), .72) * 1.32, e = 1.06 - .74 * x * x; return V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
-const dialTip = h => { const d = sunAt(h); return [-d.x / d.z * DIAL.rod, -d.y / d.z * DIAL.rod]; };
+// The line on the ground, the places of the groups, their boards, and the sign of the last person.
+let line, mats, stands, sign, signFace; const boards = [];
+const sunAt = h => { const x = clamp((h - 12) / 5, -1, 1.05), a = -Math.sign(x) * Math.pow(Math.abs(x), .72) * 1.32, e = 1.06 - .74 * x * x; return V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
 if (S) {
   line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#ff6a50', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })); line.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2400 * 3), 3).setUsage(THREE.DynamicDrawUsage)); line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(2400 * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const ix = []; for (let i = 0; i < 1199; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); line.geometry.setIndex(ix); line.receiveShadow = true; line.frustumCulled = false; S.scene.add(line);
   sign = new THREE.Group(); const c = crate(); c.add(rod(.02, 1.5, 8), '#c79a66', [0, 1.62, 0]); c.add(box(1.24, .84, .045, .05, 3), CORAL, [0, 2.62, 0]); c.pour(sign);
   signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshStandardMaterial({ roughness: .8, map: drawn(330, 210, () => {}) })); signFace.position.set(0, 2.62, .026); sign.add(signFace); S.scene.add(sign);
-  const pole = crate(); pole.add(rod(.02, 2.5, 7), '#f6f3ea', [0, 1.25, 0]); pole.add(rod(.16, .05, 14), '#33494d', [0, .025, 0]); pole.add(ball(.035, 8, 6), '#f6f3ea', [0, 2.52, 0]); const proto = pole.pour(new THREE.Group());
-  for (let i = 0; i < 20; i++) { const f = proto.clone(), cloth = new THREE.PlaneGeometry(1.16, .46, 10, 1), p = cloth.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin((p.getX(k) + .58) * 5) * .035); cloth.computeVertexNormals(); const m = new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide })); m.position.set(.6, 2.25, 0); m.castShadow = true; f.add(m); f.visible = false; S.scene.add(f); flags.push({ g: f, m, text: '', on: 0 }); }
-  // the hours on the wall: a rod, its shadow, and where the shadow falls at each full hour
-  dial = new THREE.Group(); const marks = few => drawn(1024, 420, (g, W, H) => { const at = h => { const [x, y] = dialTip(h); return [W / 2 + (x - .46) / 3.9 * W, 30 - y / 1.6 * H]; }; g.strokeStyle = g.fillStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); for (let h = 8; h <= 17.01; h += .1) g.lineTo(...at(h)); g.stroke(); g.font = `750 ${few ? 120 : 64}px Onest`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let h = 8; h <= 17; h++) { const [x, y] = at(h), a = Math.atan2(y - 30, x - W / 2 + .46 / 3.9 * W); g.lineWidth = 7; g.beginPath(); g.moveTo(x - Math.cos(a) * 14, y - Math.sin(a) * 14); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); if (h % (few ? 4 : 2) === 0) g.fillText(h, x + Math.cos(a) * (few ? 84 : 52), y + Math.sin(a) * (few ? 84 : 48)); } });
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 1.6), new THREE.MeshStandardMaterial({ map: marks(false), transparent: true, roughness: .9 })); plate.position.set(.46, -.8 + 30 / 420 * 1.6, 0); dial.add(plate); dial.art = [plate.material.map, marks(true)]; dial.face = plate.material;
-  dialShade = new THREE.Mesh(new THREE.PlaneGeometry(1, .07).translate(.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#04292c', transparent: true, opacity: .8 })); dialShade.position.z = .012; dial.add(dialShade);
-  dialMark = new THREE.Mesh(new THREE.CircleGeometry(.085, 20), new THREE.MeshBasicMaterial({ color: '#ff7a5f' })); dialMark.position.z = .016; dial.add(dialMark);
-  const pin = crate(); pin.add(rod(.03, DIAL.rod, 9), CORAL, [0, 0, DIAL.rod / 2], { turn: [PI / 2, 0, 0] }); pin.add(ball(.06, 10, 8), CORAL, [0, 0, DIAL.rod]); pin.pour(dial, { cast: false }); S.scene.add(dial);
+  const leg = crate(); for (const x of [-.44, .44]) { leg.add(box(.045, .7, .045, .01), '#f6f3ea', [x, .35, -.03]); leg.add(box(.05, .05, .42, .015), '#f6f3ea', [x, .025, -.03]); } leg.add(box(1.25, .58, .05, .05, 3), '#f6f3ea', [0, .47, 0]); const [m] = leg.pour(new THREE.Group()).children;
+  stands = new THREE.InstancedMesh(m.geometry, m.material, 72); stands.castShadow = stands.receiveShadow = true; stands.frustumCulled = false; S.scene.add(stands);
+  mats = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#12918d', roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 }), 72); mats.receiveShadow = true; mats.frustumCulled = false; S.scene.add(mats);
 }
-let lineKey = ''; const P0 = { x: 0, z: 0, dx: 1, dz: 0 };
-function paintLine(n) {
-  const len = (n - 1 - admittedStill()) * stepOf(n), row = rowOf(n), key = [len.toFixed(2), row.toFixed(3), Q.xL, Q.z].join(); if (key === lineKey) return; lineKey = key;
+let lineKey = ''; const P0 = { x: 0, z: 0, dx: 1, dz: 0, f: 0 };
+function paintLine(n) {   // as long as the largest group
+  const len = Math.max(1, (yard.most - 1) * stepOf(n)), row = rowOf(n), key = [len.toFixed(2), row.toFixed(3), Q.xL, Q.z].join(); if (key === lineKey) return; lineKey = key;
   const a = line.geometry.attributes.position.array; let i = 0; const put = s => { along(s, row, P0); const w = .06; a[i++] = P0.x + P0.dz * w; a[i++] = .012; a[i++] = P0.z - P0.dx * w; a[i++] = P0.x - P0.dz * w; a[i++] = .012; a[i++] = P0.z + P0.dx * w; };
   const r = row / 2, W = Q.xR - Q.xL - 2 * r, first = Q.xR - r - Q.head; put(0); let s = first; for (let g = 0; g < 60 && s < len; g++) { for (let k = 0; k <= 18 && s + PI * r * k / 18 < len; k++) put(s + PI * r * k / 18); s += PI * r + W; } put(len); line.geometry.setDrawRange(0, (i / 6 - 1) * 6); line.geometry.attributes.position.needsUpdate = true;
 }
-const admittedStill = () => { let i = 0; const p = plan.batches[0].people; while (i < p.length && p[i][0] <= still) i++; return i; };
+const calledStill = () => { let i = 0; const p = plan.batches[0].people; while (i < p.length && p[i][0] <= still) i++; return i; };
 let signText = ''; function writeSign(text) { if (text === signText || !S) return; signText = text; const c = signFace.material.map.image, g = c.getContext('2d'); g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 330, 210); g.fillStyle = '#0b2f33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `860 ${text.length > 3 ? 104 : 158}px Onest`; g.fillText(text, 165, 114); signFace.material.map.needsUpdate = true; }
-const flagArt = {}; function flagPicture(text) { return flagArt[text] ||= drawn(290, 115, (g, W, H) => { const day = text.startsWith('Day'); g.fillStyle = day ? CORAL : '#0b5a5c'; g.fillRect(0, 0, W, H); g.fillStyle = day ? '#2b0d06' : '#fff'; g.font = '800 76px Onest'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 4, W - 30); }); }
+function writeBoard(b, big, small, day) {   // the hour, and how many come
+  const text = big + small + day; if (b.text === text) return; b.text = text; const c = b.m.material.map.image, g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = day ? CORAL : '#0b5a5c'; g.fillRect(0, 0, W, H); g.fillStyle = day ? '#2b0d06' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `820 ${small ? 76 : 112}px Onest`; g.fillText(big, W / 2, small ? 43 : H / 2 + 5, W - 22); g.font = '660 60px Onest'; g.fillText(small, W / 2, 103, W - 16); b.m.material.map.needsUpdate = true;
+}
+let matKey = ''; const at4 = new THREE.Matrix4();
+function placeBoards(dt) {   // one board for each group; the board of the group whose turn it is stands at the head of the line
+  const n = state.count, list = hours(plan), few = hang.scale < (wide() ? 42 : 25), size = yard.board / 1.25 * (few && !wide() ? tight(.78, .62, n) : 1), half = size * .625, jump = calm.matches || !dt, ease = jump ? 1 : 1 - Math.exp(-9 * dt), w = (yard.cols - .5) * sx(n) + .66, d = (yard.rows - 1) * sz(n) + .62, key = [w.toFixed(3), d.toFixed(3)].join(); let busy = false;
+  if (key !== matKey) { matKey = key; const plate = (w, d, r) => { const s = new (w ? THREE.Shape : THREE.Path)(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, PI * 1.5); return s; }, s = plate(w, d, .22); s.holes.push(plate(w - .13, d - .13, .16)); mats.geometry.dispose(); mats.geometry = new THREE.ShapeGeometry(s, 6).rotateX(-PI / 2); }
+  let used = 0; for (let i = 0; i < 72; i++) {
+    const g = list[i]; let b = boards[i]; if (!g && !b) break;
+    if (!b) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .51), new THREE.MeshStandardMaterial({ roughness: .85, map: drawn(320, 138, () => {}) })); S.scene.add(m); b = boards[i] = { m, text: '', x: 0, z: 0, s: 0 }; }
+    const on = g && i >= yard.turn ? 1 : 0; if (g) { const c = cellOf(i, n), here = i === yard.turn, x = here ? wide() && yard.per > 2 ? yard.x + yard.w + half : Q.head - .42 - half : c.x + yard.board - half - (i <= yard.left ? .16 : 0), z = here ? Q.z + (wide() ? .12 : .45) : c.z + d - .5; if (i) { at4.makeTranslation(c.x + yard.board + yard.gap - .33 + w / 2, .012, c.z + (d - .62) / 2); mats.setMatrixAt(used++, at4); }
+      if (jump || b.s < .02) { b.x = x; b.z = z; } b.x += (x - b.x) * ease; b.z += (z - b.z) * ease; if (!near(b.x, x, .004) || !near(b.z, z, .004)) busy = true; const first = i && g.day !== list[i - 1].day; writeBoard(b, first ? 'Day ' + g.day : clockText(g.at), few ? '' : g.n + (g.n === 1 ? ' person' : ' people'), first ? 1 : 0); }
+    b.s += (on - b.s) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (near(b.s, on, .004)) b.s = on; else busy = true; const s = Math.max(.0001, b.s * size); b.m.visible = b.s > .01; b.m.scale.setScalar(s); b.m.position.set(b.x, .47 * s, b.z + .029 * s); at4.makeScale(s, s, s).setPosition(b.x, b.m.visible ? 0 : -9, b.z); stands.setMatrixAt(i, at4); stands.count = i + 1;
+  }
+  mats.count = used; mats.visible = used > 0; mats.instanceMatrix.needsUpdate = stands.instanceMatrix.needsUpdate = true; return busy;
+}
 
-const wallRay = S && new THREE.Raycaster(), onWall = (x, y) => { wallRay.setFromCamera(new THREE.Vector2(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), S.camera); return wallRay.ray.at((WALL - wallRay.ray.origin.z) / wallRay.ray.direction.z, V(0, 0, 0)); };
-function setDial() { const w = wide(), W = canvas.clientWidth, size = w ? 340 : 146, x = w ? W - 290 : W - 86, y = w ? 62 : cam.row - 29, a = onWall(x - size / 2, y), b = onWall(x + size / 2, y); dial.position.set((a.x + b.x) / 2, a.y, WALL + .01); dial.scale.setScalar((b.x - a.x) / 3.9); if (rightPalm) { const o = S.where(0, 0, -2.2).x, one = S.where(1, 0, -2.2).x - o; rightPalm.position.x = w ? Math.max(8.2, (W - 52 - o) / one) : 6.7; }   // the palm keeps to the right edge, clear of the hours
-  const art = dial.art[w ? 0 : 1]; if (dial.face.map !== art) dial.face.map = art; }
+const setPalm = () => { if (!rightPalm) return; const o = S.where(0, 0, -2.2).x, one = S.where(1, 0, -2.2).x - o; rightPalm.position.x = wide() ? Math.max(8.2, (canvas.clientWidth - 52 - o) / one) : 6.7; };   // the palm keeps to the right edge
 
 // CAMERA. The van and the whole queue fit between the sentence and the buttons, on every screen.
 const cam = { front: 8, left: 0, right: 0, top: 0, bottom: 0, x1: 5, sx: 0, sy: 0, ready: false }, slot = { getBoundingClientRect: () => ({ left: cam.left + cam.sx, top: cam.top + cam.sy + cam.oy, width: cam.right - cam.left - cam.sx, height: cam.bottom - cam.top - cam.sy }) };
 function layout() {   // which part of the screen belongs to the picture
-  const W = canvas.clientWidth, H = canvas.clientHeight, bar = document.querySelector('.bar').offsetHeight, say = $('say').getBoundingClientRect(), yard = $('yard').getBoundingClientRect(); cam.oy = canvas.getBoundingClientRect().top; cam.words = say.bottom - yard.top; const row = $('shifts').getBoundingClientRect(); cam.row = (row.top + row.bottom) / 2 - yard.top;
-  if (wide()) { Q.xL = -9.9; Q.xR = 4.7; SITE[1][0] = 1.6; cam.left = 28; cam.right = W - 28; cam.top = 176; cam.bottom = H - bar - 32; cam.edge = say.left - yard.left + document.querySelector('h1').offsetWidth + 24; }
-  else { Q.xL = -4.55; Q.xR = 4.55; SITE[1][0] = .5; cam.left = 8; cam.right = W - 8; cam.top = cam.words + 112; cam.bottom = H - bar - 34; }
+  const W = canvas.clientWidth, H = canvas.clientHeight, bar = document.querySelector('.bar').offsetHeight, say = $('say').getBoundingClientRect(), page = $('yard').getBoundingClientRect(); cam.oy = canvas.getBoundingClientRect().top; cam.words = say.bottom - page.top; 
+  if (wide()) { cam.left = 28; cam.right = W - 28; cam.top = 176; cam.bottom = H - bar - 32; cam.edge = say.left - page.left + document.querySelector('h1').offsetWidth + 24; }
+  else { cam.left = 8; cam.right = W - 8; cam.top = cam.words + 132; cam.bottom = H - bar - 34; }
   Q.z = 3.45 + (state.vans - 1) * SITE[1][1];
 }
 const boxNow = [[0, 0, 0], [0, 0, 0]];
-function goal() { along((state.count - 1 - admittedStill()) * stepOf(state.count), rowOf(state.count), P0); return Math.max(P0.z, Q.z + 1.2) + .55; }
-function look() { const w = wide(); boxNow[0][0] = w ? -10.3 : -5; boxNow[1][0] = cam.x1; boxNow[0][1] = 0; boxNow[1][1] = 2.8; boxNow[0][2] = -2.3; boxNow[1][2] = cam.front; cam.sx = cam.sy = 0; S.aim({ box: boxNow, yaw: 0, pitch: .56, slot });
-  if (w) for (let i = 0; i < 5; i++) { const e = S.where(BLOCK, 0, FACE), one = S.where(BLOCK + 1, 0, FACE).x - e.x, x = cam.edge - e.x, y = cam.words + 10 - (e.y - one * 1.06); if (x < 1 && y < 1) break; if (x > 1) cam.sx += x * 1.7; if (y > 1) cam.sy += y * 1.3; S.aim({ slot }); } }   // the words stay on the front wall, however far the picture opens
+function goal() { const n = state.count, g = yard.of[n - 1]; let z = Q.z + Math.max(1.2, lineDepth(n)); if (g > yard.left) z = Math.max(z, cellOf(g, n).z + (yard.rows - 1) * sz(n)); return z + .55; }
+function look() { const w = wide(); boxNow[0][0] = w ? -10.3 : -5.5; boxNow[1][0] = cam.x1; boxNow[0][1] = 0; boxNow[1][1] = 2.8; boxNow[0][2] = -2.3; boxNow[1][2] = cam.front; cam.sx = cam.sy = 0; S.aim({ box: boxNow, yaw: 0, pitch: .56, slot });
+  if (w) for (let i = 0; i < 5; i++) { const e = S.where(BLOCK, 0, FACE), one = S.where(BLOCK + 1, 0, FACE).x - e.x, x = cam.edge - e.x, y = cam.words + 10 - (e.y - one * 1.06); if (x < 1 && y < 1) break; if (x > 1) cam.sx += x * 1.7; if (y > 1) cam.sy += y * 1.3; S.aim({ slot }); }   // the words stay on the front wall, however far the picture opens
+  else for (let i = 0; i < 4; i++) { const free = S.where(0, 2.8, -2.3).y - cam.top; if (free < 1) break; cam.sy -= free; S.aim({ slot }); } }   // the van reaches up to the words above it
 
 // ---------------------------------------------------------------- EVERY PICTURE
 const hour = { x: 14.5, to: 14.5 }, warm = rgb('#ffd3a0'), noon = rgb('#fff6e6'), early = rgb('#ffeccd'), sunTint = new THREE.Color(); let pulled = null, swayUntil = 0, moving = true;
@@ -542,9 +571,8 @@ const near = (a, b, e) => Math.abs(a - b) < e;
 function light(h) {
   const d = sunAt(h), mid = V(wide() ? -1.5 : 0, 0, cam.front * .42), far = Math.max(11, cam.front * .75 + (wide() ? 5 : 1)); S.light.target.position.copy(mid); S.light.position.copy(mid).addScaledVector(d, 34); const c = S.light.shadow.camera; if (!near(c.right, far, .2)) { c.left = -far; c.right = far; c.top = far; c.bottom = -far; c.near = 1; c.far = 80; c.updateProjectionMatrix(); }
   sunTint.copy(h < 12 ? early : noon).lerp(h < 12 ? noon : warm, h < 12 ? (h - 8) / 4 : clamp((h - 13) / 4)); S.light.color.copy(sunTint); S.light.intensity = 3.5 - clamp((h - 15) / 2) * .5; S.hemi.intensity = 1.15 - clamp((h - 15) / 2) * .22;
-  const [x, y] = dialTip(clamp(h, 8, 17.2)); dialShade.rotation.z = Math.atan2(y, x); dialShade.scale.x = Math.hypot(x, y);
 }
-const M4 = new Float32Array(16), pressed = { x: 0, z: 0 };
+const pressed = { x: 0, z: 0 };
 function people(dt, now) {
   let busy = false; const n = state.count, ease = 1 - Math.exp(-(state.day === null ? 9 : 13) * dt), quick = 1 - Math.exp(-15 * dt), spots = crowd.spots; let shown = 0; for (const p of crowd.pools) p.top = 0;
   for (let id = 0; id < CROWD.length; id++) {
@@ -553,7 +581,7 @@ function people(dt, now) {
     else { const k = id === 0 ? n - 1 : id - 1; if (id && k >= n - 1) { on = 0; PLACE.x = c.x; PLACE.y = c.y; PLACE.z = c.z; PLACE.f = c.f; PLACE.sit = c.sit; } else { whereIs(k, now, PLACE); on = PLACE.on; if (c.new || c.on < .02 && on) { c.x = PLACE.x; c.y = PLACE.y; c.z = PLACE.z; c.f = PLACE.f; } } }
     if (!on && c.on < .004 && !c.new) { if (c.on) { c.on = 0; c.p.mesh.instanceMatrix.array.fill(0, c.i * 16, c.i * 16 + 16); c.p.mesh.instanceMatrix.needsUpdate = true; } continue; }
     if (c.i >= c.p.top) c.p.top = c.i + 1;
-    const jump = c.new || calm.matches || dt === 0, e = jump ? 1 : id === 0 && pulled ? quick : ease, dx = (PLACE.x - c.x) * e, dz = (PLACE.z - c.z) * e; c.x += dx; c.z += dz; c.y += (PLACE.y - c.y) * (jump ? 1 : 1 - Math.exp(-14 * dt)); c.on += (on - c.on) * (jump ? 1 : 1 - Math.exp(-(on ? 9 : 13) * dt)); c.new = false;
+    const jump = c.new || calm.matches || dt === 0, e = jump ? 1 : id === 0 && pulled ? quick : ease, gap = Math.hypot(PLACE.x - c.x, PLACE.z - c.z) * e, most = jump || id === 0 && pulled ? 1e9 : (state.day === null ? 11 : 17) * dt, pace = gap > most ? e * most / gap : e, dx = (PLACE.x - c.x) * pace, dz = (PLACE.z - c.z) * pace; c.x += dx; c.z += dz; c.y += (PLACE.y - c.y) * (jump ? 1 : 1 - Math.exp(-14 * dt)); c.on += (on - c.on) * (jump ? 1 : 1 - Math.exp(-(on ? 9 : 13) * dt)); c.new = false;
     const speed = dt > 0 && !jump ? Math.hypot(dx, dz) / dt : 0, stride = clamp(speed * .8); c.walk += (stride - c.walk) * (jump ? 1 : 1 - Math.exp(-12 * dt)); if (c.walk < .004) c.walk = 0; c.step += Math.min(14, 3 + speed * 3.4) * dt * (c.walk > 0 ? 1 : 0);
     let f = speed > .45 && !c.staff ? Math.atan2(dx, dz) : PLACE.f + c.idle * (PLACE.sit || c.staff ? .2 : 1); f = c.f + Math.atan2(Math.sin(f - c.f), Math.cos(f - c.f)) * (jump ? 1 : 1 - Math.exp(-11 * dt)); c.f = f; c.sit += ((PLACE.sit && speed < 1.4 ? 1 : 0) - c.sit) * (jump ? 1 : 1 - Math.exp(-12 * dt));
     if (speed > .02 || c.walk || !near(c.on, on, .004) || !near(c.y, PLACE.y, .003) || Math.abs(c.sit - Math.round(c.sit)) > .01) busy = true;
@@ -571,29 +599,28 @@ function hang() {   // the words that belong to things in the picture
   const W = canvas.clientWidth, w = wide(), slim = !w && S.where(BAYS.c[1], 1, 0).x - S.where(BAYS.a[0], 1, 0).x < 200;
   const scale = S.where(1, 1, 0).x - S.where(0, 1, 0).x; if (!near(scale, hang.scale, .6)) { hang.scale = scale; for (const [id, [a, b]] of Object.entries(BAYS)) { label[id].style.width = Math.max((w ? { a: 122, b: 74, c: 104 } : { a: 109, b: 60, c: 62 })[id], (b - a) * scale * 1.04 - 6) + 'px'; label[id].box = null; } }
   const order = [];
-  for (const s of SAMPLE.stops) { const e = label[s.id], out = has(s.id) < 0; e.classList.toggle('off', out); if (out) continue; const bay = 'abc'.includes(s.id), p = bay ? S.where(middle(s.id), 2.76, -2.3) : S.where(DESK[s.id], 1.86, .95), room = e.box ||= [e.offsetWidth, e.offsetHeight]; p.x = clamp(p.x, room[0] / 2 + 4, W - room[0] / 2 - 4); e.at = p; if (bay) order.push(e); else put(e, p.x - room[0] / 2, p.y - room[1]); }
+  for (const s of SAMPLE.stops) { const e = label[s.id], out = has(s.id) < 0; e.classList.toggle('off', out); if (out) continue; const bay = 'abc'.includes(s.id), p = bay ? S.where(middle(s.id), 2.76, -2.3) : s.id === 'in' ? S.where(DESK.in, 1.86, .95) : w ? S.where(DESK.out + .5, .82, .95) : S.where(DESK.out, .56, 1.82), room = e.box ||= [e.offsetWidth, e.offsetHeight]; if (w && s.id === 'out') p.x += room[0] / 2; p.x = clamp(p.x, room[0] / 2 + 4, W - room[0] / 2 - 4); e.at = p; if (bay) order.push(e); else put(e, p.x - room[0] / 2, p.y - room[1]); }
   for (let i = 1; i < order.length; i++) { const a = order[i - 1], b = order[i], gap = b.at.x - a.at.x - (a.box[0] + b.box[0]) / 2 - 3; if (gap < 0) { if (i === 1) { a.at.x += gap * .8; b.at.x -= gap * .2; } else b.at.x -= gap; } }
   for (const e of order) put(e, e.at.x - e.box[0] / 2, e.at.y - e.box[1] - 8);
-  const e = label[state.chosen], c = $('crew'); if (e && has(state.chosen) >= 0) { c.hidden = false; const bay = 'abc'.includes(state.chosen), most = w && bay ? W - 418 : W - 8, x = clamp(e.at.x - c.offsetWidth / 2, 8, most - c.offsetWidth), y = (bay ? Math.min(...order.map(o => o.at.y - o.box[1])) : e.at.y - e.box[1]) - c.offsetHeight - (bay ? 16 : 8); put(c, x, y); } else c.hidden = true;
-  const me = CROWD[0], foot = S.where(me.x, 0, me.z + .15), top = S.where(me.x, 3.05, me.z), h = $('pull'); h.style.height = Math.max(60, foot.y - top.y + 34) + 'px'; put(h, clamp(foot.x - 42, 0, W - 84), top.y); h.classList.toggle('left', foot.x > W - 200); h.style.visibility = state.day === null ? '' : 'hidden';
+  const e = label[state.chosen], c = $('crew'); if (e && has(state.chosen) >= 0) { c.hidden = false; const bay = 'abc'.includes(state.chosen), most = W - 8, x = clamp(e.at.x - c.offsetWidth / 2, 8, most - c.offsetWidth), y = (bay ? Math.min(...order.map(o => o.at.y - o.box[1])) : e.at.y - e.box[1]) - c.offsetHeight - (bay ? w ? 16 : 10 : 8); put(c, x, y); } else c.hidden = true;
+  const me = CROWD[0], foot = S.where(me.x, 0, me.z + .15), top = S.where(me.x, 3.05, me.z), h = $('pull'); h.style.height = Math.max(60, foot.y - top.y + 34) + 'px'; put(h, clamp(foot.x - 42, 0, W - 84), top.y); h.classList.toggle('left', foot.x > W - 172); h.style.visibility = state.day === null ? '' : 'hidden';
 }
 let crewPlace = 0;
 function draw(dt, t) {
   if (!plan) return false; const day = state.day !== null; let busy = false;
   if (state.playing) { const M = plan.minutes, m = state.day, most = Math.max(30, M / 7), rate = Math.min(most, 2.2 + .55 * Math.max(0, Math.min(m - state.from, M - m))); state.day = Math.min(M, m + rate * dt); if (state.day >= M) { state.playing = false; ended(); } showDay(); busy = true; }
-  const now = moment(plan, day ? state.day : still); admitted = admit(now);
+  const now = moment(plan, day ? state.day : still); admitted = admit(now); yard.turn = turnAt(now);
   hour.to = (day ? now.hour : plan.finish) / 60; const hs = calm.matches || dt === 0 ? 1 : 1 - Math.exp(-(pulled ? 7 : day ? 10 : 4.2) * dt); hour.x += (hour.to - hour.x) * hs; if (near(hour.x, hour.to, .004)) hour.x = hour.to; else busy = true;
   if (!S) return busy;
-  if (!pulled || pulled.edge) { const to = goal(), k = calm.matches || dt === 0 && !cam.ready ? 1 : 1 - Math.exp(-(pulled ? 1.6 : 4.4) * dt), side = wide() ? state.vans === 2 ? 6.5 : 5.1 : state.vans === 2 ? 5.1 : 4.75; if (!cam.ready) { cam.front = to; cam.x1 = side; cam.ready = true; } cam.front += (to - cam.front) * k; cam.x1 += (side - cam.x1) * k; if (near(cam.front, to, .01) && near(cam.x1, side, .01)) { cam.front = to; cam.x1 = side; } else busy = true; }
-  look(); setDial(); light(hour.x);
+  if (!pulled || pulled.edge) { const to = goal(), k = calm.matches || dt === 0 && !cam.ready ? 1 : 1 - Math.exp(-(pulled ? 1.6 : 4.4) * dt), side = wide() ? state.vans === 2 ? 6.5 : 5.1 : 5.2; if (!cam.ready) { cam.front = to; cam.x1 = side; cam.ready = true; } cam.front += (to - cam.front) * k; cam.x1 += (side - cam.x1) * k; if (near(cam.front, to, .01) && near(cam.x1, side, .01)) { cam.front = to; cam.x1 = side; } else busy = true; }
+  look(); setPalm(); light(hour.x);
   for (const v of vans) { const i = vans.indexOf(v); if (v.x.step(dt)) busy = true; v.g.position.set(SITE[i][0] + v.x.x, 0, SITE[i][1]); v.g.visible = !i || v.x.x < 25;
     for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id); for (const m of v.glow[s.id]) { const to = slow ? .8 : 0; m.material.opacity += (to - m.material.opacity) * (calm.matches || !dt ? 1 : 1 - Math.exp(-7 * dt)); if (!near(m.material.opacity, to, .01)) busy = true; m.visible = m.material.opacity > .01; }
       v.fit[s.id]?.forEach((f, q) => { const to = q < state.staff[s.id] ? 1 : 0, x = f.scale.x + (to - f.scale.x) * (calm.matches || !dt ? 1 : 1 - Math.exp(-10 * dt)); f.scale.setScalar(Math.max(.001, near(x, to, .004) ? to : x)); f.visible = f.scale.x > .01; if (f.scale.x !== to && f.visible) busy = true; }); }
     for (const [id, c] of Object.entries(v.veil)) { if (c.open.step(dt)) busy = true; c.m.scale.x = c.w * c.open.x; } }
   paintLine(state.count); if (people(dt, now)) busy = true;
-  let used = 0; for (const b of plan.batches) if (b.first && used < flags.length) { const f = flags[used++], text = b.start === SAMPLE.sessionStart[0] ? 'Day ' + b.day : clockText(b.start), slotNo = b.first - admitted - .5; if (f.text !== text) { f.text = text; f.m.material.map = flagPicture(text); f.m.material.needsUpdate = true; } f.g.visible = slotNo > -.4; if (f.g.visible) { along(Math.max(0, slotNo) * stepOf(state.count), rowOf(state.count), P0); const me = CROWD[0], by = Math.abs(me.z - P0.z) < .7 && Math.abs(me.x - P0.x) < 1.7, left = by ? me.x > P0.x : P0.x > Q.xR - 1.1; f.g.position.set(P0.x + (by ? left ? -.45 : .45 : 0), 0, P0.z - .16); f.m.position.x = left ? -.6 : .6; } } for (; used < flags.length; used++) flags[used].g.visible = false;
+  if (placeBoards(dt)) busy = true;
   const breeze = !calm.matches && t < swayUntil; if (breeze) for (const [c, o] of crowns) { c.rotation.set(Math.sin(t * .8 + o) * .022, 0, Math.sin(t * .63 + o * 2) * .028); }
-  const [mx, my] = dialTip(plan.finish / 60); dialMark.position.x = mx; dialMark.position.y = my;
   hang(); S.renderer.shadowMap.needsUpdate = true; S.render(); return busy || breeze;
 }
 const breathe = () => { swayUntil = performance.now() / 1000 + 25; wake(); };
@@ -615,7 +642,7 @@ function request() {
 }
 function write() { if (!dirty) { draft.value = request(); $('renew').hidden = true; } else { $('renew').hidden = false; $('note').textContent = 'The plan has changed. Your own text is still here.'; } }
 function update(quiet) {
-  plan = calculate(state.count, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff); plan.glow = plan.slow.length < plan.stages.length ? plan.slow : []; still = calmMinute();
+  plan = calculate(state.count, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff); plan.glow = plan.slow.length < plan.stages.length ? plan.slow : []; still = calmMinute(); arrange();
   if (document.activeElement !== count || +count.value !== state.count) count.value = state.count; count.style.width = pen.measureText(String(state.count)).width / 100 - .02 * String(state.count).length + .03 + 'em';
   $('vans').textContent = WORDS[state.vans]; $('vans').setAttribute('aria-label', `${WORDS[state.vans]}. Change to ${WORDS[3 - state.vans]}`); $('done').innerHTML = verdict(); $('over').textContent = overText();
   for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id), n = state.staff[s.id], e = label[s.id], html = `<span>${s.tag}<i>${s.time} min${slow ? ', slowest' : ''}</i></span>`; if (e.html !== html) { e.innerHTML = e.html = html; e.box = null; } e.classList.toggle('slow', slow); e.setAttribute('aria-expanded', state.chosen === s.id); e.setAttribute('aria-label', `${s.name}: ${s.time} sample minutes, ${plural(n, s.one, s.many)}${slow ? ', the slowest station' : ''}. Change the staff`); }
@@ -633,7 +660,7 @@ $('vans').addEventListener('click', () => change(() => { state.vans = 3 - state.
 for (const [id, d] of [['less', -1], ['more', 1]]) $(id).addEventListener('click', () => change(() => { const s = SAMPLE.stops.find(s => s.id === state.chosen); if (s) state.staff[s.id] = clamp(state.staff[s.id] + d, 1, s.most); }));
 
 // Pull the end of the queue: the person with the sign walks to the finger, along the line.
-function under(p) { const n0 = admittedStill(); let best = state.count, far = 1e9; for (let n = SAMPLE.min; n <= SAMPLE.max; n++) { along((n - 1 - n0) * stepOf(n), rowOf(n), P0); const d = (P0.x - p.x) ** 2 + ((P0.z - p.z) * 1.7) ** 2; if (d < far) { far = d; best = n; } } return best; }
+function under(p) { const from = calledStill(); let best = state.count, far = 1e9; for (let n = SAMPLE.min; n <= SAMPLE.max; n++) { seat(n - 1, n, from, P0); const d = (P0.x - p.x) ** 2 + ((P0.z - p.z) * 1.7) ** 2; if (d < far) { far = d; best = n; } } return best; }
 function lead() { const p = S.ground({ clientX: pulled.x, clientY: pulled.y }); if (p) setCount(under(p)); }
 if (S) {
   drag(pull, (e, dx, dy) => { if (!pulled) { const me = CROWD[0], f = S.where(me.x, 0, me.z), r = canvas.getBoundingClientRect(); pulled = { ox: f.x + r.left - (e.clientX - dx), oy: f.y + r.top - (e.clientY - dy) }; pull.classList.add('used'); } pulled.x = e.clientX + pulled.ox; pulled.y = e.clientY + pulled.oy; pulled.edge = pulled.y - canvas.getBoundingClientRect().top > cam.bottom + 4; lead(); });

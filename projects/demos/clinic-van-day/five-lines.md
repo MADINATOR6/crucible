@@ -2,13 +2,13 @@
 
 1. **Who, and then what.** An HR officer in Cebu who has to plan the yearly check-up, on a laptop at work or on a phone. They leave with a request they can edit and copy; the clinic receives headcount, check-up, vans, sessions, two dates and what the site has. It is a request, not a booking.
 2. **The sentence.** "You pull the end of the queue, and you see when everyone is done." Two others were left out: adding a van and watching the queue split, and choosing a session and watching the last person leave.
-3. **The one value.** Headcount, 20 to 600. One sum turns it into the queue, the finish time, the slowest station, the days, the arrival groups and the request. Vans, sessions, the check-up and the staff at each station change the same sum. Tapping a station adds or takes away staff, because time depends on the staff as much as on the headcount.
+3. **The one value.** Headcount, 20 to 600. One sum turns it into the groups in the yard, the finish time, the slowest station, the days, the arrival groups and the request. Vans, sessions, the check-up and the staff at each station change the same sum. Tapping a station adds or takes away staff, because time depends on the staff as much as on the headcount.
 4. **The first five seconds.** The yard stands finished with 80 people and 14:28. Once, the queue grows to 126 with the word "Example" beside the number, then returns to 80. The first touch ends it for good. With less motion nothing moves by itself.
-5. **The world.** A bright morning yard in front of a teal workplace wall. A white and coral van is open at the side like a cutaway, with a height scale and cuff, a chair with arm rests and an X-ray room. Little people in their own clothes wait along a painted line, and the last one holds the headcount. A rod on the wall throws a shadow on the hours, so the light shows the finish time.
+5. **The world.** A bright morning yard in front of a teal workplace wall. A white and coral van is open at the side like a cutaway, with a height scale and cuff, a chair with arm rests and an X-ray room. Only the group whose turn it is stands in line at the van. The others wait together beside a board with their hour, "09:00, 15 people", exactly as the request asks them to come. The last person holds the headcount, and the light and the palm's shadow follow the finish time.
 
 ## Fonts
 
-Onest for reading and Onest in its heavy weights for the sentence, the van, the flags and the signs. One variable file, `onest-latin-wght-normal.woff2`, from the package `@fontsource-variable/onest`.
+Onest for reading and Onest in its heavy weights for the sentence, the van, the boards and the signs. One variable file, `onest-latin-wght-normal.woff2`, from the package `@fontsource-variable/onest`.
 
 ## The sum, worked by hand
 
