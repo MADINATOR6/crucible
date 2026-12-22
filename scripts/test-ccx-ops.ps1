@@ -335,6 +335,30 @@ try {
     Assert (@((Get-CcxState).eventQueue | Where-Object { $_.type -eq 'verification-failed' }).Count -eq 1) 'verification event absent'
     Check-Code (Run-Cli @('task','done','-Id','T1')) 8
   }
+  Case 'a suite that exits 0 without its results line fails verify, serial and parallel (VERIFY-EVIDENCE-1)' {
+    $line = '^[1-9][0-9]*/[1-9][0-9]* passed'
+    $policy.verify.stages += @{name='reported';command='echo 2/2 passed in 1s';expect=$line;when=@('src/*');timeoutMinutes=1}
+    $policy.verify.stages += @{name='silent';command='cmd /c exit 0';expect=$line;when=@('src/*');timeoutMinutes=1}
+    $policy.verify.stages += @{name='cut-off';command='echo PASS first case';expect=$line;when=@('src/*');timeoutMinutes=1}
+    $policy.verify.stages += @{name='ran-nothing';command='echo 0/0 passed in 0s';expect=$line;when=@('src/*');timeoutMinutes=1}
+    $policy.verify.stages += @{name='reported-then-failed';command='echo 2/2 passed& exit 3';expect=$line;when=@('src/*');timeoutMinutes=1}; Save-Policy
+    Add-Task; Check-Code (Run-Cli @('task','start','-Id','T1')) 0
+    Write-Text (Join-Path $repo 'src/one.txt') 'changed'
+    foreach ($extra in @(@(), @('-Parallel'))) {
+      $r = Run-Cli (@('verify','-TaskId','T1') + $extra); Check-Code $r 1
+      Assert ($r.Out -match 'PASS reported ' -and $r.Out -match 'PASS pass-command') 'a reported suite or a stage without expect no longer passes'
+      foreach ($name in 'silent','cut-off','ran-nothing') { Assert ($r.Out -match "FAIL $name exit 0\s+no results line") "$name passed without a results line" }
+      Assert ($r.Out -match 'FAIL reported-then-failed exit 3') 'a results line hid a failing exit code'
+    }
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 8
+  }
+  Case 'every suite in the real policy names the results line it must print (VERIFY-EVIDENCE-1)' {
+    $commands = @((Read-Json $sourcePolicy).verify.stages | Where-Object { $_.command })
+    Assert ($commands.Count -gt 0) 'no command stages found'
+    foreach ($stage in $commands) {
+      Assert ($stage.expect -and '' -cnotmatch $stage.expect -and 'PASS first case' -cnotmatch $stage.expect) "$($stage.name) has no usable expect pattern"
+    }
+  }
   Case 'verify scope, parse, JSON and secret report only metadata' {
     Add-Task 'T1' 'src/'
     Check-Code (Run-Cli @('task','start','-Id','T1')) 0
