@@ -1178,6 +1178,38 @@ try {
     Check-Code (Run-Cli @('task','done','-Id','T1')) 0
     Check-Code (Run-Cli @('gate','-Action','task-accept','-Target','NOPE')) 2
   }
+  Case 'a task-accept sees ignored folders by content, inside a normal folder too, and approve refuses files nobody was shown (ACCEPT-1)' {
+    [IO.File]::AppendAllText((Join-Path $script:repo '.git/info/exclude'), "__pycache__/`nnode_modules/`n")
+    $write = { param($path, $text) $full = Join-Path $script:repo $path; [void][IO.Directory]::CreateDirectory((Split-Path $full)); Write-Utf8File $full $text }
+    # Task, what it owns, the file that changes with its old size and time, and whether the yes must end.
+    foreach ($job in @('T1','ignored/t1/','ignored/t1/film.mp4',8), @('T2','ignored/t2/','ignored/t2/node_modules/a.js',8), @('T3','part3/','part3/ignored/film.mp4',8), @('T4','part4/','part4/__pycache__/a.pyc',0)) {
+      & $write ($job[1] + 'notes.txt') 'notes'
+      & $write $job[2] 'version one'
+      Add-Task $job[0] $job[1]
+      $id = Pending-Id 'task-accept' $job[0]
+      Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Approve synthetic film')) 0
+      $full = Join-Path $script:repo $job[2]; $date = [IO.File]::GetLastWriteTimeUtc($full)
+      & $write $job[2] 'version two'; [IO.File]::SetLastWriteTimeUtc($full, $date)
+      Set-Verification $job[0]
+      $r = Run-Cli @('task','done','-Id',$job[0])
+      Assert ($r.Code -eq $job[3]) "$($job[2]): exit $($r.Code), expected $($job[3]): $($r.Stdout)"
+    }
+    # No new question in between: approve itself must refuse, and the same question counts again for the files it showed.
+    & $write 'part5/a.txt' 'shown'
+    Add-Task 'T5' 'part5/'
+    $asked = Pending-Id 'task-accept' 'T5'
+    & $write 'part5/a.txt' 'not shown'
+    Check-Code (Run-Cli @('approve','-Id',$asked,'-Chat','-Quote','Approve synthetic task T5')) 11
+    & $write 'part5/a.txt' 'shown'
+    Check-Code (Run-Cli @('approve','-Id',$asked,'-Chat','-Quote','Approve synthetic task T5')) 0
+  }
+  Case 'a task-accept refuses a Git repository inside an owned folder (ACCEPT-1)' {
+    Add-Task 'T1' 'src/'
+    $inner = Join-Path $script:repo 'src/inner'; [void][IO.Directory]::CreateDirectory($inner)
+    & $git -C $inner init -q | Out-Null; Write-Utf8File (Join-Path $inner 'a.txt') 'x'
+    $r = Run-Cli @('gate','-Action','task-accept','-Target','T1'); Check-Code $r 2
+    Assert (($r.Stdout + $r.Stderr) -match 'repository inside') 'the refusal does not name its reason'
+  }
   Case 'a task-accept sees a new film in a folder Git ignores, and a deletion counts once, not again at its commit (ACCEPT-1)' {
     Add-Task 'T1' 'ignored/film/'
     [void][IO.Directory]::CreateDirectory((Join-Path $script:repo 'ignored/film'))

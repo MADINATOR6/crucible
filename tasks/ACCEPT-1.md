@@ -17,7 +17,9 @@ A `task-accept` counts only for the files the user was asked about. Before, it c
 - **The files are recorded when the question is asked, not when the yes comes.** Otherwise an AI could change them between the user's yes and the moment it records that yes.
 - **A changed file means a new question with a new number.** A yes to the old number cannot count for the new files.
 - **A yes recorded before this change does not count any more:** nothing says which files it was for. An open task that has one needs a new yes.
-- **Films count too.** What a task owns in a folder Git ignores (`media-out/`) is compared by size and time, so a new render ends the yes.
+- **Films count too.** What a task owns in a folder Git ignores (`media-out/`), and an ignored folder inside a folder it owns (`projects/x/sources/`), is compared by content up to 512 MB per task, above that by size and time. Caches (`node_modules`, `__pycache__`, `.venv`) are left out only inside a normal owned folder, never in one the task owns in an ignored place.
+- **`approve` refuses when the files changed since the question,** so the user hears it at once and not at `task done`.
+- **Two versions became one (23 Dec).** This one and commits 4aa27f2 and 5c45103 on `claude/pr38-review-fixes` were written at the same time. Codex (gpt-6.3-astra) compared them read-only: neither as it was. This one stays, with the two points above and the single read in `task done` from the other.
 - **A deletion counts once.** Before, a deleted file changed the record a second time when the deletion was committed.
 - **A Git repository inside an owned folder is refused.** Git shows only the folder, so nobody would see its files change.
 - **Only `task-accept` changes.** Push, paid work and full access keep their rules: they are tied to a target or a cap, not to files.
@@ -37,5 +39,6 @@ TWINS: `task done` read a `task-accept` in three places (review, verifier, human
 
 Untested: Windows PowerShell 5.1 (next: whoever runs the suite on the PC). Known limits:
 
+- Above 512 MB in ignored folders, a program that gives a changed file its old size and time is not noticed.
 - A single ignored file inside a normal owned folder is not seen, here as in the verification.
 - `task done` from another checkout of a task without a worktree judges that checkout's files (finding 3, older than this change). Next: a task of its own, if it ever happens.

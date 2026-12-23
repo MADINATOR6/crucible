@@ -1197,21 +1197,30 @@ function Assert-CcxExactField {
     if ((Protect-CcxText $Value) -cne $Value) { throw (New-CcxError "$Name exceeds the safe field limit or contains sensitive data." 2) }
 }
 function Get-CcxAcceptFingerprint {
-    # What a task-accept is about: the task's files as they are now. Null for every other action.
-    param($State, [string]$Action, [AllowNull()]$Target)
+    # What a task-accept is about: the task's files as they are now. Null for every other action. -Visible is what
+    # Get-CcxFingerprint has just returned for this task, so that a caller reads the files only once.
+    param($State, [string]$Action, [AllowNull()]$Target, [string]$Visible)
     if ($Action -ne 'task-accept') { return $null }
     $task = if ($Target) { $State.tasks[$Target] }
     if (-not $task -or $task.id -cne $Target) { throw (New-CcxError "Unknown task: $Target" 2) }
     $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
     if (-not [IO.Directory]::Exists($root)) { throw (New-CcxError 'Task worktree is missing.' 2) }
-    $lines = @(Get-CcxFingerprint -Task $task -Root $root)
-    # ponytail: size and time, not content, because films are large. Single ignored files inside a normal owned folder
-    # stay unseen, here as in the verification.
-    $lines += Get-CcxUnseenOwned $task $root | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $root $_) -Recurse -File -Force } |
-        ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" } | Sort-Object -Unique
+    $lines = @(if ($Visible) { $Visible } else { Get-CcxFingerprint -Task $task -Root $root })
+    $files = @(Get-CcxUnseenOwned $task $root -Inside | ForEach-Object { Get-ChildItem -LiteralPath (Get-CcxSafeFile -Root $root -Path $_) -Recurse -File -Force } | Sort-Object FullName -Unique)
+    # ponytail: above 512 MB these files count by size and time, not by content: a render folder has tens of GB and others
+    # wait at most 10 seconds for the lock. A program that sets the old time gets past that. Single ignored files inside
+    # a normal owned folder stay unseen, here as in the verification, because test logs would end every yes.
+    $byContent = $files.Count -and ($files | Measure-Object -Property Length -Sum).Sum -le 512MB
     $sha = [Security.Cryptography.SHA256]::Create()
-    try { [BitConverter]::ToString($sha.ComputeHash($script:CcxUtf8.GetBytes(($lines -join [char]10)))).Replace('-','').ToLowerInvariant() }
-    finally { $sha.Dispose() }
+    try {
+        $lines += foreach ($file in $files) {
+            if ($byContent) {
+                $stream = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+                try { "$($file.FullName)|$([BitConverter]::ToString($sha.ComputeHash($stream)))" } finally { $stream.Dispose() }
+            } else { "$($file.FullName)|$($file.Length)|$($file.LastWriteTimeUtc.Ticks)" }
+        }
+        [BitConverter]::ToString($sha.ComputeHash($script:CcxUtf8.GetBytes(($lines -join [char]10)))).Replace('-','').ToLowerInvariant()
+    } finally { $sha.Dispose() }
 }
 function Get-CcxTaskYes($State, $Task) { # Every yes of the user to this task, whichever files it was for.
     $State.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $Task.id -and $_.status -in @('approved','used') }
@@ -1219,10 +1228,10 @@ function Get-CcxTaskYes($State, $Task) { # Every yes of the user to this task, w
 function Test-CcxTaskAccepted {
     # The user's yes counts for the files it was asked for, never for files changed since (user decision, 2026-12-23).
     # One recorded before approvals kept a fingerprint has none and does not count.
-    param($State, $Task)
+    param($State, $Task, [string]$Visible)
     $yes = @(Get-CcxTaskYes $State $Task)
     if (-not $yes.Count) { return $false }
-    $now = Get-CcxAcceptFingerprint $State 'task-accept' $Task.id
+    $now = Get-CcxAcceptFingerprint $State 'task-accept' $Task.id $Visible
     [bool]@($yes | Where-Object { $_.fingerprint -ceq $now }).Count
 }
 function Invoke-CcxGate {
@@ -1298,6 +1307,7 @@ function Invoke-CcxCmdApprove {
         param($state)
         $approval = $state.approvals[$Parameters.Id]
         if (-not $approval -or $approval.status -ne 'pending') { throw (New-CcxError 'Approval not found or not pending.' 11) }
+        if ($approval.action -eq 'task-accept' -and $approval.fingerprint -cne (Get-CcxAcceptFingerprint $state $approval.action $approval.target)) { throw (New-CcxError "The files changed since $($approval.id) was asked: run ccx gate again and show the user the new state." 11) }
         if ($Parameters.Chat) {
             if ('chat' -notin $policy.permissions.levels[$approval.level].approvalProvenance) { throw (New-CcxError "$($approval.level) needs interactive approval" 12) }
             if ([string]::IsNullOrWhiteSpace($Parameters.Quote)) { throw (New-CcxError 'Chat approval requires a nonempty Quote.' 2) }
@@ -1382,11 +1392,13 @@ function Clear-CcxReviewBaseOnRepoint($Task, [string]$Field, [string]$Value) {
     if ($Task.reviewBase -and $Value -cne [string]$Task[$Field]) { $Task.Remove('reviewBase') | Out-Null }
 }
 function Get-CcxUnseenOwned {
-    # The task's own paths that lie in a folder Git ignores (media-out/): no fingerprint sees them.
-    param($Task, [string]$Root)
+    # The task's own paths that lie in a folder Git ignores (media-out/): no fingerprint sees them. -Inside adds the ignored
+    # folders inside an owned one (projects/x/sources/), but not the caches that every run renews.
+    param($Task, [string]$Root, [switch]$Inside)
     # Without a pathspec: Git 2.x stops with an internal error on one inside an ignored folder.
     $ignored = @((Invoke-CcxGit -Root $Root -Arguments @('ls-files','-z','--others','--ignored','--exclude-standard','--directory')).Split([char]0) | Where-Object { $_ })
     $Task.owns | Where-Object { $owned = $_; (Test-Path -LiteralPath (Join-Path $Root $owned)) -and @($ignored | Where-Object { $owned -eq $_ -or ($_.EndsWith('/') -and $owned.StartsWith($_, [StringComparison]::OrdinalIgnoreCase)) }).Count }
+    if ($Inside) { $ignored | Where-Object { $folder = $_; $folder.EndsWith('/') -and ('/' + $folder) -notmatch '/(node_modules|__pycache__|\.venv)/' -and @($Task.owns | Where-Object { $_.EndsWith('/') -and $folder.Length -gt $_.Length -and $folder.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count } }
 }
 function Add-CcxFormerAuthor {
     # At a change of owner: the one who leaves counts as an author when the task's files changed since task add or the
@@ -1652,12 +1664,13 @@ function Invoke-CcxCmdTask {
                 $validReviews = @($task.reviews | Where-Object { -not $blocked[$_.by] -and ($_.by -ne 'claude' -or -not $claudeWrote) -and $_.by -notin $authors })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
-                if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }
+                $visible = Get-CcxFingerprint -Task $task -Root $root # Read once: the checks and the user's yes mean the same files.
+                if (-not $task.verification -or $task.verification.fingerprint -ne $visible) { $missing += 'current verification fingerprint' }
                 # Work a dispatched Claude model wrote always needs another model's review or a human accept, whatever
                 # its type and class (Codex review, AGY-LANES-2).
                 $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
                 if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
-                $accepted = Test-CcxTaskAccepted $state $task; $nobody = $false
+                $accepted = Test-CcxTaskAccepted $state $task $visible; $nobody = $false
                 foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {
