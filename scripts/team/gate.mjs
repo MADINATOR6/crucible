@@ -142,13 +142,13 @@ function runList(list, depth, from = 0) { // from: the status before it, which a
       continue;
     }
     if (!run) continue;
+    if (it.either) return { real: false, status: null, ended: true }; // shells differ in what runs there: nothing from here on counts
     // The status of a pipeline is its last command's; a ! before its first command turns it round.
     const piped = items[k - 1] === '|', pipes = items[k + 1] === '|';
     if (!piped) { before = status; neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
     const set = (x) => { status = neg && !pipes ? turned(x) : x; };
     // What a command substitutes runs first. Whether that changes the status the command itself finds differs between shells.
     let got = 0, was = piped ? before : status; for (const s of it.subs || []) { const r = inner(s, was); if (!r || r.real) return r; got = r.status; if (got !== was) was = null; }
-    if (it.either) got = was = null; // shells differ in what runs there: it counts as no check
     const at = commandAt(it); if (at >= it.length) { if (!opens(items[k + 1])) set(got); continue; } // x=$(false) gives the status of what it substitutes
     const alone = !piped && !pipes && items[k + 1] !== '&'; // in the list's own shell, so an exit there ends it
     if (it[at].startsWith('((')) { set(null); continue; } // a sum: its status is not worked out, and dash reads two subshells
