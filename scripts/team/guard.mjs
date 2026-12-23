@@ -3,14 +3,14 @@
 // and the owner's gates. A clean scan never authorises anything.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ROOT, sha256, secretRegexes, git, tryGit } from './core.mjs';
+import { ROOT, sha256, secretRegexes, git, gitNames, tryGit } from './core.mjs';
 
 // ---- full access and agy's sandbox --------------------------------------------------------------------------------------
 // Full access means no sandbox: any command. On the PC codex-dispatch.ps1 holds it behind a per-dispatch codex-full-access
 // approval; the cloud run hook holds it behind an owner approval file for that one job (team/approvals/<job>-full-access.json).
 // fullAccess() reads the argv as the CLI gets it, and every script a shell is handed in it, three levels deep: the -c
 // script of sh, bash, zsh and the like wherever it stands (sudo bash -c, find -exec sh -c), what a shell gets on its input
-// (<<< and <<, or echo and printf before a pipe), eval's words, env -S's string and $(...) or `...` outside single quotes,
+// (<<< and <<, or echo, printf or a bare cat before a pipe), eval's words, env -S's string and $(...) or `...` outside single quotes,
 // each read as sh reads it (quotes, $'...', backslashes, comments, if/then, case patterns and redirections resolved, one
 // command at a time). A shell script the check cannot read counts as found.
 // Any other word with spaces (a prompt, a search term) is read for its flags only. It returns what it found, or null.
@@ -101,10 +101,12 @@ export function shellList(s) {
         i = Math.min(stop + 1, s.length); if (line === end) done = true; else text += line + '\n';
       }
       to.stdin = (to.stdin ?? '') + text;
-      if (!raw) for (const c of shellCommands(`"${text.replace(/"/g, '\\"')}"`) || []) if (c.subs) (to.subs ||= []).push(...c.subs); // $(...) runs in it unless its end word is quoted
+      if (!raw) (to.subs ||= []).push(...inText(text)); // $(...) runs in it unless its end word is quoted
     }
     docs = []; return i;
   };
+  // The $(...) and `...` in text that sh expands but does not run.
+  const inText = (text) => (shellCommands(`"${text.replace(/"/g, '\\"')}"`) || []).flatMap((c) => c.subs || []);
   const C = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
   s = String(s);
   for (let i = 0; i < s.length;) {
@@ -116,7 +118,7 @@ export function shellList(s) {
       while (i < s.length && s[i] !== "'") {
         if (s[i] !== '\\' || i + 1 >= s.length) { w += s[i++]; continue; }
         const n = s[i + 1]; let m;
-        if (C[n] !== undefined) { w += C[n]; i += 2; } else if (n === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2)))) { w += String.fromCharCode(parseInt(m[0], 16)); i += 2 + m[0].length; } else if ((n === 'u' || n === 'U') && (m = (n === 'u' ? /^[0-9a-f]{1,4}/i : /^[0-9a-f]{1,8}/i).exec(s.slice(i + 2)))) { const cp = parseInt(m[0], 16); w += cp <= 0x10ffff ? String.fromCodePoint(cp) : ''; i += 2 + m[0].length; } else if (n === 'c' && i + 2 < s.length) { w += String.fromCharCode(s.charCodeAt(i + 2) & 0x1f); i += 3; } else if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1)))) { w += String.fromCharCode(parseInt(m[0], 8)); i += 1 + m[0].length; } else { w += '\\' + n; i += 2; }
+        if (C[n] !== undefined) { w += C[n]; i += 2; } else if (n === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2)))) { w += String.fromCharCode(parseInt(m[0], 16)); i += 2 + m[0].length; } else if ((n === 'u' || n === 'U') && (m = (n === 'u' ? /^[0-9a-f]{1,4}/i : /^[0-9a-f]{1,8}/i).exec(s.slice(i + 2)))) { const cp = parseInt(m[0], 16); w += cp <= 0x10ffff ? String.fromCodePoint(cp) : ''; i += 2 + m[0].length; } else if (n === 'c' && i + 2 < s.length) { w += String.fromCharCode(s.charCodeAt(i + 2) & 0x1f); i += 3; } else if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1)))) { w += String.fromCharCode(parseInt(m[0], 8) & 255); i += 1 + m[0].length; } else { w += '\\' + n; i += 2; }
       }
       w = before + w.split('\0')[0]; // bash ends the quoted text at a NUL and goes on after its closing quote
       i++; continue;
@@ -136,6 +138,7 @@ export function shellList(s) {
     if (c === '\\') { quoted = true; if (i + 1 < s.length && s[i + 1] !== '\n') w = (w ?? '') + s[i + 1]; i += 2; continue; }
     if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
     if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> and &>> redirect both streams
+    if (c === '<' && w !== null && /^[A-Za-z_]\w*\[[^\]]*$/.test(w)) { w += c; i++; continue; } // a[1<<2]=x is a subscript
     if (c === '<' || c === '>') {
       if (w !== null && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(w)) w = null; // the 2 of 2>, the {fd} of {fd}>
       word(); i++; let kind = true;
@@ -143,6 +146,10 @@ export function shellList(s) {
       else if (s[i] === '&' || s[i] === '|' || (c === '<' && s[i] === '>')) i++; // >&, <&, >|, <>
       if (s[i] === '(') { const [inner, j] = close(i); sub(inner); i = j; continue; } // <(...) and >(...)
       drop = kind; continue; // the next word is the target
+    }
+    if (c === '(' && s[i + 1] === '(' && w === null) { // (( n = 1 << 2 )): a sum, no brackets of commands and no here-document
+      const [inner, j] = close(i + 1);
+      if (s[j] === ')') { for (const x of inText(inner)) sub(x); w = ':'; i = j + 1; word(); continue; }
     }
     if (c === '(') { if (w !== null) return null; open++; cmd('('); i++; continue; }
     if (c === ')') { if (open) { open--; cmd(')'); } else cmd(';'); i++; continue; }
@@ -206,8 +213,8 @@ function envSplit(s) {
 // The scripts a command hands to a shell: the -c script of a shell wherever it stands (sudo bash -lc, find -exec sh -c,
 // xargs sh -c), past its options (-o pipefail, --rcfile f), what a shell gets on its input, eval's words, and env -S's
 // string with the words after it (a list of words: env runs it, no shell reads it).
-// input adds scripts a shell reads from its input: what stands before its pipe. It reads them only when it is given no -c
-// script and no script file.
+// input adds scripts a shell reads from its input: what stands before its pipe (saidTo). It reads them only when it is
+// given no -c script and no script file.
 export const SHELL = /^(?:sh|bash|dash|zsh|ksh|mksh|ash|yash|posh)(?:\.exe)?$/i;
 export function scriptsIn(ws, input = []) {
   const out = []; if (ws.stdin != null) input = [...input, ws.stdin];
@@ -231,7 +238,7 @@ export function scriptsIn(ws, input = []) {
     if (base(ws[k]) !== 'env') continue;
     for (let j = k + 1; j < ws.length; j++) {
       const m = /^(?:-[iv0]*S|--split-string=?)(.*)$/s.exec(ws[j]);
-      if (m) { const own = m[1] !== ''; out.push(['env', ...envSplit(own ? m[1] : ws[j + 1] || ''), ...ws.slice(j + (own ? 1 : 2))]); break; }
+      if (m) { const own = m[1] !== ''; out.push(Object.assign(['env', ...envSplit(own ? m[1] : ws[j + 1] || ''), ...ws.slice(j + (own ? 1 : 2))], input.length ? { stdin: input.join('\n') } : {})); break; }
       if (/^(?:-u|-C|--unset|--chdir)$/.test(ws[j])) { j++; continue; }
       if (!ws[j].startsWith('-') && !ASSIGN.test(ws[j])) break;
     }
@@ -257,17 +264,32 @@ function commandFullAccess(ws, structure = true) {
   if (agent.cli === 'agy' && !AGY_INFO.test(agent.next) && !words.some((w) => /^--?sandbox(?:=(?:true|t|1))?$/i.test(w))) return 'agy without --sandbox';
   return null;
 }
+// What the command at n gets through its pipe when echo, printf or a bare cat stands right before it, as a script: the
+// words after echo's options, printf's format with its words filled in, or cat's own input (cat <<E | bash). null when
+// nothing stands there that this check can read.
+export function saidTo(items, n) {
+  const from = items[n - 1] === '|' ? items[n - 2] : null; if (!Array.isArray(from)) return null;
+  const at = commandAt(from); let words = from.slice(at + 1); const name = base(from[at]);
+  if (name === 'echo') { while (/^-[neE]+$/.test(words[0] || '')) words = words.slice(1); return [unescaped(words.join(' '))]; }
+  if (name === 'cat' && from.stdin != null && words.every((w) => w.startsWith('-'))) return [from.stdin];
+  if (name !== 'printf') return null;
+  if (words[0] === '--') words = words.slice(1);
+  const format = words.shift() ?? ''; let text = '';
+  for (let left = -1; words.length !== left;) { left = words.length; text += unescaped(format.replace(/%%|%[-+ #0]*[\d.*]*[A-Za-z]/g, (m) => (m === '%%' ? '%' : words.shift() ?? ''))); if (!words.length) break; }
+  return [text];
+}
+const unescaped = (t) => t.replace(/\\(?:([nt\\])|x([0-9a-fA-F]{1,2})|0?([0-7]{1,3}))/g, (m, c, x, o) => (c ? { n: '\n', t: '\t', '\\': '\\' }[c] : String.fromCharCode((x ? parseInt(x, 16) : parseInt(o, 8)) & 255)));
 export function fullAccess(argv) {
   // A string is a command line, read as sh reads it; an array is the argv the CLI gets.
   const top = typeof argv === 'string' ? shellList(argv) : [(Array.isArray(argv) ? argv : [argv]).map(String)];
   if (!top) return 'a command line sh would not read';
   const shaped = [], prose = [];
-  const walk = (items, depth) => {
+  // given: what the script itself gets on its input, which a shell inside it may read (bash -c 'bash -s' <<< ...).
+  const walk = (items, depth, given) => {
     for (const [n, ws] of items.entries()) {
       if (typeof ws === 'string') continue; // an operator
       shaped.push(ws);
-      const from = items[n - 1] === '|' && Array.isArray(items[n - 2]) ? items[n - 2] : null; // echo 'a script' | bash
-      const said = from && /^(?:echo|printf)$/.test(base(from[commandAt(from)])) ? [from.slice(commandAt(from) + 1).join(' ')] : [];
+      const said = items[n - 1] === '|' ? saidTo(items, n) || [] : given; // echo 'a script' | bash
       const scripts = scriptsIn(ws, said), read = new Set(scripts); // read as scripts, so not as prose too: a comment in one is no flag
       // A word with spaces no shell runs (a prompt, a search term) counts for its flags only: "Review the integration;
       // agy should remain sandboxed." names agy and runs nothing.
@@ -276,12 +298,12 @@ export function fullAccess(argv) {
       for (const script of [...scripts, ...(ws.subs || [])]) {
         const inner = Array.isArray(script) ? [script] : shellList(script);
         if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
-        const hit = walk(inner, depth + 1); if (hit) return hit;
+        const hit = walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit;
       }
     }
     return null;
   };
-  const unreadable = walk(top, 0); if (unreadable) return unreadable;
+  const unreadable = walk(top, 0, []); if (unreadable) return unreadable;
   for (const ws of shaped) { const hit = commandFullAccess(ws); if (hit) return hit; }
   for (const ws of prose) { const hit = commandFullAccess(ws, false); if (hit) return hit; }
   return null;
@@ -394,7 +416,7 @@ export function briefSafe(text, root = ROOT, opts = {}) {
 // file at the tip and reports a match that touches an added line. A split secret with an unchanged line inside passes too.
 export function scanDiff(base, tip, root = ROOT, { allowEmails = [] } = {}) {
   const problems = [];
-  const names = git(['diff', '--no-renames', '--name-only', '-z', base, tip], root).split('\0').filter(Boolean);
+  const names = gitNames(git(['diff', '--no-renames', '--name-only', '-z', base, tip], root, { buffer: true })).filter(Boolean);
   for (const n of names) if (/^nursing-a2\//i.test(n) || /\.xlsx$/i.test(n) || /(^|\/)\.env(\.|$)/.test(n)) problems.push(`${n}: a private or secret file may never be committed`);
   // --text: a "-diff" or "binary" attribute in .gitattributes would show a file as "Binary files differ" and hide its
   // lines; --no-ext-diff and --no-textconv: an attribute's driver cannot rewrite them either.

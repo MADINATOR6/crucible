@@ -1,9 +1,9 @@
 // Shared core for scripts/team-route.mjs: config, the grow-only event store, redaction, ids, kill switch.
 // No dependencies: Node's standard library only (Node 22 or later).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, appendFileSync, rmdirSync, statSync, accessSync, constants } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, appendFileSync, rmdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 // A path git prints loses its line ending only: a folder may end in a space ("work ") or, outside Windows, a carriage
 // return ("work\r"), and stripping more named its sibling. Git ends its lines with \n alone; \r\n is taken on Windows.
@@ -151,6 +151,9 @@ export function killState(root = ROOT, policy = null) {
 // opts.env adds variables for this one git call (GIT_INDEX_FILE for a throwaway index); opts.buffer returns the bytes
 // as git wrote them (a patch of a file that is not UTF-8 stays byte for byte).
 export function git(args, cwd = ROOT, opts = {}) {
+  // A program that git's settings or environment name for diffs (GIT_EXTERNAL_DIFF, diff.external, textconv) could leave
+  // changes out, so git makes every diff itself.
+  const d = args.findIndex((a) => !a.startsWith('-')); if (args[d] === 'diff') args = [...args.slice(0, d + 1), '--no-ext-diff', '--no-textconv', ...args.slice(d + 1)];
   return execFileSync('git', args, { cwd, encoding: opts.buffer ? 'buffer' : 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024, env: opts.env ? { ...process.env, ...opts.env } : process.env });
 }
 export function tryGit(args, cwd = ROOT, opts = {}) {
@@ -163,20 +166,28 @@ export function gitNames(bytes) {
 }
 // The Colab CLI's login is one file that every program of this user can read (keyrings.alt; Re-auth.md). An agent and a
 // job never need it, so they start with an empty file in its place: a bind mount in a mount namespace of their own, which
-// ends with them. Returns the command to start, and whether the login is hidden: null when there is none here.
+// ends with them. When that cannot be set up, the program is not started. The starter says "ok" on file descriptor 3 just
+// before the program takes its place, and the error when the program cannot start; readStart reads that. hidden is null
+// when there is no login here, and then cmd is the command as it was.
 // ponytail: it takes away the easy read, not the power: a program that runs as root with no sandbox can undo the mount.
 // Upgrade: a user account per agent.
 export const colabLogin = () => join(process.env.XDG_DATA_HOME || join(process.env.HOME || '/nonexistent', '.local', 'share'), 'python_keyring', 'keyring_pass.cfg');
+const STARTER = `import os, subprocess, sys
+os.set_inheritable(3, False)
+try:
+    subprocess.run(["mount", "--bind", "/dev/null", sys.argv[1]], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    assert os.path.getsize(sys.argv[1]) == 0
+    os.write(3, b"ok")
+    os.execvp(sys.argv[2], sys.argv[2:])
+except BaseException as e:
+    os.write(3, ("error: " + (getattr(e, "strerror", None) or "the Colab login could not be hidden")).encode())
+    os._exit(127)`;
 export function withoutColabLogin(cmd) {
-  const file = colabLogin();
-  if (process.platform !== 'linux' || !existsSync(file)) return { cmd, hidden: null };
-  const wrap = (c) => ['unshare', '--mount', 'sh', '-c', 'mount --bind /dev/null "$0" && exec "$@"', file, ...c];
-  const probe = wrap(['sh', '-c', '[ ! -s "$0" ]', file]);
-  if (spawnSync(probe[0], probe.slice(1), { stdio: 'ignore', timeout: 10000 }).status !== 0) return { cmd, hidden: false };
-  // A program that is not there must still fail to start, not run as a shell that ends with 127.
-  const dirs = cmd[0].includes('/') ? [''] : (process.env.PATH || '').split(':').map((d) => `${d || '.'}/`);
-  return dirs.some((d) => { try { accessSync(d + cmd[0], constants.X_OK); return true; } catch { return false; } }) ? { cmd: wrap(cmd), hidden: true } : { cmd, hidden: true };
+  const file = colabLogin(); if (process.platform !== 'linux' || !existsSync(file)) return { cmd, hidden: null };
+  return { cmd: ['unshare', '--mount', 'python3', '-I', '-c', STARTER, file, ...cmd], hidden: true };
 }
+// What the starter said: null when the program started, else why it did not.
+export const readStart = (said) => (said === 'ok' ? null : /error: (.*)/s.exec(said)?.[1] || 'the Colab login could not be hidden');
 // One caller at a time for a read-then-write on a shared file (the Dots slot rows): an atomic mkdir of
 // team/locks/<name>, held only while fn runs. A caller waits up to waitMs, then fails rather than write unlocked.
 // ponytail: a lock left by a crashed caller is never taken over (removing it safely needs the holder's pid and a host

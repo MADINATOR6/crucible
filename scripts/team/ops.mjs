@@ -1,5 +1,5 @@
 // Operations: jobs as events, heartbeats, the watcher tick, the meta-watcher, the kill switch, branch hygiene, PR text.
-import { existsSync, lstatSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { scanText } from './guard.mjs';
 import { join } from 'node:path';
@@ -158,11 +158,12 @@ export function meta(root = ROOT, at = now()) {
 }
 
 // Whether git gives a changed file back as it stands on the disk: what git stores of it, checked out again, is compared
-// with its bytes. A CRLF file under "text eol=lf" comes back with LF; one under autocrlf comes back as it was.
-function sameBytes(f, cwd) {
+// with its bytes. A CRLF file under "text eol=lf" comes back with LF; one under autocrlf comes back as it was. env names
+// a throwaway object store, so nothing of an uncommitted file stays in the repository's own.
+function sameBytes(f, cwd, env) {
   const st = lstatSync(join(cwd, f), { throwIfNoEntry: false }); if (!st?.isFile()) return true; // deleted, a link or a folder: no filter runs
-  const stored = tryGit(['hash-object', '-w', '--', f], cwd); if (!stored.ok) return false;
-  const back = tryGit(['cat-file', '--filters', `--path=${f}`, stored.out.trim()], cwd, { buffer: true });
+  const stored = tryGit(['hash-object', '-w', '--', f], cwd, { env }); if (!stored.ok) return false;
+  const back = tryGit(['cat-file', '--filters', `--path=${f}`, stored.out.trim()], cwd, { env, buffer: true });
   return back.ok && back.out.equals(readFileSync(join(cwd, f)));
 }
 
@@ -207,11 +208,12 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
     } finally { rmSync(index, { force: true }); }
     const lost = untracked.filter((f) => !listed.has(f));
     if (lost.length) throw new Error(`git wrote no patch for ${lost.join(', ')}: commit it to the job branch, then write the handoff`);
-    const changed = uncommitted.filter(work).filter((f) => !sameBytes(f, cwd));
-    if (changed.length) throw new Error(`git would not give back the same bytes for ${changed.join(', ')} (its line ends or a filter in .gitattributes): commit it to the job branch, which stores it as git does, then write the handoff`);
     // ponytail: one patch file, capped at 5 MB; a larger or binary-heavy worktree is committed to its branch instead.
     if (diff.length > 5e6) throw new Error('the uncommitted work is over 5 MB: commit it to the job branch, then write the handoff');
     if (scanText(diff.toString('utf8'), root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');
+    const store = mkdtempSync(join(tmpdir(), 'team-handoff-')); let changed;
+    try { const own = { GIT_OBJECT_DIRECTORY: store, GIT_ALTERNATE_OBJECT_DIRECTORIES: g(['rev-parse', '--path-format=absolute', '--git-path', 'objects']) }; changed = uncommitted.filter(work).filter((f) => !sameBytes(f, cwd, own)); } finally { rmSync(store, { recursive: true, force: true }); }
+    if (changed.length) throw new Error(`git would not give back the same bytes for ${changed.join(', ')} (its line ends or a filter in .gitattributes): commit it to the job branch, which stores it as git does, then write the handoff`);
     // A name of its own per handoff ('wx' never overwrites): two handoffs at one head keep both patches.
     patch = `team/handoffs/${job}-${head.slice(0, 8)}-${rid(3)}.patch`; mkdirSync(join(root, 'team', 'handoffs'), { recursive: true }); writeFileSync(join(root, patch), diff, { flag: 'wx' });
     patchSha256 = sha256(diff);

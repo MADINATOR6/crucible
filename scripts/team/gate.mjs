@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { ROOT, git, gitNames, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
 import { registry, policy } from './route.mjs';
-import { scanDiff, scanText, protectedPaths, ownedUnder, shellList, commandAt, scriptsIn, SHELL } from './guard.mjs';
+import { scanDiff, scanText, protectedPaths, ownedUnder, shellList, commandAt, scriptsIn, saidTo, SHELL } from './guard.mjs';
 import { ownerApprovals } from './usage.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,15 +33,15 @@ const WHO = ['owner', 'user', 'integrator', 'reviewer', 'launcher', 'claude', 'c
 // "Next owner:" counts only with a known name after it (an agent, a worker id, the owner, the user ...): "Next owner:"
 // alone, or "Next owner: none", names nobody. After " - " or "(", the who must end there (at the end, before a mark or a
 // small word such as to, and, with, on, or "will run"), and "(..., <who>)" must close on it: "smoke - user interface",
-// "(user interface)" and "(logged-in user)" name nobody. A "Next owner:" left empty at the end of the line names nobody,
+// "(user interface)" and "(logged-in user)" name nobody. A "Next owner:" left empty, or none, at the end of the line names nobody,
 // whatever stands before it.
 const ENDS = '(?=\\s*(?:$|[.,;:!?/()\\[\\]&+]|(?:to|and|or|with|on|in|at|for|after|before|by|when|once|if|via|then|next)\\b|(?:will|must|should|can|has to|needs to|is to)\\s+(?:re-?)?(?:run|check|test|do|verify|confirm|try|review|read|finish|handle|take|look|repeat|measure)\\b))';
 export function namesNextOwner(untested, reg = { workers: {} }) {
   const who = `(?:the\\s+)?(?:${[...WHO, ...Object.keys(reg.workers || {})].map(esc).join('|')})\\b`;
-  if (/\bnext owners?\b\s*[:\-–—]?\s*[.(]?\s*$/i.test(untested)) return false;
+  if (/\bnext owners?\b\s*[:\-–—]?\s*\(?\s*(?:none|nobody|no one|n\/a|unknown|tbd|\?|[-–—])?[\s.)]*$/i.test(untested)) return false;
   return new RegExp(`\\bnext owners?\\b\\s*[:\\-–—]?\\s*\\(?\\s*${who}`, 'i').test(untested)
     || new RegExp(`(?:\\s[-–—]\\s*|\\()${who}${ENDS}`, 'i').test(untested)
-    || new RegExp(`[,;(/:]\\s*(?:(?:and|or|then|by|for|next|owner)\\s+)*${who}\\s*\\)`, 'i').test(untested);
+    || new RegExp(`[,;(/]\\s*(?:(?:and|or|then|by|for|next|owner)\\s+)*${who}\\s*\\)`, 'i').test(untested);
 }
 export function checkReport(text, reg = registry(), { slice = false, root = ROOT } = {}) {
   const c = reg.reportContract; const errors = [];
@@ -109,32 +109,32 @@ export const checksNothing = (cmd) => { const r = runList(shellList(String(cmd))
 const closing = (items, k) => { let d = 0; for (let j = k + 1; j < items.length; j++) { if (items[j] === '(') d++; else if (items[j] === ')') { if (!d) return j; d--; } } return items.length; };
 function runList(items, depth) {
   if (!items) return null;
-  let status = 0, run = true, sub = 0, neg = false; const groups = []; // groups: for each open ( whether a ! stood before its pipeline
+  let status = 0, before = 0, run = true, sub = 0, neg = false; const groups = []; // groups: for each open ( its pipeline's ! and the status before it
   const inner = (script) => (depth < 3 ? runList(shellList(script), depth + 1) : { real: true });
   for (let k = 0; k < items.length; k++) {
     const it = items[k];
     if (typeof it === 'string') {
       if (!['(', ')', '|'].includes(it)) neg = false; // a ! holds for its own pipeline
       if (it === '&&') run = status === 0; else if (it === '||') run = status !== 0;
-      else if (it === '(') { if (run) { sub++; groups.push(neg); neg = false; } else k = closing(items, k); }
-      else if (it === ')') { if (sub) { sub--; neg = groups.pop(); if (neg && items[k + 1] !== '|') status = status ? 0 : 1; run = true; } }
+      else if (it === '(') { if (run) { sub++; if (items[k - 1] === '|') status = before; else before = status; groups.push([neg, before]); neg = false; } else k = closing(items, k); }
+      else if (it === ')') { if (sub) { sub--; [neg, before] = groups.pop(); if (neg && items[k + 1] !== '|') status = status ? 0 : 1; run = true; } }
       else if (it !== '|') run = true;
       continue;
     }
     if (!run) continue;
     // The status of a pipeline is its last command's; a ! before its first command turns it round.
     const piped = items[k - 1] === '|', pipes = items[k + 1] === '|';
-    if (!piped) { neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
+    if (!piped) { before = status; neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
     const set = (x) => { status = neg && !pipes ? (x ? 0 : 1) : x; };
     for (const s of it.subs || []) { const r = inner(s); if (!r || r.real) return r; }
     const at = commandAt(it); if (at >= it.length) { if (items[k + 1] !== '(') set(0); continue; }
     const name = it[at].replace(/^.*[\\/]/, '');
-    const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin })) : [];
+    const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin }), (piped && saidTo(items, k)) || []) : [];
     if (scripts.length) { for (const s of scripts) { const r = inner(s); if (!r || r.real) return r; set(r.status); } continue; }
-    if (NOOP.test(name)) { set(0); continue; }
+    if (NOOP.test(name) || (name === 'cat' && it.stdin != null && it.slice(at + 1).every((w) => w.startsWith('-')))) { set(0); continue; } // cat <<E only repeats its text
     if (name === 'false') { set(1); continue; }
     if (name === 'exit') {
-      const code = /^\d+$/.test(it[at + 1] || '') ? Number(it[at + 1]) : status;
+      const code = /^\d+$/.test(it[at + 1] || '') ? Number(it[at + 1]) : piped ? before : status; // a bare exit gives the status before its pipeline
       if (piped || pipes || items[k + 1] === '&') { set(code); continue; } // a subshell of its own
       if (!sub) return { real: false, status: code };
       k = closing(items, k) - 1; status = code; continue; // on to the ) that ends the subshell

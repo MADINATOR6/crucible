@@ -2,7 +2,7 @@
 
 GUARD-FIXES-1 of PRACTICAL-10, on the owner's "fix what needs to be fixed" (Wed 23 Dec 2026). It fixes the seven findings of Codex's sixth check (handoffs/BATCH-REVIEW-6-review.md) and three defects found beside them.
 
-1. Full access, hidden commands (`scripts/team/guard.mjs`): what a shell gets on its input is read (`<<<`, `<<`, and `echo` or `printf` before a pipe), `$(...)` ends where sh ends it (a `case` pattern, quotes and comments inside no longer cut it short), `env -S` is split as GNU env splits it, and a NUL in `$'...'` ends that text as bash does.
+1. Full access, hidden commands (`scripts/team/guard.mjs`): what a shell gets on its input is read (`<<<`, `<<`, and `echo`, `printf` or a bare `cat <<E` right before a pipe), `$(...)` ends where sh ends it (a `case` pattern, quotes and comments inside no longer cut it short), `env -S` is split as GNU env splits it, and a NUL in `$'...'` ends that text as bash does.
 2. Full access, false alarms: a comment in a script no longer counts as a flag, and `$(...)` before `--sandbox` no longer hides it.
 3. File names (`core.mjs` gitNames, used by the handoff and the gate's list of changed files): a name that is not UTF-8 stops them, because two such names can read the same and one file was lost.
 4. Handoff (`ops.mjs`): a file git would not give back with the same bytes (CRLF under `text eol=lf`) stops the handoff and is named.
@@ -11,14 +11,26 @@ GUARD-FIXES-1 of PRACTICAL-10, on the owner's "fix what needs to be fixed" (Wed 
 7. Report contract: "(logged-in user). Next owner:" names nobody; "browser smoke - Claude will run it" does.
 8. Redaction and the secret scan stopped hiding and finding anything when `ccx/policy.json` could not be read. Now they stop with an error, and so does what needs them.
 9. The forecast drew a line through two readings 27 seconds apart. Readings must now lie an hour or more apart.
-10. Every agent could read the Colab sign-in file. The run hook now starts each agent with an empty file in its place.
+10. Every agent could read the Colab sign-in file. The run hook now starts each agent with an empty file in its place, and does not start it when that fails.
+
+Fix round 1 (Codex's review 1, handoffs/GUARD-FIXES-1-review-1.md on the integration branch: 6 High, 3 Medium, all reproduced and fixed):
+
+1. A sum, `(( n = 1 << 2 ))` or `a[1<<2]=3`, is no here-document, so the lines after it are read.
+2. The words `printf` prints are worked out from its format, `echo`'s options are left out, `env -S` passes its input on, and so does a script to a shell inside it.
+3. An octal code above 377 is cut to one byte, as bash does.
+4. A bare `exit` in a pipeline gives the status from before that pipeline; `echo true | bash` checks nothing.
+5. "Next owner: none" names nobody, whatever stands before it, and so does "(role: user)".
+6. git makes every diff itself (`--no-ext-diff --no-textconv` in one place, `git()` in core.mjs).
+7. The byte comparison of a handoff runs after the secret scan and writes to a throwaway object store.
+8. An agent whose Colab login cannot be hidden is not started; before, it ran with the login readable and said so.
+9. The result event says `spawned: false` when the agent itself did not start (missing program or interpreter), and holds `colabLogin`.
 
 INTENT: the gate refuses some verify commands it passed (`! true && x`) and passes some it refused (`exit 0 | x`), and accepts "- Claude will run it"; it follows what bash does. A handoff that used to lose a file now stops.
 
 TWINS: `git grep` for `split('\0')` finds the handoff's and the gate's name lists (all through gitNames now), the guard's NUL cut, and gitNames itself. The policy file's patterns are read in one place, `patterns()`. The Colab job runner starts scripts too; it gets the hidden login in the Colab slice that follows.
 
 Known limits, also in Reference/Cloud device.md, items 12 and 17:
-- a script that reaches a shell from a file, or through a pipe from any program but `echo` and `printf`, is not read;
+- a script that reaches a shell from a file or a process substitution, that another command makes, or that comes through a pipe from anything but `echo`, `printf` or a bare `cat <<E` is not read;
 - an agent that runs as root without a sandbox can undo the hidden login.
 
 ## Evidence
@@ -27,7 +39,7 @@ Known limits, also in Reference/Cloud device.md, items 12 and 17:
 - `scripts/team/guard.mjs`, `scripts/team/gate.mjs`, `scripts/team/core.mjs`, `scripts/team/ops.mjs`, `scripts/team/usage.mjs`, `scripts/team-route.mjs`
 - `Reference/Cloud device.md`, `Reference/Setup.md`
 
-The gate's reading was compared with bash itself: 33 fixed commands and 2,967 random ones (true, false, exit, `!`, brackets, pipes, bash -c) ran in bash with a stand-in check that leaves a mark, and the gate agreed on every one. Codex's sandbox was tried on the hidden login: it could not read the file, unmount the empty one, or reach the file through /proc.
+The gate's reading was compared with bash itself: 33 fixed commands and 3,000 random ones (true, false, exit with and without a number, `!`, brackets, pipes, bash -c) ran in bash with a stand-in check that leaves a mark, and the gate agreed on every one. Codex's sandbox was tried on the hidden login: it could not read the file, unmount the empty one, or reach the file through /proc.
 
 ## Checks
 
