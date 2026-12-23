@@ -13,7 +13,7 @@ Every AI starts with less that does not concern it, reads guides that agree with
 ## Decisions
 
 - **Plugins:** 14 of the 21 on the account have no use in this repository. They are switched off here, not removed from the account, so other work keeps them. Measured with `claude -p` in a copy of this repository: 34,266 tokens at the start before, 32,064 after, 2,202 fewer. The larger gain: before, the descriptions of `showpiece`, `veo`, `fable-judge` and `animate-2d` were cut off before their "Use for" part; after, all four are complete.
-- **Rea in Codex:** no real job is recorded, only tests. With the real Codex program (0.179.0) a stand-in server started in a run with `enabled = true` and did not start with `false`. Price: a Codex run that ccx starts cannot switch it on.
+- **Rea in Codex:** no real job is recorded, only tests. With the real Codex program (0.179.0) a stand-in server started in a run with `enabled = true` and did not start with `false`. Price: a Codex run that ccx starts cannot switch it on. User decision, 23 Dec 2026: use Rea when it is necessary, so `ccx/TOOL-RULES.md` says when and the playbook index has a row for it.
 - **Nothing new installed:** six read-only audits found no recorded need without a tool.
 - **The finder reads the files each time.** A stored list would be out of date after the next task. File names stay as they are, because ccx and other notes point at them.
 - **MEMORY.md** went from 44,541 to about 2,000 bytes. "Read first every session" was mostly finished work of September to November.

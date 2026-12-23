@@ -15,7 +15,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | A film, a clip, an animation, an edit | [3. Film and animation](#3-film-and-animation) |
 | Clients, prices, first messages | [4. Selling](#4-selling) |
 | Notes and questions from your course | [5. Study](#5-study) |
-| To know whether something is really finished | [6. Checking](#6-checking) |
+| To know whether something is really finished, or how a finished program works inside | [6. Checking](#6-checking) |
 | To hand work to another AI | [7. Working as a team](#7-working-as-a-team) |
 
 ## 1. Pages and demos
@@ -75,6 +75,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | [Client demos, section 2](Client%20demos.md#2-check-the-facts-before-the-look) | Names, claims, numbers, sums, languages | `Reference/Client demos.md` |
 | [Fable judge](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/fable-judge/SKILL.md) `/fable-judge` | Whether a "done" report is true | `.claude/skills/fable-judge/SKILL.md` |
 | [Review checklist](Review%20checklist.md) | A reviewer who has seen nothing of the work | `Reference/Review checklist.md` |
+| [Rea](../EXTERNAL-TOOLS.md#rea-reverse-engineering) | How a finished program or app works when its source is not at hand. Only programs you own or may inspect, without running them first | `EXTERNAL-TOOLS.md`, Rea; when and how: `ccx/TOOL-RULES.md` |
 | [Security bugs](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/offensive-bug-identification/SKILL.md), [security report](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/offensive-reporting/SKILL.md) | Our own code or work with written authorisation only | `.claude/skills/offensive-bug-identification/SKILL.md`, `.claude/skills/offensive-reporting/SKILL.md` |
 
 ## 7. Working as a team
