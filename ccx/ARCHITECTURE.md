@@ -91,7 +91,7 @@ Routing priority, cheapest reliable route first:
 | 5 | `worker` | The type's agent in `ccx/policy.json`, or the owner the task names (AGENTS.md, Roles); the reviewer is another model |
 | 6 | `premium` | Claude lead (Opus 5.5) for architecture and planning, or as the escalation when the retry cap is reached |
 | 7 | `mythos` | Escalation-only tier; see 5.2 |
-| - | `defer` | Codex is at its usage limit until a recorded time: do non-Codex work |
+| - | `defer` | The AI and its automatic stand-ins are at their limit until a recorded time: Reference/Takeover.md says who may go on |
 | - | `surface` | Caps exhausted: stop retrying, collect evidence, decide on evidence or ask the user |
 
 Inputs: task type (see `taskTypes` in the policy), class (routine, normal, complex, critical, exceptional), risk (low, medium, high), attempt, ambiguity, author (for reviews), and a mythos request.
@@ -373,7 +373,7 @@ An unknown action counts as L4, so the gate fails closed.
   1. The event handler suggests the next route (one effort step up, capped).
   2. Claude re-dispatches with only the open items (HANDOFF.md).
   3. Past the cap, the route says premium. Claude records `ccx task escalate` and finishes the task, or surfaces it once the escalation cap is used.
-- **Codex usage limit (exit 4):** the reset time is recorded. Routing returns `defer`, and the launcher refuses until the reset.
+- **Usage limit (exit 4):** the reset time is recorded. Routing takes the automatic stand-in, or returns `defer` when none is left, and the launcher then refuses until the reset. Who may go on: Reference/Takeover.md.
   - A run cut off by the limit does not use one of the task's retries.
   - Adaptive routing ignores exits 4, 6, 7, 8 and 10, so quota never raises effort.
   - Measured on this account (2026-09-30/10-01): one GPT-6 Astra high-effort dispatch used the window in about 35 minutes, and two in parallel used it in about 19. Under that limit, prefer one Codex task at a time, and spend Codex quota first on work only a second model can do, such as independent verification.

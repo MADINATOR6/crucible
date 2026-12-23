@@ -22,7 +22,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 
 Before the plan, the brief or the first file, by whoever writes it:
 
-1. **Which:** one main playbook, the one for what the user or client holds in the end. Then at most two helpers, each for one named step. Many guides help less than one short one (measured on other tasks: [SkillsBench](https://arxiv.org/abs/2602.12670)).
+1. **Which:** one main playbook, the one for what the user or client holds in the end. Then at most two helpers, each for one named step. Three together is the limit: in [SkillsBench](https://arxiv.org/abs/2602.12670) (87 tasks) skills with at most three modules beat larger collections. That it holds for our guides too is our reading, not measured.
 2. **Why:** read "Pick it when" and "Not for". `node scripts/check-playbooks.mjs --cards` prints both for every playbook on one page, `--cards <name> <name>` the steps too.
 3. **Write it down** in the task file or brief: `Playbooks: video-ad (main: offer, script, openings), edit-video (cutting the talk). Not beat-edit: somebody speaks.`
 4. **How:** read the main one whole before you start, a helper when its step comes. Where two disagree the main one wins, but rules on law, privacy, money and rights always win.
@@ -31,20 +31,21 @@ Before the plan, the brief or the first file, by whoever writes it:
 
 | The project | Main | Helpers, each at its step | Not this one, and why |
 | --- | --- | --- | --- |
-| A sample page to win a client | Client demos | Showpiece for building and checking the page | Scroll site: an owner wants to try something, not watch |
-| A page, tool or invitation for guests or a paying client | Showpiece | Veo's picture part if a photo is missing | Client demos: it is about winning somebody |
-| A page where scrolling plays one change | Scroll site | Higgsfield or Veo for the clips | Showpiece: people do not work with this page |
-| Anything about a home for sale or rent | The one for the page or film | Property pages, always and first. Client demos section 4 for a 3D walk in the browser | Blender: it renders pictures, a visitor cannot walk in them |
-| An advert | Video ad | Edit video if somebody speaks, Beat edit if it is cut to music, Veo or Higgsfield for missing shots | Those alone: they cut well and sell nothing |
-| A film from a recording | Edit video | none | Veo: nothing new has to be made |
-| Clips cut to music, nothing sold | Beat edit | none | Video ad: there is no offer |
-| A drawn film | 2D animation | Creature motion for a long body, Veo for shots | Blender: it is 3D |
-| A 3D scene or a rendered picture | Blender | none | Generate: the camera must be exact |
-| Study notes | Nursing notes | none | Anything that sends course text away |
-| A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | The security guides, unless security is the job |
-| Several large parts at once | The one for each part | [Dots](Dots.md) for the brief | One guide collection for all helpers |
+| A sample page to win a client | `client-demos`, read first: trade, offer, facts | `showpiece` for building and checking the page | `scroll-site`: an owner wants to try something, not watch |
+| A page, tool or invitation for guests or a paying client | `showpiece` | the picture part of `veo` if a photo is missing | `client-demos`: it is about winning somebody |
+| A page where scrolling plays one change | `scroll-site` | `higgsfield` or `veo` for the clips | `showpiece`: people do not work with this page |
+| Anything about a home for sale or rent | the one for the page or film | `property-pages`, always and first; `client-demos` section 4 for a 3D walk in the browser | `blender`: it renders pictures, a visitor cannot walk in them |
+| An advert | `video-ad` | `edit-video` if somebody speaks, or `beat-edit` if it is cut to music; `veo` or `higgsfield` for missing shots | those alone: they cut well and sell nothing |
+| A film from a recording | `edit-video` | none | `veo`: nothing new has to be made |
+| Clips cut to music, nothing sold | `beat-edit` | none | `video-ad`: there is no offer |
+| A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
+| A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
+| Single pictures or clips for something else | none, use the plan's own picture tool (section 3) | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
+| Study notes | `nursing-notes` | none | anything that sends course text away |
+| A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
+| Several large parts at once | the one for each part | [Dots](Dots.md) for the brief | one collection of guides for all helpers |
 
-No row fits: work without a playbook, and write one afterwards if the job will come back.
+The short names are the ones `--cards` and a skill's `/name` take. No row fits: work without a playbook, and write one afterwards if the job will come back.
 
 ## 1. Pages and demos
 

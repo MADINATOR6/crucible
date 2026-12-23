@@ -21,9 +21,16 @@ Any AI that starts a project names its main playbook, its helpers and the reason
 
 ## Done When
 
-- [ ] The same 16 cases, answers fixed beforehand, given to fresh helpers with the old rules and with the new ones.
-- [ ] `node scripts/check-playbooks.mjs`, its `--test`, `node scripts/find-work.mjs --test`, `node .agents/lessons-hook.mjs --check` and `node scripts/check-sources.mjs "Reference/Writing a brief.md"` pass.
-- [ ] AGENTS.md stays under 24,000 bytes, also when merged with pull request 20.
+- [x] The same 16 cases, answers fixed beforehand, given to two fresh helpers with the old rules and two with the new ones. The writer of the change marked them, so read the marks as a guide:
+
+  | | Old rules | New rules |
+  | --- | --- | --- |
+  | Which playbooks (8 cases, two helpers) | 14 of 16 | 16 of 16 |
+  | What to do at a limit (8 cases, two helpers) | 7 of 16 | 16 of 16 |
+
+  With the old rules both waited 26 hours for Antigravity, both found no rule for Dots or for handing work back, and one allowed Codex to review a task it had half written.
+- [x] `node scripts/check-playbooks.mjs` (now also: every maker stands in the project table), its `--test`, `node scripts/find-work.mjs --test`, `node .agents/lessons-hook.mjs --check` and `node scripts/check-sources.mjs "Reference/Writing a brief.md"` pass.
+- [x] AGENTS.md stays under 24,000 bytes: 23,605, and 23,918 when merged with pull request 20.
 - [ ] Takeover cases for ccx pass on Linux in a merge with pull request 20, and fail with the old `scripts/ccx-core.ps1`.
 - [ ] Trial merges with the running branches: no conflict.
 - [ ] Checked by a fresh Claude helper.

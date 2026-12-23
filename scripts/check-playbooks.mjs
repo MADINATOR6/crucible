@@ -55,6 +55,12 @@ export function parsePlaybook(text, id) {
   return { ...out, faults };
 }
 
+// The makers (every type but check) that the project table does not name: nobody would choose them.
+export function notInTable(all, index) {
+  const table = /^## From a project to its playbooks$([\s\S]*?)(?=^## )/m.exec(index)?.[1] ?? '';
+  return all.filter((p) => p.type && p.type !== 'check' && !table.includes(`\`${p.id}\``));
+}
+
 // One page to choose from: the choice stays with the reader. With names, those playbooks in full; null when a name is unknown.
 export function cards(all, names = []) {
   const want = names.map((n) => n.toLowerCase()), known = (n) => all.some((p) => p.id === n);
@@ -88,6 +94,8 @@ function selfTest() {
   const two = [parsePlaybook(good, 'one'), { ...parsePlaybook(good.replace('- Name: A', '- Name: Z'), 'two'), path: 'Reference/Two.md' }];
   const card = [['every playbook, without steps', cards(two), ['one (video): B', 'Pick it when: C', 'Not for: D', 'Read: .claude/skills/one/SKILL.md', 'Read: Reference/Two.md'], '1. You'],
     ['the named one, with steps', cards(two, ['TWO']), ['two (video)', '1. You (approve): The credits', '2. Codex (credits): Make'], 'one (video)'], ['an unknown name', cards(two, ['one', 'three']) ?? 'refused', ['refused'], 'one (video)']];
+  const table = '# Index\n\n## From a project to its playbooks\n\n| Page | `one` | none |\n\n## 1. Pages\n\n`two`\n', left = notInTable([...two, { ...two[0], id: 'judge', type: 'check' }], table).map((p) => p.id).join();
+  card.push(['a maker outside the project table', `left: ${left}`, ['left: two'], 'judge']);
   for (const [what, got, has_, not] of card) if (!has_.every((t) => got.includes(t)) || got.includes(not)) { bad++; console.log(`FAIL cards, ${what}: ${got}`); }
   console.log(`${cases.length + card.length - bad} of ${cases.length + card.length} parser tests passed`);
   return bad ? 1 : 0;
@@ -110,6 +118,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // The index names every guide: one that is gone, or one that nobody can find, shows here.
   const index = fs.readFileSync(path.join(ref, 'Playbooks.md'), 'utf8'), at = (p) => p.path || `.claude/skills/${p.id}/SKILL.md`;
   for (const p of all) if (!index.includes(`\`${at(p)}\``)) p.faults.push('has no row in Reference/Playbooks.md');
+  for (const p of notInTable(all, index)) p.faults.push('is not in the table "From a project to its playbooks" in Reference/Playbooks.md');
   const lost = [...new Set([...index.matchAll(/`((?:\.claude\/skills|Reference)\/[^`<>]+\.md)`/g)].map((m) => m[1]))].filter((p) => !fs.existsSync(path.join(root, p)));
   for (const p of lost) all.push({ id: p, faults: ['stands in Reference/Playbooks.md, but the file is gone'] });
   const bad = all.filter((p) => p.faults.length);
