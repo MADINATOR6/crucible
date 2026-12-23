@@ -1349,8 +1349,10 @@ function Add-CcxFormerAuthor {
     # At a change of owner: the one who leaves counts as an author when the task's files changed since task add or the
     # last change of owner, and an author never reviews or verifies the task (Reference/Takeover.md). Work with no
     # known starting point, and work in folders Git ignores (media-out/), which no fingerprint sees, counts as changed.
-    # ponytail: it sees that files changed, not who typed, and only in the task's worktree or this checkout. A wrong
-    # hit costs one review by somebody else or a task-accept; name the typist per run if that comes up often.
+    # ponytail: it sees that files changed, not who typed, and only in the task's worktree or this checkout. Not seen:
+    # single ignored files inside a normal owned folder. Marked although innocent: the first owner of a task whose files
+    # somebody else had left changed at task add. A wrong hit costs one review by somebody else or a task-accept; name
+    # the typist per run if that comes up often.
     param($Task)
     $now = $null
     $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }

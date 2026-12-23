@@ -47,6 +47,8 @@ Accepted, with the reason:
 - The router lets a stand-in begin a high-risk task (it did before). Reference/Takeover.md says to ask first; ccx does not enforce it. `task done` still needs the reviews and, for critical work, the user.
 - The present owner may record a verifier row on its own task. That exception is older and has its own test (`verifier exception`); this change leaves it alone.
 
+A second, narrow look at the repairs held, with four small points: one repaired (headless Claude keeps its own reset time), two written into the comment of `Add-CcxFormerAuthor`, and one older gap left for a decision by Codex or the user: a complex task that was never properly started (`task update -Status active` instead of `task start`) and never changed hands can close on nobody's verifier and not on the user's yes either. The way out today is `ccx task start` at the beginning.
+
 INTENT: no old test changed, except that the brief test now also looks for `playbooks:`.
 TWINS: searched every place that decides on a reviewer by the present owner alone (`$Task.owner -eq`, `$task.owner` in `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1`) - found 1 other site: the guard the launcher asks before a review by Antigravity (`Get-CcxReviewBlockCore`). Repaired too.
 Untested: the three Windows suites and a real run at a limit - next owner: Codex or the user, on the PC.
