@@ -128,7 +128,7 @@ function runList(list, depth, from = 0) { // from: the status before it, which a
   let status = from, before = from, run = true, neg = false;
   // For each open group its pipeline's !, the status before it, where it closes, and whether it is a shell of its own: ( ) is, and so is a { } in a pipeline or before &.
   const groups = [];
-  const inner = (script, from = 0) => (depth < 3 ? runList(shellList(script), depth + 1, from) : { real: false, status: null }); // deeper is not read
+  const inner = (script, from = 0) => (depth < 3 ? runList(shellList(script), depth + 1, from) : { real: false, status: null, ended: true }); // deeper is not read: an exit there may end the list
   for (let k = 0; k < items.length; k++) {
     const it = items[k];
     if (typeof it === 'string') {
@@ -146,7 +146,8 @@ function runList(list, depth, from = 0) { // from: the status before it, which a
     const piped = items[k - 1] === '|', pipes = items[k + 1] === '|';
     if (!piped) { before = status; neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
     const set = (x) => { status = neg && !pipes ? turned(x) : x; };
-    let got = 0; for (const s of it.subs || []) { const r = inner(s, piped ? before : status); if (!r || r.real) return r; got = r.status; }
+    // What a command substitutes runs first. Whether that changes the status the command itself finds differs between shells.
+    let got = 0, was = piped ? before : status; for (const s of it.subs || []) { const r = inner(s, was); if (!r || r.real) return r; got = r.status; if (got !== was) was = null; }
     const at = commandAt(it); if (at >= it.length) { if (!opens(items[k + 1])) set(got); continue; } // x=$(false) gives the status of what it substitutes
     const alone = !piped && !pipes && items[k + 1] !== '&'; // in the list's own shell, so an exit there ends it
     if (it[at].startsWith('((')) { set(null); continue; } // a sum: its status is not worked out, and dash reads two subshells
@@ -154,10 +155,10 @@ function runList(list, depth, from = 0) { // from: the status before it, which a
     const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin }), ((piped && saidTo(items, k)) || []).slice(0, 1)) : [];
     let code; // the status of a command that checks nothing; undefined: a check
     let ends = name === 'exit' || it.slice(0, at).includes('exec'); // exit, exec true, eval 'exit 0'
-    if (scripts.length) for (const s of scripts) { const r = inner(s, name === 'eval' ? (piped ? before : status) : 0); if (!r || r.real) return r; code = r.status; ends ||= name === 'eval' && r.ended === true; }
+    if (scripts.length) for (const s of scripts) { const r = inner(s, name === 'eval' ? was : 0); if (!r || r.real) return r; code = r.status; ends ||= name === 'eval' && r.ended === true; }
     else if (NOOP.test(name) || (name === 'cat' && it.stdin != null && it.slice(at + 1).every((w) => w.startsWith('-')))) code = 0; // cat <<E only repeats its text
     else if (name === 'false') code = 1;
-    else if (name === 'exit') code = it.length > at + 1 ? (/^\d{1,9}$/.test(it[at + 1]) ? Number(it[at + 1]) & 255 : null) : piped ? before : status; // a bare exit gives the status before its pipeline
+    else if (name === 'exit') code = it.length > at + 1 ? (/^\d{1,9}$/.test(it[at + 1]) ? Number(it[at + 1]) & 255 : null) : was; // a bare exit gives the status before its pipeline
     if (code === undefined) return { real: true };
     if (!ends || !alone) { set(code); continue; } // a pipeline's part is a subshell of its own
     while (groups.length && !groups.at(-1).own) groups.pop();

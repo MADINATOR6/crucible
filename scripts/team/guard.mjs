@@ -108,11 +108,12 @@ export function shellList(s, text = false) { // text: s is expanded, not run (a 
   // The $(...) and `...` in text that sh expands but does not run.
   const inText = (text) => shellList(text, true).flatMap((c) => c.subs || []);
   // What stands between double quotes from i on (all: to the end, where a " is a character like any other), and the index after it.
+  // Outside quotes bash keeps the \ of a \" in backticks and dash drops it, so both readings are taken.
   const expanded = (i, all) => {
     while (i < s.length && (all || s[i] !== '"')) {
       if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; }
       else if (s[i] === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w += s.slice(i, j); i = j; }
-      else if (s[i] === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$"])/g, '$1')); w += s.slice(i, e + 1); i = e + 1; }
+      else if (s[i] === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$"])/g, '$1')); if (all) sub(s.slice(i + 1, e).replace(/\\([\\`$])/g, '$1')); w += s.slice(i, e + 1); i = e + 1; }
       else w += s[i++];
     }
     return i;
