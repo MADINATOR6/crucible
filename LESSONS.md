@@ -10,7 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
-- 2026-12-23 [claude] [agents] A role text ("you are a senior tester") gave page testers nothing: 17 of 18 serious faults without one, 17 with our own, 14 with a public one. Put the words into the order: what it is for, who gets hurt, exact steps, at most ten (source: Reference/Skills reviewed.md)
+- 2026-12-23 [claude] [review] Let an AI that has never seen the app use it, forbidden to read the project: 16 faults that 652 green checks missed. A role text adds nothing (17 of 18 without one): ask who gets hurt, exact steps, at most ten. Repair, then a new stranger (source: Reference/Teaching apps.md; Skills reviewed.md)
 - 2026-12-23 [claude] [selling] When clients are wanted, first count the real talks since the last demo: more demos and prospect lists find nobody. For cold email quote the Act itself; two earlier packs contradicted each other because neither did (source: SELL-1)
 - 2026-12-23 [claude] [limits] An AI at its limit stops in the middle of a sentence and hands over nothing. Tick, write the `Next:` line and commit after every finished item; the next AI starts from the files, not from the chat (source: Reference/Takeover.md)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)

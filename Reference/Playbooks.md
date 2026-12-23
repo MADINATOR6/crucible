@@ -44,6 +44,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
 | A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
 | Single pictures | the picture part of `veo`, on the Google plan | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
+| An app that teaches with a model to turn, open and be asked about | `teaching-apps`: sources, views, checks | `showpiece` for the page itself | `nursing-notes`: it makes pages to read |
 | Study notes | `nursing-notes` | none | anything that sends course text away |
 | A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
 | Finding a buyer for any kind above | `finding-clients`: section 4 for the kind, 3 and 5 for the way and the words | `client-demos` sections 1 and 2 for the trade and its facts | another demo, when nobody has been asked since the last one |
@@ -58,6 +59,7 @@ The short names are the ones `--cards` and a skill's `/name` take. No row fits: 
 | [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) `/showpiece` | Any page a client, customer or guest will see. The base for everything in this category | `.claude/skills/showpiece/SKILL.md` |
 | [Model pages](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/MODELS.md) | Which good page to learn from for which job | `.claude/skills/showpiece/MODELS.md` |
 | [Client demos](Client%20demos.md) | A demo for a trade, with an invented business: idea, facts, own look, 3D scene, one file for the phone | `Reference/Client demos.md` |
+| [Teaching apps](Teaching%20apps.md) | An app that teaches: a 3D model to explore, how it works, what goes wrong, questions, each fact with a source | `Reference/Teaching apps.md` |
 | [Property pages](Property%20pages.md) | What is allowed on a page or film about homes for sale or rent, New South Wales and the Philippines | `Reference/Property pages.md` |
 | [Scroll site](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/scroll-site/SKILL.md) `/scroll-site` | A page that plays a film while you scroll | `.claude/skills/scroll-site/SKILL.md` |
 
