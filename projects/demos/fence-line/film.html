@@ -23,7 +23,7 @@ iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
 <h1 class="big" data-from="2.6" data-to="5.05">Now your customer pulls a&nbsp;peg. The&nbsp;fence follows.</h1>
 <h1 class="big" data-from="5.1" data-to="7.1">They pick timber or&nbsp;steel.</h1>
 <h1 class="big" data-from="7.15" data-to="8.95">Old fence out? One&nbsp;tap.</h1>
-<h1 class="board" data-from="9.05" data-to="10.4" data-way="cut">They press Send. You&nbsp;have&nbsp;it.</h1>
+<h1 class="board" data-from="9.05" data-to="10.4" data-way="cut">Name, number, Send. You&nbsp;have&nbsp;it.</h1>
 <section id="phone" data-from="10.4" data-to="14.1" data-way="cut"><b>From your website</b><p class="msg" id="land"></p></section>
 <section class="end" data-from="14.1" data-way="cut">Know the job before you start the&nbsp;ute.<p>Your name. Your panel sizes. The&nbsp;price stays with&nbsp;you.</p><span class="do">Reply and I’ll make&nbsp;yours.</span><small>Lomandra Fence &amp; Gate is an example, not a real business.</small></section>
 <script src="../tools/film.js"></script>
@@ -31,7 +31,8 @@ iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
 const app = page(document.querySelector('iframe')), $ = s => app.el(s), veil = document.getElementById('veil'), land = document.getElementById('land'), peg = i => app.doc.querySelectorAll('.peg')[i];
 let first = true, back = false;
 // the message on the owner's phone: the lines of the docket that answer the opening, word for word, up to the first bracket or detail
-const lines = () => { const all = $('#text').value.split('\n'); return ['Fence:', 'Line:', 'About', 'Gate:', 'Old fence'].map(has => { const l = all.find(l => l.startsWith(has)); if (!l) throw new Error('no line ' + has); return l.split(/ \(|, in side|\. /)[0].replace(/(\d) (?=m\b|posts|panels|corners|sides)/g, '$1\u00a0'); }); };
+const lines = () => { const all = app.run('letter()').split('\n'); return ['From:', 'Fence:', 'Line:', 'About', 'Gate:', 'Old fence'].map(has => { const l = all.find(l => l.startsWith(has)); if (!l) throw new Error('no line ' + has); return l.split(/ \(|, in side|\. /)[0].replace(/(\d) (?=m\b|posts|panels|corners|sides|\d{3}\b)/g, '$1\u00a0'); }); };
+const WHO = [['#who-name', 'Kim', 9.2, 9.4], ['#who-phone', '0491 570 006', 9.4, 9.85]];   // a number Australia keeps for films and books
 film({ seconds: 17.6, size: [1080, 1920], date: '2027-02-12T09:30:00',
   hands: [
     { from: 3.15, to: 4.5, at: () => app.point(peg(3)), by: () => [-62, 16] },
@@ -41,6 +42,7 @@ film({ seconds: 17.6, size: [1080, 1920], date: '2027-02-12T09:30:00',
     { from: 10.05, to: 10.18, at: () => app.point('#share') },
     { from: 15.1, to: 16.6, at: () => app.point(peg(3)), by: () => [36, -8] }],
   draw(t) {
+    for (const [id, text, a, b] of WHO) if (t >= a) $(id).value = text.slice(0, Math.ceil(text.length * Math.min(1, (t - a) / (b - a))));
     veil.style.transform = `translateY(${-100 * ramp(t, 2.3, 2.7)}%)`;
     if (first) { first = false; $('.head').style.visibility = 'hidden'; }
     if (t >= 14.1 && !back) { back = true; app.win.scrollTo({ top: 0, behavior: 'instant' }); }
