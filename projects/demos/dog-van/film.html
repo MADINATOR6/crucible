@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: just a quick wash?</title>
+<!-- A 16.4 second film for the owner of a mobile dog grooming van. node projects/demos/tools/film.mjs projects/demos/dog-van/film.html
+     0 "Just a quick wash, please!" on the closed van doors  1.6 the doors open on a matted dog  3.2 the same doors open on the page: knots  5.7 nervous  7.2 a full clip, and the dog shows it  8.9 the owner of the dog presses Send  10.3 it is on the groomer's phone  13.4 end beside the clipped dog -->
+<style>
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#2b1a2a;font-family:Hanken,sans-serif;color:#25121f}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+.say,#doors,#lintel,#land,#end,#slip{position:absolute;pointer-events:none}
+.say,h1{font-family:Rammetto,sans-serif;font-weight:400;letter-spacing:-.01em}
+.say{left:16px;right:10px;top:42px;font-size:32px;line-height:1.16}
+#lintel{left:0;right:0;top:0;height:176px;background:linear-gradient(#2b1a2a 86%,#2b1a2a00)}
+/* the back of the van: two doors, a seam, rivets, a lever */
+#doors{inset:0;overflow:hidden}.door{position:absolute;top:0;bottom:0;width:203px;background:radial-gradient(circle at 50% 45%,#ffe0c0 0 2px,#c44e18 3px 4.500px,#0000 5px) 0 0/50.750px 100%,linear-gradient(100deg,#ff9f5c,#f27a33 50%,#d2541c);background-size:50.750px 72px,100% 100%;box-shadow:inset 0 0 0 3px #a93f10,inset 0 0 22px #a93f1088}
+.door.l{left:0}.door.r{right:0}.door::after{content:"";position:absolute;top:458px;width:20px;height:104px;border-radius:10px;background:linear-gradient(90deg,#8b7f8c,#f4eff3 45%,#7b6e7c);box-shadow:0 4px 8px #0006}.door.l::after{right:14px}.door.r::after{left:14px}
+#slip{left:18px;right:18px;top:96px;background:#c9e9f6;padding:32px 20px 34px;box-shadow:0 14px 30px #5a1a0a99;font:400 34px/1.16 Rammetto,sans-serif}
+#slip::before,#slip::after{content:"";position:absolute;left:0;right:0;height:11px;background:repeating-linear-gradient(90deg,#5fa9c9 0 4px,#a9d9ec 4px 8px)}#slip::before{top:8px}#slip::after{bottom:8px}
+#slip small{display:block;font:700 19px/1.2 Hanken,sans-serif;color:#35566a;margin-bottom:9px}
+#land{inset:0;background:linear-gradient(120deg,#ff9f5c,#f27a33 45%,#d2541c)}
+#card{position:absolute;left:14px;right:14px;top:146px;background:#fbfeff;border-radius:22px;padding:15px 16px 18px;box-shadow:0 16px 40px #5a1a0aa0}
+#card h2{display:flex;align-items:center;gap:10px;font-weight:700;font-size:23px;line-height:1.05;padding-bottom:11px;margin-bottom:11px;border-bottom:2px dashed #8ecbe4}#card h2 svg{width:40px;height:40px;flex:none}#card h2 span{display:block;font-weight:500;font-size:17px;color:#35566a}
+#card p{font-weight:700;font-size:24.500px;line-height:1.2;letter-spacing:-.01em}#card p+p{margin-top:8px}#card p span{padding:1px 5px 2px;margin:0 -5px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(#ffc48f,#ffc48f) 0 0/0 100% no-repeat}#card p.dots{font-size:20px;line-height:11px;color:#35566a}
+#end{inset:0}#end::before{content:"";position:absolute;left:0;right:0;top:360px;bottom:0;background:#2b1a2a;border-top:6px solid #8ecbe4}
+#end h1{position:absolute;left:18px;right:8px;top:390px;color:#fff4e6;font-size:35px;line-height:1.16}#end h1 b{font-weight:400;color:#ff9f5c}
+#end p{position:absolute;left:18px;right:18px;top:494px;color:#fff4e6;font-weight:600;font-size:22.500px;line-height:1.25}
+#end span{position:absolute;left:18px;top:566px;background:#ff9f5c;border-radius:11px;box-shadow:0 5px #b8480f;font-weight:700;font-size:27px;line-height:1;padding:17px 18px 19px;white-space:nowrap}
+#end small{position:absolute;left:18px;right:18px;top:650px;color:#e6d3dc;font-weight:500;font-size:17.500px;line-height:1.25}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="lintel" data-from="8.9" data-to="10.3" data-way="own"></div>
+<h1 class="say" style="font-size:42px" data-from="1.85" data-to="3.2" data-way="own">Just a wash?</h1>
+<h1 class="say" data-from="3.55" data-to="5.65">Your page asks first. Knots?</h1>
+<h1 class="say" data-from="5.7" data-to="7.15">Nervous?<br>They say so.</h1>
+<h1 class="say" data-from="7.2" data-to="8.85">Full clip?<br>You both see&nbsp;it.</h1>
+<h1 class="say" style="color:#fff4e6" data-from="8.95" data-to="10.3">They press Send. You have&nbsp;it.</h1>
+<div id="land" data-from="10.3" data-to="13.4" data-way="cut"><h1 class="say">It’s on your phone.</h1><div id="card"><h2><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2b1a2a"/><circle cx="20" cy="15" r="6.500" fill="#fff4e6"/><path d="M8 33c1-8 6-11 12-11s11 3 12 11a19 19 0 0 1-24 0Z" fill="#fff4e6"/></svg><b>Customer<span>from your own website</span></b></h2><div></div></div></div>
+<div id="end" data-from="13.4" data-way="cut"><h1>Know the knots <b>before you&nbsp;drive.</b></h1><p>Your name, your jobs, your weight&nbsp;classes.</p><span>Reply and I’ll make yours.</span><small>Puddlewhisk is an example, not&nbsp;a&nbsp;real&nbsp;business.</small></div>
+<div id="doors"><div class="door l"></div><div class="door r"></div></div>
+<div id="slip" data-from="0" data-to="2" data-way="own"><small>New message, 7:40 am</small>“Just a quick wash for Biscuit, please!”</div>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = s => document.querySelector(s);
+let ready = false, lines = null, asked = false, home = false, sent = 0;
+// the page's own typefaces
+my('iframe').addEventListener('load', () => { for (const s of app.doc.styleSheets) for (const r of s.cssRules) if (r.type === 5) document.head.append(Object.assign(document.createElement('style'), { textContent: r.cssText })); });
+const y = e => $(e).getBoundingClientRect().top + app.win.scrollY, pick = (name, v) => () => app.point($(`#mat input[name=${name}][value="${v}"]`).nextElementSibling, .7, .6);
+film({ seconds: 16.4, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 4.4, to: 4.52, at: () => app.point('[data-all="all"]', .7, .6) },
+    { from: 5.45, to: 5.57, at: () => app.point('#next', .7, .5) },
+    { from: 6.1, to: 6.22, at: pick('mood', 2) },
+    { from: 6.95, to: 7.07, at: () => app.point('#next', .7, .5) },
+    { from: 7.75, to: 7.87, at: pick('job', 'clip') },
+    { from: 9.8, to: 9.92, at: () => app.point('#share', .7, .6) }],
+  draw(t) {
+    if (!ready) { ready = true; app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: 'header,.say,#tag,#undo,.bare #spots,.bare #towel,.last .walk{visibility:hidden!important}html{scroll-behavior:auto!important}' }));
+      app.run("example = false; s = { ...nothing(), size: 1, breed: 'Cavoodle', coat: 2, last: 7, mat: [2, 2, 2, 2, 2] }; step = 2; save(); render()"); $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; $('#who-place').dispatchEvent(new app.win.Event('input', { bubbles: true })); }   // a number kept free for films
+    // the doors: open on the dog, shut, open on the page
+    const o = t < 3.35 ? ramp(t, 1.62, 1.95) - ramp(t, 3.12, 3.32) : ramp(t, 3.42, 3.72); my('.door.l').style.transform = `translateX(${-o * 206}px)`; my('.door.r').style.transform = `translateX(${o * 206}px)`; my('#doors').style.visibility = o < 1 ? 'visible' : 'hidden';
+    const g = ramp(t, 1.55, 1.8); my('#slip').style.transform = `translateY(${-g * 420}px) rotate(${-1.2 - g * 6}deg)`; my('h1.say').style.opacity = ramp(t, 1.85, 2) - ramp(t, 3.1, 3.2);
+    if (t >= 3.33 && !asked) { asked = true; app.run("s = { ...s, mat: [0, 0, 0, 0, 0], matAll: null }; past = []; save(); render()"); }
+    // on a phone as low as this film the last question lies under the bar with the next button, so the bar steps aside there
+    $('html').classList.toggle('bare', t < 3.33 || t >= 13.4); $('html').classList.toggle('last', t >= 7.2 && t < 8.9);
+    if (t < 3.33) app.zoom(1.6, [258, 460], -56, 264);
+    else if (t < 8.9) app.zoom(1);
+    else if (t < 10.3) { sent ||= app.win.scrollY + 1; app.win.scrollTo(0, lerp(y('#letter') - 180, y('#share') - 560, ramp(t, 9.2, 9.6))); }
+    else if (t < 13.4) {
+      // word for word out of the page's own letter, at this moment; three dots where something is left out
+      if (!lines) { const all = app.run('letter()').split('\n'), box = my('#card div'), dots = () => box.append(Object.assign(document.createElement('p'), { className: 'dots', textContent: '…' }));
+        lines = [['From', 10.75, false], ['Size', 11.15, true], ['Breed', 11.5, false], ['Knots', 11.85, true], ['Handling', 12.2, false], ['Groom wanted', 12.55, false]].map(([has, at, gap]) => { const l = all.find(x => x.startsWith(has)); if (!l) throw new Error('no line ' + has); if (gap) dots(); const p = document.createElement('p'), s = document.createElement('span'); s.textContent = l; p.append(s); box.append(p); return { s, at }; }); dots(); }
+      const k = 1 - Math.min(1, (t - 10.3) / .28), buzz = t > 10.55 && t < 10.9 ? Math.sin((t - 10.55) * 90) * 3 * (1 - (t - 10.55) / .35) : 0; my('#card').style.transform = `translate(${buzz}px, ${k ** 3 * 600}px)`;
+      for (const l of lines) l.s.style.backgroundSize = `${100 * ramp(t, l.at, l.at + .28)}% 100%`; }
+    else { if (!home) { home = true; app.win.scrollTo(0, 0); } app.zoom(1.35 + (t - 13.4) * .012, [258, 446], -50, -82); }
+    my('#lintel').style.opacity = 1;
+  } });
+</script></body></html>
