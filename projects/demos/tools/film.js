@@ -2,7 +2,7 @@
 //   <iframe src="index.html"></iframe> <h1 data-from="0" data-to="2.4">Pull a peg.</h1> <script src="../tools/film.js"></script>
 //   const app = page(document.querySelector('iframe'));
 //   film({ seconds: 15, size: [1080, 1920], hands: [{ from: 1, to: 2.2, at: () => app.point('#peg'), by: () => [60, -90] }], draw(t) { app.zoom(1 + ramp(t, 3, 4)); } });
-// seconds: the length. size: pixels of the film; the page itself is 3/8 of that wide (405 for 1080), or `wide`. date: what the page takes for today.
+// seconds: the length. size: pixels of the film; the page itself is 3/8 of that wide (405 for 1080), or `wide`. date: what the page takes for today, in Sydney time on every computer.
 // warm: seconds the page runs before the film begins, 2 without a word from you; its own opening show is stopped first, unless you write show: true. draw(t): called for every picture, with the second of the film.
 // hands: real touches. at() and by() answer in film pixels of the page (CSS px) when the touch begins. A tap: { from: 2, to: 2.12, at }.
 // sound: [{ file: 'x.wav', at: 0, gain: .6 }], beside film.html. Opened in a browser, the page plays by itself without the hand.

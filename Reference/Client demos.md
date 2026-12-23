@@ -134,7 +134,7 @@ A demo needs somebody who opens it. A film of 12 to 17 seconds plays by itself, 
 
 `node projects/demos/tools/film.mjs projects/demos/<name>/film.html` (add `--draft` for half size, `--still 0.5,3,9` for single pictures)
 
-It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a second beside it. The recorder holds the page's clock, so the film is smooth on the slowest computer, and its finger is a real touch: the page answers as it would to a customer. `tools/film.js` says how to write one; `fence-line/film.html` is a finished example.
+It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a second beside it. Until it is done the film is called `<name>.part.mp4` and the older one stays; a cut with `--from` and `--to` gets `-part` in its name. What the page complains of (an error, a missing file, an address on the internet) is named at once and again at the end. The recorder holds the page's clock, so the film is smooth on the slowest computer, and its finger is a real touch: the page answers as it would to a customer. `tools/film.js` says how to write one; `fence-line/film.html` is a finished example.
 
 1. **It speaks to the owner,** not to the owner's customers: their trouble in the words that land in their inbox, the page doing its one thing under a finger, the message on their phone, one sentence and one request. The question of the opening is the one the end answers.
 2. **Words never lie on busy parts of the page.** Open on a plain board from the page's own world and let it lift off the picture; hide the page's own headline while yours stands there.
