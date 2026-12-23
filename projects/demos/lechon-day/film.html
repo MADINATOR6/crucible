@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: who turns the spit now?</title>
+<!-- A 16 second film for the owner of a lechon pit. node projects/demos/tools/film.mjs projects/demos/lechon-day/film.html -->
+<style>
+@font-face{font-family:Caprasimo;src:url(caprasimo.woff2) format("woff2")}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#120b08;color:#2b1608;font-family:Figtree}
+body>:not(iframe){pointer-events:none}iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+#night{position:absolute;inset:0;background:linear-gradient(#120b08 54%,#120b08e0 60%,#120b0800 70%)}
+/* torn from the roll of brown paper: a call that somebody wrote down, and later the film's own sentence */
+.scrap{position:absolute;padding:15px 22px 18px;font:400 35px/1.08 Caprasimo;background:linear-gradient(100deg,#d3a56b,#c79a62 45%,#cfa36c 60%,#bd8f57);filter:drop-shadow(0 8px 10px #0009);clip-path:polygon(0 5%,3% 0,17% 3%,34% 0,52% 4%,71% 1%,88% 4%,100% 1%,99% 30%,100% 62%,98.6% 97%,84% 100%,66% 96%,49% 100%,31% 97%,14% 100%,1% 96%,1.4% 64%,0 38%)}
+.scrap{font-size:33px}.say{left:16px;top:46px;width:373px;height:104px;display:grid;place-items:center;text-align:center;padding:12px 14px 15px}
+#who{position:absolute;left:24px;right:20px;top:74px;font:400 65px/1 Caprasimo;color:#fff3dc}#who b{font-weight:400;color:#ff9a4a}
+#lid{position:absolute;left:0;right:0;top:0;height:134px;background:#120b08;box-shadow:0 10px 24px #120b08}
+/* the one message, where the three calls hung */
+#chat{position:absolute;left:0;right:0;top:0;height:720px;color:#fff3dc;padding:58px 20px 0;font:400 35px/1.08 Caprasimo}
+#card{margin-top:20px;background:linear-gradient(100deg,#dcb47e,#cfa36c 60%,#d3a56b);color:#2b1608;border-radius:22px 22px 22px 5px;padding:15px 18px 19px;box-shadow:0 12px 26px #000a;transform-origin:0 100%}
+#card b{display:block;font:800 19px/1 Figtree;margin-bottom:9px;color:#7c2a08}#card p{font:650 25px/1.2 Figtree;margin-top:4px}#card span{background:linear-gradient(#d23c08,#d23c08) no-repeat 0 100%/0 4px;padding-bottom:1px}
+#end{position:absolute;left:-6px;right:-6px;top:-10px;height:436px;padding:64px 26px 0;font:400 41px/1.04 Caprasimo;background:linear-gradient(100deg,#d3a56b,#c79a62 45%,#cfa36c 60%,#bd8f57);clip-path:polygon(0 0,100% 0,100% 97%,88% 99%,76% 96.5%,61% 99.5%,45% 97%,30% 100%,14% 97.4%,0 99%)}
+#end p{font:650 25px/1.22 Figtree;margin-top:13px}#end .do{display:inline-block;margin-top:15px;background:#2b1608;color:#fff3dc;padding:13px 17px 16px;border-radius:5px 9px 6px 8px;font:400 25px/1 Caprasimo;white-space:nowrap}#end small{display:block;text-wrap:balance;font:600 16px/1.3 Figtree;margin-top:13px}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="night" data-from="0" data-to="13.3" data-way="own"></div>
+<p class="scrap" style="left:18px;top:48px" data-from="0" data-to="2.3" data-way="own">Lechon for 100.<br>How many kilos?</p>
+<p class="scrap" style="left:120px;top:150px" data-from="0.4" data-to="2.3" data-way="own">Whole or<br>chopped?</p>
+<p class="scrap" style="left:18px;top:252px" data-from="0.8" data-to="2.3" data-way="own">What time do<br>we collect?</p>
+<div id="lid" data-from="6.75" data-to="10.02" data-way="own"></div>
+<h1 id="who" data-from="1.8" data-to="3.1">Who turns the <b>spit</b> now?</h1>
+<p class="scrap say" data-from="3.2" data-to="4.6">They turn the spit on&nbsp;your&nbsp;website.</p>
+<p class="scrap say" data-from="4.65" data-to="6.75">More guests,<br>earlier fire.</p>
+<p class="scrap say" data-from="6.8" data-to="8.9">Whole or chopped?<br>One&nbsp;tap.</p>
+<p class="scrap say" data-from="8.95" data-to="10.4">They press Send. It’s in your&nbsp;messages.</p>
+<div id="chat" data-from="10" data-to="13.3" data-way="own"><span data-from="10.45" data-to="13.3">One message. The<br>spit keeps turning.</span><div id="card"></div></div>
+<section id="end" data-from="13" data-way="own">Know the order before you light the&nbsp;coals.<p>Your sizes, your roasting hours, your&nbsp;name.</p><span class="do">Reply and I’ll make yours.</span><small>Lola Ising’s Lechon is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+setTimeout(() => app.run(`date.value='2027-05-15';setGuests(40);turn.x=40;idleAt=0`), 700);   // while the page warms up: a smaller order is on the pit
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = id => document.getElementById(id), scraps = [...document.querySelectorAll('.scrap')].slice(0, 3), once = {}, first = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+// lines of the page's own message, word for word; an ellipsis where something is left out
+const told = want => { const all = app.run('letter()').split('\n'); return want.map(([start, cut]) => { const l = all.find(x => x.startsWith(start)); if (!l) throw new Error('not in the message: ' + start); return cut && l.includes(cut) ? l.slice(0, l.indexOf(cut)) + ' …' : l; }); };
+// the page's message box, small enough for the film: whole lines only, from the one that starts with `start`
+const box = (sel, start, rows) => { const n = $(sel), st = app.win.getComputedStyle(n), lh = parseFloat(st.lineHeight), probe = app.doc.createElement('div'); if (parseFloat(st.borderTopWidth)) n.style.outline = `${st.borderTopWidth} solid ${st.borderTopColor}`;
+  Object.assign(n.style, { fieldSizing: 'fixed', minHeight: 0, maxHeight: 'none', boxSizing: 'border-box', paddingBlock: 0, borderBlock: '12px solid transparent', height: rows * lh + 24 + 'px', overflow: 'hidden', resize: 'none' });
+  for (const p of ['font', 'letterSpacing', 'overflowWrap', 'wordBreak', 'lineHeight']) probe.style[p] = st[p]; probe.style.cssText += `;white-space:pre-wrap;position:absolute;visibility:hidden;width:${n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)}px`; probe.textContent = n.value.slice(0, n.value.indexOf(start)); app.doc.body.append(probe); n.scrollTop = Math.round(probe.offsetHeight / lh) * lh; probe.remove(); };
+const to = y => app.win.scrollTo({ top: y, behavior: 'instant' }), topOf = e => $(e).getBoundingClientRect().top + app.win.scrollY; let base;
+film({ seconds: 16.6, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  // 3.2 px of the page are one guest: 40 to 100
+  hands: [{ from: 4.5, to: 6.1, at: () => app.point([92, 442]), by: () => [60.4 * 3.2 * 1.04, 6] }, { from: 7.65, to: 7.77, at: () => app.point('[name=style][value=chopped]', .9) }, { from: 9.55, to: 9.67, at: () => app.point('#share', .8) }],
+  draw(t) {
+    first('open', () => { app.doc.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); $('#over').style.opacity = 0; for (const s of ['.bar', '.on-spit', '#turnme', '.toorder']) $(s).style.visibility = 'hidden'; });
+    // the calls land one after the other, then they go into the fire
+    scraps.forEach((e, i) => { const a = i * .4, k = ramp(t, a, a + .12), f = Math.max(0, t - 1.55 - (2 - i) * .05), lean = [-3, 2.4, -1.6][i]; e.style.transform = `translate(${i * 14 * f * 3}px, ${f * f * 2600}px) rotate(${lean + f * [60, -80, 50][i]}deg) scale(${(i ? 1.35 - .35 * k : 1) * Math.max(.2, 1 - f * 1.1)})`; });
+    my('night').style.opacity = t < 9 ? 1 - ramp(t, 3, 3.4) : ramp(t, 10, 10.05);
+    if (t < 6.8) { $('#over').style.opacity = ramp(t, 3.1, 3.4) - ramp(t, 6.6, 6.8); const near = 1 - ramp(t, 2.95, 3.45); app.zoom(1.04 + near * .62, [180, 400], near * 42, 130 - near * 2); }
+    if (t >= 6.7 && t < 8.95) { first('leaf', () => { for (const s of ['#date', '#road']) $(s).closest('.line').style.visibility = 'hidden'; $('#sizes').closest('div').style.visibility = 'hidden'; base = topOf('[name=style][value=whole]') - 226; }); app.zoom(1.04 + .16 * ramp(t, 6.7, 7.2), [180 - 160 * ramp(t, 6.7, 7.2), 400 - 174 * ramp(t, 6.7, 7.2)], 0, 130 * (1 - ramp(t, 6.7, 7.2))); to(base * ramp(t, 6.7, 7.25)); }
+    if (t >= 8.95 && t < 10) { first('ask', () => { $('#who-name').value = 'Kim'; const n = $('#draft'); n.style.fontSize = '20px'; n.style.lineHeight = '1.42'; box('#draft', '', 5); for (const s of ['[data-t=owner]', '.paper h2']) $(s).style.visibility = 'hidden'; $('#who-phone').parentElement.style.visibility = 'hidden'; base = topOf('#share') - 500; }); app.zoom(1); to(base); }
+    if (t >= 10) { first('land', () => { to(0); $('#over').style.opacity = 0; my('card').innerHTML = '<b>New message from your website</b>' + told([['From'], ['Date'], ['Guests'], ['Lechon:', ' cooked'], ['How'], ['We collect at']]).map(l => `<p>${l.replace(/: (.*)/, ': <span>$1</span>')}</p>`).join(''); });
+      app.run(`settle.x=settle.to=${((t - 10) * 1.5).toFixed(3)};wake()`); const e = ramp(t, 13, 13.35); app.zoom(1.66 - .58 * e, [180 + 22 * e, 400 - 70 * e], 42 * (1 - e), 128 + 77 * e);
+      const pop = Math.max(0, t - 10.1), lands = pop ? 1 - Math.exp(-pop * 15) * Math.cos(pop * 17) : 0; my('card').style.transform = `translateY(${(1 - lands) * 60}px) scale(${.6 + .4 * lands})`; my('card').style.opacity = Math.min(1, pop * 12);
+      document.querySelectorAll('#card span').forEach((e, i) => { e.style.backgroundSize = `${100 * ramp(t, 10.85 + i * .28, 11.1 + i * .28)}% 4px`; });
+      my('end').style.transform = `translateY(${-440 * (1 - ramp(t, 13, 13.3))}px)`; }
+  } });
+</script></body></html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: which door?</title>
+<!-- A 17 second film for the owner of a panel shop. node projects/demos/tools/film.mjs projects/demos/dent-map/film.html -->
+<style>
+@font-face{font-family:Sora;src:url(sora.woff2) format("woff2");font-weight:100 800}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#b1b3b2;color:#06343c;font-family:Sora}
+body>:not(iframe){pointer-events:none}iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+.big{position:absolute;left:20px;right:20px;top:54px;font:700 36px/1.08 Sora;letter-spacing:-.035em;text-wrap:balance}
+/* the roller door of the booth: it opens on the car and comes down with the last words */
+.door{position:absolute;left:0;right:0;top:0;height:720px;background:repeating-linear-gradient(#f4f6f6 0 3px,#e6eaeb 3px 30px,#c3cbcd 30px 33px,#d9dfe0 33px 36px);box-shadow:0 10px 26px #0008}.door::after{content:"";position:absolute;left:0;right:0;bottom:0;height:15px;background:#06343c}
+#photo{position:absolute;left:28px;top:166px;width:350px;height:262px;background:#fdfdfb;padding:9px;rotate:-2deg;box-shadow:0 14px 28px #0007;overflow:visible}#photo canvas{width:100%;height:100%;display:block;filter:blur(1.6px) saturate(.85)}#photo>i{position:absolute;inset:9px;overflow:hidden}
+.tape{position:absolute;padding:11px 26px 14px;font:700 31px/1 Sora;letter-spacing:-.03em;white-space:nowrap;background:repeating-linear-gradient(91deg,#0000 0 5px,#ffffff2b 5px 6px,#0000 6px 11px,#8a5f0018 11px 12px),linear-gradient(#f5d260,#f1c94c 30%,#e5b935);clip-path:polygon(0 4%,2% 0,98% 0,100% 12%,98.5% 24%,100% 38%,98.8% 52%,100% 67%,98.4% 82%,100% 96%,2% 100%,0 88%,1.6% 74%,0 58%,1.3% 42%,0 24%)}
+#lid{position:absolute;left:0;right:0;top:0;height:146px;background:#06343c;box-shadow:0 9px 20px #0006}#lid~.say{color:#fff}.say{top:52px;font-size:33px}
+/* the message on masking paper, on the floor of the booth */
+#floor{position:absolute;inset:0;background:radial-gradient(circle at 60% 30%,#c6c9c8,#a5a8a7)}
+#sheet{position:absolute;left:16px;right:16px;top:196px;background:#f9f8f3;padding:32px 20px 24px;box-shadow:0 1px 3px #0005,0 24px 34px -14px #000a}#sheet::before{content:"";position:absolute;left:50%;top:-16px;width:138px;height:33px;margin-left:-69px;background:#f1c94c;rotate:-2.5deg}
+#sheet b{display:block;font:700 19px/1 Sora;color:#0a5560;margin-bottom:11px}#sheet p{font:600 25px/1.22 Sora;letter-spacing:-.03em;margin-top:9px}#sheet span{background:linear-gradient(#f5d566,#f5d566) no-repeat 0 60%/0 86%}
+#end{height:428px;padding:56px 24px 0;font:700 41px/1.05 Sora;letter-spacing:-.04em}#end p{font:600 25px/1.22 Sora;letter-spacing:-.03em;margin-top:12px}#end .tape{position:static;display:inline-block;margin:15px 0 0 -6px;font-size:27px;padding:14px 24px 17px}#end small{display:block;text-wrap:balance;font:600 16px/1.3 Sora;letter-spacing:-.02em;margin-top:11px}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="floor" data-from="10" data-to="14" data-way="own"><div id="sheet"></div></div>
+<div id="lid" data-from="2.6" data-to="14" data-way="own"></div>
+<h1 class="big say" data-from="3.1" data-to="5.75">On your website they touch the&nbsp;damage.</h1>
+<h1 class="big say" data-from="5.8" data-to="7.95">What is it?<br>How big is it?</h1>
+<h1 class="big say" data-from="7.95" data-to="9.35">Then the photos you&nbsp;need.</h1>
+<h1 class="big say" data-from="9.4" data-to="10.85">They press Send. It’s in your&nbsp;messages.</h1>
+
+<div class="door" id="shut" data-from="0" data-to="3.4" data-way="own">
+  <h1 class="big" data-from="0" data-to="1.65" data-way="cut">“How much to fix this&nbsp;dent?”</h1>
+  <h1 class="big" data-from="1.65" data-to="3.4" data-way="cut" style="font-size:41px;top:50px">That photo tells you&nbsp;nothing.</h1>
+  <div id="photo"><canvas width="664" height="488"></canvas></div>
+  <p class="tape" style="left:16px;top:350px" data-from=".45" data-to="3.4" data-way="own">Which door?</p><p class="tape" style="left:92px;top:424px" data-from=".85" data-to="3.4" data-way="own">Left or right?</p><p class="tape" style="left:28px;top:498px" data-from="1.25" data-to="3.4" data-way="own">How big?</p>
+</div>
+<h1 class="big say" data-from="10.9" data-to="13.6">Which panel, how big,<br>which photos.</h1>
+<section class="door" id="end" data-from="13.4" data-way="own">Know which panel before you write&nbsp;back.<p>Your name, your colours, your&nbsp;words.</p><span class="tape">Reply and I’ll make yours.</span><small>Headland Panel &amp; Paint is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = id => document.getElementById(id), once = {}, first = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, tapes = [...document.querySelectorAll('#shut .tape')];
+// lines of the page's own message, word for word; an ellipsis where something is left out
+const told = want => { const all = app.run('letter()').split('\n'); return want.map(([start, cut]) => { const l = all.find(x => x.startsWith(start)); if (!l) throw new Error('not in the message: ' + start); return cut && l.includes(cut) ? l.slice(0, l.indexOf(cut)) + ' …' : l; }); };
+// where a place on the car stands right now: the rear door on the left side
+const door = () => app.point(app.run(`(h => screen(h.p).slice(0, 2))(look('s', -.56, .66, -1))`));
+setTimeout(() => app.run(`marks=[];next=1;sample(1);marks[0].kind=1;changed()`), 500);   // while the page warms up it takes its own close-up of a dent: the customer's photo
+// the page's message box, small enough for the film: whole lines only, from the one that starts with `start`
+const box = (sel, start, rows) => { const n = $(sel), st = app.win.getComputedStyle(n), lh = parseFloat(st.lineHeight), probe = app.doc.createElement('div'); if (parseFloat(st.borderTopWidth)) n.style.outline = `${st.borderTopWidth} solid ${st.borderTopColor}`;
+  Object.assign(n.style, { fieldSizing: 'fixed', minHeight: 0, maxHeight: 'none', boxSizing: 'border-box', paddingBlock: 0, borderBlock: '12px solid transparent', height: rows * lh + 24 + 'px', overflow: 'hidden', resize: 'none' });
+  for (const p of ['font', 'letterSpacing', 'overflowWrap', 'wordBreak', 'lineHeight']) probe.style[p] = st[p]; probe.style.cssText += `;white-space:pre-wrap;position:absolute;visibility:hidden;width:${n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)}px`; probe.textContent = n.value.slice(0, n.value.indexOf(start)); app.doc.body.append(probe); n.scrollTop = Math.round(probe.offsetHeight / lh) * lh; probe.remove(); };
+film({ seconds: 17, warm: 3, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [{ from: 3.6, to: 4.55, at: () => app.point([110, 235]), by: () => [178, -6] }, { from: 5.15, to: 5.27, at: door }, { from: 6.75, to: 6.87, at: () => app.point('#sizes label:nth-child(3)', .5, .24) }, { from: 7.6, to: 7.72, at: () => app.point('#edit [type=submit]', .7) }, { from: 9.85, to: 9.97, at: () => app.point('#share', .85) }],
+  draw(t) {
+    first('open', () => { app.doc.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); const all = [...app.doc.querySelectorAll('#photos canvas')], c = my('photo').firstChild; c.getContext('2d').drawImage(all.at(-1), 20, 6, 220, 162, 0, 0, 664, 488);
+      app.run(`marks=[];next=1;taken.clear();changed();turn.x=turn.to=closest(Math.PI)-1.55;wake()`); for (const s of ['#invite', '#strip']) $(s).style.visibility = 'hidden'; app.doc.querySelectorAll('#edit legend').forEach(l => { l.style.display = 'none'; }); });   /* the film's own headline asks these questions */
+    tapes.forEach((e, i) => { const a = [.45, .85, 1.25][i], k = ramp(t, a, a + .13); e.style.transform = `rotate(${[-4, 2.5, -1.5][i]}deg) scale(${1.5 - .5 * k})`; e.style.opacity = Math.min(1, k * 2); });
+    my('shut').style.transform = `translateY(${-745 * ramp(t, 2.9, 3.35)}px)`;
+    const low = ramp(t, 5.4, 5.85) - ramp(t, 7.85, 8.15), list = ramp(t, 7.95, 8.45);
+    if (t < 9.35) app.zoom(1.04 + .22 * list, [202 - 190 * list + 385 * ramp(t, 8.55, 9.2), 200 + 270 * list], 0, 150 - 166 * low - 330 * list);
+    if (t >= 7.85) first('list', () => { $('#strip').style.visibility = ''; $('#next').style.visibility = 'hidden'; });
+    if (t >= 7.9 && t < 9.35) $('#count').style.opacity = 1 - ramp(t, 8.45, 8.6), $('#photos').scrollLeft = 330 * ramp(t, 8.55, 9.2);
+    // the page's own message and its copy button
+    if (t >= 9.35 && t < 10.5) { first('ask', () => { $('#who-name').value = 'Kim'; $('#car').value = 'green hatchback, 2019'; $('#who-phone').value = '0491 570 006';   /* a number kept free for films */ const n = $('#text'); n.style.fontSize = '19px'; n.style.lineHeight = '1.4'; box('#text', 'My car has', 3); $('#photos').scrollLeft = 0; app.win.scrollTo({ top: app.win.scrollY + $('#share').getBoundingClientRect().top - 527, behavior: 'instant' }); }); app.zoom(1); }
+    // it lands on masking paper on the floor of the booth
+    if (t >= 10) { first('land', () => { my('sheet').innerHTML = '<b>New message from your website</b>' + told([['From'], ['Car: '], ['1. '], ['Photos I will add'], ['- The whole car']]).map(l => `<p>${/^1\. /.test(l) ? l.replace(/^1\. ([^:]*): ([^,]*), (.*)$/, '1. <span>$1</span>: <span>$2</span>, <span>$3</span>') : l.replace(/^- (.*)$/, '- <span>$1</span> …').replace(/^Car: (.*)$/, 'Car: <span>$1</span>')}</p>`).join(''); });
+      const pop = Math.max(0, t - 10.25), lands = pop ? 1 - Math.exp(-pop * 14) * Math.cos(pop * 15) : 0; my('floor').style.transform = `translateY(${720 * (1 - ramp(t, 10.02, 10.28))}px)`; my('sheet').style.transform = `translateY(${(1 - lands) * 90}px) rotate(${-1.2 * lands + 5 * (1 - lands)}deg)`; my('sheet').style.opacity = Math.min(1, pop * 12);
+      document.querySelectorAll('#sheet span').forEach((e, i) => { e.style.backgroundSize = `${100 * ramp(t, 11 + i * .27, 11.25 + i * .27)}% 86%`; }); }
+    // the door comes down with the last words; under it the car goes on turning
+    if (t >= 13.3) { first('end', () => { app.win.scrollTo({ top: 0, behavior: 'instant' }); $('#strip').style.visibility = 'hidden'; app.run('choose(null)'); }); my('end').style.transform = `translateY(${-445 * (1 - ramp(t, 13.4, 13.8))}px)`; app.run(`turn.x=turn.to=${(2.2 + (t - 13.3) * .32).toFixed(4)};wake()`); app.zoom(1.02, [202, 200], 0, 290); }
+  } });
+</script></body></html>

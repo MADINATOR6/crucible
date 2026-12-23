@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: still out at 17:00</title>
+<!-- A 16 second film for somebody who runs island boat trips. node projects/demos/tools/film.mjs projects/demos/boat-day/film.html -->
+<style>
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#2e93a8;color:#10283a;font-family:Gabarito}
+body>:not(iframe){pointer-events:none}iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+.big{position:absolute;left:20px;right:20px;top:50px;text-align:center;font:800 39px/1.02 Gabarito;letter-spacing:-.02em;text-wrap:balance}
+.say{font-size:32px;top:38px}
+#lid{position:absolute;left:-40px;right:-40px;top:-60px;height:204px;border-radius:0 0 50% 50%/0 0 34px 34px;background:#043241;box-shadow:0 8px 22px #04324199}
+/* under water hangs the slate */
+#water{position:absolute;inset:0;background:linear-gradient(#0b7f91,#05606f 42%,#043241);overflow:hidden}
+#rope{position:absolute;left:0;right:0;top:0;height:720px;transform-origin:202px -300px}#rope>i{position:absolute;left:36px;top:-10px;width:7px;height:208px;border-radius:4px;background:repeating-linear-gradient(160deg,#f3e3a8 0 6px,#cfae5c 6px 11px)}
+#slate{position:absolute;left:18px;right:18px;top:176px;border-radius:26px;padding:42px 22px 22px;background:linear-gradient(158deg,#fdfef9,#e6ebe2 70%,#d3dcd4);box-shadow:0 26px 44px #00121e88,inset 0 -5px #143c3c29;color:#12303d}#slate::before,#slate::after{content:"";position:absolute;left:11px;top:13px;width:20px;height:20px;border-radius:50%;background:#0a6a80;box-shadow:inset 0 2px 3px #0008}#slate::after{left:auto;right:11px}
+#slate b{display:block;font:800 20px/1 Gabarito;color:#0a6a80;margin-bottom:8px}#slate p{font:600 25px/1.2 Gabarito;margin-top:7px}#slate .isle+.isle{margin-top:0}#slate span{background:linear-gradient(#ffcf4a,#ffcf4a) no-repeat 0 60%/0 78%;border-radius:5px}
+/* the sun comes down with the last words */
+#end{position:absolute;left:-228px;top:-436px;width:860px;height:860px;border-radius:50%;background:radial-gradient(circle at 50% 62%,#ffd65c,#ffc42e 70%);box-shadow:0 0 70px #ffd65cbb;padding:488px 246px 0;text-align:center;font:800 45px/.98 Gabarito;letter-spacing:-.02em}
+#end p{font:600 25px/1.2 Gabarito;letter-spacing:0;margin-top:12px}#end .do{display:inline-block;margin-top:15px;background:#10283a;color:#fff8ea;padding:13px 24px 16px;border-radius:32px;font:700 28px/1 Gabarito;letter-spacing:0;white-space:nowrap}#end small{display:block;text-wrap:balance;font:600 16px/1.25 Gabarito;letter-spacing:0;margin:12px 26px 0}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<h1 class="big" data-from="0" data-to="1.45" data-way="cut">“All 5 islands in one&nbsp;day, pls?”</h1>
+<h1 class="big" data-from="1.45" data-to="2.95" data-way="cut" style="font-size:46px">Home by 17:00? Still&nbsp;out&nbsp;there.</h1>
+<h1 class="big say" data-from="3.25" data-to="6.25">On your website they sail the day&nbsp;first.</h1>
+<h1 class="big say" data-from="6.3" data-to="8.2">One island less, and&nbsp;it&nbsp;fits.</h1>
+<div id="water" data-from="9.05" data-to="13" data-way="own">
+  <div id="rope"><i></i><i style="left:362px"></i><div id="slate"></div></div>
+</div>
+<div id="lid" data-from="8.2" data-to="9.35" data-way="own"></div>
+<h1 class="big say" data-from="8.35" data-to="9.95" style="color:#fff8ea">They press Send. It’s in your&nbsp;messages.</h1>
+<h1 class="big say" data-from="10" data-to="12.6" style="color:#fff8ea;font-size:37px">A day your boat can&nbsp;do.</h1>
+<section id="end" data-from="12.55" data-way="own">Guests see what fits before they&nbsp;write.<p>Your islands, your times,<br>your name.</p><span class="do">Reply and I’ll make yours.</span><small>Tala Boat Days is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = id => document.getElementById(id), once = {}, first = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+// lines of the page's own message, word for word; an ellipsis where something is left out
+const told = want => { const all = app.run('letter()').split('\n'); return want.map(([start, cut]) => { const l = all.find(x => x.startsWith(start)); if (!l) throw new Error('not in the message: ' + start); return cut && l.includes(cut) ? l.slice(0, l.indexOf(cut)) + ' …' : l; }); };
+const show = (list, o) => { for (const s of list) $(s).style.opacity = o; }, hour = m => app.run(`minute.x=minute.to=${m};wake()`);
+// the finger takes the sun along its own arc; `by` answers anew for every picture
+const alongArc = (from, to, m0, m1) => { let k = 0; const at = m => app.point(app.run(`(p => [p.x, p.y])(onArc(${m}))`)), now = i => at(m0 + (m1 - m0) * ease(k))[i] - at(m0)[i]; return { from, to, at: () => at(m0), ease: x => { k = x; return 1; }, by: () => ({ get 0() { return now(0); }, get 1() { return now(1); } }) }; };
+setTimeout(() => app.run(`tie(5, 4);$('date').value='2027-03-06';write();plan.over=0`), 700);   // while the page warms up: five islands on the rope
+// the page's message box, small enough for the film: whole lines only, from the one that starts with `start`
+const box = (sel, start, rows) => { const n = $(sel), st = app.win.getComputedStyle(n), lh = parseFloat(st.lineHeight), probe = app.doc.createElement('div'); if (parseFloat(st.borderTopWidth)) n.style.outline = `${st.borderTopWidth} solid ${st.borderTopColor}`;
+  Object.assign(n.style, { fieldSizing: 'fixed', minHeight: 0, maxHeight: 'none', boxSizing: 'border-box', paddingBlock: 0, borderBlock: '12px solid transparent', height: rows * lh + 24 + 'px', overflow: 'hidden', resize: 'none' });
+  for (const p of ['font', 'letterSpacing', 'overflowWrap', 'wordBreak', 'lineHeight']) probe.style[p] = st[p]; probe.style.cssText += `;white-space:pre-wrap;position:absolute;visibility:hidden;width:${n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)}px`; probe.textContent = n.value.slice(0, n.value.indexOf(start)); app.doc.body.append(probe); n.scrollTop = Math.round(probe.offsetHeight / lh) * lh; probe.remove(); };
+film({ seconds: 16.2, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [alongArc(3.55, 5.3, 480, 1020), // up and off the rope, and still for a moment before it lets go: the float follows the finger on a spring
+    { from: 6.05, to: 6.8, at: () => app.point('#rope li[data-id="5"] button', .5, .3), by: () => [4, -92], ease: x => ease(Math.min(1, x * 1.4)) }, { from: 8.8, to: 8.92, at: () => app.point('#share', .85) }],
+  draw(t) {
+    first('open', () => { app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: '*{-webkit-tap-highlight-color:transparent}:focus,:focus-visible{outline:0!important}' })); show(['header', '#say', '#demo'], 0); for (const s of ['#leave', '#people', '#foot .go', '#fix', '#hint']) $(s).style.display = 'none'; Object.assign($('#foot').style, { bottom: '88px' }); Object.assign($('#verdict').style, { fontSize: '23px', lineHeight: '1.16', textAlign: 'center' }); });
+    const ui = ramp(t, 3.05, 3.4); if (t < 8.3) show(['#arc', '#limit', '#sun', '#rope', '#gaps', '#foot', '#where'], ui);
+    // the opening: the hours run away; then the day goes back to its morning
+    if (t < 2.9) hour(t < 1.45 ? 690 + 330 * Math.sin(t / 1.45 * Math.PI / 2) : 1020 + 45 * ramp(t, 1.45, 2.9)); else if (t < 3.5) { first('back', () => app.run('changed()')); hour(1065 - 585 * ramp(t, 2.9, 3.4)); }
+    $('#verdict').style.opacity = ramp(t, 5, 5.3);
+    const near = 1 - ramp(t, 2.9, 3.4); if (t < 8.2) app.zoom(1.04 + near * .18, [202, 330], 0, 13 + near * 34);
+    // the page's own message and its copy button; then the dive to the slate
+    if (t >= 8.2 && t < 9.4) { first('ask', () => { $('#who-name').value = 'Kim'; $('#who-phone').parentElement.style.visibility = 'hidden'; const n = $('#request'); n.style.fontSize = '18px'; box('#request', 'Preferred date', 3); $('#date').closest('.row').parentElement.querySelectorAll('.row').forEach(e => { e.style.visibility = 'hidden'; }); $('#draft').style.visibility = 'hidden'; app.win.scrollTo({ top: app.win.scrollY + $('#share').getBoundingClientRect().top - 520, behavior: 'instant' }); }); app.zoom(1); }
+    if (t >= 9.02) { first('land', () => { my('slate').innerHTML = '<b>New message from your website</b>' + told([['From'], ['Preferred date'], ['People'], ['1. ', ','], ['2. ', ','], ['3. ', ','], ['4. ', ','], ['Back in port', ' (']]).map(l => `<p${/^\d/.test(l) ? ' class="isle"' : ''}>${l.replace(/(: |^\d\. )(.*)/, '$1<span>$2</span>')}</p>`).join(''); });
+      my('water').style.transform = `translateY(${720 * (1 - ramp(t, 9.05, 9.32))}px)`; const u = Math.max(0, t - 9.3), fall = u ? 1 - Math.exp(-u * 9) * Math.cos(u * 12) : 0; my('rope').style.transform = `translateY(${-560 * (1 - fall)}px) rotate(${3.2 * Math.exp(-u * 1.3) * Math.sin(u * 5)}deg)`;
+      document.querySelectorAll('#slate span').forEach((e, i) => { e.style.backgroundSize = `${100 * ramp(t, 10.15 + i * .27, 10.38 + i * .27)}% 78%`; }); }
+    // the sun comes down; behind it the boat goes on
+    if (t >= 12.5) { my('end').style.transform = `translateY(${-470 * (1 - ramp(t, 12.55, 13))}px)`; }
+    if (t >= 12.9) { first('end', () => { app.win.scrollTo({ top: 0, behavior: 'instant' }); show(['#arc', '#limit', '#sun', '#rope', '#gaps', '#foot', '#where'], 0); }); hour(660 + 12 * (t - 12.9)); app.zoom(1.12, [202, 330], 0, 204); }
+  } });
+</script></body></html>

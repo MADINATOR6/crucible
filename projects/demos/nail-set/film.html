@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: how long is the chair taken?</title>
+<!-- A 16 second film for the owner of a nail salon. node projects/demos/tools/film.mjs projects/demos/nail-set/film.html -->
+<style>
+@font-face{font-family:Yeseva;src:url(yeseva-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Outfit;src:url(outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#c6bfce;color:#2b1620;font-family:Outfit}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+.big{position:absolute;left:24px;right:24px;top:58px;font:400 41px/1.04 Yeseva;text-wrap:balance}body>:not(iframe){pointer-events:none}
+/* the appointment book of the opening: the polish runs over the hours */
+#book{position:absolute;inset:0;background:#f6f3f8;overflow:hidden}
+#book hr{position:absolute;left:24px;right:24px;border:0;height:2px;background:#cdc4d6}#book b{position:absolute;left:24px;font:400 30px/1 Yeseva;color:#574452}
+#snap{position:absolute;left:206px;top:58px;width:180px;height:232px;background:#fff;padding:8px;rotate:4deg;box-shadow:0 10px 26px #38244a55}#snap canvas{width:100%;height:100%;display:block}
+#coat{position:absolute;left:112px;top:352px;width:86px;height:0;border-radius:22px 22px 43px 43px;background:linear-gradient(90deg,#54051c,#8d0424 18%,#c93b5c 27%,#a01236 36%,#8d0424 70%,#5d0620);box-shadow:0 8px 16px #38244a55}
+.ask{position:absolute;left:214px;font:400 37px/1 Yeseva;color:#7b0d2a;white-space:nowrap}
+/* the poured polish: it carries the words, and between two scenes it runs down over everything */
+#pool{position:absolute;left:0;right:0;top:0;background:linear-gradient(90deg,#54051c,#7b0d2a 12%,#8d0424 60%,#5d0620);filter:drop-shadow(0 9px 9px #38244a66)}#pool svg{position:absolute;left:0;top:calc(100% - 1px);width:100%;height:34px;display:block}
+#pool~.big{color:#fff}
+/* the time, the page's own number */
+#till{position:absolute;left:0;right:0;top:474px;height:246px;background:linear-gradient(#fbf9fc,#e9e3ee);box-shadow:0 -2px 0 #fff,0 -14px 34px #38244a40;padding:19px 24px}
+#till b{display:block;font:400 64px/1 Yeseva;white-space:nowrap}#till span{font:600 24px/1 Outfit;color:#574452}#till i{position:absolute;left:24px;top:132px;height:15px;border-radius:9px;background:linear-gradient(#a01236,#c93b5c 30%,#8d0424 48%,#5d0620)}
+
+/* the book again, with the answer in it */
+#sure{position:absolute;inset:0;background:#f6f3f8}#sure hr{position:absolute;left:24px;right:24px;border:0;height:2px;background:#cdc4d6}#sure b{position:absolute;left:24px;font:400 30px/1 Yeseva;color:#574452}#sure i{position:absolute;left:112px;top:226px;width:86px;border-radius:22px 22px 43px 43px;background:linear-gradient(90deg,#54051c,#8d0424 18%,#c93b5c 27%,#a01236 36%,#8d0424 70%,#5d0620);box-shadow:0 8px 16px #38244a55}#sure p{position:absolute;left:220px;top:300px;font:400 46px/1.04 Yeseva;color:#7b0d2a}
+/* the owner's own chat, on the same lilac table */
+#chat{position:absolute;inset:0;background:radial-gradient(circle at 30% 34%,#d9d1e2,#b9afc6);padding:206px 20px 0 18px}#card{background:#fff;border-radius:26px 26px 26px 7px;padding:17px 20px 20px;box-shadow:0 14px 30px #38244a66;transform-origin:0 100%}
+#card b{display:block;font:650 19px/1 Outfit;color:#7b0d2a;margin-bottom:11px}#card p{white-space:pre-line;font:500 26px/1.24 Outfit;margin-top:9px}#card span{background:linear-gradient(#f6bcc9,#f6bcc9) no-repeat 0 50%/0 88%;border-radius:6px}
+#end{position:absolute;left:0;right:0;top:0;color:#fff;padding:58px 26px 0;font:400 45px/1.03 Yeseva}
+#end p{font:500 25px/1.22 Outfit;margin-top:12px}#end .do{display:inline-block;margin-top:18px;background:#fff;color:#7b0d2a;padding:14px 22px 16px;border-radius:32px;font:650 26px/1.05 Outfit;white-space:nowrap}#end small{display:block;font:450 16px/1.3 Outfit;margin-top:13px;color:#f7e4e9}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="till" data-from="2.8" data-to="9.1" data-way="own"><b></b><span>sample time, you set your own</span><i></i></div>
+<div id="chat" data-from="9.6" data-to="12.4" data-way="own"><div id="card"></div></div>
+<div id="sure" data-from="12" data-to="14.4" data-way="own"><hr style="top:226px"><hr style="top:310px"><hr style="top:394px"><hr style="top:478px"><b style="top:236px">2:00</b><b style="top:320px">3:00</b><b style="top:404px">4:00</b><b style="top:488px">5:00</b><i></i><p></p></div>
+<div id="book" data-from="0" data-to="2.8" data-way="own">
+  <hr style="top:352px"><hr style="top:442px"><hr style="top:532px"><b style="top:362px">2:00</b><b style="top:452px">3:00</b><b style="top:542px">4:00</b>
+  <div data-from="0" data-to="1.3" data-way="cut"><div id="snap"><canvas width="492" height="648"></canvas></div><h1 class="big" style="right:204px;top:80px;font-size:43px">“Nails like this, pls?”</h1></div>
+  <h1 class="big" data-from="1.3" data-to="2.8" data-way="cut" style="top:80px;font-size:59px;color:#7b0d2a">Your next client is&nbsp;waiting.</h1>
+  <p class="ask" style="top:376px" data-from="0.35" data-to="2.8">1 hour?</p><p class="ask" style="top:466px" data-from="0.7" data-to="2.8">2 hours?</p><p class="ask" style="top:556px" data-from="1" data-to="2.8">3?</p>
+  <div id="coat"></div>
+</div>
+<div id="pool" data-from="2.8" data-way="own"><svg viewBox="0 0 405 34" preserveAspectRatio="none"><linearGradient id="ink"><stop stop-color="#54051c"/><stop offset=".12" stop-color="#7b0d2a"/><stop offset=".6" stop-color="#8d0424"/><stop offset="1" stop-color="#5d0620"/></linearGradient><path fill="url(#ink)" d="M0 0H405V10C372 6 352 9 326 14S286 34 262 32 238 12 206 11 150 25 122 24 74 9 48 10 14 18 0 15Z"/><path d="M8 8C40 2 74 3 118 16S196 3 214 4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/><path d="M282 22C300 14 320 5 352 3" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+<h1 class="big" data-from="2.76" data-to="5.2" style="font-size:38px">Clients paint it on&nbsp;your&nbsp;website.</h1>
+<h1 class="big" data-from="5.25" data-to="6.95">Flowers on all&nbsp;ten?</h1>
+<h1 class="big" data-from="7" data-to="8.65">The time grows with&nbsp;it.</h1>
+<h1 class="big" data-from="8.75" data-to="10.4" style="font-size:32px;line-height:1.16;right:10px">They press Send.<br>It’s in your&nbsp;messages.</h1>
+<h1 class="big" data-from="10.45" data-to="12" style="font-size:38px">The message says how&nbsp;long.</h1>
+<h1 class="big" id="now" data-from="12.05" data-to="14" style="font-size:44px"></h1>
+<section id="end" data-from="14.05">Know how long the chair is&nbsp;taken.<p>Your colours, your minutes, your&nbsp;name.</p><span class="do">Reply and I’ll make yours.</span><small>Studio Perla is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = id => document.getElementById(id), nail = i => app.doc.querySelector(`#nails button[data-i="${i}"]`);
+const once = {}, first = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+// lines of the page's own message, word for word; an ellipsis where something is left out
+const told = want => { const all = app.run('letter()').split('\n'); return want.map(([start, cut]) => { const i = all.findIndex(x => x.startsWith(start)), l = all[i]; if (!l) throw new Error('not in the message: ' + start); return cut === '+' ? l + '\n' + all[i + 1] : cut && l.includes(cut) ? l.slice(0, l.indexOf(cut)) + ' …' : l; }); };
+const clock = m => (Math.floor(m / 60) % 12 || 12) + ':' + String(m % 60).padStart(2, '0');
+// while the page warms up: the client's photo is taken of the page's own finished hand (at 1 s, a step the recorder really draws), then ten bare nails
+setTimeout(() => { const c = app.run('picture(1050, 750, 0)'), h = c.height * .74, w = h * 492 / 648; my('snap').firstChild.getContext('2d').drawImage(c, c.width - w * 1.16, h * .06, w, h, 0, 0, 492, 648); app.run(`for (let i = 0; i < 10; i++) { setNail(i, null, { quiet: true }); if (nails[i]) { settle(nails[i]); nails[i].grow.x = 0; } } changed();dirty=true;wake()`); }, 995);
+const stroke = (from, to, i) => { const at = () => app.point(nail(i), .5, .88); return { from, to, at, by: () => { const a = at(), b = app.point(nail(i), .5, -.12); return [b[0] - a[0], b[1] - a[1]]; } }; };
+// the page's message box, small enough for the film: whole lines only, from the one that starts with `start`
+const box = (sel, start, rows) => { const n = $(sel), st = app.win.getComputedStyle(n), lh = parseFloat(st.lineHeight), probe = app.doc.createElement('div'); if (parseFloat(st.borderTopWidth)) n.style.outline = `${st.borderTopWidth} solid ${st.borderTopColor}`;
+  Object.assign(n.style, { fieldSizing: 'fixed', minHeight: 0, maxHeight: 'none', boxSizing: 'border-box', paddingBlock: 0, borderBlock: '12px solid transparent', height: rows * lh + 24 + 'px', overflow: 'hidden', resize: 'none' });
+  for (const p of ['font', 'letterSpacing', 'overflowWrap', 'wordBreak', 'lineHeight']) probe.style[p] = st[p]; probe.style.cssText += `;white-space:pre-wrap;position:absolute;visibility:hidden;width:${n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)}px`; probe.textContent = n.value.slice(0, n.value.indexOf(start)); app.doc.body.append(probe); n.scrollTop = Math.round(probe.offsetHeight / lh) * lh; probe.remove(); };
+film({ seconds: 17, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [stroke(3.5, 4.3, 6), { from: 5.8, to: 5.92, at: () => app.point('#design [data-k="Flower"]', .5, .75) }, { from: 6.5, to: 6.62, at: () => app.point('#all', .5, .8) }, { from: 9.35, to: 9.47, at: () => app.point('#share', .85) }],
+  draw(t) {
+    first('open', () => {      for (const s of ['#say', '#other', '#tag']) $(s).style.visibility = 'hidden'; });
+    // the opening: one coat of polish over the hours, then over everything
+    const run = 74 * ramp(t, .03, .35) + 90 * ramp(t, .38, .7) + 72 * ramp(t, .74, 1.05) + 44 * ramp(t, 1.3, 2.6), wide = ramp(t, 2.6, 2.8); my('coat').style.height = run + 'px'; my('coat').style.transform = `scale(${1 + wide * 11}, ${1 + wide * 6})`;
+    my('pool').style.height = (t < 5 ? 770 - 624 * ramp(t, 2.82, 3.2) : 146 + 252 * ramp(t, 13.95, 14.3)) + 'px';
+    // the page: the bare nail, the shelf, the whole hand, the request
+    const near = 1 - ramp(t, 5, 5.45), low = ramp(t, 5, 5.45) - ramp(t, 6.7, 7.15);
+    if (t < 9) app.zoom(1 + near * 1.05, [133, 190], near * 56, near * 182 + (1 - near) * (80 - low * 130));
+    const min = app.run('clock.x'); my('till').querySelector('b').textContent = app.run(`hours(${Math.round(min)})`); my('till').querySelector('i').style.width = min * 1.45 + 'px'; my('till').style.transform = `translateY(${250 * (ramp(t, 4.95, 5.35) - ramp(t, 6.85, 7.2) + ramp(t, 8.6, 8.8))}px)`;
+    if (t >= 8.6 && t < 14) { first('ask', () => { app.run(`$('day').value='2027-02-20';$('hour').value='14:00';$('day').onchange()`); $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006';   /* a number kept free for films */ const n = $('#note'); n.style.fontSize = '21px'; n.style.lineHeight = '1.38'; app.run('grow()'); box('#note', 'Sample time', 5); n.style.boxShadow = 'inset 0 0 0 0 transparent'; n.style.outline = '1px solid #c9bdd6'; $('#whenwords').style.visibility = 'hidden'; });
+      const down = ramp(t, 8.65, 9); if (t < 9.9) { app.zoom(1, [133, 190], 0, 80 * (1 - down)); const y = app.win.scrollY + $('#share').getBoundingClientRect().top - 540; app.win.scrollTo({ top: y * down, behavior: 'instant' }); } }
+    // the message lands, then its time stands in the book
+    if (t > 9.55) first('land', () => { my('card').innerHTML = '<b>New message from your website</b>' + told([['From'], ['Left hand', '+'], ['Right hand', '+'], ['Sample time', ' ('], ['I would like to come']]).map(l => `<p>${l.replace(/: (.*)/, ': <span>$1</span>').replace(/ (pm|am)/, '&nbsp;$1')}</p>`).join('');
+      const [h, m] = $('#hour').value.split(':').map(Number), from = h * 60 + m, long = app.run('total()'); my('now').innerHTML = `Book it:<br>${clock(from)} to ${clock(from + long)}.`; my('sure').querySelector('p').innerHTML = app.run('hours(total())').replace(' h ', '&nbsp;h<br>').replace(' min', '&nbsp;min'); my('sure').dataset.long = long; });
+    my('chat').style.transform = `translateX(${405 * (1 - ramp(t, 9.62, 9.88))}px)`; const pop = Math.max(0, t - 9.88), lands = pop ? 1 - Math.exp(-pop * 15) * Math.cos(pop * 17) : 0; my('card').style.transform = `translateY(${(1 - lands) * 60}px) scale(${.6 + .4 * lands})`; my('card').style.opacity = Math.min(1, pop * 12);
+    document.querySelectorAll('#card span').forEach((e, i) => { e.style.backgroundSize = `${100 * ramp(t, 10.55 + i * .22, 10.77 + i * .22)}% 88%`; });
+    my('sure').style.transform = `translateX(${405 * (1 - ramp(t, 12, 12.28))}px)`; my('sure').querySelector('i').style.height = (my('sure').dataset.long || 0) / 60 * 84 * ramp(t, 12.3, 13) + 'px'; my('sure').querySelector('p').style.opacity = ramp(t, 12.8, 13);
+    if (t >= 13) { first('end', () => app.win.scrollTo({ top: 0, behavior: 'instant' })); app.zoom(1.14 + .05 * Math.max(0, t - 14), [202, 90], 0, 340); }   // the one slow thing at the end
+    if (t >= 14) my('sure').style.transform = `translateY(${730 * ramp(t, 14, 14.35)}px)`;
+  } });
+</script></body></html>
