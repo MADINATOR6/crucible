@@ -28,6 +28,21 @@ Learned on 21 December 2026 from 27 public pages the user gave as models; all we
 
 Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for, and the pages of Claude's Explore gallery nobody here has opened yet: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.
 
+## 0. A page to remember, or a tool to answer with?
+
+When somebody opens the page to decide something, often in a hurry (can I take this shift, who owes what), these lines come before everything below. Without them the guide lost such a job 0 to 6 with blind judges, with them it won the next one 8 to 0 (Team map, Measured, 23 December 2026).
+
+1. **The first phone screen** holds, from top to bottom: the question with its rule in one line, what was typed in, the answer in one or two words, the sum that proves it (30 + 22 = 52, limit 48), one plain reason for the person who likes the answer least, and the way out.
+2. **The way out** is worked out to the end: "It fits if you finish by 1:30 pm", not "4 h too many". The message to the other person is already written and says exactly that.
+3. **Ask with a tap** on what is likely (a row of seven days), not with an empty date field. Where to type one's own numbers is plain at first sight, and a word people have to look up ("supply charge") has its meaning beside it.
+4. **A number says what is in it.** "0 h free" beside "you can take 6 h" reads as a contradiction when only one of them counts the new shift.
+5. **One picture at most**, the one that shows why. It fits whole on one phone screen and needs no legend.
+6. **Character** lies in colour, letters and one small detail: no letters for effect in the answer, no ornament that looks as if it meant something.
+7. **Calm wins** where a school, a clinic or an office should link to it: the source by name, the limits of the tool beside the answer, and whom to ask when it has already gone wrong.
+8. **Short:** three to four phone screens. It opens with a finished example and stands still.
+
+For such a tool leave out the show of the first five seconds, the scene from edge to edge (3.2) and the poster. The world (line 5 below), the words, the faults and the check stay.
+
 ## 1. Five lines before any code
 
 Write them into the brief, and show them to the user when they are there.
@@ -44,7 +59,7 @@ Write them into the brief, and show them to the user when they are there.
 | --- | --- | --- |
 | Place, mood, brand | One slow value (hour, weather) drives light, sound and words; the place notices you: lamps wake within reach and stay lit | night garden, sunset view, koi pond |
 | Product, material | It comes apart, or it keeps the mark of your finger | paper mountain, velvet cloth, glass word |
-| Tool | A real result before any question, a good sample already loaded, reasons in one sentence, a file to take away. The guest stays in charge: type or tap, leave a line out, undo beside the thing, read the text before it is copied | file converter, colour palettes, icon wall |
+| Tool | Section 0 first. A file to take away; the guest stays in charge: leave a line out, undo beside the thing, read the text before it is sent | file converter, colour palettes, icon wall |
 | Hard facts, dashboard | Verdict, then evidence, then the next step; one control changes the whole wall; the number gets a body | screw trainer, palettes, star jar |
 | Story, history, how it works | A tour of 6 to 16 stops: one headline, 20 to 45 words, one picture each; the visitor works the one part that carries the idea | sea battle, cable cars, tennis serve |
 | A place or a thing whose inside is the story | One picture you walk into: press a name, fly there, and the same thing stands open (section 9) | Google's immersive explorations |
