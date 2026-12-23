@@ -53,7 +53,8 @@ export function route(job, root = ROOT, at = now()) {
   const reg = registry(root), pol = policy(root), q = quotas(root), events = readEvents(root);
   const why = [];
   const kill = killState(root);
-  if (kill.killed) return { worker: null, queued: true, reason: `kill switch (${kill.mode}): ${kill.reason}` };
+  // kill: true tells a caller this refusal is the kill switch, which it keeps even if the switch clears a moment later.
+  if (kill.killed) return { worker: null, queued: true, kill: true, reason: `kill switch (${kill.mode}): ${kill.reason}` };
   const rank = (w) => reg.automationValues[w.automationLevel]?.rank ?? 9;
 
   // Compute jobs go to a compute backend, never to a peer; and only GPU, ML or large-memory jobs spend Colab units.

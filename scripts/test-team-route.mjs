@@ -10,6 +10,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Each test keeps its events in its own fixture: an inherited TEAM_EVENTS_DIR would send them to another store.
+delete process.env.TEAM_EVENTS_DIR;
+// Nor may an inherited kill switch decide a test: a test that needs one sets it.
+delete process.env.TEAM_KILL;
 process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here');
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
@@ -465,6 +469,290 @@ const cli = (root, args, env = {}) => spawnSync(process.execPath, [join(REPO, 's
 const slowAgy = (root, line) => { const bin = join(root, 'slow-agy'); writeFileSync(bin, `#!/bin/sh\nif [ "$1" = login ]; then echo 'Signed in as a test account (Google OAuth).'; exit 0; fi\nsleep 1\n${line}\necho '{}'\n`, { mode: 0o755 }); return bin; };
 const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 
+// A job folder (a job that checkpoints each of its 3 steps and says where it resumed) and a stand-in Colab CLI that is
+// signed in and logs every command it gets. `new`, which starts a runtime and spends units, runs `onNew` (a shell line),
+// then fails as a busy accelerator does; with `lost`, `new` succeeds and `exec` runs `onExec`, then loses the runtime
+// after step 2, whose checkpoint the job's download brings back; `exit: 0` lets it finish instead. `stop` runs `onStop`,
+// and `active` is the server's count of running sessions. `job` writes a job and, unless told not to, the owner's
+// approval of it, committed as the owner.
+const approveColab = (root, id, body = {}, author = OWNER) => {
+  const f = `team/approvals/${id}-colab.json`; mkdirSync(join(root, 'team', 'approvals'), { recursive: true });
+  writeFileSync(join(root, f), JSON.stringify({ job: id, action: 'colab', decision: 'approve', ...body }));
+  sh(root, ['add', '--', f]); sh(root, ['commit', '-q', '-m', 'approval', '--', f], author);
+};
+function colabStage(root, { onNew = ':', onExec = ':', onStop = ':', onUsage = ':', active = 0, exit = 75, result = 0, lost = false, rate = 'Usage rate: 0.00/hr', balance = 'Current balance: 198.40 compute units', busy = '[colab] Allocation refused (precondition failed). This can mean too many active sessions' } = {}) {
+  mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
+  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args(); ck = os.path.join(a.checkpoint_dir, "ckpt.json")', 's = json.load(open(ck))["step"] if os.path.exists(ck) else 0', 'start = s', 'while s < 3:', '    s += 1', '    json.dump({"step": s}, open(ck, "w"))', 'json.dump({"steps": s, "resumed_from_step": start}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
+  const calls = join(root, 'colab-calls.log'); const bin = join(root, 'colab-signed-in');
+  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) ${onUsage}; echo '${balance}'; echo '${rate}'; echo 'Active assignments: ${active}' ;;\n  new) ${onNew}; ${lost ? ':' : `echo '${busy}'; exit 1`} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=${exit}' ;;\n  download) if [ "$4" = /content/ckpt/ckpt.json ]; then echo '{"step": 2}' > "$5"; elif [ ${result} = 2 ] && [ ! -e '${root}/tried' ]; then : > '${root}/tried'; exit 1; elif [ ${result} = 1 ]; then exit 1; else echo '{"steps": 3}' > "$5"; fi ;;\n  stop) ${onStop} ;;\n  upload) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  const job = (id, allowCpuFallback, maxAttempts = 1, approve = true) => { if (approve) approveColab(root, id); writeFileSync(join(root, `${id}.yaml`), JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts })); return `${id}.yaml`; };
+  const log = () => (existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : []);
+  return { bin, job, log };
+}
+test('colab: a signed-in CLI never starts a runtime while the registry blocks Colab, and the usage poll asks the jobs\' CLI', () => {
+  const root = fixture();
+  assert.equal(core.loadConfig('Reference/Agent_Registry.yaml', root).computeBackends.colab.routes.launch.status, 'blocked');
+  const { bin, job, log } = colabStage(root);
+  const r = cli(root, ['colab', 'run', job('CG-1', true)], { COLAB_CLI: bin });
+  assert.equal(r.status, 0, r.stderr);
+  const done = JSON.parse(r.stdout);
+  assert.equal(done.runtime, 'local'); assert.match(String(done.fallbackReason), /^Colab is blocked/);
+  // Asked for Colab outright, the job waits instead of spending units, although it would allow the CPU fallback.
+  const q = cli(root, ['colab', 'run', job('CG-2', true), '--runtime', 'colab'], { COLAB_CLI: bin });
+  assert.equal(JSON.parse(q.stdout).queued, true, q.stdout); assert.match(q.stdout, /Colab is blocked/);
+  // Only `usage` reached the CLI: `colab new`, which starts a runtime and spends units, never ran.
+  assert.deepEqual([...new Set(log())], ['usage']);
+  // The usage poll asks the jobs' CLI (COLAB_CLI) once, never a `colab` on PATH or in COLAB_BIN (the old lookup): the
+  // decoy there answers with another balance, so a poll that asked it would record 97.5% used instead of 0.8%.
+  const decoy = join(root, 'decoy-bin'), decoyLog = join(root, 'decoy-calls.log'); mkdirSync(decoy);
+  writeFileSync(join(decoy, 'colab'), `#!/bin/sh\necho "$1" >> '${decoyLog}'\necho 'Current balance: 5.00 compute units'\necho 'Usage rate: 0.00/hr'\necho 'Active assignments: 0'\n`, { mode: 0o755 });
+  const before = log().length;
+  const p = cli(root, ['usage', 'poll', 'colab'], { COLAB_CLI: bin, COLAB_BIN: join(decoy, 'colab'), PATH: `${decoy}:${process.env.PATH}` });
+  assert.equal(JSON.parse(p.stdout).colab, '1 reading(s)', p.stdout);
+  assert.deepEqual(log().slice(before), ['usage'], 'the poll asked the stand-in once'); assert.equal(existsSync(decoyLog), false, 'the poll asked the decoy');
+  const row = readFileSync(join(root, usage.LEDGER), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((x) => x.quota_meter === 'colab_compute_units_month').pop();
+  assert.equal(row.used_fraction, 0.008);
+});
+test('colab: the off switch: without the owner\'s approval of that one job the CLI is not even asked, and an approval taken back stops the next session', () => {
+  const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root);
+  const run = (id, ...args) => JSON.parse(cli(root, ['colab', 'run', `${id}.yaml`, ...args], { COLAB_CLI: bin }).stdout);
+  job('CO-1', true, 1, false);
+  const off = run('CO-1'); assert.equal(off.runtime, 'local', JSON.stringify(off)); assert.equal(off.ok, true);
+  assert.match(off.fallbackReason, /^Colab is off for this job until the owner approves it: team\/approvals\/CO-1-colab\.json/);
+  assert.equal(run('CO-1', '--runtime', 'colab').queued, true);
+  // Not the owner's, not committed, not for this job, not this action, not an approval: none of them opens Colab.
+  approveColab(root, 'CO-1', {}, AGENT.claude); run('CO-1');
+  approveColab(root, 'CO-1', { job: 'CO-2' }); run('CO-1');
+  approveColab(root, 'CO-1', { action: 'full-access' }); run('CO-1');
+  approveColab(root, 'CO-1', { decision: 'reject' });
+  mkdirSync(join(root, 'team/approvals/archive'), { recursive: true }); approveColab(root, 'archive/old', { job: 'CO-1' }); run('CO-1'); // the owner's, but not the job's own file
+  writeFileSync(join(root, 'team/approvals/CO-1-colab.json'), JSON.stringify({ job: 'CO-1', action: 'colab', decision: 'approve', note: 'not committed' })); run('CO-1');
+  assert.deepEqual(log(), [], 'the CLI was never asked');
+  approveColab(root, 'CO-1', { note: 'yes' }); run('CO-1'); assert.equal(log().filter((c) => c === 'new').length, 1, 'approved: one session is asked for');
+  // Taken back while the first session is asked for: the retry opens no second one.
+  const { news, r } = colabMidJob((dir) => `git -C '${dir}' rm -q --cached team/approvals/CO-3-colab.json && git -C '${dir}' commit -q -m 'taken back'`, 'CO-3');
+  assert.deepEqual(news, ['new']); assert.match(String(r.fallbackReason), /^Colab is off for this job/);
+  // Taken back while the CLI answers the last call before `colab new` (the second: the first is the job's start): no session.
+  const late = fixture(); openColab(late);
+  const s = colabStage(late, { onUsage: `if [ -e '${late}/asked' ]; then git -C '${late}' rm -q team/approvals/CO-4-colab.json && git -C '${late}' commit -q -m 'taken back'; else : > '${late}/asked'; fi` });
+  const l = JSON.parse(cli(late, ['colab', 'run', s.job('CO-4', true)], { COLAB_CLI: s.bin }).stdout);
+  assert.deepEqual(s.log(), ['usage', 'usage']); assert.match(String(l.fallbackReason), /^Colab is off for this job/);
+});
+test('colab: a session whose stop is not certain ends the job and is named; no further session opens, and a finished job is not called done', () => {
+  // [id, stage, sessions asked for, ok, status, reason]
+  for (const [id, stage, news, ok, status, why] of [
+    ['CS-1', { onStop: 'exit 1', active: 1, busy: 'Error: connection reset' }, 1, false, 'failed', /^the Colab session crucible-[0-9a-f]+-1 may still be running and using units/], // `new` and `stop` both fail
+    ['CS-2', { onStop: 'exit 1', active: 1, lost: true, exit: 0 }, 1, false, 'failed', /stop it by hand \(the job itself finished; its result is kept\)$/],
+    ['CS-3', { onStop: 'exit 1', active: 1, lost: true }, 1, false, 'failed', /may still be running/], // a lost runtime
+    ['CS-4', { onStop: 'exit 1', active: 0 }, 3, false, 'failed', /^attempts used up/], // a clear refusal: nothing started, the chain goes on
+    // `new` timed out or the backend failed: the server's count of none is not asked, since the session may still be starting.
+    ['CS-8', { onStop: 'exit 1', active: 0, busy: '[colab] Allocation request for T4 timed out.' }, 1, false, 'failed', /-1 may still be running and using units/],
+    ['CS-9', { onStop: 'exit 1', active: 0, busy: '[colab] Backend returned HTTP 503 while allocating T4.' }, 1, false, 'failed', /-1 may still be running and using units/],
+    ['CS-10', { active: 0, busy: '[colab] Allocation request for T4 timed out.' }, 3, false, 'failed', /^attempts used up/], // but a stop that worked settles it
+    ['CS-11', { onStop: 'exit 1', active: 0, lost: true, exit: 0 }, 1, true, 'review', null], // `new` said it was there, and the count says it is gone
+    ['CS-5', { lost: true, exit: 0 }, 1, true, 'review', null],
+    // The result cannot be fetched: not a success, and a file from an earlier run is not shown as this run's.
+    ['CS-6', { lost: true, exit: 0, result: 1 }, 1, false, 'failed', /^the job finished, but its result could not be downloaded$/],
+    ['CS-12', { lost: true, exit: 0, result: 2 }, 1, true, 'review', null], // the second download works
+    ['CS-7', { lost: true, exit: 0, result: 1, onStop: 'exit 1', active: 1 }, 1, false, 'failed', /stop it by hand \(the job finished, but its result could not be downloaded\)$/]
+  ]) {
+    const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root, stage);
+    if (stage.result) { mkdirSync(join(root, `media-out/colab/${id}/out`), { recursive: true }); writeFileSync(join(root, `media-out/colab/${id}/out/result.json`), '{"steps": "old"}'); }
+    const r = JSON.parse(cli(root, ['colab', 'run', job(id, true, 3)], { COLAB_CLI: bin }).stdout); const last = lastJobEvent(root, id);
+    assert.equal(log().filter((c) => c === 'new').length, news, id); assert.equal(r.ok, ok, `${id}: ${JSON.stringify(r)}`); assert.equal(last.status, status, id);
+    if (why) { assert.match(last.reason, why, id); assert.equal(r.reason, last.reason); }
+    if (stage.exit === 0) assert.deepEqual(r.result, stage.result === 1 ? null : { steps: 3 }, id);
+    if (stage.active) assert.equal(log().filter((c) => c === 'stop').length, 2, `${id}: two tries`);
+  }
+});
+test('colab: each run names its sessions anew, so stopping one never stops an older run\'s', () => {
+  const root = fixture(); openColab(root); const names = join(root, 'names.log'); const { bin, job } = colabStage(root, { onNew: `echo "$3" >> '${names}'` });
+  job('CN-1', true, 2); for (let i = 0; i < 2; i++) cli(root, ['colab', 'run', 'CN-1.yaml'], { COLAB_CLI: bin });
+  const seen = readFileSync(names, 'utf8').trim().split('\n'); assert.equal(seen.length, 4); assert.equal(new Set(seen).size, 4, seen.join(' '));
+});
+test('colab: one `new` is one request, whatever the environment says, so a clear refusal hides no earlier start', () => {
+  const root = fixture(); openColab(root); const seen = join(root, 'retries.log'); const { bin, job } = colabStage(root, { onNew: `echo "retries=$COLAB_CLI_ASSIGN_RETRIES" >> '${seen}'` });
+  job('CA-1', true, 2); cli(root, ['colab', 'run', 'CA-1.yaml'], { COLAB_CLI: bin, COLAB_CLI_ASSIGN_RETRIES: '3' });
+  assert.deepEqual(readFileSync(seen, 'utf8').trim().split('\n'), ['retries=0', 'retries=0']);
+});
+test('colab: a finished CPU job that writes no result does not show an earlier run\'s', () => {
+  const root = fixture(); const { job } = colabStage(root); job('CP-1', true, 1, false);
+  const run = () => JSON.parse(cli(root, ['colab', 'run', 'CP-1.yaml', '--runtime', 'local']).stdout);
+  const first = run(); assert.equal(first.ok, true, JSON.stringify(first)); assert.equal(first.result.steps, 3);
+  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), 'pass\n');
+  const second = run(); assert.equal(second.ok, true); assert.equal(second.result, null);
+});
+test('colab: a job id is short and plain, so the job\'s last event always fits', () => {
+  const spec = { compute: 'gpu', script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/X/ck', outDir: 'media-out/colab/X/out', checkpointEvery: 1 };
+  const root = fixture(); colabStage(root);
+  assert.equal(colab.validateJob({ ...spec, id: 'a'.repeat(64) }, root).id.length, 64);
+  for (const id of ['a'.repeat(65), 'a'.repeat(7970), '../x', 'a b', '', 7]) assert.throws(() => colab.validateJob({ ...spec, id }, root), /id: 1 to 64/);
+});
+// Colab open at the start: a registry line that does not block it.
+const openColab = (root) => { const reg = core.loadConfig('Reference/Agent_Registry.yaml', root); reg.computeBackends.colab.routes.launch.status = 'verified'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2)); return reg; };
+const lastJobEvent = (root, id) => core.readEvents(root).filter((e) => e.type === 'job' && e.job === id).pop();
+// The first Colab attempt fails (a busy accelerator, or with `lost` a lost runtime), and while it runs, the shell line from
+// `change` changes something. The retry asks again and opens no second session.
+function colabMidJob(change, id, { args = [], lost = false } = {}) {
+  const root = fixture(); at('2026-12-21T05:00:00Z');
+  const line = change(root, openColab(root));
+  const { bin, job, log } = colabStage(root, lost ? { onExec: line, lost } : { onNew: line });
+  const r = cli(root, ['colab', 'run', job(id, true, 3), ...args], { COLAB_CLI: bin });
+  return { r: JSON.parse(r.stdout), news: log().filter((c) => c === 'new'), last: lastJobEvent(root, id) };
+}
+test('colab: the registry blocking Colab while a job runs stops its next session; the job resumes on the CPU from the checkpoint', () => {
+  const { r, news, last } = colabMidJob((root, reg) => {
+    reg.computeBackends.colab.routes.launch.status = 'blocked'; const f = join(root, 'registry-blocked.json'); writeFileSync(f, JSON.stringify(reg, null, 2));
+    return `cp '${f}' '${join(root, 'Reference/Agent_Registry.yaml')}'`;
+  }, 'CB-1', { lost: true });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.runtime, 'local'); assert.match(String(r.fallbackReason), /^Colab is blocked/);
+  assert.deepEqual(r.attempts.map((a) => [a.runtime, a.code]), [['colab', 75], ['local', 0]]); assert.equal(r.result.resumed_from_step, 2);
+  assert.deepEqual(news, ['new'], 'one Colab session was asked for'); assert.equal(last.status, 'review');
+});
+test('colab: the kill switch set while a job runs stops its next attempt, in drain mode too; the job waits instead of moving to the CPU', () => {
+  const { r, news, last } = colabMidJob((root) => `mkdir -p '${join(root, 'team')}' && printf 'mode: drain\\nthe owner drains the team\\n' > '${join(root, 'team', 'KILL')}'`, 'CB-2');
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(drain\) before attempt 2/);
+  assert.deepEqual(r.attempts.map((a) => a.runtime), ['colab']); assert.deepEqual(news, ['new'], 'one Colab session was asked for');
+  assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: the Colab meter reaching its stop while a job runs stops its next session; a job that asked for Colab waits', () => {
+  const { r, news, last } = colabMidJob((root) => {
+    const side = fixture(); usage.recordReading('colab_compute_units_month', [{ bucket: 'month', used: 1 }], 'api', 'test', side);
+    return `cp '${join(side, usage.LEDGER)}' '${join(root, usage.LEDGER)}'`;
+  }, 'CB-3', { args: ['--runtime', 'colab'] });
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^Colab refused before attempt 2: colab_compute_units_month is at 100%/);
+  assert.deepEqual(news, ['new'], 'one Colab session was asked for'); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+// The kill switch arriving at an exact moment of a retry's checks, in this process: a fresh copy of colab.mjs asks the
+// stand-in CLI, and TEAM_KILL is read through a proxy that turns the switch on at route()'s own kill check (route.mjs),
+// once the first `colab new` has run: `atRouteCheck` lets route() see it, otherwise it arrives just after route() checked.
+// mode: 'route' turns the kill switch on at route.mjs's own kill check after the first `colab new` and leaves it on;
+// 'after' turns it on just after that check; 'flash' sets it for that one check only, so it has cleared again by
+// runJob's last read; 'flash-start' does the same at the first check, before any session. 'driver' turns it on once the
+// first attempt has written its driver, before `colab new`; 'no-driver' sets no kill and makes the driver's path a
+// folder, so the driver cannot be written. 'driver-registry' and 'driver-meter' set no kill but, once the driver is
+// written, block Colab in the registry or put its meter at 100%. 'cpu-folders' leaves Colab blocked, so the job runs on
+// the CPU, and drains the team once the job's output folder is made.
+async function colabRace(id, mode) {
+  const root = fixture(); at('2026-12-21T05:00:00Z'); const reg = mode === 'cpu-folders' ? null : openColab(root);
+  const { bin, job, log } = colabStage(root);
+  const driver = join(root, 'media-out', 'colab', id, 'driver.py');
+  if (mode === 'no-driver') mkdirSync(driver, { recursive: true });
+  const saved = process.env.COLAB_CLI; process.env.COLAB_CLI = bin;
+  const fresh = await import(`../scripts/team/colab.mjs?race=${id}`);
+  process.env.COLAB_CLI = saved;
+  const real = process.env; let on = false;
+  process.env = new Proxy(real, { get(t, k) {
+    if (k !== 'TEAM_KILL') return Reflect.get(t, k);
+    if (mode === 'no-driver') return undefined;
+    if (mode === 'driver') return existsSync(driver) ? 'stop' : undefined;
+    if (mode === 'cpu-folders') return existsSync(join(root, 'media-out', 'colab', id, 'out')) ? 'drain' : undefined;
+    if (mode.startsWith('driver-')) {
+      if (!on && existsSync(driver)) {
+        on = true;
+        if (mode === 'driver-meter') usage.recordReading('colab_compute_units_month', [{ bucket: 'month', used: 1 }], 'api', 'test', root);
+        else { reg.computeBackends.colab.routes.launch.status = 'blocked'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2)); }
+      }
+      return undefined;
+    }
+    if (!on && (mode === 'flash-start' || log().includes('new')) && /\/team\/route\.mjs:\d/.test(new Error().stack)) { on = true; if (mode === 'after') return undefined; return 'stop'; }
+    return on && !mode.startsWith('flash') ? 'stop' : undefined;
+  } });
+  try {
+    const r = await fresh.runJob(JSON.parse(readFileSync(join(root, job(id, true, 3)), 'utf8')), { root, backoffMs: [10] });
+    return { r, news: log().filter((c) => c === 'new'), last: lastJobEvent(root, id) };
+  } finally { process.env = real; }
+}
+test('colab: a kill that route() sees at a retry queues the job; it never moves it to the CPU', async () => {
+  const { r, news, last } = await colabRace('CR-1', 'route');
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\).* before attempt 2/);
+  assert.deepEqual(r.attempts.map((a) => a.runtime), ['colab']); assert.deepEqual(news, ['new']); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: a kill set after route() checked, while it reads the meters, still stops the next session', async () => {
+  const { r, news, last } = await colabRace('CR-2', 'after');
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(stop\) before attempt 2/);
+  assert.deepEqual(news, ['new'], 'one Colab session was asked for'); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: a kill that route() saw still queues the job when the switch has cleared before the next read', async () => {
+  const retry = await colabRace('CR-3', 'flash');
+  assert.equal(retry.r.queued, true, JSON.stringify(retry.r)); assert.match(retry.r.reason, /^kill switch \(stop\).* before attempt 2/);
+  assert.deepEqual(retry.r.attempts.map((a) => a.runtime), ['colab'], 'no attempt on the CPU'); assert.deepEqual(retry.news, ['new']);
+  assert.equal(retry.last.status, 'queued'); assert.equal(retry.last.reason, retry.r.reason);
+  const start = await colabRace('CR-4', 'flash-start');
+  assert.equal(start.r.queued, true, JSON.stringify(start.r)); assert.match(start.r.reason, /^kill switch \(stop\)/);
+  assert.deepEqual(start.news, [], 'no Colab session'); assert.equal(start.last.status, 'queued'); assert.equal(start.last.reason, start.r.reason);
+});
+test('colab: a kill set while the driver is written stops the session; a driver that cannot be written fails the job before any session', async () => {
+  const k = await colabRace('CR-5', 'driver');
+  assert.equal(k.r.queued, true, JSON.stringify(k.r)); assert.match(k.r.reason, /^kill switch \(stop\) before attempt 1/);
+  assert.deepEqual(k.news, [], 'no Colab session'); assert.equal(k.last.status, 'queued'); assert.equal(k.last.reason, k.r.reason);
+  const d = await colabRace('CR-6', 'no-driver');
+  assert.equal(d.r.ok, false, JSON.stringify(d.r)); assert.match(d.r.reason, /^the driver and folders could not be written before the session \(EISDIR\)/);
+  assert.deepEqual(d.news, [], 'no Colab session'); assert.equal(d.last.status, 'failed'); assert.equal(d.last.reason, d.r.reason);
+  assert.equal(d.r.attempts.length, 1);
+});
+test('colab: a registry block or a full meter set while the driver is written stops the session; the job runs on the CPU', async () => {
+  for (const [id, mode, why] of [['CR-8', 'driver-registry', /^Colab is blocked/], ['CR-9', 'driver-meter', /^colab_compute_units_month is at 100%/]]) {
+    const { r, news, last } = await colabRace(id, mode);
+    assert.deepEqual(news, [], `${mode}: no Colab session`); assert.match(String(r.fallbackReason), why, mode);
+    assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(r.attempts.map((a) => a.runtime), ['local']); assert.equal(last.status, 'review');
+  }
+});
+test('colab: a drain set while the CPU attempt makes its folders stops Python; the job waits', async () => {
+  const { r, last } = await colabRace('CR-10', 'cpu-folders');
+  assert.equal(r.queued, true, JSON.stringify(r)); assert.match(r.reason, /^kill switch \(drain\) before attempt 1/);
+  assert.deepEqual(r.attempts, []); assert.equal(r.result, null, 'Python wrote no result'); assert.equal(last.status, 'queued'); assert.equal(last.reason, r.reason);
+});
+test('colab: the live balance decides, also with an empty ledger: at zero, or unreadable, no session starts', () => {
+  for (const [id, balance, why, rate] of [['CL-1', 'Current balance: 0.00 compute units', /^colab_compute_units_month is at 100%/], ['CL-2', 'no number today', /^the live Colab balance could not be read/],
+    // A rate on the next line, a negative number and another sentence are no balance; 95% used is the gate.
+    ['CL-3', 'Current balance: unavailable', /could not be read/], ['CL-4', 'Current balance: -5.00 compute units', /could not be read/], ['CL-5', 'Your balance page moved in 2026', /could not be read/], ['CL-6', 'Current balance: 10.00 compute units', /^colab_compute_units_month is at 95% by the live balance/],
+    // Two balance lines that disagree, in either order, and a rate that is missing or there twice.
+    ['CL-7', "Current balance: 190.00 compute units'; echo 'Current balance: 0.00 compute units", /could not be read/], ['CL-8', "Current balance: 190.00 compute units'; echo '  current balance: none", /could not be read/],
+    ['CL-9', 'Current balance: 190.00 compute units', /could not be read/, 'no rate today'], ['CL-11', `Current balance: ${'9'.repeat(310)} compute units`, /could not be read/], ['CL-10', 'Current balance: 190.00 compute units', /could not be read/, "Usage rate: 0.00/hr'; echo 'Usage rate: 9.00/hr"]]) {
+    const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root, { balance, ...(rate ? { rate } : {}) });
+    const r = JSON.parse(cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }).stdout);
+    assert.deepEqual([...new Set(log())], ['usage'], id); assert.equal(r.runtime, 'local', JSON.stringify(r)); assert.match(String(r.fallbackReason), why);
+  }
+});
+test('colab: a full meter recorded while the CLI answers, and a live zero balance under a healthy reading with a later time, both stop the session', () => {
+  const units = (root, used, iso) => usage.recordReading('colab_compute_units_month', [{ bucket: 'month', used }], 'api', 'test', root, iso);
+  at('2026-12-21T05:00:00Z');
+  const a = fixture(); openColab(a); const side = fixture(); units(side, 1, '2026-12-21T05:00:00Z');
+  const s1 = colabStage(a, { onUsage: `cp '${join(side, usage.LEDGER)}' '${join(a, usage.LEDGER)}'` });
+  const r1 = JSON.parse(cli(a, ['colab', 'run', s1.job('CM-1', true)], { COLAB_CLI: s1.bin }).stdout);
+  assert.match(String(r1.fallbackReason), /^colab_compute_units_month is at 100% \(stop\)/); assert.ok(!s1.log().includes('new'));
+  const b = fixture(); openColab(b); units(b, 0.01, '2026-12-21T09:00:00Z');
+  const s2 = colabStage(b, { balance: 'Current balance: 0.00 compute units' });
+  const r2 = JSON.parse(cli(b, ['colab', 'run', s2.job('CM-2', true)], { COLAB_CLI: s2.bin }).stdout);
+  assert.match(String(r2.fallbackReason), /^colab_compute_units_month is at 100% by the live balance/); assert.ok(!s2.log().includes('new'));
+});
+test('colab: a folder that cannot be made, a very long CLI error and a ledger that cannot be written end the job; it never stays running', () => {
+  // [id, Colab open, the path made unusable, the CLI's error, the reason, sessions asked for]
+  const long = 'x'.repeat(301);
+  for (const [id, open, spoil, busy, why, news] of [
+    ['CF-1', true, (root) => { mkdirSync(join(root, 'media-out/colab/CF-1'), { recursive: true }); writeFileSync(join(root, 'media-out/colab/CF-1/out'), 'a file'); }, 'busy', /^the driver and folders could not be written before the session \(EEXIST\)/, 0],
+    ['CF-2', false, (root) => { mkdirSync(join(root, 'media-out/colab/CF-2'), { recursive: true }); writeFileSync(join(root, 'media-out/colab/CF-2/out'), 'a file'); }, 'busy', /^the job's folders could not be made \(EEXIST\)/, 0],
+    ['CF-3', true, () => {}, long, /^attempts used up/, 1],
+    ['CF-4', true, () => {}, 'busy', /^the job stopped on an error \(EISDIR\)/, 1] // the ledger turns into a folder while `new` runs
+  ]) {
+    const root = fixture(); if (open) openColab(root); spoil(root); const { bin, job, log } = colabStage(root, { busy, onNew: id === 'CF-4' ? `rm -f '${join(root, usage.LEDGER)}'; mkdir -p '${join(root, usage.LEDGER)}'` : ':' });
+    const c = cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }); const last = lastJobEvent(root, id);
+    assert.equal(last?.status, 'failed', `${id}: ${c.stdout}${c.stderr}`); assert.match(last.reason, why, id);
+    assert.equal(log().filter((x) => x === 'new').length, news, id);
+    // A `new` that failed may still have started the session, so the job asks for its stop.
+    assert.equal(log().filter((x) => x === 'stop').length, news, id);
+    if (id === 'CF-3') assert.equal(usage.ledger(root).filter((x) => x.kind === 'usage').pop().note.length, 200);
+  }
+});
+test('colab: a kill switch already set when the job starts queues it with a job event', () => {
+  const root = fixture(); openColab(root); const { bin, job, log } = colabStage(root);
+  mkdirSync(join(root, 'team'), { recursive: true }); writeFileSync(join(root, 'team', 'KILL'), 'mode: stop\nthe owner stops the team\n');
+  const r = cli(root, ['colab', 'run', job('CR-7', true)], { COLAB_CLI: bin });
+  const out = JSON.parse(r.stdout); assert.equal(out.queued, true, r.stdout); assert.match(out.reason, /^kill switch \(stop\)/);
+  assert.deepEqual(log().filter((c) => c === 'new'), []); const last = lastJobEvent(root, 'CR-7'); assert.equal(last.status, 'queued'); assert.equal(last.reason, out.reason);
+});
+
 test('full access: the run hook refuses it until the owner approves that job; agy settings mirror the PC launcher', () => {
   const flagged = [
     'codex exec -s danger-full-access -', 'codex exec --sandbox=danger-full-access -', 'codex exec -c sandbox_mode="danger-full-access" -', 'codex --yolo exec -',
@@ -823,6 +1111,7 @@ test('sign-in: a GPU job runs on the CPU while Colab is not signed in, and the I
   mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
   writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args()', 'json.dump({"steps": 3}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
   writeFileSync(join(root, 'job.yaml'), JSON.stringify({ id: 'AU-GPU', compute: 'gpu', allowCpuFallback: true, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU/ck', outDir: 'media-out/colab/AU/out', checkpointEvery: 1, maxAttempts: 2 }));
+  approveColab(root, 'AU-GPU'); approveColab(root, 'AU-GPU2');
   const colabOut = fakeCli('colab-out', 'Visit https://accounts.google.com/o/oauth2/auth to sign in', 1);
   const r = cli(root, ['colab', 'run', 'job.yaml'], { COLAB_CLI: colabOut });
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /"runtime": "local"/);

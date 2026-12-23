@@ -281,13 +281,21 @@ export function pollGithub(root = ROOT, injected = null) {
 // colab usage needs a signed-in CLI; without one it prints a sign-in URL and fails, which is reported, not logged.
 export function parseColabUsage(text) {
   if (/accounts\.google\.com|failed to fetch|EOF/i.test(text)) return null;
-  const num = (re) => { const m = text.match(re); return m ? Number(m[1]) : null; };
-  const balance = num(/balance[^0-9]*([0-9]+(?:\.[0-9]+)?)/i);
-  const rate = num(/rate[^0-9]*([0-9]+(?:\.[0-9]+)?)/i);
-  return balance == null ? null : { balance, rate };
+  // The CLI's own three lines and nothing looser (colab_cli/consumption.py, format_consumption_status), each exactly once:
+  // a number on another line, a negative one, or two lines that could disagree are no reading, and no reading refuses the job.
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const num = (label, unit) => {
+    const own = lines.filter((l) => l.toLowerCase().startsWith(label.toLowerCase()));
+    const v = own.length === 1 && own[0].startsWith(label + ' ') && own[0].endsWith(unit) ? own[0].slice(label.length + 1, own[0].length - unit.length) : '';
+    return /^[0-9]{1,9}(?:\.[0-9]{1,9})?$/.test(v) ? Number(v) : null; // so many digits and no more: a longer one could read as Infinity
+  };
+  const balance = num('Current balance:', ' compute units'), rate = num('Usage rate:', '/hr'), active = num('Active assignments:', '');
+  return balance == null || rate == null || !Number.isInteger(active) ? null : { balance, rate, active };
 }
 export function pollColab(root = ROOT, injectedText = null) {
-  const text = injectedText ?? (() => { const r = run(process.env.COLAB_BIN || 'colab', ['usage'], 20000); return r.out + r.err; })();
+  // The same CLI as the jobs (colab.mjs COLAB): the Colab CLI lives in its own folder, not on PATH.
+  // ponytail: a second copy of colab.mjs's default path; one constant in core.mjs once CAPS-1's edit of the import line has merged.
+  const text = injectedText ?? (() => { const r = run(process.env.COLAB_CLI || '/root/.local/colab-cli/bin/colab', ['usage'], 20000); return r.out + r.err; })();
   const parsed = parseColabUsage(text);
   if (!parsed) return { ok: false, reason: 'Colab CLI is not signed in (the owner signs in once; no code is ever asked for)' };
   const q = quotas(root); const limit = q.meters.colab_compute_units_month.limit;
