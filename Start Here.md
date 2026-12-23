@@ -21,6 +21,11 @@ Each brief ends with its own live **Status**: owner, input version, outputs (lin
 - **Stop:** Ctrl+P → **Crucible: Stop this brief's run**. Partial output stays in the run's capture.
 - **Approvals** (push, paid actions, full access) stay in a terminal. The board prints the exact command; Obsidian never approves.
 
+## When a Claude session is slow
+1. **Effort, in the app's model menu:** medium for everyday work, high for a hard or risky job. Extra high only for something exceptional: it thinks longer before every step.
+2. **One job, one session.** Start a new one for the next job. The old one keeps carrying everything it has read.
+3. **Send all wishes for a job together.** A new wish in the middle makes it plan again.
+
 ## Who leads what
 | Owner | Leads | How it runs |
 | --- | --- | --- |
