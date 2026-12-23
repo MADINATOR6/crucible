@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paint your nail set</title>
+<meta name="description" content="Paint ten nails, see a sample time and send the salon one clear request.">
+<style>
+@font-face{font-family:Yeseva;src:url(yeseva-one-latin-400-normal.woff2) format('woff2');font-display:block}
+@font-face{font-family:Outfit;src:url(outfit-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#2b1620;--soft:#574452;--cherry:#7b0d2a;--table:#c6bfce;--pane:#f1edf4;--line:#a59bb0}
+*{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth;background:var(--table)}
+body{margin:0;color:var(--ink);font:400 17px/1.45 Outfit,system-ui,sans-serif;background:var(--table)}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #14323a;outline-offset:3px;box-shadow:0 0 0 3px #fff;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* the first screen: one table, two hands, a shelf in front */
+#stage{--m:min(13.3vw,23svh);position:relative;height:100svh;min-height:640px;max-height:1100px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#c:active{cursor:grabbing}
+#mast{position:absolute;left:32px;right:32px;top:8px;height:calc(var(--m)*.72);pointer-events:none}
+#slot{position:absolute;left:32px;right:92px;top:calc(var(--m)*.72 + 4px);bottom:258px;pointer-events:none}
+#nails button{position:absolute;touch-action:none;border-radius:40% 40% 46% 46%;cursor:none}
+#say{position:absolute;left:34px;top:calc(var(--m) + 16px);width:206px;margin:0;font-size:19px;line-height:1.32;font-weight:450}
+#cut{position:absolute;right:28px;top:calc(var(--m) + 14px);display:grid;gap:6px;justify-items:end}#cut>div{display:grid;justify-items:end}
+#cut p{margin:0;font-size:15px;line-height:1.3;text-align:right;white-space:nowrap}#cut b{font-weight:600}
+.kinds{display:grid;grid-template-columns:repeat(3,52px);justify-items:center;align-items:end}
+#cut button{width:50px;padding:5px 0;border-radius:12px;display:grid;place-items:end center;position:relative}
+#cut svg{width:44px;height:auto;display:block;filter:drop-shadow(0 2px 2px #2b162030);fill:#f6f2f8;stroke:var(--ink);stroke-width:1.2;overflow:visible;transition:fill .2s}#length svg{width:48px}
+#cut button:hover svg{fill:#fff}#cut [aria-pressed=true] svg{fill:var(--cherry);stroke:var(--cherry)}
+#tag{position:absolute;left:0;top:0;font-weight:500;font-size:15px;line-height:1.2;padding:7px 12px;border-radius:16px 16px 16px 3px;background:var(--cherry);color:#fff;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+
+#pane{position:absolute;left:0;right:0;bottom:0;height:244px;padding:0 32px;pointer-events:none}#pane button,#pane a,#pane .tones{pointer-events:auto}
+#top{height:50px;display:flex;align-items:center;gap:8px;font-size:16px}
+#top b{font-weight:600}#load{margin:0 auto 0 0}
+.pill{min-height:44px;padding:0 15px;border-radius:22px;font-weight:500;font-size:16px;background:#fff8;transition:background .2s}.pill:hover{background:#fff}.pill:disabled{opacity:.45;cursor:default}
+#goods{height:126px;display:flex;justify-content:space-between;align-items:stretch}
+#goods>div,.choice{display:flex}.choice>b{align-self:end;font-weight:600;font-size:15px;line-height:18px;padding:0 9px 3px 0}#finish{margin-left:16px;padding-left:18px;position:relative}#finish::before{content:'';position:absolute;left:0;top:18px;bottom:4px;width:2px;border-radius:1px;background:linear-gradient(90deg,#8d8398,#fff)}
+#goods button{border-radius:14px;width:76px;position:relative}#goods i{display:none}#tips button{width:58px}#tips span{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;line-height:18px}#tips [aria-pressed=true] span{font-weight:650;color:var(--cherry)}
+#lip{height:68px;position:relative}
+#run{position:absolute;left:0;top:12px;height:24px;right:calc(430px)}#num{position:absolute;left:0;top:7px;transform:translateX(var(--x,0));white-space:nowrap;font:400 31px/1 Yeseva,serif;color:var(--ink);will-change:transform}
+#what{position:absolute;left:0;top:42px;margin:0;font:600 15px/1.2 Outfit,sans-serif}
+#num small{display:block;font:450 14px/1.2 Outfit,sans-serif;color:var(--soft);margin-top:5px}
+#go{position:absolute;right:0;top:9px;display:grid;place-items:center;height:52px;padding:0 24px;border-radius:26px;background:var(--cherry);color:#fff;text-decoration:none;font-weight:550;font-size:17px;box-shadow:inset 0 2px 1px #ffffff55,inset 0 -8px 14px #38000f80,0 5px 12px #2b162040;transition:transform .12s}#go:hover{transform:translateY(-1px)}#go:active{transform:scale(.97)}
+.tones{display:flex}.tones button{width:44px;height:44px;display:grid;place-items:center}.tones i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff6,#fff0 46%),var(--t);transition:transform .2s;box-shadow:0 2px 4px #2b162033}.tones [aria-pressed=true] i{box-shadow:0 0 0 3px #f1edf4,0 0 0 5px var(--ink)}
+.tabs,#other,.n{display:none}
+
+/* the request: a card on the same table */
+#ask{padding:64px 32px 84px;background:linear-gradient(#cbc4d3,#d8d1de 60%,#cfc7d6)}
+#card{max-width:1160px;margin:auto;background:#fbf9fc;border-radius:26px;overflow:hidden;box-shadow:0 1px 0 #fff inset,0 2px 3px #2b162026,0 26px 50px -14px #38244a59}
+figure{margin:0;position:relative;background:#c6bfce}#shot{width:100%;aspect-ratio:2.5;display:block}
+figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:flex-end;padding:16px 20px;font-size:15px}#saved{background:#fffc;padding:3px 11px;border-radius:14px}#save{background:#fff;color:var(--ink)}
+#form{padding:38px 44px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto auto 1fr;column-gap:56px;align-items:start}#words{grid-area:1/2/span 5/3}#form h2{margin-bottom:22px}h2{font:400 clamp(30px,3.4vw,42px)/1.08 Yeseva,serif;margin:0 0 18px;color:var(--cherry);text-wrap:balance}
+#when{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}label{display:block;font-weight:500}
+input,textarea{display:block;width:100%;margin-top:6px;border:0;border-bottom:2px solid var(--line);background:#f1edf4;border-radius:10px 10px 0 0;padding:10px 12px;min-height:48px}
+textarea{font-size:16px;line-height:1.5;resize:vertical;border-radius:10px;border:0;box-shadow:inset 0 0 0 1px #d3cadb}
+#whenwords{margin:8px 0 16px;min-height:1.45em;color:var(--soft)}#newer{margin:10px 0 0;font-weight:500}.link{min-height:44px;text-decoration:underline;text-underline-offset:3px;color:var(--cherry);font-weight:600;text-align:left}
+#send{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 14px}#copy{min-height:52px;padding:0 26px;border-radius:26px;background:var(--cherry);color:#fff;font-weight:550;box-shadow:inset 0 2px 1px #ffffff55,inset 0 -8px 14px #38000f80,0 5px 12px #2b162040}#copy:active{transform:scale(.97)}
+#copied{color:var(--soft);font-size:16px;flex:1;min-width:180px}#fine{margin:0;font-weight:500;max-width:30em}
+/* the owner's part: a poured pool of polish */
+#owner{background:#cfc7d6;margin-top:-1px}#owner svg{display:block;width:100%;height:110px;margin-bottom:-1px}
+#pour{background:#6d0a25;color:#fff;padding:18px max(32px,calc(50vw - 580px)) 54px}#pour h2{color:#fff;margin-bottom:10px}.lead{font-size:21px;max-width:30em;margin:0 0 30px}
+dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:34px}dt{font-weight:600;font-size:19px;margin-bottom:4px}dd{margin:0;color:#f7e4e9}
+footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,calc(50vw - 580px)) 34px;font-size:15px}
+
+@media(min-width:1500px){#pane{height:282px}#slot{bottom:298px}#goods{height:160px}#goods button{width:104px}#tips button{width:80px}#tips span{font-size:16px}#lip{height:72px}#say{font-size:23px;width:250px}.kinds{grid-template-columns:repeat(3,66px)}#cut p{font-size:17px}#cut button{width:64px}#cut svg{width:56px}#length svg{width:60px}.choice>b{font-size:17px;padding-right:12px}#what{font-size:16px;top:44px}#num{font-size:36px}#run{right:460px}}
+@media(min-width:1100px) and (max-width:1279px){#cut{right:18px}#cut p{font-size:14px}#say{font-size:17px;width:188px}#goods button{width:64px}#tips button{width:52px}}
+/* narrow: one row of tools at a time */
+@media(max-width:1099px){
+  #stage{--m:min(14vw,13svh)}#mast{top:36px;height:var(--m)}#slot{right:32px;top:calc(var(--m) + 34px);bottom:396px}
+  #say{left:0;right:0;top:8px;width:auto;text-align:center;font-size:17px;line-height:1.25;padding:0 40px}
+  #pane{height:384px;padding:0 24px}
+  #top{height:50px;gap:2px;padding:0 4px}#load{display:none}.tabs{display:flex;margin-right:auto}.tabs button{min-height:44px;padding:0 11px;font-size:16px;font-weight:500;border-radius:22px}.tabs [aria-pressed=true]{background:#fff;color:var(--cherry);font-weight:650}
+  #goods{height:242px;flex-direction:column}#goods>div{flex:1;justify-content:space-between}.choice{padding-top:20px;position:relative}#design{flex:5}#finish{flex:2;margin-left:7px;padding-left:7px}#finish::before{top:4px}.choice>b{position:absolute;top:2px;left:4px;padding:0}#finish>b{left:15px}#goods button,#tips button{width:auto;flex:1}#bottles{flex:0 0 112px!important}
+  #lip{height:92px;padding:0 8px}#what{display:none}#run{left:8px;right:8px;top:50px;height:18px}#num{left:8px;top:18px;transform:none;font-size:29px}#num small{position:absolute;top:54px;margin:0;font-size:14px}#go{right:6px;top:3px;height:46px;padding:0 18px;font-size:16px}
+  #pane[data-tab=polish]~#cut,#pane[data-tab=skin]~#cut,#pane[data-tab=polish] .tones,#pane[data-tab=shape] .tones,#pane[data-tab=shape] #goods>div,#pane[data-tab=skin] #goods>div{display:none}
+  #cut{top:auto;bottom:132px;left:12px;right:12px;height:160px;grid-template-columns:repeat(2,auto);justify-content:space-evenly;align-content:center;gap:0 12px;justify-items:start}#cut>div{justify-items:start}#cut p{text-align:left;font-size:16px;padding-left:6px}
+  .tones{position:absolute;left:12px;right:12px;bottom:170px;justify-content:space-evenly}.tones button{width:56px;height:56px}.tones i{width:42px;height:42px}
+  #form{column-gap:32px;padding:30px 28px}
+}
+/* phone: one hand at a time as well */
+@media(max-width:759px){
+  #stage{min-height:600px;max-height:900px}
+  #mast{left:14px;right:14px;top:4px;height:56px}#slot{left:8px;right:8px;top:100px;bottom:332px}
+  #say{font-size:15px;top:60px;padding:0 52px}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
+  .pill{padding:0 11px;font-size:15px}.w{display:none}.n{display:inline}
+  #other{display:grid;place-items:center;position:absolute;top:172px;min-height:44px;padding:0 13px;border-radius:22px;background:#f6f2f8d9;font-weight:500;font-size:15px}#other.l{right:8px}#other.r{left:8px}
+  #tag{font-size:14px;padding:6px 10px}
+  #ask{padding:34px 12px 50px}#card{border-radius:20px}#form{display:block;padding:24px 18px 22px}#shot{aspect-ratio:1.4}figcaption{position:static;padding:10px 14px;justify-content:flex-start;background:#efeaf2}#saved{background:none;padding:0}
+  #owner svg{height:70px}#pour{padding:10px 18px 34px}dl{grid-template-columns:1fr;gap:20px}.lead{font-size:19px;margin-bottom:22px}footer{padding:0 18px 28px}
+}
+@media(max-width:759px) and (max-height:719px){#other{top:134px}}
+/* no 3D here: the buttons show themselves */
+.flat #c,.flat #tag,.flat #run,.flat figure{display:none}.flat #goods i{display:block;width:30px;height:38px;margin:auto;border-radius:9px 9px 13px 13px;background:var(--t);box-shadow:inset 0 0 0 1px #0003}.flat #goods [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.flat #nails{position:absolute;left:3%;right:190px;top:38%;display:grid;grid-template-columns:repeat(5,1fr);gap:18px;justify-items:center}.flat #nails button{position:static;width:44px;height:62px;background:var(--t);border-radius:48% 48% 40% 40%;cursor:pointer;box-shadow:inset 0 0 0 1px #0003}.flat #num{transform:none;left:0}
+.flat #stage::before{content:attr(data-name);position:absolute;left:32px;top:34px;font:400 clamp(44px,9vw,110px)/1 Yeseva,serif;color:#f6f2f8}.flat #stage::after{content:"The hands need another browser. The set, the time and the request work here too.";position:absolute;left:34px;top:26%;max-width:26em}.flat #say{display:none}@media(max-width:1099px){.flat #nails{right:3%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+<body>
+<main>
+<section id="stage" aria-label="Your nail set">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <h1 class="sr" id="name">Paint your nail set</h1>
+  <div id="mast"></div><div id="slot"></div>
+  <p id="say">Pick a polish and paint a nail. The time grows with your set.</p>
+  <div id="nails" role="group" aria-label="Ten nails"></div>
+  <div id="tag" aria-hidden="true"></div>
+  <p class="sr" id="voice" role="status"></p>
+  <button id="other" type="button"></button>
+  <div id="pane" data-tab="polish">
+    <div id="top"><div class="tabs" role="group" aria-label="What to change"><button data-tab="polish">Polish</button><button data-tab="shape">Shape</button><button data-tab="skin">Skin</button></div><p id="load"></p><button class="pill" id="all"><span class="w">Same on all ten</span><span class="n">All ten</span></button><button class="pill" id="undo">Undo</button><div class="tones" role="group" aria-label="Skin tone, only for this picture"></div></div>
+    <div id="goods"><div id="bottles" role="group" aria-label="Polish"></div><div id="tips" role="group" aria-label="Design and finish"><div class="choice" id="design" role="group" aria-labelledby="dn"><b id="dn">Design</b></div><div class="choice" id="finish" role="group" aria-labelledby="fn"><b id="fn">Finish</b></div></div></div>
+    <div id="lip"><div id="run"></div><p id="what">Appointment time</p><div id="num"><span id="time"></span><small id="sub"></small></div><a id="go" href="#ask">Ask for a time</a></div>
+  </div>
+  <div id="cut"><div role="group" aria-label="Shape of all ten nails"><p id="shapename"></p><div class="kinds" id="shape"></div></div><div role="group" aria-label="Length of all ten nails"><p id="lengthname"></p><div class="kinds" id="length"></div></div></div>
+</section>
+<section id="ask">
+  <div id="card">
+    <figure><canvas id="shot" width="1200" height="750" role="img" aria-label="Picture of your set"></canvas><figcaption><button class="pill" id="save">Save the picture</button><span id="saved" role="status">It stays on your device.</span></figcaption></figure>
+    <div id="form">
+      <h2>Ask for a time</h2>
+      <div id="when"><label>Day<input type="date" id="day"></label><label>Time<input type="time" id="hour" step="900"></label></div>
+      <p id="whenwords" role="status">Leave both open if any time suits you.</p>
+      <div id="words"><label for="note">Your request. Change any word you like.</label>
+      <textarea id="note" spellcheck="false" rows="13"></textarea>
+      <p id="newer" hidden>Your set has changed since you edited this text. <button class="link" id="renew">Replace my text with the new set</button></p></div>
+      <div id="send"><button id="copy">Copy the request</button><span id="copied" role="status">Then paste it into your message to the salon.</span></div>
+      <p id="fine">This is a request. The salon confirms time, price and any allergy before booking. This page sends nothing by itself.</p>
+    </div>
+  </div>
+</section>
+<section id="owner">
+  <svg viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C120 22 210 58 330 50S520 14 640 30 760 96 800 96 850 34 960 34s150 34 250 26 150-34 230-30V151H0Z" fill="#6d0a25"/><path d="M12 47C122 30 212 66 330 58S520 22 634 38 752 104 800 104" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M1000 43c90 0 130 32 212 25" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+  <div id="pour"><h2>For the salon owner</h2>
+    <p class="lead">A photo in a chat does not tell you how long to keep the chair free. This request does, in your own minutes.</p>
+    <dl><div><dt>What reaches you</dt><dd>One message with all ten nails, shape, length, art, the sample time and the day the customer hopes for.</dd></div>
+    <div><dt>What we need from you</dt><dd>Your own minutes for each length and each kind of art, your polish colours and your name.</dd></div>
+    <div><dt>What stays with you</dt><dd>The booking, the price, removal or repair of an old set, and every question about allergies. The page books nothing and takes no payment.</dd></div></dl></div>
+  <footer><p>Example business, invented for this demo.</p><p>The minutes, colours and opening set are samples.</p></footer>
+</section>
+</main>
+<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script><script src="hand.js"></script>
+<script>
+'use strict';
+// Everything the salon would replace. All minutes and the opening set are samples.
+const SAMPLE = {
+  business: 'Studio Perla', place: 'Cebu',
+  base: 60, longest: 210,                                             // minutes for both hands: shaping, base, colour, top coat
+  length: { Short: 0, Medium: 8, Long: 9 }, shape: { Round: 0, Almond: 1, Square: 0 }, finish: { Gloss: 0, Matte: 0 },   // per painted nail
+  art: { Plain: 0, French: 3, Pearls: 2, Line: 2, Flower: 5 },
+  polish: { Cherry: '#8d0424', Guava: '#e0566a', Pearl: '#efe6e2', Ube: '#6a4b94', Lagoon: '#0f5c66', Kape: '#3a1d17', Chrome: '#c9ccd4' },
+  tones: ['#ebc9b0', '#d5a888', '#b98767', '#93644c', '#644231'], tone: 1,
+  set: { shape: 'Almond', length: 'Medium', nails: [['Cherry', 'Plain'], ['Cherry', 'Plain'], ['Pearl', 'Flower'], ['Cherry', 'Line'], ['Cherry', 'Plain'], ['Cherry', 'Plain'], null, ['Pearl', 'Flower'], ['Cherry', 'Line'], ['Cherry', 'Plain']] },
+};
+const $ = id => document.getElementById(id), FINGER = ['thumb', 'index', 'middle', 'ring', 'little'];
+const nameOf = i => (i < 5 ? 'Left ' : 'Right ') + FINGER[i % 5];
+const set = { shape: SAMPLE.set.shape, length: SAMPLE.set.length, nails: SAMPLE.set.nails.map(n => n && { polish: n[0], art: n[1], finish: 'Gloss' }) };
+const brush = { polish: 'Cherry', art: 'Plain', finish: 'Gloss' };
+const minutesOf = (n, s = set) => n ? SAMPLE.length[s.length] + SAMPLE.shape[s.shape] + SAMPLE.art[n.art] + SAMPLE.finish[n.finish] : 0;
+const total = (s = set) => SAMPLE.base + s.nails.reduce((a, n) => a + minutesOf(n, s), 0);
+const hours = m => (m >= 60 ? Math.floor(m / 60) + ' h' : '') + (m % 60 || m < 60 ? (m >= 60 ? ' ' : '') + m % 60 + ' min' : '');
+// LIGHT. One softbox above the table and one thin strip beside it. Every glossy thing works out the same two reflections, so they slide together.
+const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), srgb = c => new THREE.Color(c);
+const lampOf = scale => ({ uBC: { value: v3() }, uBX: { value: v3() }, uBY: { value: v3() }, uSC: { value: v3() }, uSX: { value: v3() }, uSY: { value: v3() }, uScale: { value: scale } });
+const LAMP = lampOf(1), SHELFLAMP = lampOf(.013);
+const SOFT = `
+varying vec3 vWP; uniform vec3 uBC, uBX, uBY, uSC, uSX, uSY; uniform float uScale;
+float boxed(vec3 P, vec3 R, vec3 C, vec3 X, vec3 Y, float soft, float rnd){
+  vec3 n = cross(X, Y); float t = dot(C - P, n) / dot(R, n); vec3 h = P + R * t - C;
+  vec2 q = vec2(dot(h, X) / dot(X, X), dot(h, Y) / dot(Y, Y)), k = abs(q) - (1. - rnd); float d = length(max(k, 0.)) + min(max(k.x, k.y), 0.) - rnd;
+  float w = soft + min(fwidth(d), .7); return t > 0. ? smoothstep(w, -w, d) * (1. - .22 * q.y * step(abs(q.y), 1.)) : 0.; }
+// what polished metal needs to look like metal: pale, dark and pale again beside each other
+float steel(vec3 R){ float x = R.x + .10 * R.y; return .42 + 1.05 * smoothstep(.42, .10, abs(x + .06)) + .95 * smoothstep(.50, .86, abs(x)) - .26 * smoothstep(.02, .30, -R.y); }
+float lamps(vec3 P, vec3 R, float soft){ return boxed(P, R, uBC, uBX, uBY, soft, .3) + .42 * boxed(P, R, uSC, uSX, uSY, soft * 1.6, .5); }
+`;
+// skin(material, {vertex, pars, color, rough, normal, coat}): adds our lines to three's own shader; coat may use N (world normal), R, NoV and must set vec3 gloss
+function tune(mat, lamp, uniforms, { attr = '', vertex = '', pars = '', color = '', rough = '', normal = '', after = '', coat = '' }) {
+  mat.onBeforeCompile = s => { Object.assign(s.uniforms, lamp, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${attr}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;\n${vertex}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${SOFT}\n${pars}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${after}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
+      .replace('#include <opaque_fragment>', `{ vec3 Vv = geometryViewDir; float NoV = saturate(dot(normal, Vv)); vec3 R = inverseTransformDirection(reflect(-Vv, normal), viewMatrix), N = inverseTransformDirection(normal, viewMatrix), P = vWP * uScale; float F = .04 + .96 * pow(1. - NoV, 5.); vec3 gloss = vec3(0.);\n${coat}\noutgoingLight += gloss; }\n#include <opaque_fragment>`); };
+  const key = [attr, vertex, pars, color, rough, normal, after, coat].join('|'); mat.customProgramCacheKey = () => key; return mat;
+}
+const COAT = 'gloss = (vec3(lamps(P, R, .05)) * 13. + getIBLRadiance(Vv, normal, .1) * 1.1) * F;';
+// THE HAND comes from hand.js: bones by measurement, one smooth surface over them, occlusion worked out beforehand. Right hand; the left one is its mirror.
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function readHand(H) {
+  const pos = new Uint16Array(bytes(H.pos).buffer), oct = bytes(H.nor), ext = bytes(H.ext), n = H.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n * 4), bone = new Uint8Array(n), weight = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) P[i * 3 + k] = pos[i * 3 + k] * H.scale + H.lo[k];
+    let x = oct[i * 2] / 127.5 - 1, y = oct[i * 2 + 1] / 127.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y);
+    if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (y >= 0 ? 1 : -1)];
+    const l = Math.hypot(x, y, z); N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l;
+    A[i * 4] = ext[i * 6] / 255; A[i * 4 + 1] = ext[i * 6 + 1] / 127.5 - 1; A[i * 4 + 2] = ext[i * 6 + 2] / 255; A[i * 4 + 3] = ext[i * 6 + 3] / 255; bone[i] = ext[i * 6 + 4]; weight[i] = ext[i * 6 + 5] / 255;
+  }
+  return { P, N, A, bone, weight, index: new Uint16Array(bytes(H.idx).buffer), n };
+}
+const SKIN = { attr: 'attribute vec4 aS; varying vec4 vS; varying vec3 vOP;', vertex: 'vS = aS; vOP = position;', pars: `varying vec4 vS; varying vec3 vOP; uniform vec3 uSkin, uSun;
+float line(float s, float at, float w){ s = (s - at) / w; return exp(-s * s); }
+float folds(float s, vec3 p){ s += .03 * sin(p.x * 4.3 + p.z * 2.) + .014 * sin(p.x * 11. - p.z * 5.); float a = .6 + .4 * sin(p.x * 5. + p.z); return .85 * line(s, -.06, .024) + a * .75 * line(s, .07, .02) + (1.3 - a) * .35 * line(s, .19, .026) + a * .3 * line(s, -.2, .028); }`,
+  color: `float ao = vS.x, fo = folds(vS.y, vOP) * vS.z; vec3 blood = uSkin * vec3(1.02, .80, .76);
+diffuseColor.rgb = mix(uSkin, blood, vS.w * .62); diffuseColor.rgb *= mix(vec3(.50, .27, .24), vec3(1.), pow(ao, .8)); diffuseColor.rgb *= 1. - .15 * fo * vec3(.8, 1., 1.05);`,
+  normal: `{ vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float hx = dFdx(fo), hy = dFdy(fo); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal + .010 * sign(det) * (hx * r1 + hy * r2)); }`,
+  coat: `float l = dot(N, uSun); gloss = uSkin * vec3(1., .30, .16) * smoothstep(-.35, .12, l) * (1. - smoothstep(.10, .62, l)) * .34 * ao; gloss += getIBLRadiance(Vv, normal, .5) * F * .5 * ao + vec3(1., .96, .93) * .050 * pow(saturate(dot(N, normalize(uSun + inverseTransformDirection(Vv, viewMatrix)))), 14.) * ao;` };
+// THE NAIL. A curved plate cut out of a bent sheet: u runs across, t from the cuticle to the tip. Shape and length are numbers, so they can grow.
+const ARCH = .46, NU = 22, NT = 34, RING = 3, FREE = { Short: .17, Medium: .78, Long: 1.4 }, SHAPES = ['Round', 'Almond', 'Square'];
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); }, bow = u => 1 - Math.sqrt(Math.max(0, 1 - u * u));
+const round = NU + 1, rows = NT + 1, topCount = round * rows, rimLoop = 2 * NU + 2 * NT, plateCount = topCount + rimLoop * RING;
+const plateIndex = (() => { const I = [], id = (a, b) => b * round + a;
+  for (let b = 0; b < NT; b++) for (let a = 0; a < NU; a++) I.push(id(a, b), id(a + 1, b), id(a, b + 1), id(a + 1, b), id(a + 1, b + 1), id(a, b + 1));
+  const loop = []; for (let a = 0; a < NU; a++) loop.push(id(a, 0)); for (let b = 0; b < NT; b++) loop.push(id(NU, b)); for (let a = NU; a > 0; a--) loop.push(id(a, NT)); for (let b = NT; b > 0; b--) loop.push(id(0, b));
+  for (let r = 0; r < RING; r++) for (let k = 0; k < rimLoop; k++) { const m = (k + 1) % rimLoop, A = r ? topCount + (r - 1) * rimLoop + k : loop[k], B = r ? topCount + (r - 1) * rimLoop + m : loop[m], C = topCount + r * rimLoop + k, D = topCount + r * rimLoop + m; I.push(A, C, B, B, C, D); }
+  return { index: new Uint16Array(I), loop }; })();
+function makePlate() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(plateCount * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(plateCount * 3), 3)); g.setAttribute('aN', new THREE.BufferAttribute(new Float32Array(plateCount * 4), 4)); g.setIndex(new THREE.BufferAttribute(plateIndex.index, 1)); g.boundingSphere = new THREE.Sphere(v3(0, 0, 1), 3); return g; }
+// w: half width, L0: natural length, mix3: how much round, almond, square, free: what stands out over the finger tip
+function shapePlate(g, w, L0, mix3, free) {
+  const p = g.attributes.position.array, q = g.attributes.aN.array, [r, a, s] = mix3, L = L0 + free, z0 = L0 * .5, tipW = 1 - .05 * r - .60 * a - .13 * s;
+  const half = z => { const k = clamp((z - z0) / (L - z0)); return w * (1 - .05 * r * k - .60 * a * Math.pow(k, 1.75) - .13 * s * k); };
+  const surf = (x, z) => { const k = x / w; return -ARCH * w * k * k * (1 + .12 * k * k) - .03 * z * z - .02 * free * z * z + .05 * Math.exp(-(((z - L0 * .62) / .55) ** 2)) * (1 - .4 * k * k); };
+  let o = 0, m = 0;
+  for (let b = 0; b <= NT; b++) { const tt = b / NT, t = tt < .5 ? tt : tt;
+    for (let c = 0; c <= NU; c++) { const u = Math.sin((c / NU - .5) * Math.PI), e = Math.abs(u), drop = r * w * .82 * bow(u) + a * w * tipW * 1.12 * bow(u) + s * w * .17 * bow(Math.max(0, (e - .72) / .28)), z = mix(.95 * w * bow(u), L - drop, t), x = u * half(z);
+      p[o++] = x; p[o++] = surf(x, z); p[o++] = z; q[m++] = x / w; q[m++] = z / w; q[m++] = u; q[m++] = t; } }
+  // the rim: three rings round the edge, outward and down, like a file has just passed
+  const loop = plateIndex.loop, H = .075, W = .022; 
+  for (let k = 0; k < RING; k++) { const f = (k + 1) / RING * Math.PI / 2, out = Math.sin(f) * W, down = (1 - Math.cos(f)) * H;
+    for (let i = 0; i < rimLoop; i++) { const A = loop[i] * 3, B = loop[(i + 1) % rimLoop] * 3, C = loop[(i + rimLoop - 1) % rimLoop] * 3; let tx = p[B] - p[C], tz = p[B + 2] - p[C + 2]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+      const thin = i < NU ? .35 : 1; p[o++] = p[A] + tz * out * thin; p[o++] = p[A + 1] - down; p[o++] = p[A + 2] - tx * out * thin; const e = loop[i] * 4; q[m++] = q[e]; q[m++] = q[e + 1]; q[m++] = q[e + 2]; q[m++] = q[e + 3]; } }
+  g.attributes.position.needsUpdate = g.attributes.aN.needsUpdate = true; g.computeVertexNormals(); return L;
+}
+const GRID = [26, 52];   // the wet film: how far the polish has come, cell by cell
+const POLISH = { attr: 'attribute vec4 aN; varying vec4 vN; varying vec3 vTx, vTz;', vertex: 'vN = aN; vTx = normalMatrix * vec3(1., 0., 0.); vTz = normalMatrix * vec3(0., 0., 1.);', pars: `
+varying vec4 vN; varying vec3 vTx, vTz; uniform vec3 uCa, uCb, uBed; uniform vec4 uKa, uKb; uniform vec3 uSize; uniform sampler2D uFilm; uniform float uWet, uPress;
+struct Look { vec3 c; float r; float m; float coat; vec2 g; };
+float film(vec2 p){ vec2 d = vec2(.5 / 26., .5 / 52.); return .25 * (texture2D(uFilm, p + d).r + texture2D(uFilm, p - d).r + texture2D(uFilm, p + vec2(d.x, -d.y)).r + texture2D(uFilm, p + vec2(-d.x, d.y)).r); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+Look bare(vec2 p){ Look k; float L = uSize.x, L0 = uSize.y; float moon = smoothstep(.10, -.10, length((p - vec2(0., .28)) / vec2(.62, .42)) - 1.), end = smoothstep(L0 - .10, L0 + .06, p.y + .30 * p.x * p.x);
+  k.c = mix(uBed, mix(uBed, vec3(1., .93, .88), .42), moon * .75); k.c = mix(k.c, vec3(.93, .87, .80), end * .86); k.c *= 1. - .035 * sin(p.x * 34. + sin(p.y * 2.)) ; k.r = .42; k.m = 0.; k.coat = .55; k.g = vec2(0.); return k; }
+// kind: x finish (1 matte), y art, z polish (1 pearl, 2 chrome), w painted
+Look look(vec3 col, vec4 kind, vec2 p){ Look k = bare(p); if (kind.w < .5) return k; float L = uSize.x, L0 = uSize.y, aa = fwidth(p.x) + fwidth(p.y) + 1e-4; vec2 g = vec2(0.);
+  float met = step(1.5, kind.z), pearly = step(.5, kind.z) * (1. - met), light = smoothstep(.30, .55, dot(col, vec3(.3, .6, .1)));
+  vec3 c = col; float m = met, matte = kind.x;
+  if (kind.y > .5 && kind.y < 1.5) {                                                     // French: a sheer base and the polish on the tip
+    float s = L - (.52 + .34 * (L - L0)) - .55 * p.x * p.x + .10, d = p.y - s, on = smoothstep(-aa, aa, d); vec3 sheer = mix(uBed, vec3(.96, .74, .70), .42);
+    c = mix(sheer, c, on); m *= on; pearly *= on; g.y -= .35 * exp(-pow(d / .05, 2.));
+  }
+  if (kind.y > 1.5 && kind.y < 2.5) for (int i = 0; i < 5; i++) {                       // half pearls, set above the cuticle
+    vec2 q = i == 0 ? vec2(0., .58) : i == 1 ? vec2(-.42, .74) : i == 2 ? vec2(.42, .74) : i == 3 ? vec2(0., 1.03) : vec2(0., 1.34); float r = i == 0 ? .215 : i < 3 ? .155 : i == 3 ? .14 : .095; vec2 e = p - q; float d = length(e);
+    c *= 1. - .55 * smoothstep(r * 1.55, r * .9, length(e - vec2(.045, -.05))) ; float on = smoothstep(r + aa * .5, r - aa * .5, d);
+    vec2 n = e / r; float up = sqrt(max(.06, 1. - dot(n, n))); vec3 nacre = mix(vec3(.96, .90, .87), vec3(.90, .87, .96), smoothstep(-.6, .7, n.x - n.y)) * (.62 + .38 * up); c = mix(c, nacre, on); m *= 1. - on; matte *= 1. - on; pearly = max(pearly, on * .6); g = mix(g, n / up * 1.1, on); }
+  if (kind.y > 2.5 && kind.y < 3.5) for (int i = 0; i < 2; i++) {                       // two fine metal lines
+    float at = (i == 0 ? -.34 : -.14) + .50 * smoothstep(0., L, p.y) + .10 * sin(p.y * 1.5 + 1.), w = i == 0 ? .055 : .026, e = p.x - at, on = smoothstep(w + aa * .5, w - aa * .5, abs(e));
+    c *= 1. - .3 * smoothstep(w * 2.4, w, abs(e - .03)); c = mix(c, vec3(.95, .90, .86), on); m = mix(m, 1., on); matte *= 1. - on; pearly *= 1. - on; g.x = mix(g.x, clamp(e / w, -1., 1.) * .7, on); }
+  if (kind.y > 3.5) {                                                                   // a five-petal flower in raised gel
+    vec2 o = p - vec2(-.10, L * .53); float R = .66 + .10 * smoothstep(1.8, 3., L); vec3 petal = mix(vec3(.97, .94, .92), vec3(.52, .03, .13), light), heart = vec3(.93, .72, .36);
+    float sh = 0.; for (int i = 0; i < 5; i++) { float a = float(i) * 1.2566 + .35, ca = cos(a), sa = sin(a); vec2 q = vec2(ca * (o.x - .05) + sa * (o.y + .06), -sa * (o.x - .05) + ca * (o.y + .06)) / R; sh = max(sh, smoothstep(1.3, .7, length(vec2((q.x - .56) / .44, q.y / .32)))); } c *= 1. - .38 * sh;
+    for (int i = 0; i < 5; i++) { float a = float(i) * 1.2566 + .35 + .07 * sin(float(i) * 9.), ca = cos(a), sa = sin(a); vec2 q = vec2(ca * o.x + sa * o.y, -sa * o.x + ca * o.y) / R; float wide = .30 * (.70 + .55 * q.x); vec2 e = vec2((q.x - .56) / .44, q.y / wide); float d = length(e) - 1., on = smoothstep(aa * 2., -aa * 2., d);
+      vec2 n = e * (.35 + .65 * smoothstep(-.5, 0., d)); n.y -= .30 * sign(q.y) * exp(-abs(q.y) / .035); vec3 pc = petal * mix(.70, 1.04, smoothstep(.10, .80, q.x)); pc *= 1. - .10 * exp(-abs(q.y) / .025); c = mix(c, pc, on); m *= 1. - on; pearly *= 1. - on; g = mix(g, vec2(ca * n.x - sa * n.y, sa * n.x + ca * n.y) * .55, on); }
+    float d = length(o / R), on = smoothstep(.15 + aa, .15 - aa, d); c = mix(c, heart * (.75 + .25 * hash(floor(o * 26.))), on); m = mix(m, .75, on); g = mix(g, o / R / .15 * .8, on); }
+  k.c = c; k.m = m; k.g = g; k.r = mix(mix(.36, .17, m), mix(.66, .42, m), matte); k.coat = 1. - matte; k.coat = mix(k.coat, k.coat + 1.2 * pearly, .5) ;
+  return k; }
+Look K; float filmEdge;`,
+  color: `{ vec2 p = vN.xy; Look A = look(uCa, uKa, p), B = A; float f = 1.; filmEdge = 0.; vec2 fg = vec2(0.);
+if (uWet > .001) { B = look(uCb, uKb, p); vec2 uv = vec2(vN.z * .5 + .5, vN.w); float a = film(uv + vec2(.05, 0.)), b = film(uv - vec2(.05, 0.)), c = film(uv + vec2(0., .028)), e = film(uv - vec2(0., .028)), h = (film(uv) * 2. + a + b + c + e) / 6.;
+  f = smoothstep(.40, .47, h); vec2 gr = vec2(a - b, (c - e) * .8); float bead = exp(-pow((h - .58) / .16, 2.)); fg = -gr * (.95 * bead + .18 * (1. - smoothstep(.7, 1., h))) * f; fg.x += .045 * uWet * f * sin(vN.z * 27. + 2.5 * sin(vN.w * 5.)) * (1. - smoothstep(.75, 1., h)); filmEdge = bead * f * uWet; }
+vec2 edge = vec2(0.); float gap = p.y - .95 * (1. - sqrt(max(0., 1. - vN.z * vN.z))), cover = smoothstep(.02, .05, gap) * smoothstep(1.02, .985, abs(vN.z));
+Look N0 = bare(p); if (uKa.w > .5) { A.c = mix(N0.c, A.c, cover); A.g.y -= .9 * exp(-pow((gap - .07) / .04, 2.)); A.coat = mix(N0.coat, A.coat, cover); }
+if (uKb.w > .5) { B.c = mix(N0.c, B.c, cover); B.coat = mix(N0.coat, B.coat, cover); }
+K.c = mix(A.c, B.c, f); K.r = mix(A.r, B.r, f); K.m = mix(A.m, B.m, f); K.coat = mix(A.coat, max(B.coat, uWet), f); K.g = mix(A.g, B.g, f) - fg; if (uWet < .001) K = A;
+K.c *= 1. - .22 * filmEdge; diffuseColor.rgb = K.c; }`,
+  rough: 'roughnessFactor = K.r;', after: 'metalnessFactor = K.m;',
+  normal: 'normal = normalize(normal + (normalize(vTx) * K.g.x + normalize(vTz) * K.g.y) * .62);',
+  coat: `outgoingLight *= mix(1., steel(R), K.m); float deep = pow(1. - NoV, 1.6); outgoingLight *= 1. - .45 * deep * (1. - K.m); float lit = lamps(P, R, mix(.05, .5, 1. - min(1., K.coat)));
+vec3 body = mix(vec3(F), diffuseColor.rgb * 1.05, K.m); gloss = (vec3(lit) * mix(21., 1.6, K.m) + getIBLRadiance(Vv, normal, mix(.62, .07, min(1., K.coat))) * mix(.7, .25, K.m)) * body * mix(.055, 1., min(1., K.coat));
+gloss += max(0., K.coat - 1.) * vec3(.9 + .3 * sin(NoV * 9.), .92 + .2 * sin(NoV * 9. + 2.1), 1. + .3 * sin(NoV * 9. + 4.2)) * .16;` };
+// THE TABLE, two hands, the name in pearl gel. Units are centimetres; the camera looks down like you look at your own hands.
+const s = stage($('c'), { fov: 24, env: 0, shadow: 2048, area: 15, fill: .5, sunPower: 2.2, sunColor: '#fffaf3', sky: '#f1ecff', ground: '#a48f98', exposure: 1 });
+const flat = () => !s, nails = [];
+const metal = (lamp, o = {}) => tune(new THREE.MeshStandardMaterial({ color: '#d5d3dc', metalness: 1, roughness: .16, ...o }), lamp, {}, { coat: 'outgoingLight *= steel(R); gloss = vec3(lamps(P, R, .08)) * 1.5 * diffuseColor.rgb;' });
+const uSun = { value: v3(0, 1, 0) }, uSkin = { value: srgb(SAMPLE.tones[SAMPLE.tone]) }, uBed = { value: srgb('#dfa390') };
+let hand, env, hands = [], table, mast, mastU, lampX = 0, lampY = 0;
+const light = [spring(0), spring(0)];
+
+function studio() {   // what the glossy things see besides the lamps: a pale room, a dark flag behind the camera, warm skin below
+  const room = new THREE.Scene(), g = new THREE.SphereGeometry(20, 48, 32), c = new Float32Array(g.attributes.position.count * 3), p = g.attributes.position, col = v3();
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 20, z = p.getZ(i) / 20, x = p.getX(i) / 20; const up = ease((y + .15) / 1.1), dark = ease((z - .1) / .5) * ease((.75 - Math.abs(y - .25)) / .4), side = ease((Math.abs(x) - .55) / .3) * ease((y + .1) / .3);
+    col.set(.30 + .62 * up, .275 + .60 * up, .32 + .68 * up).multiplyScalar(1 - .78 * dark).addScalar(.35 * side * (x < 0 ? 1 : .6)); if (y < -.1) col.set(.36, .29, .31).multiplyScalar(.9 + .3 * y); c.set([col.x, col.y, col.z], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); room.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pm = new THREE.PMREMGenerator(s.renderer), t = pm.fromScene(room, .02).texture; pm.dispose(); return t;
+}
+function setLamp(x, y) {   // the softbox hangs above and behind the finger tips, a strip stands at the right; the shelf in front sees the same two
+  const C = v3(-13 + 22 * x, 27, -25 + 16 * y), to = v3(0, 0, -5), n = to.clone().sub(C).normalize(), X = v3().crossVectors(v3(0, 0, -1), n).normalize(), Y = v3().crossVectors(n, X).normalize();
+  LAMP.uBC.value.copy(C); LAMP.uBX.value.copy(X).multiplyScalar(6.4); LAMP.uBY.value.copy(Y).multiplyScalar(15);
+  LAMP.uSC.value.set(27 + 14 * x, 13, -16 + 8 * y); LAMP.uSX.value.set(-1, 2.1, 0); LAMP.uSY.value.set(0, 0, 15);
+  s.light.position.set(-13 + 12 * x, 25, -14 + 8 * y); s.light.target.position.copy(to); uSun.value.copy(s.light.position).sub(to).normalize();
+  SHELFLAMP.uBC.value.set(-11 + 14 * x, 12 - 8 * y, 15); SHELFLAMP.uBX.value.set(5.5, 0, 4); SHELFLAMP.uBY.value.set(-2, 7.5, 1.5); SHELFLAMP.uSC.value.set(17 + 8 * x, 1, 5); SHELFLAMP.uSX.value.set(1.2, 0, -1.8); SHELFLAMP.uSY.value.set(0, 9, 0);
+}
+const noise = (n, f) => { const c = Object.assign(document.createElement('canvas'), { width: n, height: n }), x = c.getContext('2d'), d = x.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = f(i % n, i / n | 0); d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); return c; };
+
+function makeHand(side) {
+  const g = new THREE.BufferGeometry(), P = new Float32Array(hand.P), N = new Float32Array(hand.N); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.BufferAttribute(hand.A, 4)); g.setIndex(new THREE.BufferAttribute(hand.index, 1)); g.boundingSphere = new THREE.Sphere(v3(0, 0, 0), 30);
+  const mesh = new THREE.Mesh(g, tune(new THREE.MeshStandardMaterial({ roughness: .58 }), LAMP, { uSkin, uSun }, SKIN)), group = new THREE.Group(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+  const T = HANDS.table, a = bytes(T.ao), d = new Uint8Array(a.length * 4); for (let i = 0; i < a.length; i++) d.set([36, 20, 44, 255 * Math.pow(1 - a[i] / 255, 1.15) * .62], i * 4);
+  const tx = new THREE.DataTexture(d, T.w, T.h); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true;
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(T.x[1] - T.x[0], T.z[1] - T.z[0]).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide })); pad.geometry.attributes.uv.array.forEach((v, i, u) => { if (i % 2) u[i] = 1 - v; }); pad.position.set((T.x[0] + T.x[1]) / 2, .012, (T.z[0] + T.z[1]) / 2); pad.renderOrder = 1; group.add(pad);
+  group.position.set(side * 6.75, 0, side < 0 ? .35 : 0); group.rotation.y = side * .055 + .008; group.scale.x = side; s.scene.add(group);
+  const h = { side, group, mesh, pose: FINGER.map(() => ({ lift: spring(0), turn: 0 })) }; h.nail = FINGER.map(f => HANDS.nails.find(n => n.name === f)); hands.push(h); return h;
+}
+const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), XX = v3(1, 0, 0), YY = v3(0, 1, 0);
+function bend(h) {   // moves each finger about its knuckle and carries the nail along
+  const { P, N, bone, weight, n } = hand, A = h.mesh.geometry.attributes, p = A.position.array, q = A.normal.array, order = ['little', 'ring', 'middle', 'index', 'thumb'], M = order.map(f => { const k = FINGER.indexOf(f), o = h.pose[k]; return { m: new THREE.Matrix4().makeRotationFromQuaternion(Q1.setFromAxisAngle(YY, o.turn).multiply(Q2.setFromAxisAngle(XX, o.lift.x))).elements, j: h.nail[k].j }; });
+  for (let i = 0; i < n; i++) { const w = weight[i], a = i * 3; if (!w) continue; const { m, j } = M[bone[i]], x = P[a] - j[0], y = P[a + 1] - j[1], z = P[a + 2] - j[2];
+    p[a] = P[a] + w * (m[0] * x + m[4] * y + m[8] * z - x); p[a + 1] = P[a + 1] + w * (m[1] * x + m[5] * y + m[9] * z - y); p[a + 2] = P[a + 2] + w * (m[2] * x + m[6] * y + m[10] * z - z);
+    const X = N[a], Y = N[a + 1], Z = N[a + 2]; q[a] = X + w * (m[0] * X + m[4] * Y + m[8] * Z - X); q[a + 1] = Y + w * (m[1] * X + m[5] * Y + m[9] * Z - Y); q[a + 2] = Z + w * (m[2] * X + m[6] * Y + m[10] * Z - Z); }
+  A.position.needsUpdate = A.normal.needsUpdate = true;
+  h.nail.forEach((f, k) => { const mesh = nails[(h.side < 0 ? 0 : 5) + k]?.mesh; if (!mesh) return; const o = h.pose[k]; Q1.setFromAxisAngle(YY, o.turn).multiply(Q2.setFromAxisAngle(XX, o.lift.x)); const J = v3(...f.j), D = v3(...f.d), U = v3(...f.n), S = v3().crossVectors(U, D), O = v3(...f.o).sub(J).applyQuaternion(Q1).add(J);
+    mesh.matrix.makeBasis(S.applyQuaternion(Q1), U.applyQuaternion(Q1), D.applyQuaternion(Q1)).setPosition(O); mesh.matrixWorldNeedsUpdate = true; });
+}
+const KIND = (n) => n ? [n.finish === 'Matte' ? 1 : 0, Object.keys(SAMPLE.art).indexOf(n.art), n.polish === 'Pearl' ? 1 : n.polish === 'Chrome' ? 2 : 0, 1] : [0, 0, 0, 0];
+const blank = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })();
+function polishMaterial(lamp, w, L0) {
+  const u = { uCa: { value: srgb('#fff') }, uCb: { value: srgb('#fff') }, uBed, uKa: { value: new THREE.Vector4() }, uKb: { value: new THREE.Vector4() }, uSize: { value: v3(2, L0 / w, 0) }, uFilm: { value: blank }, uWet: { value: 0 }, uPress: { value: 0 } };
+  const m = tune(new THREE.MeshStandardMaterial({ roughness: .4, side: THREE.DoubleSide }), lamp, u, POLISH); m.u = u; return m;
+}
+const wear = (m, n) => { m.u.uCa.value.set(n ? SAMPLE.polish[n.polish] : '#fff'); m.u.uKa.value.set(...KIND(n)); };
+
+function letters() {   // the salon's name, poured in pearl gel; the finger tips lie on it
+  const box = $('mast').getBoundingClientRect(), y = .02, a = s.ground({ clientX: box.left, clientY: box.top }, y), b = s.ground({ clientX: box.right, clientY: box.bottom }, y); if (!a || !b) return;
+  const lines = box.width / box.height < 4 ? SAMPLE.business.split(' ') : [innerWidth < 760 ? SAMPLE.business : SAMPLE.business.replace(' ', '  ')], w = b.x - a.x, h = b.z - a.z, W = 1536, H = Math.round(W * h / w), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; const each = H / lines.length; let size = 400;
+  for (const l of lines) { x.font = `${size}px Yeseva`; const m = x.measureText(l); size = Math.min(size, size * W * .97 / (m.actualBoundingBoxRight + m.actualBoundingBoxLeft)); } x.font = `${size}px Yeseva`; const tall = x.measureText('Pd').actualBoundingBoxAscent;
+  if (tall > each * .86) { size *= each * .86 / tall; x.font = `${size}px Yeseva`; }
+  lines.forEach((l, i) => { const m = x.measureText(l), wide = m.actualBoundingBoxRight + m.actualBoundingBoxLeft; x.fillText(l, (W - wide) / 2 + m.actualBoundingBoxLeft, each * i + (each + tall * Math.min(1, each * .86 / tall)) / 2); });
+  const src = x.getImageData(0, 0, W, H).data, mask = new Float32Array(W * H); for (let i = 0; i < mask.length; i++) mask[i] = src[i * 4 + 3] / 255;
+  const blur = (v, r) => { let from = v; for (let pass = 0; pass < 2; pass++) { const t = new Float32Array(W * H), k = 1 / (2 * r + 1); for (let j = 0; j < H; j++) { let sum = 0; for (let i = -r; i <= r; i++) sum += from[j * W + Math.min(W - 1, Math.max(0, i))]; for (let i = 0; i < W; i++) { t[j * W + i] = sum * k; sum += from[j * W + Math.min(W - 1, i + r + 1)] - from[j * W + Math.max(0, i - r)]; } }
+      const o = new Float32Array(W * H); for (let i = 0; i < W; i++) { let sum = 0; for (let j = -r; j <= r; j++) sum += t[Math.min(H - 1, Math.max(0, j)) * W + i]; for (let j = 0; j < H; j++) { o[j * W + i] = sum * k; sum += t[Math.min(H - 1, j + r + 1) * W + i] - t[Math.max(0, j - r) * W + i]; } } from = o; } return from; };
+  const soft = blur(mask, Math.max(2, size * .018 | 0)), wide = blur(mask, Math.max(3, size * .045 | 0)), d = new Uint8Array(W * H * 4), high = i => Math.sqrt(Math.max(0, soft[i] * 2 - .9)) * .9, off = Math.round(size * .03);
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i, gx = (high(k + 1) - high(k - 1)) * size * .055, gy = (high(k + W) - high(k - W)) * size * .055, sh = wide[Math.max(0, j - off) * W + Math.max(0, i - off)]; d[k * 4] = clamp(.5 + gx * .25) * 255; d[k * 4 + 1] = clamp(.5 + gy * .25) * 255; d[k * 4 + 2] = mask[k] * 255; d[k * 4 + 3] = sh * 255; }
+  const t = new THREE.DataTexture(d, W, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.anisotropy = 4;
+  if (!mast) { mast = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), tune(new THREE.MeshStandardMaterial({ transparent: true, roughness: .4, depthWrite: false }), LAMP, (mastU = { uText: { value: t } }), { attr: 'varying vec2 vT;', vertex: 'vT = vec2(uv.x, 1. - uv.y);', pars: 'varying vec2 vT; uniform sampler2D uText; vec4 tx;',
+    color: 'tx = texture2D(uText, vT); { float nac = sin(vWP.x * .9 + vWP.z * .5) * .5 + .5; vec3 pearl = mix(vec3(.80, .735, .82), vec3(.83, .80, .87), nac); diffuseColor = vec4(mix(vec3(.10, .05, .13), pearl, smoothstep(.3, .7, tx.b)), max(smoothstep(.3, .7, tx.b), tx.a * .42 * smoothstep(0., .035, min(vT.y, 1. - vT.y)))); }',
+    normal: 'normal = normalize(normal - (viewMatrix * vec4((tx.r - .5) * 4., 0., (tx.g - .5) * 4., 0.)).xyz * tx.b * .8);', coat: 'float on = smoothstep(.3, .7, tx.b); gloss = (vec3(lamps(P, R, .09)) * 12. + getIBLRadiance(Vv, normal, .1) * 1.4) * F * on; gloss += on * .10 * (.5 + .5 * sin(vec3(0., 2.1, 4.2) + NoV * 14. + P.x * .5));' })); mast.receiveShadow = true; mast.renderOrder = 2; s.scene.add(mast); }
+  else { mastU.uText.value.dispose(); mastU.uText.value = t; } mast.scale.set(w, 1, h); mast.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2); mast.userData.x = (a.x + b.x) / 2 - side.x * 6.4;
+}
+// THE SHELF in front, drawn in pixels so that every bottle stands exactly in its HTML button. Same lamps, same gloss.
+const front = s && new THREE.Scene(), lens = s && new THREE.OrthographicCamera(0, 1, 1, 0, -2000, 2000), bottles = [], tips = [], INKS = [...Object.keys(SAMPLE.polish), 'Bare'];
+const TIPS = [...Object.keys(SAMPLE.art).map(art => ({ art })), ...Object.keys(SAMPLE.finish).map(finish => ({ finish }))];
+let back, line, brush3D;
+const inkOf = p => srgb(p === 'Bare' ? '#eeeaf4' : SAMPLE.polish[p]);
+function lathe(pts, n = 40) { return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n); }
+const arc = (cx, cy, r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = mix(a, b, i / n); return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
+const CAP = [[0, 0], [.40, 0], ...arc(.40, .05, .05, -Math.PI / 2, 0, 3), [.445, .30], [.43, .34], [.43, .37], [.45, .41], [.385, 1.62], ...arc(.325, 1.62, .06, 0, Math.PI / 2, 5), [.2, 1.705], [0, 1.71]];
+const BODY = [[0, -.90], [.52, -.90], ...arc(.52, -.80, .10, -Math.PI / 2, -.7, 3), ...arc(0, 0, 1, -.86, 1.12, 26), [.40, .93], [.37, .98], [.37, 1.2], [.33, 1.22], [.30, 1.2], [.30, 1.0]];
+function buildShelf() {
+  const bodyGeo = lathe(BODY), capGeo = lathe(CAP, 36), capMat = metal(SHELFLAMP, { color: '#d9d6e0', envMapIntensity: .8 });
+  INKS.forEach((p, i) => { const u = { uInk: { value: inkOf(p) }, uSort: { value: p === 'Chrome' ? 2 : p === 'Pearl' ? 1 : p === 'Bare' ? 3 : 0 } }, g = new THREE.Group();
+    const glass = new THREE.Mesh(bodyGeo, tune(new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: .8 }), SHELFLAMP, u, { attr: 'varying vec3 vOP;', vertex: 'vOP = position;', pars: 'varying vec3 vOP; uniform vec3 uInk; uniform float uSort; float inside;',
+      color: 'diffuseColor.rgb = vec3(.86, .84, .90);',
+      after: `{ float face = saturate(dot(normalize(vNormal), normalize(vViewPosition)) * 0. + normalize(vNormal).z); inside = smoothstep(.34, .52, face) * smoothstep(.72, .60, vOP.y) * smoothstep(-.80, -.70, vOP.y); if (uSort > 2.5) inside *= .35; float low = smoothstep(.5, -.8, vOP.y); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, low), uInk * mix(1.05, .62, low), inside); diffuseColor.rgb = mix(diffuseColor.rgb, uInk * .75 + .12, (1. - inside) * smoothstep(.10, .34, face) * .45 * step(uSort, 2.5)); if (uSort > 1.5 && uSort < 2.5) metalnessFactor = inside; }`,
+      coat: `vec3 glow = uInk * inside * pow(saturate(dot(N, normalize(vec3(.62, -.50, .55)))), 2.2) * (uSort > 1.5 ? .15 : 1.15); outgoingLight *= mix(1., steel(R), metalnessFactor); gloss = glow + (vec3(lamps(P, R, .05)) * 19. + getIBLRadiance(Vv, normal, .08)) * F; gloss += (uSort > .5 && uSort < 1.5 ? .10 : 0.) * inside * (.5 + .5 * sin(vec3(0., 2.1, 4.2) + NoV * 9.));` }));
+    const cap = new THREE.Mesh(capGeo, capMat); cap.position.y = .98; g.add(glass, cap); g.rotation.x = .13; g.rotation.y = i * .7; front.add(g); bottles.push({ p, g, cap, up: spring(0), x: 0, y: 0, r: 20 }); });
+  const peg = lathe([[0, 0], [.42, 0], ...arc(.42, .05, .05, -Math.PI / 2, Math.PI / 2, 5), [.1, .13], [.07, .2], [.07, .75], [0, .75]], 24);
+  TIPS.forEach((o, i) => { const m = polishMaterial(SHELFLAMP, .58, 1.2), mesh = new THREE.Mesh(makePlate(), m), g = new THREE.Group(), foot = new THREE.Mesh(peg, capMat); mesh.rotation.set(-Math.PI / 2 + .16, 0, 0); mesh.position.y = .55; foot.position.set(0, 0, -.3); g.add(mesh, foot); front.add(g); tips.push({ o, g, mesh, m, up: spring(0), x: 0, y: 0, r: 20 }); });
+  back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTop: { value: 0 }, uFloor: { value: new THREE.Vector2(-1, -1) }, uLip: { value: 0 }, uSpot: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uTint: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uLight: { value: 0 } },
+    vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec2 p; uniform float uTop, uLip, uLight; uniform vec2 uFloor; uniform vec4 uSpot[16]; uniform vec3 uTint[16];
+void main(){ float y = p.y; vec3 c = mix(vec3(.905, .885, .925), vec3(.965, .955, .975), smoothstep(uLip, uTop, y)); float a = mix(.975, .80, smoothstep(uTop - 64., uTop, y));
+  c += .05 * smoothstep(3., 0., uTop - y) ; float glint = exp(-pow((p.x - uLight) / 260., 2.)); c = mix(c, vec3(1.), smoothstep(2.6, .8, uTop - y) * (.45 + .55 * glint)); a = max(a, smoothstep(2.6, .8, uTop - y) * .95);
+  for (int f = 0; f < 2; f++) { float fl = f == 0 ? uFloor.x : uFloor.y; if (fl < 0.) continue; float d = y - fl; float band = smoothstep(-15., -13., d) * smoothstep(9., 4., d); c = mix(c, vec3(.985, .975, .995) - .05 * smoothstep(-14., 6., d), band); c = mix(c, vec3(.72, .68, .77), smoothstep(-17.5, -15., d) * smoothstep(-13., -15., d) * .8); c = mix(c, vec3(1.), exp(-pow((d + 13.) / 1.2, 2.)) * (.35 + .65 * glint)); if (d < -15.) c -= .05 * exp((d + 15.) / 9.); }
+  for (int i = 0; i < 16; i++) { vec4 s = uSpot[i]; if (s.z < 1.) continue; vec2 e = (p - s.xy) / vec2(s.z, s.z * .20); float k = exp(-dot(e, e) * 1.5) * s.w; c *= 1. - .42 * k; vec2 g = (p - s.xy - vec2(s.z * .85, -s.z * .03)) / vec2(s.z * .95, s.z * .17); c = mix(c, uTint[i] * .9 + .12, exp(-dot(g, g) * 1.7) * .42 * s.w); }
+  gl_FragColor = vec4(c, a); }` })); back.position.z = -900; back.renderOrder = -2; front.add(back);
+  // the line of polish: one length for the sixty minutes of both hands, then one for every painted nail in its own colour
+  const seg = Array.from({ length: 11 }, () => new THREE.Vector4()), col = Array.from({ length: 11 }, () => new THREE.Color());
+  line = { seg, col, u: { uSeg: { value: seg }, uCol: { value: col }, uRun: { value: new THREE.Vector4(0, 0, 8, 0) } } };
+  line.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tune(new THREE.MeshStandardMaterial({ transparent: true, roughness: .4, depthWrite: false, envMapIntensity: .7 }), SHELFLAMP, line.u, { pars: 'uniform vec4 uSeg[11], uRun; uniform vec3 uCol[11]; float wob(float x){ return sin(x * .071) * .5 + sin(x * .023 + 2.) * .6 + sin(x * .19) * .18; } vec2 fall; float body;',
+    color: `{ vec2 q = vec2(vWP.x - uRun.x, vWP.y - uRun.y - wob(vWP.x * .55) * .8); float L = max(uRun.w, 1.), h = uRun.z * (1. + .07 * wob(vWP.x * 1.3 + 40.)) * (1. + .16 * smoothstep(L - 34., L - 6., q.x)); float start = 7. * (.5 + .5 * sin(vWP.y * 1.9)) + 5. * sin(vWP.y * .7);
+float dx = q.x > L - h ? (q.x - (L - h)) / h : q.x < start + h ? (start + h - q.x) / h * .9 : 0.; float dy = q.y / h, d = sqrt(dx * dx + dy * dy); body = smoothstep(1.03, .95, d); float hgt = sqrt(max(.02, 1. - min(d, 1.) * min(d, 1.))); fall = vec2(q.x > L - h ? dx : -dx, dy) / hgt; fall.y += .22 * sin(vWP.y * 2.3 + wob(vWP.x) * .6) * smoothstep(60., 0., q.x);
+vec3 c = uCol[0]; float metalOn = 0.; for (int i = 1; i < 11; i++) { float at = uSeg[i].x + 3.4 * sin(vWP.y * .16 + float(i) * 2.) + .5 * sin(vWP.y * 1.1 + float(i)); float on = uSeg[i].y > .5 ? smoothstep(-.8, .8, q.x - at) : 0.; c = mix(c, uCol[i], on); metalOn = mix(metalOn, uSeg[i].z, on); fall.x += on > 0. ? -.35 * exp(-pow((q.x - at) / 1.8, 2.)) * uSeg[i].y : 0.; }
+diffuseColor = vec4(c * mix(.62, 1.05, hgt), body); }`,
+    normal: 'normal = normalize(vec3(fall, 1.));', coat: 'float hi = smoothstep(.20, .30, N.y) * smoothstep(.62, .50, N.y) * (.35 + .65 * smoothstep(-.6, .4, sin(vWP.x * .012 + uBC.x * .12))); gloss = vec3(hi * .62 + .35 * smoothstep(-.42, -.55, N.y) * smoothstep(-.86, -.70, N.y) * .5) * body + getIBLRadiance(Vv, normal, .1) * F;' })); line.mesh.position.z = -100; line.mesh.renderOrder = 3; front.add(line.mesh);
+  buildBrush();
+}
+function buildBrush() {   // the cap of the open bottle with its brush; the tip of the hair is at the origin
+  brush3D = new THREE.Group(); const cap = new THREE.Mesh(lathe(CAP.map(([x, y]) => [x * 1.08, y * 2.1]), 36), metal(LAMP)), stem = new THREE.Mesh(lathe([[0, 0], [.055, 0], [.075, 1.2], [0, 1.2]], 14), new THREE.MeshStandardMaterial({ color: '#2a2530', roughness: .35 }));
+  const hair = new THREE.CapsuleGeometry(.17, .62, 8, 20), p = hair.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .48, k = ease((y - .0) / .5); p.setXYZ(i, p.getX(i) * mix(1.18, .8, k), y, p.getZ(i) * mix(.34, .62, k)); } hair.computeVertexNormals();
+  const u = { uInk: { value: srgb('#fff') }, uMet: { value: 0 } }; brush3D.ink = u; const wet = new THREE.Mesh(hair, tune(new THREE.MeshStandardMaterial({ roughness: .35 }), LAMP, u, { attr: 'varying vec3 vOP;', vertex: 'vOP = position;', pars: 'varying vec3 vOP; uniform vec3 uInk; uniform float uMet;', color: 'float dry = smoothstep(.62, .78, vOP.y + .03 * sin(vOP.x * 60.)); diffuseColor.rgb = mix(uInk, vec3(.12, .10, .13), dry);', after: 'metalnessFactor = uMet * (1. - dry);', coat: `${COAT} outgoingLight *= mix(1., steel(R), metalnessFactor); gloss *= 1. - .8 * dry;` }));
+  stem.position.y = .82; cap.position.y = 1.9; brush3D.add(wet, stem, cap); brush3D.traverse(o => { o.castShadow = o.isMesh; }); brush3D.scale.setScalar(1.12); s.scene.add(brush3D);
+}
+function placeShelf(W, H) {   // reads the buttons' places from the page
+  const r0 = $('c').getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left - r0.left, r: r.right - r0.left, t: H - (r.top - r0.top), b: H - (r.bottom - r0.top), w: r.width, h: r.height }; };
+  lens.right = W; lens.top = H; lens.updateProjectionMatrix(); const pane = rect($('pane')), U = back.material.uniforms; back.scale.set(W, pane.h, 1); back.position.set(W / 2, pane.h / 2, -900); U.uTop.value = pane.h; U.uLip.value = rect($('lip')).t; U.uLight.value = W * .3;
+  const floors = []; const put = (list, box) => list.forEach((b, i) => { const r = rect(box[i]); b.shown = r.w > 0; b.g.visible = b.shown; if (!b.shown) return; b.x = (r.l + r.r) / 2; b.w = r.w; b.floor = r.b + b.lift0; b.r = Math.min(r.w * b.fit, (r.h - b.lift0) * b.tall); if (!floors.some(f => Math.abs(f - b.floor) < 3)) floors.push(b.floor); });
+  bottles.forEach(b => { b.lift0 = 16; b.fit = .43; b.tall = .272; }); tips.forEach(b => { b.lift0 = 34; b.fit = .66; b.tall = .38; }); put(bottles, $('bottles').children); put(tips, $('tips').querySelectorAll('button'));
+  U.uFloor.value.set(floors[0] ?? -1, floors[1] ?? -1); placeLine();
+}
+function placeLine() { const H = $('c').clientHeight, r0 = $('c').getBoundingClientRect(), r = $('run').getBoundingClientRect(); line.x = r.left - r0.left; line.y = H - (r.top + r.height / 2 - r0.top); line.max = r.width; line.h = r.height * .36; line.mesh.scale.set(r.width + 60, r.height * 1.5, 1); line.mesh.position.set(line.x + r.width / 2, line.y, -100); line.u.uRun.value.set(line.x, line.y, line.h, 0); }
+// PAINTING. The film is a small grid on each nail: the brush lays polish into it, the polish spreads by itself and closes at the edges.
+const [GX, GZ] = GRID, mix3 = SHAPES.map(x => spring(x === set.shape ? 1 : 0)), free = spring(FREE[set.length]), clock = spring(total()), past = [];
+let last = null, example = false, touched = false, dirty = true, side = spring(1), tip = { p: v3(3, 3, -12), to: v3(3, 3, -12), v: v3(), press: spring(0) };
+const wetOnes = new Set(), growing = new Set();
+function filmOf(n) { if (!n.film) { n.film = new Float32Array(GX * GZ); n.half = new Uint16Array(GX * GZ); n.tex = new THREE.DataTexture(n.half, GX, GZ, THREE.RedFormat, THREE.HalfFloatType); n.tex.minFilter = n.tex.magFilter = THREE.LinearFilter; n.m.u.uFilm.value = n.tex; } return n.film; }
+function dip(n, want) {   // a new coat begins: what was there before stays below until the film has covered it
+  if (n.wet) settle(n); filmOf(n).fill(0); n.want = want; n.m.u.uCb.value.set(want ? SAMPLE.polish[want.polish] : '#fff'); n.m.u.uKb.value.set(...KIND(want)); n.m.u.uWet.value = 1; n.wet = 1; n.flow = false; n.dry = 1; n.path = null; wetOnes.add(n); n.stale = true; }
+function settle(n) { n.m.u.uCa.value.copy(n.m.u.uCb.value); n.m.u.uKa.value.copy(n.m.u.uKb.value); n.m.u.uWet.value = 0; n.wet = 0; n.path = null; wetOnes.delete(n); }
+function lay(n, u0, t0, u1, t1, r = .46) { const f = n.film, a = n.L / n.f.w, du = u1 - u0, dt = (t1 - t0) * a, len = du * du + dt * dt || 1e-6;
+  for (let j = 0; j < GZ; j++) { const t = (j + .5) / GZ; for (let i = 0; i < GX; i++) { const u = (i + .5) / GX * 2 - 1, x = u - u0, z = (t - t0) * a, k = clamp((x * du + z * dt) / len), d = Math.hypot(x - du * k, z - dt * k), v = 1 - ease((d - r * .45) / (r * .75)); if (v > f[j * GX + i]) f[j * GX + i] = v; } } n.stale = true; }
+function spread(n, dt) { const f = n.film; let least = 1; const k = n.flow ? 1 - Math.exp(-dt * 11) : 1 - Math.exp(-dt * 1.6), lift = n.flow ? dt * 1.1 : 0;
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const o = j * GX + i, h = f[o]; const m = Math.max(i ? f[o - 1] : 0, i < GX - 1 ? f[o + 1] : 0, j ? f[o - GX] : 0, j < GZ - 1 ? f[o + GX] : 0); let v = h; if (m > h && (n.flow || h > .3)) v = h + (m - h) * k; if (v > .25) v = Math.min(1, v + lift * v); f[o] = v; if (v < least) least = v; } n.stale = true; return least; }
+const STROKES = [[0, .0, .34], [-.62, .30, .66], [.62, .62, .98]];   // the way it is done: once down the middle, then each side
+function auto(n, delay = 0, slow = 1) { n.path = { t: -delay, slow, at: -1 }; }
+function setNail(i, want, how = {}) { if (!how.quiet) { past.push(JSON.stringify(set)); if (past.length > 60) past.shift(); } set.nails[i] = want && { ...want }; const n = nails[i]; if (n) { dip(n, want); n.grow.set(want ? 1 : 0, [4.6, .8]); growing.add(n); } }
+const paintWith = () => brush.polish === 'Bare' ? null : { ...brush };
+function placeOn(n, u, t, up = 0, out = tip.to) {   // a point on the nail, in the table's world
+  const w = n.f.w, L = n.L, z = clamp(t, -.1, 1.05) * L, x = u * w * .86, y = -ARCH * w * (x / w) ** 2 - .03 * z * z + up; return out.set(x, y, z).applyMatrix4(n.mesh.matrix).applyMatrix4(n.h.group.matrixWorld); }
+const rayFrom = new THREE.Raycaster(), Mi = new THREE.Matrix4(), O = v3(), D = v3();
+function nailAt(e, loose = 1) {   // which nail lies under the finger, and where on it
+  const c = $('c').getBoundingClientRect(); rayFrom.setFromCamera(new THREE.Vector2((e.clientX - c.left) / c.width * 2 - 1, 1 - (e.clientY - c.top) / c.height * 2), s.camera); let best = null;
+  nails.forEach((n, i) => { Mi.multiplyMatrices(n.h.group.matrixWorld, n.mesh.matrix).invert(); O.copy(rayFrom.ray.origin).applyMatrix4(Mi); D.copy(rayFrom.ray.direction).transformDirection(Mi); const k = (-.08 - O.y) / D.y, x = (O.x + D.x * k) / n.f.w, t = (O.z + D.z * k) / n.L, far = Math.max(Math.abs(x) - 1, 0) * n.f.w + Math.max(-t, t - 1, 0) * n.L; if (far < .42 * loose && (!best || far < best.far)) best = { i, n, u: clamp(x, -1.1, 1.1), t: clamp(t, -.1, 1.1), far }; });
+  return best; }
+let lead = null;   // the stroke under the finger
+function strokeStart(i, e) { const at = nailAt(e, 2.2), h = at?.i === i ? at : { i, n: nails[i], u: 0, t: .2 }; lead = { i, u: h.u, t: h.t, moved: false, begun: false }; tip.press.set(1, HAND); placeOn(nails[i], h.u, h.t); wake(); }
+function strokeMove(e) { if (!lead) return; const at = nailAt(e, lead.moved ? 1 : 2); if (!at) return;
+  if (at.i !== lead.i) { finish(); lead = { i: at.i, u: at.u, t: at.t, moved: true, begun: false }; }
+  if (!lead.begun) { setNail(lead.i, paintWith()); lead.begun = true; }
+  lay(at.n, lead.u, lead.t, at.u, at.t); lead.u = at.u; lead.t = at.t; lead.moved = true; placeOn(at.n, at.u, at.t); wake(); }
+function finish() { if (lead?.begun) { nails[lead.i].flow = true; done(lead.i); } }
+function strokeEnd(tap) { if (!lead) return; if (tap || !lead.begun) paintNail(lead.i); else finish(); lead = null; tip.press.set(0); wake(); }
+function paintNail(i) { setNail(i, paintWith()); if (nails[i]) { calm.matches ? settle(nails[i]) : auto(nails[i]); busy = nails[i]; } done(i); }
+let busy = null;
+function paintAll() { const w = paintWith(); past.push(JSON.stringify(set)); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); changed(); }
+function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p), was = set.nails; for (let i = 0; i < 10; i++) if (JSON.stringify(was[i]) !== JSON.stringify(o.nails[i])) { set.nails[i] = o.nails[i]; const n = nails[i]; if (n) { dip(n, o.nails[i]); n.grow.set(o.nails[i] ? 1 : 0, [4.6, .8]); growing.add(n); if (calm.matches) settle(n); else { n.film.fill(.45); n.flow = true; } } } set.shape = o.shape; set.length = o.length; cut(); last = null; say('Undone. ' + timeWords()); changed(); }
+function cut() { SHAPES.forEach((x, i) => mix3[i].set(x === set.shape ? 1 : 0, PRESS)); free.set(FREE[set.length], PRESS); }
+
+function stepPaint(dt) {   // everything on the nails that moves by itself; answers true while something does
+  let on = false; const shapeMoves = mix3.map(m => m.step(dt)).some(Boolean) | free.step(dt); on ||= !!shapeMoves;
+  nails.forEach(n => { const g = n.grow.step(dt); if (g || shapeMoves || n.fresh) { trim(n); n.fresh = g; on = true; } });
+  for (const n of wetOnes) { on = true;
+    if (n.path) { const P = n.path; P.t += dt / (.92 * P.slow); STROKES.forEach(([u, a, b], k) => { const x = clamp((P.t - a) / (b - a)); if (P.t > a && (P.done ||= [])[k] !== 1) { const t = mix(.0, 1.02, ease(x)), from = P.at === k ? P.from : -.02, bend = u * (1 - .35 * x * x); lay(n, u * .55, from < .04 ? 0 : from, bend, t, .44); P.at = k; P.from = t; P.now = [bend, t]; if (x >= 1) P.done[k] = 1; } }); if (busy === n && P.now) { placeOn(n, ...P.now); tip.press.set(1, HAND); } if (P.t >= 1) { n.path = null; n.flow = true; if (busy === n) { tip.press.set(0); placeOn(n, .2, 1.25, .5); } } }
+    const least = spread(n, dt); if (n.flow && least > .93) { n.dry -= dt / .55; n.m.u.uWet.value = Math.max(0, n.dry); if (n.dry <= 0) { settle(n); if (busy === n) busy = null; } }
+    if (n.stale && n.wet) { const { half, film } = n; for (let i = 0; i < film.length; i++) half[i] = THREE.DataUtils.toHalfFloat(film[i]); n.tex.needsUpdate = true; n.stale = false; } }
+  return on; }
+function trim(n) { const g = clamp(n.grow.x, 0, 1.1), own = [1 - g, 0, 0], a = mix3.map((m, i) => own[i] + m.x * g); n.L = shapePlate(n.mesh.geometry, n.f.w, n.f.L, a, mix(.09, free.x * Math.sqrt(n.f.w / .56), g)); n.m.u.uSize.value.x = n.L / n.f.w; }
+// WORDS AND CONTROLS. Real buttons lie exactly on the nails, bottles and tips, so a keyboard or a screen reader paints as well.
+const lookOf = n => !n ? 'natural nail' : `${n.polish}, ${n.finish.toLowerCase()}${n.art === 'Plain' ? '' : ', ' + ({ French: 'French tip', Pearls: 'pearls', Line: 'chrome line', Flower: 'flower' })[n.art]}`;
+const timeWords = () => `Sample time ${hours(total())}.`, say = t => { $('voice').textContent = t; };
+const button = (box, label, html, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: html, onclick: act }); b.setAttribute('aria-label', label); b.title = label; box.append(b); return b; };
+INKS.forEach(p => button($('bottles'), p === 'Bare' ? 'Remover, back to the natural nail' : p + ' polish', `<i style="--t:${p === 'Bare' ? '#f4f1f8' : SAMPLE.polish[p]}"></i>`, () => { brush.polish = p; pick(); }).dataset.k = p);
+TIPS.forEach(o => { const v = o.art || o.finish; button($(o.art ? 'design' : 'finish'), o.art ? `Design: ${lookOf({ polish: '', finish: '', art: v }).replace(/^[, ]+/, '') || 'plain'}` : `Finish: ${v.toLowerCase()}`, `<span>${v}</span>`, () => { if (o.art) brush.art = v; else brush.finish = v; if (brush.polish === 'Bare') brush.polish = 'Cherry'; pick(); }).dataset.k = v; });
+const OUTLINE = { Round: 'M-9 12V-1C-9 -9 -5 -13 0 -13S9 -9 9 -1V12Q0 19 -9 12Z', Almond: 'M-9 12V1C-9 -7 -4 -16 0 -16S9 -7 9 1V12Q0 19 -9 12Z', Square: 'M-9 12L-8 -10Q-8 -13 -5 -13H5Q8 -13 8 -10L9 12Q0 19 -9 12Z' }, LONG = { Short: -3, Medium: -10, Long: -18 };
+for (const x of SHAPES) button($('shape'), `${x} shape for all ten`, `<svg viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { past.push(JSON.stringify(set)); set.shape = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.shape = x;
+for (const x of Object.keys(LONG)) button($('length'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { past.push(JSON.stringify(set)); set.length = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.length = x;
+const tones = document.querySelector('.tones'); SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { SAMPLE.tone = i; if (s) uSkin.value.set(t), uBed.value.copy(bedOf(t)); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
+const bedOf = t => new THREE.Color(t).lerp(new THREE.Color('#f0a08f'), .42);
+for (let i = 0; i < 10; i++) { const b = button($('nails'), '', '', null); b.dataset.i = i; let from = null;
+  b.addEventListener('pointerdown', e => { if (e.button || !s) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); strokeStart(i, e); hush(); });
+  b.addEventListener('pointermove', e => { if (from?.id !== e.pointerId) return; if (from.far ||= Math.hypot(e.clientX - from.x, e.clientY - from.y) > 6) strokeMove(e); });
+  b.addEventListener('pointerup', e => { if (from?.id !== e.pointerId) return; strokeEnd(!from.far); from = null; b.skip = performance.now(); });
+  b.addEventListener('lostpointercapture', () => { if (from) { finish(); lead = null; from = null; } });
+  b.addEventListener('click', () => { if (performance.now() - (b.skip || -1e4) < 500) return; hush(); paintNail(i); });
+  b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { hover = i; show3(); wake(); } }); b.addEventListener('blur', () => { hover = -1; wake(); }); }
+let hover = -1, hoverOff = 0;
+function show3() { if (hover >= 0) { tagAt = hover; tagText(`${nameOf(hover)}: ${lookOf(set.nails[hover])}`); } }
+let tagAt = -1, tagTimer = 0; function tagText(t, ms = 0) { $('tag').textContent = t; $('tag').style.opacity = t ? 1 : 0; clearTimeout(tagTimer); if (ms) tagTimer = setTimeout(() => { $('tag').style.opacity = 0; }, ms); }
+const seen = () => example ? set.nails.map((n, i) => i === SAMPLE.set.nails.indexOf(null) ? { polish: 'Cherry', art: 'Plain', finish: 'Gloss' } : n) : set.nails;   // what the first seconds show; the set itself never changes
+function endExample() { if (!example) return; example = false; const n = nails[SAMPLE.set.nails.indexOf(null)]; dip(n, null); n.film.fill(.45); n.flow = true; n.grow.set(0, [4, .9]); busy = null; tip.press.set(0); changed(); }
+function hush() { if (touched) return; touched = true; endExample(); if ($('tag').textContent) tagText(''); changed(); }
+function done(i) { last = i; say(`${nameOf(i)}: ${lookOf(set.nails[i])}. ${timeWords()}`); tagAt = i; tagText(`${nameOf(i)}: ${lookOf(set.nails[i])}`, 2200); changed(); }
+function pick() { say('On the brush: ' + (brush.polish === 'Bare' ? 'remover' : lookOf(brush)) + '.'); changed(); wake(); }
+$('all').onclick = () => { hush(); paintAll(); }; $('undo').onclick = () => { hush(); undo(); };
+
+function changed() {   // the one place where picture, words, line and request follow the set
+  const press = (box, on) => [...box.children].forEach(b => b.matches('button') && b.setAttribute('aria-pressed', !!on(b)));
+  press($('bottles'), b => b.dataset.k === brush.polish); press($('design'), b => brush.polish !== 'Bare' && b.dataset.k === brush.art); press($('finish'), b => brush.polish !== 'Bare' && b.dataset.k === brush.finish); press($('shape'), b => b.dataset.shape === set.shape); press($('length'), b => b.dataset.length === set.length); [...tones.children].forEach((b, i) => b.setAttribute('aria-pressed', i === SAMPLE.tone));
+  $('load').innerHTML = `On the brush: <b>${brush.polish === 'Bare' ? 'remover' : lookOf(brush)}</b>`; $('shapename').innerHTML = `<b>Shape:</b> ${set.shape.toLowerCase()}`; $('lengthname').innerHTML = `<b>Length:</b> ${set.length === 'Short' ? 'short, your own' : set.length.toLowerCase() + ', with tips'}`;
+  $('undo').disabled = !past.length; [...$('nails').children].forEach((b, i) => { b.setAttribute('aria-label', `${nameOf(i)}: ${lookOf(set.nails[i])}. Paint it.`); if (!s) b.style.setProperty('--t', set.nails[i] ? SAMPLE.polish[set.nails[i].polish] : '#e8bfae'); });
+  $('sub').textContent = example ? 'Example' : 'sample time, the salon sets its own'; clock.set(total({ ...set, nails: seen() }), touched ? [7, .9] : SHOW); if (!s) $('time').textContent = hours(total());
+  if (s) { bottles.forEach(b => b.up.set(b.p === brush.polish ? 1 : 0, PRESS)); tips.forEach(t => { const on = t.o.art ? t.o.art === brush.art : t.o.finish === brush.finish; t.up.set(on && brush.polish !== 'Bare' ? 1 : 0, PRESS); wear(t.m, { polish: brush.polish === 'Bare' ? 'Pearl' : brush.polish, art: t.o.art || 'Plain', finish: t.o.finish || brush.finish }); });
+    brush3D.ink.uInk.value.copy(inkOf(brush.polish)); brush3D.ink.uMet.value = brush.polish === 'Chrome' ? 1 : 0; dirty = true; wake(); }
+  window.onSet?.();
+}
+
+// THE PICTURE
+const lean = v3(-.3, .56, -.72).normalize(), leanTo = v3(), rest = v3(), away = v3(); let mouse = null, tilt0 = null;
+function aim() { const phone = innerWidth < 760, k = side.x; s.aim({ box: phone ? [[k * 6.4 - 6.5, 0, -11.3], [k * 6.4 + 5.3, 1.2, -.3]] : [[-12.1, 0, -11.3], [12.1, 1.2, -.3]], yaw: 0, pitch: 1.32, slot: $('slot') }); }
+function nailButtons() { const W = $('c').clientWidth, phone = innerWidth < 760; nails.forEach((n, i) => { const b = $('nails').children[i], c = [placeOn(n, -1.16, 0, 0, O.clone()), placeOn(n, 1.16, 0, 0, O.clone()), placeOn(n, -1.16, 1, 0, O.clone()), placeOn(n, 1.16, 1, 0, O.clone())].map(p => s.where(p.x, p.y, p.z)); let l = Math.min(...c.map(p => p.x)) - 6, r = Math.max(...c.map(p => p.x)) + 6, t = Math.min(...c.map(p => p.y)) - 8, d = Math.max(...c.map(p => p.y)) + 8; const wide = Math.max(0, 44 - (r - l)) / 2; b.style.cssText = `left:${(l - wide).toFixed(1)}px;top:${t.toFixed(1)}px;width:${(r - l + 2 * wide).toFixed(1)}px;height:${(d - t).toFixed(1)}px`; b.hidden = phone && (i < 5) !== (side.to < 0) || l > W || r < 0; }); }
+let then = 0;
+function draw(dt, now) {
+  let on = false; for (const l of light) on = l.step(dt) || on; if (side.step(dt)) { aim(); if (mast && innerWidth < 760) mast.position.x = mast.userData.x + side.x * 6.4; on = dirty = true; } if (on) setLamp(light[0].x, light[1].x);
+  hands.forEach((h, k) => { let m = false; h.pose.forEach((p, f) => { const i = k * 5 + f; const up = i === hover || lead?.i === i || busy === nails[i] ? .055 : p.rest || 0; if (up !== p.lift.to) p.lift.set(up, [9, .8]); m = p.lift.step(dt) || m; }); if (m) { bend(h); on = dirty = true; } });
+  on = stepPaint(dt) || on; if (on) dirty = true;
+  // the brush: under the hand it follows at once, else it rests beside the nail that waits
+  const p = tip.p, home = lead || busy ? tip.to : mouse ? mouse : restPlace(); for (const a of ['x', 'y', 'z']) { const [w, z] = lead ? [26, 1] : busy ? [17, .95] : mouse ? [15, .95] : [5, .85]; for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); tip.v[a] += (w * w * (home[a] - p[a]) - 2 * z * w * tip.v[a]) * h; p[a] += tip.v[a] * h; } if (Math.abs(home[a] - p[a]) + Math.abs(tip.v[a]) > 2e-3) on = true; } if (calm.matches) { p.copy(home); tip.v.set(0, 0, 0); }
+  on = tip.press.step(dt) || on; brush3D.position.copy(p); Q1.setFromAxisAngle(XX, clamp(tip.v.z * .012, -.3, .3)); Q2.setFromAxisAngle(v3(0, 0, 1), clamp(-tip.v.x * .012, -.3, .3)); leanTo.set(clamp((p.x - Math.sign(p.x || 1) * 6.3) / 4, -1, 1) * (innerWidth < 760 && !lead && !busy ? (innerHeight < 720 ? 1.35 : .95) : .36), .56, -.72).normalize(); lean.lerp(leanTo, calm.matches ? 1 : 1 - Math.exp(-dt * 6)).normalize(); brush3D.quaternion.setFromUnitVectors(YY, lean).premultiply(Q1).premultiply(Q2); brush3D.children[0].scale.set(1 + .28 * tip.press.x, 1 - .10 * tip.press.x, 1);
+  // the shelf
+  if (clock.step(dt < .05 ? dt : Math.min(.5, now - then))) on = true; then = now;   // in real time, so the number also arrives in time on a slow machine
+  const m = clock.x; if (line.max) { let at = 0, k = 1; const px = line.max / SAMPLE.longest, seg = line.seg, col = line.col; col[0].set('#d9b9b4'); at = SAMPLE.base; let sum = 0; const now10 = seen(); for (let i = 0; i < 10; i++) { const n = now10[i], w = minutesOf(n); if (!w) continue; seg[k].set((SAMPLE.base + sum) * px, 1, n.polish === 'Chrome' ? 1 : 0, 0); col[k].set(SAMPLE.polish[n.polish]); sum += w; k++; } for (; k < 11; k++) seg[k].set(0, 0, 0, 0);
+    line.u.uRun.value.w = Math.max(20, m * px); $('time').textContent = hours(Math.round(m)); const end = m * px + 16; $('num').style.setProperty('--x', end.toFixed(1) + 'px'); }
+  const U = back.material.uniforms; [...bottles, ...tips].forEach((b, i) => { if (b.up.step(dt)) on = true; if (!b.shown) { U.uSpot.value[i].z = 0; return; } const u = b.up.x, bottle = !!b.cap, r = b.r * (1 + .10 * u); b.g.scale.setScalar(bottle ? r : r / 1.15); b.g.position.set(b.x, b.floor + (bottle ? r * .9 : 0) + 5 * u, 0); if (bottle) b.cap.position.y = .98 + 9 * ease(u * 1.0) * (u > .02 ? 1 : 0), b.cap.visible = u < .55, b.cap.scale.setScalar(1 - .5 * ease(u)); U.uSpot.value[i].set(b.x, b.floor - 1, bottle ? r * 1.05 : r * .55, 1 - .35 * u); U.uTint.value[i].copy(inkOf(bottle ? b.p : brush.polish)).convertLinearToSRGB(); });
+  if (dirty) { nailButtons(); dirty = false; } tagPlace();
+  s.renderer.autoClear = true; s.render(); s.renderer.autoClear = false; s.renderer.clearDepth(); s.renderer.render(front, lens); s.renderer.autoClear = true; return on;
+}
+function restPlace() { const i = set.nails.findIndex((n, k) => !n && (innerWidth >= 760 || (k < 5) === (side.to < 0))); if (i >= 0 && nails[i] && last == null) return placeOn(nails[i], .25, 1.6, .8, rest); if (last != null && nails[last]) return placeOn(nails[last], .4, 1.5, .9, rest); return rest.set(innerWidth >= 760 ? .9 : side.to * 6.6 + 3.6, 1.2, innerWidth >= 760 ? -6.2 : -10.4); }
+function tagPlace() { if (tagAt < 0) return; const n = nails[tagAt]; if (!n) return; const p = placeOn(n, .7, .1, 0, O.clone()), q = s.where(p.x, p.y, p.z), W = $('c').clientWidth, w = $('tag').offsetWidth; $('tag').style.transform = `translate(${clamp(q.x + 8, 8, W - w - 8).toFixed(1)}px,${(q.y + 10).toFixed(1)}px)`; }
+if (s) {
+  hand = readHand(HANDS); env = studio(); s.scene.environment = env; s.scene.environmentIntensity = .62; front.environment = env; front.environmentIntensity = .7; const lampB = new THREE.DirectionalLight('#fffaf3', 2.0); lampB.position.set(-.5, .8, .9); front.add(lampB, new THREE.HemisphereLight('#f4f0ff', '#cfc6d6', 1.1));
+  s.light.shadow.radius = 5; s.light.shadow.normalBias = .09; s.light.shadow.bias = -.002; uBed.value.copy(bedOf(SAMPLE.tones[SAMPLE.tone]));
+  const grain = new THREE.CanvasTexture(noise(256, () => 240 + Math.random() * 15)); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.repeat.set(26, 26); grain.colorSpace = THREE.SRGBColorSpace; grain.anisotropy = 4;
+  table = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), tune(new THREE.MeshStandardMaterial({ color: '#c9c1d3', map: grain, roughness: .82 }), LAMP, {}, { color: 'diffuseColor.rgb *= mix(1.10, .66, smoothstep(2., 24., length(vWP.xz - vec2(uBC.x * .3, uBC.z * .2 - 1.))));' })); table.receiveShadow = true; s.scene.add(table);
+  for (const sd of [-1, 1]) { const h = makeHand(sd); h.nail.forEach((f, k) => { const m = polishMaterial(LAMP, f.w, f.L), mesh = new THREE.Mesh(makePlate(), m); mesh.matrixAutoUpdate = false; mesh.castShadow = mesh.receiveShadow = true; h.group.add(mesh); nails.push({ mesh, m, f, h, k, grow: spring(1) }); }); }
+  nails.forEach((n, i) => { wear(n.m, set.nails[i]); n.grow.x = n.grow.to = set.nails[i] ? 1 : 0; trim(n); });
+  hands.forEach((h, k) => { h.pose[1].turn = k ? -.012 : .02; h.pose[4].turn = k ? .02 : -.035; h.pose[3].turn = k ? .0 : .015; h.pose[0].turn = k ? 0 : .03; h.pose[2].rest = h.pose[2].lift.x = k ? 0 : .012; h.group.updateMatrixWorld(true); bend(h); });
+  buildShelf(); tips.forEach(t => { shapePlate(t.mesh.geometry, .58, 1.2, [0, 1, 0], .72); t.m.u.uSize.value.x = (1.2 + .72) / .58; }); setLamp(0, 0);
+  surface($('c'), (w, h, r) => { s.size(w, h, r); aim(); letters(); placeShelf(w, h); dirty = true; }); document.fonts.load('100px Yeseva').then(() => { letters(); wake(); });
+  // press anywhere beside the nails: the lamp follows, the reflections slide and the shadows turn
+  const lampTo = (e, k) => { const r = $('c').getBoundingClientRect(); light[0].set(clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * k, HAND); light[1].set(clamp((e.clientY - r.top) / r.height * 2 - .8, -1, 1) * k * .7, HAND); };
+  const c = $('c'); c.addEventListener('pointerdown', e => { hush(); lampTo(e, 1); }); drag(c, e => lampTo(e, 1));
+  $('stage').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || lead || !(e.movementX || e.movementY)) return; const on = e.clientY < $('pane').getBoundingClientRect().top && e.target.closest('#c,#nails button'), g = on && s.ground(e, 1.15); mouse = g ? away.set(g.x, 1.15 + .25, g.z) : null; const i = e.target.closest('#nails button')?.dataset.i ?? -1; if (+i !== hover) { hover = +i; if (touched || hover >= 0) hover >= 0 ? show3() : tagText(''); } if (on && !e.buttons) lampTo(e, .30); wake(); });
+  $('stage').addEventListener('pointerleave', () => { mouse = null; hover = -1; wake(); });
+  addEventListener('deviceorientation', e => { if (e.gamma == null || calm.matches) return; tilt0 ||= [e.gamma, e.beta]; const x = clamp((e.gamma - tilt0[0]) / 28, -1, 1), y = clamp((e.beta - tilt0[1]) / 34, -1, 1); if (Math.abs(x - light[0].to) + Math.abs(y - light[1].to) > .015) { light[0].set(x, HAND); light[1].set(y, HAND); } });
+  loop(draw);
+} else { document.body.classList.add('flat'); }
+// THE REQUEST. Plain text; it follows the set until somebody edits it, then it is only replaced on request.
+let edited = false, written = '';
+const pad = n => String(n).padStart(2, '0'), isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function when(now = new Date()) {   // { words, wrong }: the day in words, never one that has passed
+  const d = $('day').value, h = $('hour').value; $('day').min = isoDay(now); let words = '', wrong = '';
+  if (d) { const [y, m, k] = d.split('-').map(Number), day = new Date(y, m - 1, k); if (d < isoDay(now)) wrong = 'That day has passed. Pick today or a later day.'; else words = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }).format(day).replace(',', '') + (y > now.getFullYear() + 1 ? ' ' + y : ''); }
+  if (h) { const [a, b] = h.split(':').map(Number); if (d === isoDay(now) && a * 60 + b < now.getHours() * 60 + now.getMinutes()) wrong = 'That time has passed today. Pick a later one.'; words += (words ? ', ' : '') + `${a % 12 || 12}${b ? ':' + pad(b) : ''} ${a < 12 ? 'am' : 'pm'}`; }
+  return { words: wrong ? '' : words, wrong }; }
+function requestText() {
+  const w = when().words, hand = k => { const by = new Map(); FINGER.forEach((f, i) => { const l = lookOf(set.nails[k * 5 + i]); by.set(l, [...by.get(l) || [], f]); }); return [...by].map(([l, f]) => { const who = f.length === 5 ? 'all five' : f.length > 1 ? f.slice(0, -1).join(', ') + ' and ' + f.at(-1) : f[0]; return `${who[0].toUpperCase() + who.slice(1)}: ${l}`; }).join('\n'); }, extra = total() - SAMPLE.base;
+  return `Hello ${SAMPLE.business},\nI would like this nail set.\n\nShape and length: ${set.shape.toLowerCase()}, ${set.length === 'Short' ? 'short, my own length' : set.length.toLowerCase() + ', with tips'}\n\nLeft hand\n${hand(0)}\n\nRight hand\n${hand(1)}\n\nSample time: ${hours(total())} (${SAMPLE.base} min for both hands${extra ? `, ${extra} min for length, shape and art` : ''}).\nI would like to come: ${w || 'please suggest a day and time'}.\n\nThis is a request. Please confirm time, price and any allergy before booking.`; }
+function grow() { const n = $('note'); n.style.height = 'auto'; n.style.height = n.scrollHeight + 4 + 'px'; }
+function write(force) { const t = requestText(); if (force || !edited) { $('note').value = t; grow(); edited = false; written = t; $('newer').hidden = true; } else $('newer').hidden = t === written; }
+addEventListener('resize', grow); $('note').oninput = () => { grow(); edited = $('note').value !== written; if (!edited) write(); }; $('renew').onclick = () => { write(true); $('note').focus(); };
+for (const e of [$('day'), $('hour')]) e.onchange = () => { const w = when(); $('whenwords').textContent = w.wrong || (w.words ? `You would like to come: ${w.words}.` : 'Leave both open if any time suits you.'); write(); };
+$('copy').onclick = async () => { const out = $('copied'); try { await navigator.clipboard.writeText($('note').value); out.textContent = 'Copied. Paste it into your message to the salon.'; } catch { $('note').focus(); $('note').select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} out.textContent = ok ? 'Copied. Paste it into your message to the salon.' : 'Not copied: this browser said no. The text is selected, copy it with your keyboard or a long press.'; } };
+
+// The picture: both hands without the shelf, drawn once in the size it is needed in.
+function picture(W, H, strip) {
+  const c = $('c'), w = c.clientWidth, h = c.clientHeight, r = s.renderer.getPixelRatio(), out = Object.assign(document.createElement('canvas'), { width: W, height: H + strip }), x = out.getContext('2d'), P = brush3D.visible, cam = s.camera;
+  brush3D.visible = false; s.renderer.setPixelRatio(1); s.renderer.setSize(W, H, false); const m = mast.visible; mast.visible = false; cam.clearViewOffset(); cam.aspect = W / H; const far = Math.max(30, 62 / cam.aspect); cam.position.set(0, far * Math.sin(1.32), -5.2 + far * Math.cos(1.32)); cam.lookAt(0, .6, -5.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  s.renderer.render(s.scene, cam); x.drawImage(c, 0, 0, W, H); brush3D.visible = P; mast.visible = m; s.size(w, h, r); aim(); dirty = true; s.render(); wake();
+  if (strip) { x.fillStyle = '#fbf9fc'; x.fillRect(0, H, W, strip); x.fillStyle = '#7b0d2a'; x.font = `${strip * .40}px Yeseva`; x.textBaseline = 'middle'; x.fillText(SAMPLE.business, strip * .45, H + strip * .52); x.fillStyle = '#2b1620'; x.textAlign = 'right'; x.font = `500 ${strip * .23}px Outfit`; x.fillText(`${set.shape}, ${set.length.toLowerCase()}. Sample time ${hours(total())}`, W - strip * .45, H + strip * .36); x.fillStyle = '#574452'; x.font = `400 ${strip * .20}px Outfit`; x.fillText('A set painted on this page. The salon confirms time and price.', W - strip * .45, H + strip * .68); }
+  return out; }
+let seenCard = true, printed = '', printTimer = 0;
+function print() { if (!s || !seenCard) return; const key = JSON.stringify(set) + SAMPLE.tone; if (key === printed) return; clearTimeout(printTimer); printTimer = setTimeout(() => { if (wetOnes.size || nails.some(n => n.fresh)) return print(); printNow(key); }, 350); }
+function printNow(key) { const c = $('shot'), k = Math.min(2, devicePixelRatio || 1); if (!c.clientWidth) return; c.width = Math.round(c.clientWidth * k); c.height = Math.round(c.clientHeight * k); c.getContext('2d').drawImage(picture(c.width, c.height, 0), 0, 0); printed = key; }
+new IntersectionObserver(([e]) => { seenCard = e.isIntersecting; if (e.isIntersecting) print(); }, { rootMargin: '200px' }).observe($('shot'));
+$('save').onclick = () => { if (!s) return; picture(1600, 1000, 130).toBlob(b => { if (!b) { $('saved').textContent = 'The picture could not be made. Try again.'; return; } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: 'nail-set.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('saved').textContent = 'Saved as nail-set.png on your device.'; }, 'image/png'); };
+window.onSet = () => { write(); print(); };
+
+// PHONE: one hand at a time, and one row of tools at a time
+function tab(t) { $('pane').dataset.tab = t; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t)); if (s) { placeShelf($('c').clientWidth, $('c').clientHeight); wake(); } }
+document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => { hush(); tab(b.dataset.tab); }; }); tab('polish');
+function handShown(k) { side.set(k, [5, .9]); $('other').textContent = k > 0 ? '‹ Left' : 'Right ›'; $('other').setAttribute('aria-label', k > 0 ? 'Left hand: show it' : 'Right hand: show it'); $('other').className = k > 0 ? 'l' : 'r'; dirty = true; wake(); } $('other').onclick = () => { hush(); hover = -1; if (tagAt >= 0) tagText(''); handShown(-side.to); }; handShown(1);
+
+document.title = $('name').textContent = `${SAMPLE.business}, ${SAMPLE.place}: paint your nail set`; $('stage').dataset.name = SAMPLE.business;
+
+// THE FIRST FIVE SECONDS: the brush paints the waiting nail once, the time grows by it, and both go back to the true state.
+const WAIT = SAMPLE.set.nails.indexOf(null);
+for (const t of FIRST) addEventListener(t, () => hush(), { capture: true, once: true, passive: true });
+changed(); if (s) printNow(JSON.stringify(set) + SAMPLE.tone);
+if (s) show([1300, () => { example = true; const n = nails[WAIT], w = { polish: 'Cherry', art: 'Plain', finish: 'Gloss' }; dip(n, w); n.grow.set(1, [3.4, .85]); auto(n, 0, 1.35); busy = n; tagAt = WAIT; tagText('Example'); changed(); }], [4300, () => { endExample(); tagAt = WAIT; tagText('This nail is waiting. Paint it.'); }]);
+window.READY = 1;
+</script>
+</body>
+</html>

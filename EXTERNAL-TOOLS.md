@@ -1,6 +1,6 @@
 # External tools for Claude and Codex
 
-User-authorized integration, 2026-10-09. Tools are optional: **ccx alone approves done**. External exit codes and OmO completion checks are evidence, never acceptance. The shared rules stand once, in the External Tools section of AGENTS.md; CLAUDE.md imports that file.
+User-authorized integration, 2026-10-09. Tools are optional: **ccx alone approves done**. External exit codes and OmO completion checks are evidence, never acceptance. The rules for all tools stand once, in the External Tools section of AGENTS.md, which CLAUDE.md imports; the rules of each single tool stand in [ccx/TOOL-RULES.md](ccx/TOOL-RULES.md).
 
 ## Operational inventory
 
@@ -121,10 +121,10 @@ Script, voiceover, captions, footage and music into a finished 9:16, 16:9 or 1:1
 Method `.claude/skills/showpiece/SKILL.md`, kit `template/kit.js` with the example `template/harbour.html`, the 27 model pages in `MODELS.md`, checker `scripts/page-check.mjs` (user request 2026-12-21). Free and local; it installs, uploads and publishes nothing.
 
 - **Uses what is already here:** the installed Chrome and the Playwright copy in `%USERPROFILE%\mcp-stack`, the same two that `scripts/flow.mjs` uses. Other places: `CRUCIBLE_PLAYWRIGHT_DIR`, `CRUCIBLE_CHROME_EXE`. Where they are missing (a cloud session on Linux), it takes the installed `playwright` package and the browser that came with it (tried in the cloud on 2026-12-21: no setup, all tests passed in 18 seconds). Every visit is an empty browser without the user's sign-ins, with Chrome's own sandbox on (only root in a cloud container has to do without it).
-- **Use:** `node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled>]`. A folder or a file is served on this PC only, and the page can read what lies in its folder except hidden files (`.env`, `.git`) and keys; the home folder, OneDrive, a link to them, and a single page that lies loose in Downloads or on the desktop are refused. About half a minute for a page; one at a time, because memory is short. `look.jpg` and `look.json` go to gitignored `media-out/look/<name>/`.
+- **Use:** `node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled>]`. A folder or a file is served on this PC only, and the page can read what lies in its folder except hidden files (`.env`, `.git`) and keys; the home folder, OneDrive, a link to them, and a single page that lies loose in Downloads or on the desktop are refused. It looks at 1440 px, 720 px (half a window, or the pane beside the chat in Claude) and a phone, upright at 360 px and held sideways at 844 px. About half a minute for a page; one at a time, because memory is short. `look.jpg` and `look.json` go to gitignored `media-out/look/<name>/`.
 - **Exit codes:** 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 Chrome or Playwright is missing.
 - **Limits:** it sees the first screens, one pointer move and one press. It cannot judge beauty, truth or use, measures no contrast over pictures, canvas and gradients, and an invisible Chrome with phone size is not a phone. Lettering inside a drawn mock-up counts as lettering unless the mock-up is marked `role="img"`. Pages on claude.ai refuse robots: check the local file before you publish it.
-- **Check:** `node scripts/page-check.mjs --test` (a good page, one with planted faults, one that keeps the guest waiting, the kit's promises, and what the checker hears and serves; 20 to 40 seconds), also part of `scripts/test-external-tools.ps1`, which prints SKIP where Chrome or Playwright is missing.
+- **Check:** `node scripts/page-check.mjs --test` (a good page, one with planted faults, one that keeps the guest waiting, pages that break only in half a window, on a phone held sideways or until their last script has arrived, the kit's promises, and what the checker hears and serves; 20 to 40 seconds), also part of `scripts/test-external-tools.ps1`, which prints SKIP where Chrome or Playwright is missing.
 - **Rights:** the model pages state no licence. The skill holds ideas, measured numbers and our own code, none of theirs.
 
 ## Gemini API (video, audio, PDF and image understanding)
@@ -269,7 +269,7 @@ OmO's profile, manifest, hook files, doctor and CLI startup checks pass. A fresh
 
 ## Rea (reverse engineering)
 
-Source: [morluto/rea](https://github.com/morluto/rea), MIT. Added 2026-10-28. Both project MCP configurations launch the same Windows stdio command:
+Source: [morluto/rea](https://github.com/morluto/rea), MIT. Added 2026-10-28. In Codex it is configured but off since 2026-12-23, because every run started it; for one run: `codex.cmd -c mcp_servers.rea.enabled=true`. Both project MCP configurations hold the same Windows stdio command:
 
 ```powershell
 npx.cmd --yes --package=node@24.22.1 --package=rea-agents@6.8.0 -- rea mcp
@@ -277,7 +277,7 @@ npx.cmd --yes --package=node@24.22.1 --package=rea-agents@6.8.0 -- rea mcp
 
 The compatible Node runtime and Rea live in npm's cache, outside Git. Global Node remains unchanged. The first launch needs npm registry access; prewarm/check it with the same command ending in `--version` instead of `mcp`. Restart Claude/Codex in this trusted repo and approve the project MCP normally. Existing sessions do not acquire new tools automatically. Codex has a 120-second startup timeout and a 180-second tool timeout. A cold install can take longer: finish the version check before restarting. Clearing npm's cache requires a fresh download. This is a Windows configuration, matching the existing repo environment.
 
-Do not run Rea's global `setup` here: these project configs intentionally avoid user-level registration or skill installation. Shared investigation instructions live in AGENTS.md. Start with `binary_session {}` to discover actual session capabilities. Static JavaScript analysis works without a native engine. Hopper/Ghidra/IDA and other optional external engines have not been installed or verified. No analysis engine is silently downloaded by these configuration changes.
+Do not run Rea's global `setup` here: these project configs intentionally avoid user-level registration or skill installation. Shared investigation instructions live in ccx/TOOL-RULES.md. Start with `binary_session {}` to discover actual session capabilities. Static JavaScript analysis works without a native engine. Hopper/Ghidra/IDA and other optional external engines have not been installed or verified. No analysis engine is silently downloaded by these configuration changes.
 
 Analyze only authorized targets. Start static; runtime execution, attachment, capture, extraction and writes need explicit task scope and normal permissions. Do not use private workbook/course data, credentials or unrelated personal files. Analysis is local, but returned findings enter the agent's model context. No new auto-allow rules are installed. Rea never replaces ccx review or acceptance.
 

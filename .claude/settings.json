@@ -1,5 +1,21 @@
 {
   "enabledMcpjsonServers": ["higgsfield"],
+  "enabledPlugins": {
+    "canva@synced": false,
+    "cowork-plugin-management@synced": false,
+    "crucible-showpiece@synced": false,
+    "design@synced": false,
+    "desktop-commander@synced": false,
+    "engineering@synced": false,
+    "foundation@synced": false,
+    "legal@synced": false,
+    "marketing@synced": false,
+    "netsuite-ai-companion@synced": false,
+    "netsuite-finance-analyst@synced": false,
+    "pdf-viewer@synced": false,
+    "productivity@synced": false,
+    "zoom-plugin@synced": false
+  },
   "permissions": {
     "allow": [
       "mcp__higgsfield__balance",

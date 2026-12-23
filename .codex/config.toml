@@ -8,7 +8,9 @@ project_doc_max_bytes = 65536
 url = "https://mcp.higgsfield.ai/mcp"
 
 # Rea with an isolated compatible Node runtime; packages stay in the npm cache.
+# Off, because every run started it. For one run: codex.cmd -c mcp_servers.rea.enabled=true
 [mcp_servers.rea]
+enabled = false
 command = "cmd.exe"
 args = ["/d", "/c", "npx.cmd", "--yes", "--package=node@24.22.1", "--package=rea-agents@6.8.0", "--", "rea", "mcp"]
 startup_timeout_sec = 120

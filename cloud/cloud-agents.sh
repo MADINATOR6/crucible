@@ -49,7 +49,7 @@ if [ "$agent" = codex ]; then
   model=${CODEX_MODEL:-$model}
   echo "codex: $model, effort $effort" >&2
   # The repo's .codex/config.toml raises this limit on the PC, but Codex ignores it until the folder is trusted
-  # (never in a fresh container), and AGENTS.md is over the 32 KiB default. Pass the same value here.
+  # (never in a fresh container). AGENTS.md now fits the 32 KiB default; the same value here is spare room.
   # stdin closed: codex exec also reads a piped stdin, so an open pipe would keep it waiting.
   exec timeout -k 30 1800 codex exec --skip-git-repo-check -s read-only -m "$model" -c model_reasoning_effort="$effort" \
     -c project_doc_max_bytes=65536 "$full" </dev/null

@@ -240,6 +240,12 @@ try {
         $hook = Get-Content -LiteralPath (Join-Path $root '.agents\hooks.json') -Raw -Encoding utf8 | ConvertFrom-Json
         Assert ($hook.'team-lessons'.SessionStart[0].command -ceq 'node ./lessons-hook.mjs') 'The hook no longer starts the lessons script.'
     }
+    Check 'The finder for earlier work passes its own tests and reads this repository' {
+        $answer = & node (Join-Path $root 'scripts/find-work.mjs') --test
+        Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
+        $answer = & node (Join-Path $root 'scripts/find-work.mjs') showpiece
+        Assert ([bool](@($answer) -match 'skills/showpiece/SKILL\.md')) 'The finder no longer finds the showpiece guide.'
+    }
     Check 'Agent documentation symmetry' {
         $agents = [IO.File]::ReadAllText((Join-Path $root 'AGENTS.md'))
         $claude = [IO.File]::ReadAllText((Join-Path $root 'CLAUDE.md'))
@@ -257,6 +263,23 @@ try {
         $agentText = $agents -replace '\s+',' '
         $twice = @(@($claude -split '\r?\n') + @($claude -split '(?:\r?\n){2,}') | ForEach-Object { ($_ -replace '\s+',' ').Trim() } | Where-Object { $_.Length -ge 80 -and -not $_.StartsWith('> Symmetry rule:') -and $agentText.Contains($_) } | Select-Object -Unique)
         Assert ($twice.Count -eq 0) "In both AGENTS.md and CLAUDE.md: $(@($twice | ForEach-Object { $_.Substring(0,60) }) -join '; ')"
+    }
+    Check 'The rulebook stays small enough for every agent to load it whole' {
+        # Antigravity loads 24,000 bytes per rule file and cuts the rest without a word; Claude pays for both files in
+        # every session. Over the limit: move detail to a side file or a skill. Do not raise the number.
+        $agents = [IO.File]::ReadAllText((Join-Path $root 'AGENTS.md'))
+        foreach ($cap in @(@('AGENTS.md',24000),@('CLAUDE.md',5000))) {
+            $size = (Get-Item -LiteralPath (Join-Path $root $cap[0])).Length
+            Assert ($size -le $cap[1]) "$($cap[0]) has $size bytes; the limit is $($cap[1]). Move detail to ccx/TOOL-RULES.md, ccx/TEAM-RULES.md or the skill it belongs to."
+        }
+        $agentText = $agents -replace '\s+',' '
+        foreach ($side in 'ccx/TOOL-RULES.md','ccx/TEAM-RULES.md') {
+            Assert ($agents.Contains("]($side)")) "AGENTS.md no longer links $side."
+            $path = Join-Path $root $side
+            Assert (Test-Path -LiteralPath $path) "$side is missing."
+            $twice = @([IO.File]::ReadAllText($path) -split '\r?\n' | ForEach-Object { ($_ -replace '\s+',' ').Trim() } | Where-Object { $_.Length -ge 80 -and $agentText.Contains($_) })
+            Assert ($twice.Count -eq 0) "In both AGENTS.md and ${side}: $(@($twice | ForEach-Object { $_.Substring(0,60) }) -join '; ')"
+        }
     }
 } finally {
     Pop-Location

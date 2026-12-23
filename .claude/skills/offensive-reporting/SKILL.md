@@ -5,6 +5,22 @@ description: Write or review reports for authorized security findings with clear
 
 # Security finding reports
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Security report
+- Type: check
+- Makes: A clear report of security findings somebody can act on.
+- Pick it when: A review is finished and has to be written up.
+- Not for: Doing the review itself (offensive-bug-identification).
+- Cost: Free. Sending it needs its own yes.
+
+1. Any AI: Give each finding its place, impact and cause
+2. Any AI: Add the proof with private data removed
+3. Any AI: Write the fix and the exact check for it
+4. You (approve): Sending it to anybody
+
 Use this skill to document a requested, authorized review or engagement. Follow the task's scope, exclusions and authorization, AGENTS.md and ccx gates. Report writing does not authorize further testing or delivery to another person.
 
 ## Finding format

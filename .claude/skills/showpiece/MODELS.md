@@ -1,6 +1,6 @@
 # The 27 model pages
 
-The user gave these public pages as models on 21 December 2026. Open one when your job is of the same kind, and look at how it answers the hand. They state no licence: ideas and numbers may travel, code, texts and pictures may not. A robot check guards claude.ai, so a person or a signed-in browser opens them; do not send an automated browser there.
+The user gave these public pages as models on 21 December 2026. Open one when your job is of the same kind, and look at how it answers the hand. They state no licence: ideas and numbers may travel, code, texts and pictures may not. A robot check guards claude.ai, so a person or a signed-in browser opens them; do not send an automated browser there. From the cloud, a copy made with "Make your own" can be read through the connector (SKILL.md, section 10).
 
 | Page | The sentence | Open it when you make |
 | --- | --- | --- |
@@ -31,3 +31,33 @@ The user gave these public pages as models on 21 December 2026. Open one when yo
 | [Holiday Party Invite & RSVP](https://claude.ai/artifact/NKi2K8pC3KiP8tYFwA97H1) | You choose the eggnog bowl, and a small you walks in | An invitation |
 | [Hackathon HQ](https://claude.ai/artifact/SNCnu92Jujz7ihZxxXqBiR) | You open the page, and it knows which hour of the event it is | An event, a programme |
 | [Win Jar](https://claude.ai/artifact/BRAHnSCoAC2sS2oPL8JzrB) | You fold a good news note, and it drops into the jar as a star | Results, a dashboard with heart |
+
+## In Explore, not opened yet
+
+Explore is Claude's public gallery (web and desktop, beta since 9 December 2026). An outside list of its first 43 pages, compared on 22 December 2026: 22 of them are in the table above, 21 are not. Those 21 and five that are not in that list (Little Wins, Gift Whisperer, How far is far, Anatomy of a watch, Cell with a cut slider) stand here, 19 in the table and seven below it, with what the lists say about them. **Nobody on the team has opened them**, so nothing here says how they are built or whether they are good. The links come from outside lists and were not tried; where there is none, search the title in Explore. After studying one, move it to the table above with its sentence.
+
+| Page | What the lists say | Open it before you make |
+| --- | --- | --- |
+| [Living Cutaways](https://claude.ai/artifact/5RZXVxgjK2FK4gPWy7R3FH) | 15 famous buildings, vehicles and machines, cut open and moving | The inside of a thing, section 9 |
+| Little Wins | A notebook on the desktop: drag a screenshot in, it is taped to a page with a date, and you flip through (maker's words and the user's screenshot) | A keepsake, a portfolio, a record of progress |
+| [Sheet City](https://claude.ai/artifact/VZ6Un8f7RzJArq7wqMrE72) | A real spreadsheet whose numbers rise into a city | A dashboard whose numbers get a body |
+| New hire guide | A trail map of the first 90 days: goals, people to meet, tools | Onboarding, a study or care plan |
+| [Team Zine](https://claude.ai/artifact/JPS63oh1RFZrzMaZc2eCGz) | A magazine with working prototypes, charts and a sign-up form inside | A report or newsletter people finish |
+| Leather Pattern Bench | A cutting mat, a sewn 3D preview, then patterns to print in true size | A maker's tool with something to take away |
+| Letterhand | Your handwriting becomes a font file | A tool with one clear result |
+| Gift Whisperer | "The gift they didn't see coming"; how it asks is unknown | Advice in a few questions |
+| How far is far | From Earth to the edge of the observable universe, at scale | Sizes nobody can imagine |
+| Anatomy of a watch | Title only | A product taken apart |
+| Cell with a cut slider | One of the four "Meet the models" pages: a slider cuts a cell, with switches for labels, pause and reset (the user's screenshot) | Teaching the inside of a thing; check every label |
+| [Deep Time](https://claude.ai/artifact/SpmmXzh6hLTm9xt6kUgeeh) | Rain, rivers and lava shape a landscape over millions of years | One value: time |
+| [Brightloom](https://claude.ai/artifact/MkVZoHjemZLwgbxxFWZHzQ) | A photo editor with camera RAW, presets and film looks | A serious tool on one screen |
+| Noise Lab | Gradients, halftones and dust made of dots | Material and grain |
+| Fogline | Bay Area cycle routes by bridges, ferries and height | A route, a day plan |
+| Icebreaker Gumball Machine | Turn the knob and see how well you know your team | The opening of an event |
+| [Team Standup](https://claude.ai/artifact/2Wfex1FG7KvE2h7JCjE2Jj) | Updates, status and blockers in one shared place | A team's daily page |
+| [Dustline Rally](https://claude.ai/artifact/LBxDPoTQBmTgztAWUWUQBp) | A pixel rally with 21 stages in 7 countries | A small game |
+| Sticker Pack | Title only | Play, a giveaway |
+
+Seven more by the maker of Droste and Lit Room show what HTML inside a canvas can do (section 8): [Swarm](https://claude.ai/artifact/NfKoLhxvZ9AcX32i9CBvHU) (the page breaks into a swarm and comes back), [Knitted Page](https://claude.ai/artifact/Y8uZf2xz48joUiM1nPhxLW) (pull the thread and it unravels), [Rainpane](https://claude.ai/artifact/CxxmVRwFgSmV9xB7XFsjbf) (a page seen through drops of water), [Six Apps, One Cube](https://claude.ai/artifact/287yYEVG3FekMqofmJkUki), [Event Horizon](https://claude.ai/artifact/YLk8PESrskZLHiAiyqUZHN) (drag a black hole across a page), [Jelly](https://claude.ai/artifact/HGJRkas2J1QTVjctgi5A7V), and Ink.
+
+The gallery sorts by occasion, not by technique: to give and open together, to build at home, toys to tinker with, small helpers outside work, a new skill, places to step into. That is also a good way to offer pages to a client.
