@@ -111,7 +111,7 @@ Before turning this on, run one check now and show me what you'd send, so I can 
 
 **Dots builds, Codex checks.** Both come with ChatGPT Plus, but they do not share a limit. OpenAI's rules, read on 20 December 2026 ([shared allowance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits), [Dots](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)):
 
-- Dots has its own daily limit. OpenAI has raised it for now and says it may go down again. At the limit you can still chat with Dots, but it starts no new tasks until the reset.
+- Dots has its own daily limit. OpenAI has raised it for now and says it may go down again. At the limit you can still chat with Dots, but it starts no new tasks until the reset. Parts that are open then go to Claude, on the same `dot/` branch ([Takeover](Takeover.md)); Dots does not get them back meanwhile.
 - What Dots does itself currently does not use up your ChatGPT and Codex allowance. That includes its own coding helpers, the "Codex" inside Dots. Only a task it starts in the Codex or ChatGPT app, or in a Codex cloud environment, counts.
 
 Measured on 20 December 2026, with no Codex work running and the meter read every minute:
@@ -129,7 +129,7 @@ Dots could not use Astra 6.3 that day: "The 'gpt-6.3-astra' model is not support
 | --- | --- |
 | Big jobs, or several parts that can be built side by side: apps, websites, Blender scenes, video edits | Dots (Astra 6.2, Ultra) |
 | One short check of a finished change, and the plan for something complex | Codex (Astra 6.3) |
-| A check of Claude's work while Codex is at its limit | Dots, or Gemini |
+| A check of Claude's work while Codex is at its limit | Gemini, else you. What Dots finds is a hint, not the review |
 | The brief for Dots, joining the parts, tests on the PC, checking what Dots built | Claude |
 | Research, second checks and everyday load | Gemini |
 

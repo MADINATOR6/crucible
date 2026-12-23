@@ -170,7 +170,7 @@ It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a sec
 
 ## 7. The first contact
 
-- Go there or ring first. In Australia a single unasked sales email already counts under the Spam Act, and a published address alone is not consent. Check the rules again before you write one.
+- Go there or ring first. In Australia a single unasked sales email already counts under the Spam Act, and a published address alone is not consent. When one email is allowed after all: [Finding clients](Finding%20clients.md), section 6; the words: section 5.
 - Open with their gap in one sentence, from their own page, checked on the same day. Then hand over the phone and be quiet.
 - Say that it is an example with an invented business and that nothing is connected.
 - Offer one pilot for one problem, with an end date and something to measure. Never bill for the demo nobody asked for.

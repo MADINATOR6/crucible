@@ -192,6 +192,7 @@ class: normal       # routine (one agent, deterministic checks) | normal | compl
 risk: low
 owns: $ownsLine            # files or folders this task may change, e.g. [Reference/My note.md]
 checks: []          # permitted checks from ccx/policy.json, e.g. sources
+playbooks: []       # one main, at most two helpers (Reference/Playbooks.md), e.g. [video-ad, edit-video]; empty: the agent chooses
 ---
 # $Title
 
@@ -644,7 +645,8 @@ function Get-TaskView($Task, $State, $Policy) {
     $until = if ($last.provider -eq 'openai') { $State.agents.codex.unavailableUntil } elseif ($State.ContainsKey('providerLimits')) { $State.providerLimits[$last.provider] } else { $null }
     $when = if ($until) { 'until ' + [DateTime]::Parse($until).ToLocalTime().ToString('ddd HH:mm') } else { '' }
     $view.bucket = 'blocked'
-    $view.next = "$($Task.owner) hit its usage limit $when. Outputs written so far are kept. Launch again after that, or change owner: in the brief and launch now."
+    $go = if ($Task.owner -eq 'gemini') { 'To go on now, change owner: to claude in the brief and launch.' } else { 'To go on now, launch again: a stand-in takes it if one may; if this comes back, change owner: in the brief.' }
+    $view.next = "$($Task.owner) hit its usage limit $when. Outputs written so far are kept. $go Who takes over and who checks: Reference/Takeover.md."
   }
   elseif ($last -and $last.status -eq 'BLOCKED') { $view.bucket = 'needs'; $view.next = 'The agent is blocked and asked something (see report). Answer under ## Answers in the brief and launch again.' }
   elseif ($last -and $last.endedAt -and $last.exit -eq 0 -and $last.status -in @('READY_FOR_CLAUDE_REVIEW', 'NONE', 'PARTIAL')) {
