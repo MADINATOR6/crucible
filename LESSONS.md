@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-23 [claude] [tests] A branch made in the cloud needs one Windows run before it counts as done: eight tests green on Linux failed here, six only because Git for Windows cannot open os.devNull. Set GIT_CONFIG_GLOBAL to '/dev/null' on every system (source: crucible-os PR 19)
 - 2026-12-22 [claude] [models] Judge a new model on a finished job whose real faults you already know, not on a made-up test: nearly every model solved the made-up one, our own old page told them apart. Take three rounds: one round had flattered two models (source: MODELS-1)
 - 2026-12-22 [claude] [models] A model name stands in more places than the policy: the retry rule knew only two Gemini families, so a new one would never have stepped up on a retry. Search the scripts for the old name before a switch (source: MODELS-1, scripts/ccx-core.ps1)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)
