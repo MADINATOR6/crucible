@@ -1,0 +1,3 @@
+{ "draft": "#req", "own": "#words",
+  "one": [["tap", "#more"], ["tap", "[data-ft='5,3']"]], "fact": "Size: 5 × 3 ft", "never": ["6 × 4 ft", "Sample picture", "eyelets", "Quantity", "pixels"], "still": "the picture",
+  "two": [["tap", "[data-unit=cm]"], ["fill", "#wide", "500"], ["tap", "[data-file=camera]"], ["tap", "[data-edge=pockets]"], ["fill", "#qty", "1200"]], "fact2": "500 × 91 cm", "gone": ["5 × 3 ft", "366", "eyelets"] }
