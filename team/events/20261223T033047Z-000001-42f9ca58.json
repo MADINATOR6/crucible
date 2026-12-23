@@ -1,0 +1,1 @@
+{"id":"20261223T033047Z-000001-42f9ca58","at":"2026-12-23T03:30:47.727Z","type":"review","job":"SCAN-1","reviewer":"codex-cli","maker":"openai","verdict":"REQUEST_CHANGES","commit":"da97d7e763d87fa8bc088a7b5b936d261c0f799b","file":"handoffs/SCAN-1-review-12.md","fileSha256":"25783213b43890ceaa4438cca6a176d429bd08519206c569ddce544fcf4af58d","findings":[]}

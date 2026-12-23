@@ -82,6 +82,7 @@ The short names are the ones `--cards` and a skill's `/name` take. No row fits: 
 | [2D animation](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/SKILL.md) `/animate-2d` | Animated shorts from idea to finished film | `.claude/skills/animate-2d/SKILL.md` |
 | [Creature motion](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/creature-motion.md) | How a long body moves in 2D | `.claude/skills/animate-2d/creature-motion.md` |
 | [Edit video](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/edit-video/SKILL.md) `/edit-video` | Films somebody recorded: talking head, screen, voice | `.claude/skills/edit-video/SKILL.md` |
+| [Colab jobs](Colab%20jobs.md) | Captions or a transcript from a recording, pictures or a video made larger: free here, or on a rented graphics card | `Reference/Colab jobs.md` |
 | [Beat edit](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/beat-edit/SKILL.md) `/beat-edit` | Cutting clips to music: car, sport, travel, hype | `.claude/skills/beat-edit/SKILL.md` |
 | [Video ad](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) `/video-ad` | An advert for a product, shop, service or event: promise, first two seconds, proof, one request | `.claude/skills/video-ad/SKILL.md` |
 
@@ -123,6 +124,8 @@ Real prospects, prices for a named client and messages to them never go into thi
 | [Dots draft, team polish](Dots%20draft,%20team%20polish.md) | A big build where Dots makes the first version and the others improve it | `Reference/Dots draft, team polish.md` |
 | [Writing a brief](Writing%20a%20brief.md) | A task that an AI can finish in one run | `Reference/Writing a brief.md` |
 | [Handoff](../HANDOFF.md) | The contract when work changes hands | `HANDOFF.md` |
+| [Cloud set-up](Setup.md) | Starting the team in a cloud container or on a new computer: accounts, sign-ins, checks | `Reference/Setup.md` |
+| [Cloud device](Cloud%20device.md) | What each AI's cloud computer can and cannot do | `Reference/Cloud device.md` |
 | [Skydive](Skydive.md) | Controlling the PC by voice | `Reference/Skydive.md` |
 
 ## Where a new lesson goes

@@ -1,0 +1,32 @@
+# PROPOSAL, NOT ACTIVE. The owner turns it on by moving this file to .github/workflows/team-gate.yml: a workflow
+# change needs the owner's approval (Reference/Team_Policy.yaml), and AGENTS.md says no workflow runs today.
+# It reruns the team checks on every pull request, so a reviewer's APPROVE is never the only evidence.
+# Standard runners are free on a public repository; the job holds no secrets and a read-only token.
+name: team-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Configs, ledger and experience store
+        run: node scripts/team-route.mjs check
+      # The tests set their own git identity and turn commit signing off, so a runner's git setup does not matter.
+      - name: Team router tests
+        run: node --test --test-timeout=120000 scripts/test-team-route.mjs
+      - name: Slice reports meet the report contract
+        run: node scripts/team-route.mjs check-reports
+      # Only the lines the pull request adds, as the gate scans them: a whole-file scan also flags what main already holds.
+      - name: Added lines hold no secrets or private data
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/team-route.mjs guard diff --base "$BASE" --tip HEAD

@@ -1,0 +1,128 @@
+# PRACTICAL-10: the owner's list of Mon 21 Dec 2026, one slice per change, each reviewed by another maker and joined through the team gate.
+# Format: JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
+# STALE-1's verify is one command joined with &&: the gate's "fails on base" rule runs every verify command against the old code and
+# wants each to fail, and the registry check reads no test, so it passes there (gate event 20261221T010727Z-000001-7803db75). Joined,
+# both must still pass at the slice's commit, and the suite's failure on the old code is what "fails on base" measures. The gate rule
+# itself waits for the owner: a merge gate changes only with the owner's approval.
+# COLAB-GUARD-1 decides when the owner's Colab units may be spent (a paid action), so it declares risk high and waits for the
+# owner's approval file whatever its paths. It leaves usage.mjs's import line and team-route.mjs alone: CAPS-1 changes both.
+# STALE-1 (merged) and COLAB-GUARD-1 both change the tests, so both say mergeExpected and COLAB-GUARD-1 depends on STALE-1.
+# COLAB-GUARD-1's cycle-3 fix (bab53ce) also changes route.mjs, which STALE-1 owned: route() now says when its refusal is the kill switch.
+# SCAN-1 changes the secrets policy, which the owner approved on Mon 21 Dec 2026, so it declares risk high and waits for the owner's
+# approval file whatever its paths. It shares the tests with COLAB-GUARD-1, so it says mergeExpected.
+# SCAN-1's fix round 1 (d7ea5fa) adds a case to test-ccx-linux.ps1 for the two .NET-only rules, so it owns that file and its
+# verify runs the Linux ccx suite too.
+{
+  "id": "PRACTICAL-10",
+  "goal": "Close the controllable gaps the owner listed on Mon 21 Dec 2026, each as a reviewed change with its evidence, without re-architecting.",
+  "integrationBranch": "claude/kind-carson-52cd6z",
+  "slices": [
+    {
+      "id": "STALE-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/stale-records",
+      "mergeExpected": true,
+      "owns": ["Reference/Agent_Registry.yaml", "scripts/team/route.mjs", "scripts/team/cockpit.mjs", "scripts/test-team-route.mjs", "handoffs/STALE-1-report.md"],
+      "task": "Correct the two stale registry lines (the CPU backup that TEST-B verified; Dots' reply to job 5), and make the compute route read and report the CPU backup's line.",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/STALE-1-report.md"
+    },
+    {
+      "id": "COLAB-GUARD-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/colab-guard",
+      "risk": "high",
+      "mergeExpected": true,
+      "dependsOn": ["STALE-1"],
+      "owns": ["scripts/team/colab.mjs", "scripts/team/route.mjs", "scripts/team/usage.mjs", "scripts/test-team-route.mjs", "handoffs/COLAB-GUARD-1-report.md"],
+      "task": "A Colab job never starts a runtime unless the compute route sends it to Colab, so a registry line that blocks Colab stops spending as well as routing; the usage poll asks the same Colab CLI as the jobs (COLAB_CLI).",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/COLAB-GUARD-1-report.md"
+    },
+    {
+      "id": "SCAN-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/scan-google-tokens",
+      "risk": "high",
+      "mergeExpected": true,
+      "owns": ["ccx/policy.json", "scripts/team/core.mjs", "scripts/test-ccx.ps1", "scripts/test-ccx-linux.ps1", "scripts/test-team-route.mjs", "tools/codex-mcp/src/redact.js", "tools/codex-mcp/test/bridge.test.js", "handoffs/SCAN-1-report.md"],
+      "task": "The secret scan and the redaction catch Google access tokens (ya29.), refresh tokens (1//) and a secret under a quoted key, in ccx's policy, which ccx and team-route both read, and in the Codex bridge's own list.",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check && node --test --test-timeout=60000 tools/codex-mcp/test/bridge.test.js && pwsh -NoProfile -File scripts/test-ccx-linux.ps1"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/SCAN-1-report.md"
+    },
+    {
+      "id": "GUARD-LINES-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/guard-joined-lines",
+      "risk": "high",
+      "mergeExpected": true,
+      "owns": ["scripts/team/guard.mjs", "scripts/test-team-route.mjs", "handoffs/GUARD-LINES-1-report.md"],
+      "task": "guard diff reads neighbouring added lines together as well as one at a time, so a key on one line and its value on the next no longer pass the merge gate (the owner approved this change to the gate on Tue 22 Dec 2026).",
+      "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/GUARD-LINES-1-report.md"
+    },
+    {
+      "id": "GUARD-FIXES-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/guard-fixes",
+      "risk": "high",
+      "mergeExpected": true,
+      "owns": [
+        "scripts/team/guard.mjs",
+        "scripts/team/gate.mjs",
+        "scripts/team/core.mjs",
+        "scripts/team/ops.mjs",
+        "scripts/team/usage.mjs",
+        "scripts/team-route.mjs",
+        "scripts/test-team-route.mjs",
+        "Reference/Cloud device.md",
+        "Reference/Setup.md",
+        "handoffs/GUARD-FIXES-1-report.md"
+      ],
+      "task": "Fix the seven findings of Codex's sixth check (BATCH-REVIEW-6), the forecast from readings seconds apart, the redaction that failed open without its patterns, and the Colab login every agent could read.",
+      "verify": [
+        "node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"
+      ],
+      "reviewer": "codex-cli",
+      "report": "handoffs/GUARD-FIXES-1-report.md"
+    },
+    {
+      "id": "COLAB-USE-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/colab-use",
+      "risk": "high",
+      "mergeExpected": true,
+      "dependsOn": [
+        "GUARD-FIXES-1"
+      ],
+      "owns": [
+        "scripts/team/colab.mjs",
+        "scripts/team/cockpit.mjs",
+        "scripts/team-route.mjs",
+        "scripts/test-team-route.mjs",
+        "colab/",
+        "Reference/Colab jobs.md",
+        "Reference/quotas.yaml",
+        "Reference/Agent_Registry.yaml",
+        "Reference/Re-auth.md",
+        "Reference/Setup.md",
+        "Reference/Cloud device.md",
+        "Reference/Team map.md",
+        "Reference/Playbooks.md",
+        "EXTERNAL-TOOLS.md",
+        "handoffs/COLAB-USE-1-report.md"
+      ],
+      "task": "Make Colab useful and usable: captions and upscaling from a menu, free here or on Colab within an approved unit cap, with the files carried both ways.",
+      "verify": [
+        "node --test --test-timeout=240000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"
+      ],
+      "reviewer": "codex-cli",
+      "report": "handoffs/COLAB-USE-1-report.md"
+    }
+  ],
+  "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; a slice touching a sensitive path also waits for the owner's approval file; then the integrator merges with --no-ff"
+}

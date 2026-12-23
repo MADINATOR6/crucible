@@ -1,0 +1,1 @@
+{"id":"20261220T154023Z-000001-9c845409","at":"2026-12-20T15:40:23.266Z","type":"job","job":"TEST-B","status":"blocked","reason":"the CPU fallback passed (disconnect at step 120, resumed from 100, identical result); the Colab GPU path waits for the owner's one-time Colab sign-in"}

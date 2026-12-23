@@ -1,0 +1,1 @@
+{"id":"20261223T034028Z-000002-37b5bf30","at":"2026-12-23T03:40:28.640Z","type":"result","job":"GUARD-FIXES-1-review1","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":134.7,"correlation_id":"cor-e2423171102a","resetAt":null,"attempt":1}

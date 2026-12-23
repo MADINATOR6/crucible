@@ -1,0 +1,1 @@
+{"id":"20261221T012036Z-000002-98329f27","at":"2026-12-21T01:20:36.333Z","type":"result","job":"DOCS-1","provider":"Google","worker":"antigravity-cli","outcome":"killed","exit":1,"spawned":true,"runtime_seconds":112.7,"correlation_id":"cor-1a3470f3be90","resetAt":null,"attempt":1}

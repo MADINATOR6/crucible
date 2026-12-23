@@ -398,6 +398,28 @@ test('redact removes common secret shapes and named secrets', () => {
   assert.equal(redact('Tokens: input 100, output 10'), 'Tokens: input 100, output 10');
 });
 
+test('redact removes Google access and refresh tokens, bare or as a value', () => {
+  const ya = ['ya', '29.'].join(''); const rt = ['1/', '/'].join('');
+  for (const t of [ya + 'a0' + 'B'.repeat(30), ya + 'c.' + 'C'.repeat(30), rt + '0g' + 'D'.repeat(30), rt + 'xE' + 'D'.repeat(30)]) {
+    assert.equal(redact(`before ${t} after`), 'before [REDACTED] after', t.slice(0, 6));
+  }
+  // After Bearer the whole credential goes, with what the token pattern alone would leave (SCAN-1, Codex's review 1).
+  for (const t of [ya, rt]) {
+    assert.equal(redact(`Authorization: Bearer ${t}${'a'.repeat(24)}+suffix`), 'Authorization: Bearer [REDACTED]');
+    // A token that holds what another pattern takes first: nothing of it stays, on either side (Codex's review 6).
+    const inner = `${t}${'a'.repeat(18)}-${['s', 'k-'].join('')}${'b'.repeat(24)}`;
+    assert.equal(redact(`before ${inner} after`), 'before [REDACTED] after');
+    for (const n of [5, 30]) assert.equal(redact(`before ${t}${'a'.repeat(n)}-AKIA${'B'.repeat(16)}-mid-AKIA${'C'.repeat(16)}-tail after`), 'before [REDACTED] after');
+    // Codex's review 7: the piece may stand at the token's start, or come after Bearer; a token has 20 characters or more.
+    const aws = `AKIA${'B'.repeat(16)}`;
+    for (const x of [`${aws}-tail`, `${aws}-${aws}-tail`]) assert.equal(redact(`before ${t}${x} after`), 'before [REDACTED] after');
+    for (const x of [`${t}${aws}-tail`, `${t}xxxxx-${aws}-tail`, `${t}xxxxx-${aws}${aws}-mid-${aws}-tail`]) assert.equal(redact(`Authorization: Bearer ${x} after`), 'Authorization: Bearer [REDACTED] after');
+    assert.equal(redact(t + 'a'.repeat(20)), '[REDACTED]'); assert.equal(redact(t + 'a'.repeat(19)), t + 'a'.repeat(19));
+    assert.equal(redact(`${t}[REDACTED]`), `${t}[REDACTED]`, 'a prefix with a marker and nothing between shows no token');
+  }
+  assert.equal(redact('send Bearer [REDACTED]. Then stop'), 'send Bearer [REDACTED]. Then stop', 'a full stop after the marker stays');
+  assert.equal(redact(`tokens start with ${ya} and end`), `tokens start with ${ya} and end`);
+});
 test('redact handles JSON, YAML and env-file secrets through the final codex_job response', async () => {
   const secretJson = `{"${S.pw}":"synthetic-${S.pw}","${S.api}":"${'s'.repeat(40)}"}`;
   const others = [`client_${'sec'}ret: abcdefgh12345`, `OPENAI_${S.api.toUpperCase()}=abcdefghijklmnop`, `'db_${S.pw}' = 'p4ssw0rd-long'`].join('\n');

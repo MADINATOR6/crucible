@@ -1,57 +1,79 @@
-# 2026-11-28: Gemini as reviewer, its security fixes, and Codex's own fixes
+# Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: everything is done in ccx, merged and pushed to `main` (last push 3f6edad). The mirror and board are synced. The overnight report (2026-11-27) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 05:35 UTC on Wed 23 Dec 2026 (4:35 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
-## What changed, in plain words
-1. **Gemini can review work while Codex is out** (GEMINI-REVIEWER, your "4. do this").
-   - `codex-dispatch.ps1 -TaskId <id> -Role verify -Reviewer gemini` runs a read-only Gemini review, recorded with `ccx task review -By gemini`.
-   - Gemini never reviews its own work, or anything that touches the files deciding its routing or access.
-   - The launcher, `task review` and `task done` all enforce that.
-   - The check covers more than the files a task declares. It also looks at everything the task changed since `task add`: on its branch, in its worktree and on main.
-   - Codex and a fresh-context Claude reviewer tried to break this over many rounds. Every hole they found is fixed, each with a test.
-2. **Two security-review findings fixed** (GEMINI-REVIEWER-4).
-   - The protected list now also covers:
-     - the ccx entry point, `ccx-ops.ps1` and the rest of `ccx/`;
-     - `HANDOFF.md`, the Obsidian launcher and the blind-review checklist;
-     - `.claude/skills/`, which Antigravity loads;
-     - Gemini's own config folders.
-   - `-Reviewer gemini` can no longer override a "stop and ask" route.
-3. **Codex's fixes from studying its own source** (CODEX-UPGRADE-1).
-   - A quota warning the run recovers from no longer marks Codex unavailable. This counts only for Codex's own completed turn: Antigravity and Claude quota errors still do.
-   - `ccx health` now checks that Codex really sees all of AGENTS.md (PASS today).
-   - The docs now say the 6.2 models need Codex CLI 0.171.0 or later.
+## The honest number
 
-## How the three worked together
-- **Codex** planned the Gemini-reviewer change and reviewed every round. It found the agy and Claude quota hole in its own fix and confirmed the final versions.
-- **Gemini**:
-  - is now a reviewer the system can safely use;
-  - studied the Google repos;
-  - wrote the three-agent team guide (pushed earlier).
-- **Claude**:
-  - implemented everything;
-  - ran every suite and full verify;
-  - used a fresh-context reviewer while Codex was at its limit (reset 4:02 PM);
-  - merged and pushed through the ccx gates.
+5.5 out of 10 on the ten criteria, the same as before; 5.4 on the nine later ones (was 5.2); 5.5 on all nineteen. It is not 8 or 9. Today's live runs added points, and Codex's sixth check plus today's own findings took the same number away. Fourteen open defects are in our control and not fixed (7 + 1 + 1 + 1 + 3 + 1): seven from Codex's sixth check, the forecast, the Colab login every agent can read, two lines of Setup.md counted as one, three from the latest check of SCAN-1 (1 Medium, 2 Low), and one found on Tue 22 Dec: `redactText` (scripts/team/core.mjs, `patterns`) hides no secrets, and says nothing, when it cannot read `ccx/policy.json`, as when it runs outside the repository. CAPS-1, COLAB-GUARD-1 and GUARD-LINES-1 merged on Wed 23 Dec. The scores were not recomputed since Mon 21 Dec.
 
-## Evidence
-- Full `ccx verify` (all 11 stages) passed on the final commit of each task: 8dfdf56, 801ff90 and 6b59b09. Suites: test-ccx 45/45, test-codex-dispatch 90/90.
-- `ccx health`: `codex-instructions` PASS ("Codex sees AGENTS.md through '# Definition of Done'").
-- Pushes: 2dbc37e (A-0169), 9f51f8a (A-0171), 3f6edad (A-0172).
+## The brief, item by item
 
-## Open items (none blocking)
-- **Untested live:** the `gemini-api` wrapper's real call. Google returned 503 "high demand" every time I tried.
-- **Yours to do:** sign in to Higgsfield inside Antigravity. `.mcp.json`'s `codex` bridge returns 502 because its Tailscale service isn't running.
-- **Known limits, written in the code:** Gemini's review check cannot see:
-  - commits made before `task add`;
-  - edits hidden with git's `--skip-worktree` or `--assume-unchanged`;
-  - ignored files.
+1. **Stale registry records: done.** STALE-1 was built by Claude. Codex asked for changes twice, then approved. It passed gate `20261221T011029Z-000001-3c8c2617`, the owner approved it in `f1fd6ce`, and it merged in `f840639`. The router's run after the merge is recorded in `2cb76b6`.
+2. **Stop-hook run records: done,** committed with provenance in `29ee9cd`, `39fb38a` and `536d12a`.
+3. **One-time checklist: below.** Per-agent steps are in [Re-auth](Reference/Re-auth.md).
+4. **Re-auth checklist and sign-in check: done.** AUTH-1 (Claude) merged in `74e564f` and DOCS-1 (Gemini) in `22b14fd`, both approved by Codex; demo in `2cb76b6`. An agent that is not signed in gets no work, and the Inbox says "re-auth needed".
+5. **Caps: merged** on Wed 23 Dec (`0d12d40`, owner's approval `f9d2e8d`). CAPS-1 caps Dots, Duet and the Gemini Agent at 3 jobs a day and 2 per session each. These numbers are an ASSUMPTION; the owner changes them in a reviewed change.
+6. **Pilot: done, except Colab.**
+   - Claude and Gemini built separate slices at the same time (01:17 to 01:28).
+   - Codex reviewed each slice; no maker reviewed its own work.
+   - Two CPU fallback jobs resumed from their checkpoints after a lost runtime (`7c5c267`, and PILOT-CPU-1 at 04:45).
+   - The owner touched only two approval files.
+   - The Colab GPU run did not happen, because of the spend gap below.
+7. **Safety: partly done.**
+   - Done: the stop button ended a running build in two seconds, and the work resumed and merged. The secret scan runs on every gated slice and before every push. Lessons are written as candidates, retrieval serves verified ones only, and the guard refused two promotions today (one checked by its own maker, one not held out).
+   - Open: the scan misses Google sign-in tokens until SCAN-1 merges. SCAN-1 is built on `claude/scan-google-tokens` (`c984133`). Codex reviewed it twice, the most the cap allows, and found 13 problems. 12 are fixed, the code ones with tests that fail without the fix; two parts are explained in the report instead of changed (a second pass of the older pattern 9 hides a little more, and `[redacted]` in small letters is left alone, as it holds no secret). The 13th: `guard diff` reads one added line at a time, so a key on one line and its value on the next pass it. The whole-file scans (`guard scan`, ccx's secrets stage) catch it. The fix is in the merge gate, so it waits for the owner. Reopening covers only a slice whose verify fails after the join, and that path has no test.
+8. **Scorecard: rewritten on evidence.** Every remaining item is tagged (a), (b), (c) or (d).
+9. **This report.**
 
-  All three need deliberate hiding by the task's own author, and the merge review and push gate still apply.
-- **Small hardening follow-ups:**
-  - Protect `.agent/`, `_agents/`, `_agent/` and `.antigravityignore`. None exist today, but agy would load them.
-  - Run the session-overlap check before the Codex-out `defer` return.
-  - Have the health check match AGENTS.md's last non-blank line, not just its last heading.
-  - When a run exits nonzero, classify it by its final error.
-- **AGENTS.md is 48 KB.** Antigravity reads 24,000 bytes per rule file, so `GEMINI.md` tells it to read the rest (verified on 2026-11-27). Codex reads it all (`project_doc_max_bytes = 65536`).
-- **Speed-up idea:** a full `ccx verify` takes about 17 minutes, because its five suites run one after another. Running them in parallel would roughly halve that.
-- **Stale approvals** you may want to deny: A-0118 (push), A-0129 (codex-full-access), A-0149 (paid-action).
+## Colab: the off switch is in
+
+COLAB-GUARD-1 is merged (`a2dd73e`, owner's approval `d266f54`). No Colab session starts without the owner's committed `team/approvals/<job>-colab.json` for that job. Checked live on Wed 23 Dec with a stand-in for the Colab program: on `auto` the job ran on the local CPU, with `--runtime colab` it was refused, and the stand-in got no call. A checkout or branch from before `a2dd73e` still has the old code: there, use `--runtime local`.
+
+## Wed 23 Dec, after 03:12 UTC: "fix what needs to be fixed and find a way for Colab to be useful"
+
+State at 05:35 UTC (4:35 pm AEDT). **All three slices are merged on the owner's approval files, and the first paid Colab job has run.**
+
+- **SCAN-1** merged `88bc341`: the secret scan catches Google tokens and quoted keys ([review 13](handoffs/SCAN-1-review-13.md)).
+- **GUARD-FIXES-1** merged `dc95d9d`: the open defects of BATCH-REVIEW-6 and the later finds ([review 8](handoffs/GUARD-FIXES-1-review-8.md)).
+- **COLAB-USE-1** merged `4e68938`, gate `20261223T052306Z-000001-1f78152d`: captions and upscaling, free here or on Colab within an approved cap ([review 5](handoffs/COLAB-USE-1-review-5.md)). How to use it: [Colab jobs](Reference/Colab%20jobs.md).
+- **After the merges:** team-route 89 of 89, bridge 40 of 40, Linux ccx 23 of 23, `check` clean.
+- **First real Colab run** (`cor-5234b68dd9a5`): captions for a public 13-second recording on a T4. Exit 0, 127 seconds, 0.05 of the 1.5 approved units, balance 198.37. The text matches the free run, and no session is left open.
+- **Not proven:** an upscale job on Colab, a long recording, and a lost runtime on a real machine.
+- **Open for Claude:** the registry still calls Colab's route untested (`Reference/Agent_Registry.yaml`, `colab`, `launch`); it needs a small reviewed change.
+- **Open for the owner, on the PC:** pull, restart the Codex bridge, run `scripts\test-ccx.ps1` in Windows PowerShell 5.1. And the desk task's page (repository and connectors), as in the checklist below.
+
+## One-time owner checklist (item 3)
+
+Quickest first. "Done looks like" says how to tell that it worked.
+
+1. **Desk task.** Open the scheduled task "Crucible cloud desk" at `claude.ai/code/routines`. Add the repository `MADINATOR6/crucible` and the Gmail, Google Docs and Google Drive connectors. Done looks like: its next run (every 4 hours; next at 08:02 UTC, 7:02 pm AEDT) pushes its events to `claude/kind-carson-52cd6z`. Claude cannot do this: the scheduled-task tools here have no field for a repository, and a copy of the task made today with the three connectors stored none of them (it was deleted).
+2. **Duet and the Gemini Agent.** Paste each one's message once, from [Cloud device, One message each, once](Reference/Cloud%20device.md#one-message-each-once). Done looks like: a new Desk job for either gets a dated line under Results without anyone opening its app.
+3. **Dots.** If it asks again before an emailed Desk job, answer it once in Gmail ([Re-auth](Reference/Re-auth.md), dots-duet-gemini-agent).
+4. **Colab.** Nothing now. For one paid GPU run: say yes, give a unit cap, and commit that job's `-colab.json` approval file. The job is `Reference/tasks/pilot_gpu.yaml`. In each new container, sign in again ([Re-auth](Reference/Re-auth.md), colab).
+5. **Antigravity's Claude and GPT models.** Nothing to do. They are at 100% until Wed 23 Dec 16:14:33 UTC (Thu 24 Dec 3:14 am AEDT). Preflight sends that class to the Gemini models until then and lets it back by itself: `preflight --class agy_other_models` gives go false, rerouted to `antigravity_gemini_models` (exit 4); with `TEAM_NOW=2026-12-23T16:15:00Z` it gives go true. The rule is in `Reference/quotas.yaml`.
+6. **On the PC.** Approve ccx approval A-0001, run the Windows suites (`scripts\test-crucible.ps1` and the others) and decide on the [CI proposal](Reference/ci/team-gate.yml).
+7. **Decisions.** Done on the owner's yes (05:15Z to 06:35Z): Codex's third check of COLAB-GUARD-1 and sixth of CAPS-1 (both REQUEST_CHANGES, both fixed with tests), and SCAN-1 with its two reviews (both REQUEST_CHANGES; fixes in `d7ea5fa` and `c984133`). Each needs a new yes:
+   - Done at 07:50Z on the owner's yes ("Run three checks"): Codex's fourth check of COLAB-GUARD-1 at `bab53ce`, seventh of CAPS-1 at `f2f4763` and third of SCAN-1 at `c984133`. All three asked for changes ([SCAN-1](handoffs/SCAN-1-review-3.md), [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-4.md), [CAPS-1](handoffs/CAPS-1-review-7.md)). The most serious: a kill switch set while the Colab driver file is written still starts a paid session. Another check of each needs a new yes;
+   - Done 11:45Z to 14:22Z on the owner's yes ("Fix and recheck all"): fixes CAPS-1 `b9ee9dc`, COLAB-GUARD-1 `7ba271d`, SCAN-1 `146d482` (the owner's hide-to-end-of-line design), then Codex's checks: CAPS-1 8, COLAB-GUARD-1 5, SCAN-1 4. All three asked for changes again ([SCAN-1](handoffs/SCAN-1-review-4.md), [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-5.md), [CAPS-1](handoffs/CAPS-1-review-8.md)). Each confirmed that the previous round's findings are fixed and found new ones: COLAB-GUARD-1 two High (a registry block or full meter set while the driver is written, and a live zero balance, still reach `colab new`) and a scope breach that was a false alarm (the live task spec lists `scripts/team/route.mjs`; only the slice's older copy lacks it, and Claude had wrongly confirmed it); SCAN-1 six (a backtick inside a value, the bridge's 10-space limit, a second bridge pass, two false positives, tests that hide mutations); CAPS-1 three, two of which need extra patterns added by hand. Any further round needs a new yes.
+   - Done on Tue 22 Dec, 14:00Z to 14:20Z, on the owner's yes ("Push the backups, then fix and recheck all", "DO 1 2 and 3"): the three slice branches are on GitHub as backups; fixes CAPS-1 `77453da`, COLAB-GUARD-1 `2fd451f`, SCAN-1 `f204fd2`; and a new slice, GUARD-LINES-1 `2e2db49`, which makes `guard diff` read neighbouring added lines together. Codex **approved GUARD-LINES-1** ([review](handoffs/GUARD-LINES-1-review-1.md)); it passed its gate (`20261222T141853Z-000001-cbc2548a`) and waits for the owner's approval file. It asked for changes in the other three: [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-6.md) (three High), [SCAN-1](handoffs/SCAN-1-review-5.md) (one High), [CAPS-1](handoffs/CAPS-1-review-9.md) (one Medium). As agreed with the owner, work on those three stopped there;
+   - Done on Tue 22 Dec, 14:20Z to 14:40Z, on the owner's yes ("Do all of that"): `claude/guard-joined-lines` is on GitHub; one more fix and Codex check each. [CAPS-1](handoffs/CAPS-1-review-10.md) `0ac4a52`: **approved**, gate `20261222T143739Z-000001-6d1e994e` passed, waits for the owner's approval file. [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-7.md) `8752238`: changes needed (2 High, 3 Medium). [SCAN-1](handoffs/SCAN-1-review-6.md) `8ad6abd`: changes needed (1 High, 1 Medium, 1 Low);
+   - Done on Tue 22 Dec, 14:40Z to 15:05Z, on the owner's yes ("Fix and check both"): one more fix and Codex check each. [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-8.md) `909bc0a`: review 7's five findings fixed; changes needed again (1 High, 1 Medium, 2 Low). [SCAN-1](handoffs/SCAN-1-review-7.md) `a49fdc5`: the bridge's old key pattern is back; changes needed again (3 Medium, 1 Low, no High);
+   - Done on Tue 22 Dec, up to 15:26Z, on the owner's yes ("Fix and check again"): one more fix and Codex check each. [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-9.md) `ca6dd44`: review 8's four findings fixed; changes needed again (1 High, 2 Low in the report). [SCAN-1](handoffs/SCAN-1-review-8.md) `b4d7bb2`: three of review 7's four findings fixed, one in part; changes needed again (3 Medium). `main` (pull request 21) is merged into this branch;
+   - Done on Tue 22 Dec, up to 23:15Z, on the owner's yes ("Do both as proposed"): [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-10.md) `5b98622` turns the CLI's own retries off; review 9's High is fixed, changes needed again (2 Low, report text). [SCAN-1](handoffs/SCAN-1-review-9.md) `8039723` names glued tokens as a known limit, no code changed; changes needed again (1 Medium, 1 Low), because the promise written beside the limit was still too strong. `main` (pull request 34) is merged into this branch;
+   - Done on Tue 22 Dec, up to 23:24Z, on the owner's yes ("Correct both reports and check again"): [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-11.md) `7d37512` APPROVED by Codex, gate passed (3 Low notes, none blocking). [SCAN-1](handoffs/SCAN-1-review-10.md) `c5c580f`: the best-effort wording holds; changes needed again (1 High, 2 Low) for a case under a quoted key that no earlier review had;
+   - Done on Wed 23 Dec, up to 03:00Z, on the owner's yes ("Fix and check SCAN-1"): [SCAN-1](handoffs/SCAN-1-review-11.md) `d8c7855`: review 10's three findings are fixed, and packed data in a demo file on main no longer reads as a token; changes needed again (1 Medium, 2 Low). Main (7194240) merged into the integration branch;
+   - Done on Wed 23 Dec, up to 03:12Z: the owner committed the approval files of COLAB-GUARD-1, GUARD-LINES-1 and CAPS-1; each merged through `team-route merge`; then 75 of 75 tests, check exit 0, Linux ccx 22 of 22, and `integrate-check` ok for both job files;
+   - how to go on with SCAN-1 (see Exact next steps).
+
+## Not in MEMORY.md
+
+- The checkout's git config named Gemini as author, so the pushed merge commit `bdabefe` shows Gemini although Claude made it. The setting was removed today. Its cause is UNKNOWN: no team-route code sets it. Pushed history is not rewritten.
+- PILOT-CPU-1's job spec is a copy of `Reference/tasks/pilot_gpu.yaml` with a new id, kept in the gitignored `media-out/colab/pilot_cpu_1.yaml`, because `colab run` reads its path from the repo root.
+- Earlier in the session, `update_environment` was called right after a worker restart without the one-sentence explanation first. The owner approved it anyway.
+
+## Exact next steps
+
+1. Done: COLAB-GUARD-1 (`a2dd73e`), GUARD-LINES-1 (`e6243a4`) and CAPS-1 (`0d12d40`) are merged. Known and accepted: an empty `password:` line followed by another field now fails `guard diff`. Codex's three Low notes on COLAB-GUARD-1, for a later change: `maxAttempts: 0` in a job file means four attempts (colab.mjs, older than the slice), a result is told apart by its file time only, and the usage poll does not set the retry switch (no effect on starts).
+2. Done: SCAN-1, GUARD-FIXES-1 and COLAB-USE-1 are merged (see "Wed 23 Dec, after 03:12 UTC").
+3. The forecast's minimum span is in GUARD-FIXES-1.
+4. Rescore with another maker's check.

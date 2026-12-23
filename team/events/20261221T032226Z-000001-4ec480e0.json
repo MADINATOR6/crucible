@@ -1,0 +1,1 @@
+{"id":"20261221T032226Z-000001-4ec480e0","at":"2026-12-21T03:22:26.069Z","type":"job","job":"PILOT-C-GPU","status":"running","worker":"local_cpu","phase":"build","correlation_id":"cor-6914d09bcbd2","reason":"fallback to the local CPU: Colab CLI is not signed in (the owner signs in once)"}

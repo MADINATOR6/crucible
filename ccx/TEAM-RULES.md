@@ -93,6 +93,12 @@ User decision 2026-11-26 (GEMINI-PRIMARY). Gemini is a peer of Claude and Codex,
   - A Codex verifier runs only on risky work (see Routing).
   - When Codex fails a task twice, Claude finishes it (policy `maxDispatches` 2, then `task escalate`). Usage-limit exits never count as failures. (Since 2026-11-01 Claude implements code tasks; if Claude's implementation fails verification twice, stop and ask the user per Failure Handling.)
 
+## Team router
+
+For every Codex, agy or Claude run in a cloud container.
+
+**Team router (TEAM-ROUTER-1, user request 2026-12-20):** `node scripts/team-route.mjs` coordinates the cloud side for every agent, next to ccx. It routes by `Reference/Agent_Registry.yaml`, checks headroom in `Reference/quotas.yaml` and the append-only `Reference/Usage_Ledger.jsonl` before each dispatch, and wraps each headless run: `run` exits 3 at the kill switch, 4 when queued or at a limit, 5 when stalled, 6 while full access waits for the owner's approval file, and 7 while a handoff is unconfirmed. A slice joins only through its gate (report contract, owned paths, verify at the slice's commit, a different maker's APPROVE), and `Cockpit/` is rendered from its events. Its records are evidence; ccx on the PC still approves done. The gate refuses Google's review of `scripts/team/`, `scripts/team-route.mjs` and the registry, quota and team policy files, because they hold Gemini's routing (`Reference/Team_Policy.yaml`, selfAccess). Cold start: `Reference/Setup.md`; limits: `Reference/Cloud device.md`, Residual constraints.
+
 ## Details that AGENTS.md shortens
 
 **Archive.** Products once built with Crucible (Social Studio, finance shorts, Instagram carousels) are archived unchanged in `archive/` since 2026-11-29 (ARCHIVE-2, tag `projects-final-2026-11-29`). The powerlifting tracker came back into the active tree with LIFT-0 (2026-12-07).
@@ -154,3 +160,5 @@ Products archived (2026-11-29, ARCHIVE-2): Social Studio, finance shorts and Ins
 Pages that impress (2026-12-21, SHOWPIECE-1, user request): before you build or restyle a page, demo, small tool, invitation or dashboard that a client, customer or guest will see, load `/showpiece`; AGENTS.md (External Tools) has the rule for all agents. When you write a Dots brief for such a page, attach the skill and its kit. Since 2026-12-22 (SHOWPIECE-6, user request) the checker also looks at the phone before the page's script files have arrived: a phone layout that only a script sets is a FAIL (a LOOK where something else is cut off just as far anyway), so set it in the HTML or the stylesheet. Since SHOWPIECE-7 (same day, user request) it also holds the phone sideways, 844 x 390: wider than the screen is a FAIL (a LOOK where the page hides what sticks out), two placed texts on each other are a LOOK. And it halves the desk window to 720 px, the width of a page beside a chat, with the same rule for the width.
 
 External tools (2026-12-20, RULES-ONCE-1, user request): the tool table and its rules stand once, in AGENTS.md (External Tools), which the import above loads. Change them there and never copy them here: `scripts/test-external-tools.ps1` fails on a long line that stands in both files.
+
+Team router (2026-12-20, TEAM-ROUTER-1, user request; the rule: Team router, above): in the cloud, send every Codex or agy run through `node scripts/team-route.mjs run` and every slice through its gate. Join slices as the integrator, but never record a review of a slice you built; a Gemini run there gets its settings from `agy-settings`, and its own local clone (agy's sandbox cannot reach a worktree's `.git`). The cold-start guide is `Reference/Setup.md`, the PILOT-B slice you built, merged after Gemini's APPROVE; a later edit of yours to it needs another maker's review.

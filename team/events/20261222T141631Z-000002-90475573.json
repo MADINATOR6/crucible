@@ -1,0 +1,1 @@
+{"id":"20261222T141631Z-000002-90475573","at":"2026-12-22T14:16:31.384Z","type":"result","job":"GUARD-LINES-1-review1","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":107.4,"correlation_id":"cor-b2953ced778e","resetAt":null,"attempt":1}
