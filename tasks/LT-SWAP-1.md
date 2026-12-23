@@ -26,6 +26,7 @@ Out of scope: storage schema version, backup format, generator and coach formula
 - [x] `node --test` green; browser smoke tests green on desktop Chrome and the Pixel 5 viewport, including a new swap and skip flow.
 - [x] After main's LT-BLOCK-1 (Progress reads the merged programme): a swapped set is an event for the substitute in `fromProgrammeSets`, never the planned load for the planned lift (`src/core/sets.js`, added to the allowlist).
 - [x] Repair after an independent review: unsaved inputs resume only for the exercise they were typed for; a set the workbook marks done keeps the planned exercise; the day in progress stays next and a skip in advance closes nothing before it; an import keeps a skip or session swap only where the day plans the same exercises; a full swap list drops its oldest record.
+- [x] After that review: a new set in a skipped day reopens it; the import review says that swaps and skips made on the example data are not kept; with nothing left to train, Train says so instead of naming a finished day.
 - [ ] Codex review of the diff (`-Role verify`), recorded with `ccx task review -By codex`. Not possible from the cloud session.
 - [ ] Physical-phone check (README, Samsung workout check) after publishing.
 

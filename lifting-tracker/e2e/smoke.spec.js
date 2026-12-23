@@ -215,6 +215,18 @@ test('an exercise swap and a skipped session survive a reload', async ({ page })
   await page.locator('#unskip-day').click();
   await expect(page.locator('#unskip-day')).toHaveCount(0);
   await expect(page.locator('#skip-day')).toBeVisible();
+
+  // Training a skipped day reopens it without that button, in storage too, and later sets still save.
+  await page.locator('#skip-day').click();
+  await expect(page.locator('.day-switch h1')).toHaveText(moved);
+  await page.locator('#pick').click();
+  await sheet.locator('.chip:has-text("skipped")').click();
+  await logCurrentSet(page, { weight: '121', reps: '5', rpe: '7' });
+  await expect(page.locator('#unskip-day')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.day-switch h1')).toHaveText(title);
+  await logCurrentSet(page, { weight: '122', reps: '5', rpe: '7' });
+  expect((await storedSets(page)).map((s) => s[1]).sort()).toEqual([120, 121, 122]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, 'Train scrolls sideways').toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);

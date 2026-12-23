@@ -129,6 +129,29 @@ test('skipping a day moves the next session on; un-skipping brings it back', asy
   await assert.rejects(app.skipDay(day1, '2026-02-30'), /valid date/);
 });
 
+test('logging a set in a skipped day reopens it, so the place is not lost', async () => {
+  const app = await swapApp();
+  const squat = { ...day1, entryIndex: 0 }, other = { ...day1, weekNumber: 2 };
+  await app.skipDay(day1, '2026-11-10');
+  await app.skipDay(other, '2026-11-10');
+  await logPlanned(app, squat, 0, 'low_bar_squat');
+  assert.equal(app.skippedDay(day1), null);
+  assert.ok(app.skippedDay(other), 'only the day that was trained');
+  assert.deepEqual(app.nextSession(), day1);
+  await app.reload();
+  assert.match(trainView(app, {}).html, /<h1>Week 1 · Day 1<\/h1>/, 'what Train shows after reopening the app');
+  // Correcting a set from before "Skip the rest" is not training: the day stays closed.
+  await app.skipDay(day1, '2026-11-10');
+  await logPlanned(app, squat, 0, 'low_bar_squat', { reps: 7 });
+  assert.ok(app.skippedDay(day1));
+  // The one-tap tick reopens it too, and Undo of that set still works.
+  const { undoToken } = await app.logAsPlanned({ programmeRef: day1, plannedRef: { entryIndex: 0, setIndex: 1 }, date: '2026-11-10' });
+  assert.equal(app.skippedDay(day1), null);
+  await app.undoSetChange(undoToken);
+  assert.equal(app.sets.length, 1);
+  assert.deepEqual(app.nextSession(), day1);
+});
+
 test('training days out of order postpones a day instead of dropping it', async () => {
   const app = await swapApp();
   const day3 = { ...day1, dayNumber: 3, entryIndex: 0 };
@@ -408,6 +431,19 @@ test('Train says what a skip did to the next session', async () => {
   await app.skipDay(last, '2026-11-10');
   assert.equal(label(last), 'Skipped session');
   assert.equal(banner(last), 'There is no later session in this programme.');
+});
+
+test('with nothing left to train, Train does not call a finished session the next one', async () => {
+  const one = (number) => ({ number, entries: [{ exerciseId: 'leg_press', name: 'Leg Press', sets: [set(200)] }] });
+  const app = await swapApp({ block: { weeks: [{ number: 1, days: [one(1), one(2), one(3)] }] } });
+  const [d1, d2, d3] = [1, 2, 3].map((dayNumber) => ({ ...day1, dayNumber }));
+  for (const ref of [d1, d3]) await logPlanned(app, { ...ref, entryIndex: 0 }, 0, 'leg_press');
+  assert.match(view(app, d1), /id="go-next-session">Next session · Week 1 Day 2/);
+  await app.skipDay(d2, '2026-11-10');
+  assert.match(view(app, d2), /1 set not done\. There is no next session in this programme\./);
+  assert.match(view(app, d1), /All 1 planned sets are done\. There is no next session in this programme\./);
+  assert.doesNotMatch(view(app, d1), /go-next-session/);
+  assert.doesNotMatch(view(app, d3), /Next up|go-next-session/, 'the last day is finished too');
 });
 
 test('a finished session offers the next one', async () => {

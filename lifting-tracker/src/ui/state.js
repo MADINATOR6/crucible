@@ -376,11 +376,12 @@ export async function createApp() {
     if (!isStrictDate(on)) throw new RangeError('Choose a valid date.');
     await app.saveSettings({ skippedDays: { ...liveSkips(), [dayKey(ref)]: { on, gen: genOf(ref.blockNumber) } } });
   };
-  app.unskipDay = async (ref) => {
+  const skipsWithout = (ref) => {
     const skippedDays = liveSkips();
     delete skippedDays[dayKey(ref)];
-    await app.saveSettings({ skippedDays });
+    return skippedDays;
   };
+  app.unskipDay = async (ref) => { await app.saveSettings({ skippedDays: skipsWithout(ref) }); };
 
   /** The programme day the newest logged set belongs to (by when it was first saved), or null. */
   const lastLoggedDay = () => memo('lastLoggedDay', () => {
@@ -602,7 +603,11 @@ export async function createApp() {
     const oldSessionId = existing && existing.sessionId !== session.id ? existing.sessionId : null;
     const orphaned = oldSessionId && !app.sets.some((s) => s.id !== rec.id && s.sessionId === oldSessionId) ? oldSessionId : null;
     const receipt = beforeChange(rec.id, [session.id, existing?.sessionId].filter(Boolean));
-    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {}, { sessions: [session], sets: [rec] }, checkCurrent); // one transaction
+    // Training a skipped day reopens it, or the next start would open another day. Correcting an older set does not.
+    const settings = !existing && programmeRef && app.skippedDay(programmeRef) ? { ...app.settings, skippedDays: skipsWithout(programmeRef) } : null;
+    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {},
+      { sessions: [session], sets: [rec], ...(settings ? { meta: [{ key: 'settings', value: settings }] } : {}) }, checkCurrent); // one transaction
+    if (settings) app.settings = settings;
     if (isNewSession) app.sessions.push(session);
     if (orphaned) app.sessions = app.sessions.filter((s) => s.id !== orphaned);
     const i = app.sets.findIndex((s) => s.id === rec.id);

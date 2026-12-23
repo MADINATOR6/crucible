@@ -104,6 +104,37 @@ test('the import review says that skips and session swaps only stay where the da
   } finally { dom.restore(); }
 });
 
+test('on example data the import review says that swaps and skips are not kept', async () => {
+  const dom = fakeDom();
+  try {
+    const app = await createApp(), bytes = syntheticWorkbook();
+    const preview = async () => {
+      const input = bindData(app).root.querySelector('#xlsx');
+      input.files = [{ name: 'synthetic.xlsx', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }];
+      await input.change({ target: input });
+      return dom.sheets.at(-1);
+    };
+    const note = /and your settings\. Swaps and skipped days are not kept: they go with the example data\./;
+    assert.equal(app.usingExample, true);
+    assert.doesNotMatch((await preview()).innerHTML, /not kept/, 'nothing to say without any');
+    const next = app.nextSession();
+    await app.skipDay(next);
+    assert.match((await preview()).innerHTML, note);
+    await app.unskipDay(next);
+    await app.swapExercise({ ...next, entryIndex: 0 }, 'high_bar_squat', { always: true });
+    assert.equal(Object.keys(app.settings.exerciseSwaps).length, 1);
+    const sheet = await preview();
+    assert.match(sheet.innerHTML, note, 'an every-time swap alone is reason enough');
+    await sheet.querySelector('#review-apply').click();
+    assert.equal(app.usingExample, false);
+    assert.deepEqual(app.settings.exerciseSwaps, {});
+    // On the athlete's own programme a standing swap stays, so there is nothing to say.
+    const own = app.programme.blocks[0], ref = { blockNumber: own.number, weekNumber: 1, dayNumber: 1, entryIndex: 0 };
+    await app.swapExercise(ref, 'paused_bench', { always: true });
+    assert.doesNotMatch((await preview()).innerHTML, /not kept|Skipped days/);
+  } finally { dom.restore(); }
+});
+
 test('workbook Apply writes once; a changed source makes a preview stale', async () => {
   const dom = fakeDom();
   try {

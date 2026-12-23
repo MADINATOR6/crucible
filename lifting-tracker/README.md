@@ -106,7 +106,7 @@ Data shows the loaded app version and update status. A ready update can wait unt
 - Sets already logged keep the exercise they were logged with, and an exercise finished as its substitute keeps the substitute's name. To change a logged set, open it, remove it and log it again.
 - A set your workbook marks as done was done as planned: a swap never renames it, and editing it logs the planned exercise.
 
-**Skip session** (or **Skip the rest** once a set is logged) closes a day. It deletes nothing, the day can still be logged, and **Un-skip** on that day reopens it. You can skip a day in advance; the days before it stay on offer. The coach's review still counts a skipped session as missed: a skip records a decision, it does not make the work done.
+**Skip session** (or **Skip the rest** once a set is logged) closes a day. It deletes nothing. **Un-skip** on that day reopens it, and so does logging a new set in it. You can skip a day in advance; the days before it stay on offer. The coach's review still counts a skipped session as missed: a skip records a decision, it does not make the work done.
 
 **Next session.** Within the week you last trained, the app offers in this order:
 
@@ -114,7 +114,7 @@ Data shows the loaded app version and update status. A ready update can wait unt
 2. The days you have not started, in order, so training Day 3 before Day 2 brings Day 2 back afterwards.
 3. A day you cut short and followed with another one, before the week is left.
 
-Then comes the next week. Starting a later week leaves the gaps of the earlier one behind: they are history and are not offered again. This is a change from earlier versions, which dropped a day once a later one had been trained.
+Then comes the next week. Starting a later week leaves the gaps of the earlier one behind: they are history and are not offered again. This is a change from earlier versions, which dropped a day once a later one had been trained. When nothing is open any more, Train says that there is no next session.
 
 Swaps and skips are stored with your settings on the device and travel in the JSON backup. They belong to the block they were made in, so they do not follow a generated block that is removed and built again, or carry over from the example data to your own programme. When you import a workbook over another one, a skip or a **This session** swap stays only if that day plans the same exercises in both; importing the same workbook again keeps them all. **Every time** swaps stay, because they are your preference. Switching to the example data and importing from there starts without any of them.
 

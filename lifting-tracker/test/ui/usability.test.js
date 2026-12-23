@@ -246,6 +246,25 @@ async function fillSet(app, fake, { w, r, save = false }) {
   return fake.html().match(/<h2>(.*?)<\/h2>/)[1];
 }
 
+test('the day picker offers the next session only while one is open', async () => {
+  const app = await squatApp();
+  const fake = sheetDocument(), prior = globalThis.document;
+  globalThis.document = fake.document;
+  Object.assign(fake.field('#picker'), { querySelector: () => null, querySelectorAll: () => [] });
+  const picker = () => {
+    const pick = control();
+    trainView(app, {}).bind(rootFor({ '#pick': pick }), () => {});
+    pick.fire('click');
+    return fake.field('#picker').innerHTML;
+  };
+  try {
+    assert.match(picker(), /id="go-next">Next session/);
+    await app.skipDay(squatRef, '2026-11-10');
+    assert.match(picker(), /Day 1<small>skipped/);
+    assert.doesNotMatch(picker(), /go-next/);
+  } finally { globalThis.document = prior; }
+});
+
 test('unsaved inputs only resume for the exercise they were typed for', async () => {
   const app = await squatApp();
   const banner = () => { const { html } = trainView(app, {}); return html.includes('id="resume-draft"') ? 'resume' : html.includes('This draft no longer matches the programme or set.') ? 'stale' : 'none'; };

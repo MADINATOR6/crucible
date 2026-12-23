@@ -17,9 +17,16 @@ const repsText = (s) => (s.repsMin == null ? (s.repsRaw ? esc(s.repsRaw) : '–'
 const sameDay = (a, b) => !!a && !!b && a.blockNumber === b.blockNumber && a.weekNumber === b.weekNumber && a.dayNumber === b.dayNumber;
 const shortDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const dateStatus = (date) => !date ? 'Choose an actual date' : date < todayIso() ? 'Backdated session' : date > todayIso() ? 'Future session' : 'Training today';
-/** What skipping `day` did to the next session: moved it on, nothing yet (skipped in advance), or nothing is left after it. */
-function skipEffect(next, day) {
-  if (!next || sameDay(next, day)) return 'There is no later session in this programme.';
+const NO_NEXT = 'There is no next session in this programme.';
+/** The next session to train, or null when nothing is open: `app.nextSession` then names the programme's last day. */
+function openNextSession(app) {
+  const next = app.nextSession?.();
+  const day = next && app.programme.blocks.find((b) => b.number === next.blockNumber)?.weeks.find((w) => w.number === next.weekNumber)?.days.find((d) => d.number === next.dayNumber);
+  return day && !app.skippedDay?.(next) && day.entries.some((entry, entryIndex) => isOpen(app, { ...next, entryIndex }, entry)) ? next : null;
+}
+/** What skipping `day` did to the next session: moved it on, nothing yet (skipped in advance), or nothing is left to train. */
+function skipEffect(app, next, day) {
+  if (!next) return sameDay(app.nextSession(), day) ? 'There is no later session in this programme.' : NO_NEXT;
   const ahead = (next.blockNumber - day.blockNumber || next.weekNumber - day.weekNumber || next.dayNumber - day.dayNumber) < 0;
   return ahead ? `The next session is still Week ${next.weekNumber} Day ${next.dayNumber}.` : 'The next session has moved on.';
 }
@@ -159,7 +166,7 @@ export function trainView(app, ui) {
     else openSets.push({ entry: e, set: s, entryIndex: ei, setIndex: si });
   }));
   const current = openSets[0];
-  const next = app.nextSession?.();
+  const next = openNextSession(app);
   const skipped = dayRef ? app.skippedDay?.(dayRef) ?? null : null;
   // An entry follows its swap only while it still has sets to do: finished work keeps the name it was done under.
   const eff = (day?.entries || []).map((e, entryIndex) => {
@@ -190,7 +197,7 @@ export function trainView(app, ui) {
     ${!app.usingExample && reminder.due ? `<div class="banner mb-4"><span>${reminder.sessions} sessions since your last backup${app.settings.lastBackupAt ? '.' : ', and no backup yet.'}</span><div class="actions"><button class="btn small primary" id="backup-now">Back up</button><button class="btn small ghost" id="backup-later">Later</button></div></div>` : ''}
     ${app.usingExample ? `<div class="banner mb-4"><span>This is <b>example data</b>. Import your coach's workbook, or build a starter programme from your own numbers.</span><span class="row"><a class="btn small" href="#data">Import</a><a class="btn small" href="#plan">Start without one</a></span></div>` : ''}
     ${draft ? `<div class="banner mb-4" role="status"><span><b>UNSAVED set inputs</b> · ${draft.stale ? 'This draft no longer matches the programme or set.' : 'Ready to resume; nothing was logged.'}</span><div class="actions">${draft.stale ? '' : '<button class="btn small primary" id="resume-draft">Resume</button>'}<button class="btn small ghost" id="discard-draft">Discard</button></div></div>` : ''}
-    ${skipped ? `<div class="banner mb-4" role="status"><span>Skipped on ${esc(shortDate(skipped.on))}${openSets.length ? ` · ${openSets.length} ${openSets.length === 1 ? 'set' : 'sets'} not done` : ''}. ${skipEffect(next, dayRef)}</span><div class="actions"><button class="btn small" id="unskip-day">Un-skip</button></div></div>` : ''}
+    ${skipped ? `<div class="banner mb-4" role="status"><span>Skipped on ${esc(shortDate(skipped.on))}${openSets.length ? ` · ${openSets.length} ${openSets.length === 1 ? 'set' : 'sets'} not done` : ''}. ${skipEffect(app, next, dayRef)}</span><div class="actions"><button class="btn small" id="unskip-day">Un-skip</button></div></div>` : ''}
     ${day ? `<div class="progress mb-4" role="progressbar" aria-valuenow="${prog.done}" aria-valuemin="0" aria-valuemax="${prog.total}" aria-valuetext="${prog.done} of ${prog.total} sets done" aria-label="Session progress"><div class="progress-track"><i style="width:${pct}%"></i></div><span class="nowrap">${prog.done} of ${prog.total} sets</span></div>` : ''}`;
 
   // Session date and the calorie line sit after the current set: they are reference, not the next action.
@@ -211,7 +218,7 @@ export function trainView(app, ui) {
     <div class="train-focus-actions"><button class="btn primary" data-focus-log="${current.entryIndex}:${current.setIndex}">Log set</button></div>
     ${app.swapExercise || app.skipDay ? `<div class="row train-focus-more">${app.swapExercise ? `<button class="btn small ghost" data-swap="${current.entryIndex}">Swap exercise</button>` : ''}${app.skipDay && !skipped ? `<button class="btn small ghost" id="skip-day">${prog.done ? 'Skip the rest' : 'Skip session'}</button>` : ''}</div>` : ''}
   </section><div class="train-sticky-action"><button class="btn primary" data-focus-log="${current.entryIndex}:${current.setIndex}">Log set · ${esc(cur.name)}</button></div>`
-    : day ? `<section class="card train-focus"><h2>${prog.total ? 'Session complete' : 'No sets planned'}</h2><p class="muted">${prog.total ? `All ${prog.total} planned sets are done.` : 'Choose another day or use Quick log.'}</p>${next && !sameDay(next, dayRef) ? `<div class="train-focus-actions"><button class="btn primary" id="go-next-session">Next session · Week ${next.weekNumber} Day ${next.dayNumber}</button></div>` : ''}</section>` : '';
+    : day ? `<section class="card train-focus"><h2>${prog.total ? 'Session complete' : 'No sets planned'}</h2><p class="muted">${prog.total ? `All ${prog.total} planned sets are done.` : 'Choose another day or use Quick log.'}${next ? '' : ` ${NO_NEXT}`}</p>${next ? `<div class="train-focus-actions"><button class="btn primary" id="go-next-session">Next session · Week ${next.weekNumber} Day ${next.dayNumber}</button></div>` : ''}</section>` : '';
 
   let body = focus + sessionMeta;
   if (!week) body += `<div class="empty card"><p>No weeks were found for this block.</p></div>`;
@@ -264,8 +271,8 @@ export function trainView(app, ui) {
     }));
     root.querySelector('#skip-day')?.addEventListener('click', (e) => guarded(e.currentTarget, async () => {
       await app.skipDay(dayRef, todayIso());
-      const after = app.nextSession?.();
-      if (after && !sameDay(after, dayRef)) goTo(after);
+      const after = openNextSession(app);
+      if (after) goTo(after);
       toast(`Week ${week.number} · Day ${day.number} skipped`, 6000, { label: 'Undo', onClick: async () => {
         try { await app.unskipDay(dayRef); goTo(dayRef); toast('Skip undone'); }
         catch (err) { toast(`Could not undo: ${err?.message || err}`, 5000); }
@@ -341,13 +348,13 @@ function setRow(app, unit, ref, s, name, fmtLoad, { swapped = false, plannedId =
 /** Block, week and day in one sheet, with how much of each week is done. */
 function openDayPicker(app, ui, blocks, rerender) {
   let blockNo = ui.train.block;
-  const upNext = app.nextSession?.() ?? null;
+  const upNext = openNextSession(app);
   const sheet = openSheet('<div id="picker"></div>');
   const host = sheet.el.querySelector('#picker');
   const draw = () => {
     const block = blocks.find((b) => b.number === blockNo);
     const done = (w, d) => d.entries.every((e, ei) => e.sets.every((s, si) => s.completed || app.loggedFor({ blockNumber: block.number, weekNumber: w.number, dayNumber: d.number, entryIndex: ei, setIndex: si })));
-    host.innerHTML = `<div class="card-h"><h2>Choose a day</h2>${app.nextSession ? '<button class="btn small" id="go-next">Next session</button>' : ''}</div>
+    host.innerHTML = `<div class="card-h"><h2>Choose a day</h2>${upNext ? '<button class="btn small" id="go-next">Next session</button>' : ''}</div>
       ${blocks.length > 1 ? `<div class="chips" role="group" aria-label="Block">${blocks.map((b) => `<button class="chip" data-b="${b.number}" aria-pressed="${b.number === blockNo}">Block ${b.number}<small>${esc(b.name)}</small></button>`).join('')}</div>` : ''}
       <div class="stack">${block.weeks.map((w) => `<div><h3 class="mb-3">Week ${w.number}</h3><div class="picker-days">${w.days.map((d) => {
         const current = block.number === ui.train.block && w.number === ui.train.week && d.number === ui.train.day;
