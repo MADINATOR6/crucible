@@ -553,7 +553,7 @@ function Get-CcxFingerprint {
                 $stream = [IO.File]::OpenRead($fullPath)
                 try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
                 finally { $stream.Dispose() }
-            } elseif ([IO.Directory]::Exists($fullPath) -and ($path.EndsWith('/') -or (Test-Path -LiteralPath (Join-Path $fullPath '.git')))) { throw (New-CcxError "Git sees only the folder $path, not its files: a repository inside this one." 2) }
+            } elseif ([IO.Directory]::Exists($fullPath) -and [IO.Directory]::GetFileSystemEntries($fullPath).Count -and -not @($paths | Where-Object { $_ -cne $path -and $_.StartsWith($path.TrimEnd('/') + '/', [StringComparison]::Ordinal) }).Count) { throw (New-CcxError "Git sees only the folder $path, not its files: a repository inside this one." 2) }
             elseif ($path -cin $Task.owns) { $hash = '<missing>' }
             else { continue } # A deleted file Git still lists: the same content before and after the deletion is committed.
             $lines += $path + ':' + $hash

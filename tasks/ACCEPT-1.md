@@ -35,10 +35,10 @@ TWINS: `task done` read a `task-accept` in three places (review, verifier, human
 - [x] A fresh Claude helper tried to break the first version: seven findings, six repaired. It does not replace the review below.
 - [x] Other approvals as before: a push approval survives a file change and works once.
 - [x] On the PC (Windows PowerShell 5.1, 23 Dec), one suite at a time, at 3e82b4a: `test-ccx` 54 of 54, `test-ccx-ops` 26 of 26, `test-codex-dispatch` 102 of 102, `test-crucible` 31 of 31. Pull request 40 as it was (0197666): `test-ccx` 52 of 52.
-- [x] Codex (gpt-6.3-astra) read the joined version: REQUEST_CHANGES, seven points. Repaired: a folder in the place of a tracked file was refused as a repository, equal-sorting names in ignored folders, two missing assertions. The other four stand under Known limits. Nobody but the writer has read those repairs.
+- [x] Codex (gpt-6.3-astra) read the joined version: REQUEST_CHANGES, seven points. Repaired: a folder in the place of a tracked file was refused as a repository, equal-sorting names in ignored folders, two missing assertions. The other four stand under Known limits. It read those repairs too, and the trial merge with `claude/join-github-main-2`: the merge lost nothing, one point left (files in a submodule folder without its `.git` marker went unseen), repaired with a test. Only the writer has read that last repair; the two review rounds are used up.
 - [ ] Accepted by Codex or the user. Not Gemini (`scripts/ccx-core.ps1` decides its access), not Claude (wrote it).
 
-Untested: the repairs after Codex's review have been read by nobody but the writer (next: Codex or the user). Known limits:
+Untested: the last repair (submodule folder) has been read by nobody but the writer (next: the user). Known limits:
 
 - From Codex's review of the joined version, left as they are: a link inside an ignored folder is followed (only a checksum is made of what it points to); Git's warning about an unreadable folder is not heard (older than this change); a worktree path written in other capitals asks again; two names that differ only in how an accent is stored count as one in `Get-CcxFingerprint` (older); and very many small ignored files can hold the lock long (measured on the PC: 1.6 s for 454 MB).
 - Above 512 MB in ignored folders, a program that gives a changed file its old size and time is not noticed.

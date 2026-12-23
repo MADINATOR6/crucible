@@ -1223,6 +1223,13 @@ try {
     [IO.File]::Delete($item); [void][IO.Directory]::CreateDirectory($item); Write-Utf8File (Join-Path $item 'a.txt') 'one'
     $one = Get-CcxFingerprint -Task $task -Root $script:repo; Write-Utf8File (Join-Path $item 'a.txt') 'two'
     Assert ($before -ne $one -and $one -ne (Get-CcxFingerprint -Task $task -Root $script:repo)) 'a folder in the place of a file is not seen'
+    # A submodule is one entry in Git's index: files in its folder are unseen, with or without its .git marker.
+    $task = @{ owns = @('sub/') }; $module = Join-Path $script:repo 'sub/module'; [void][IO.Directory]::CreateDirectory($module)
+    & $git -C $script:repo update-index --add --cacheinfo "160000,$('1' * 40),sub/module" | Out-Null
+    $null = Get-CcxFingerprint -Task $task -Root $script:repo # Empty, not fetched yet: nothing to miss.
+    Write-Utf8File (Join-Path $module 'a.txt') 'unseen'
+    $refused = try { $null = Get-CcxFingerprint -Task $task -Root $script:repo; $false } catch { $_.Exception.Message -match 'repository inside' }
+    Assert $refused 'files in a submodule folder went unseen'
   }
   Case 'a task-accept sees a new film in a folder Git ignores, and a deletion counts once, not again at its commit (ACCEPT-1)' {
     Add-Task 'T1' 'ignored/film/'
