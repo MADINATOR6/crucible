@@ -586,6 +586,8 @@ export async function createApp() {
     return { set, undoToken, newPRs: app.prs().filter((x) => !before.has(prKey(x))) };
   });
 
+  /** The settings as part of a write to several stores; nothing when they do not change. */
+  const settingsRow = (settings) => (settings ? { meta: [{ key: 'settings', value: settings }] } : {});
   const logSet = async (input, { withUndo = false, expectedRevision } = {}) => {
     if (expectedRevision != null && expectedRevision !== app.dataRevision) throw new RangeError('Training data changed while saving. Reopen the set and try again.');
     const { date, programmeRef = null, plannedRef = null, exerciseId, weight, reps, rpe = null, isWarmup = false, note = '' } = input;
@@ -607,9 +609,10 @@ export async function createApp() {
     const orphaned = oldSessionId && !app.sets.some((s) => s.id !== rec.id && s.sessionId === oldSessionId) ? oldSessionId : null;
     const receipt = beforeChange(rec.id, [session.id, existing?.sessionId].filter(Boolean));
     // Training a skipped day reopens it, or the next start would open another day. Correcting an older set does not.
-    const settings = !existing && programmeRef && app.skippedDay(programmeRef) ? { ...app.settings, skippedDays: skipsWithout(programmeRef) } : null;
-    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {},
-      { sessions: [session], sets: [rec], ...(settings ? { meta: [{ key: 'settings', value: settings }] } : {}) }, checkCurrent); // one transaction
+    const skip = !existing && programmeRef ? app.skippedDay(programmeRef) : null;
+    const settings = skip ? { ...app.settings, skippedDays: skipsWithout(programmeRef) } : null;
+    if (skip) receipt.skip = { [dayKey(programmeRef)]: skip };
+    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {}, { sessions: [session], sets: [rec], ...settingsRow(settings) }, checkCurrent); // one transaction
     if (settings) app.settings = settings;
     if (isNewSession) app.sessions.push(session);
     if (orphaned) app.sessions = app.sessions.filter((s) => s.id !== orphaned);
@@ -644,8 +647,11 @@ export async function createApp() {
   app.undoSetChange = (token) => enqueue(async () => {
     if (!undo || undo.token !== token || undo.revision !== app.dataRevision) throw new RangeError('That change can no longer be undone.');
     const receipt = undo;
+    // The set had reopened a skipped day: close it again. If the day was skipped again since, that newer record stays.
+    const settings = receipt.skip ? sanitizeSettings({ ...app.settings, skippedDays: { ...receipt.skip, ...liveSkips() } }) : null;
     await store.deleteAndPut({ sets: [receipt.id], sessions: receipt.sessionIds },
-      { sets: receipt.set ? [receipt.set] : [], sessions: receipt.sessions.map((s) => s.record) }, checkCurrent);
+      { sets: receipt.set ? [receipt.set] : [], sessions: receipt.sessions.map((s) => s.record), ...settingsRow(settings) }, checkCurrent);
+    if (settings) app.settings = settings;
     app.sets = app.sets.filter((s) => s.id !== receipt.id);
     if (receipt.set) app.sets.splice(receipt.index, 0, receipt.set);
     app.sessions = app.sessions.filter((s) => !receipt.sessionIds.includes(s.id));

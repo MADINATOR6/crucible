@@ -6,7 +6,7 @@ import { ACTIVITIES, EVERYDAY } from '../core/calories.js';
 import { PACES } from '../core/targets.js';
 import { UNITS } from '../core/foods.js';
 
-const LIMITS = { blocks: 100, weeks: 200, days: 14, entries: 120, sets: 120, cues: 20, items: 500 };
+export const LIMITS = { blocks: 100, weeks: 200, days: 14, entries: 120, sets: 120, cues: 20, items: 500 };
 const TEXT_MAX = 2000;
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

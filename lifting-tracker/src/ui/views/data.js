@@ -1,6 +1,7 @@
 // Data view: import the coach's workbook, settings, backup/restore, reset.
 import { esc, openSheet, toast, download, todayIso } from '../dom.js';
 import { setsToCsv, validateBackup } from '../../store/backup.js';
+import { LIMITS, sanitizeProgramme } from '../../store/programme-schema.js';
 import { mondayOf } from '../../core/weeks.js';
 import { setWeeklySummary } from '../summary.js';
 import { APP_VERSION } from '../updates.js';
@@ -174,7 +175,8 @@ export function dataView(app, ui) {
         const { importProgramme } = await import('../../import/programme.js');
         const bytes = new Uint8Array(await file.arrayBuffer());
         const prog = await importProgramme(bytes, { catalogue: app.catalogue, fileName: file.name });
-        const old = counts(app.programme), incoming = counts(prog);
+        const old = counts(app.programme), incoming = counts(sanitizeProgramme(prog)), read = counts(prog); // stored, and in the file: storage has limits
+        const cut = { blocks: read.blocks - incoming.blocks, sets: read.sets - incoming.sets };
         const warnings = Object.entries(prog.report?.warningsByType || {}).sort((a, b) => b[1] - a[1]);
         const warningDetails = warnings.length ? `<ul class="bullets">${warnings.map(([type, count]) => `<li>${count} × ${esc(WARNING_HELP[type] || type)}</li>`).join('')}</ul>` : '<p>Warnings: none.</p>';
         const { sessionSwaps, skippedDays, exerciseSwaps } = app.settings, any = (...tables) => tables.some((t) => Object.keys(t).length);
@@ -183,6 +185,7 @@ export function dataView(app, ui) {
           : any(sessionSwaps, skippedDays) ? ' Skipped days and one-session swaps stay only where the new plan has the same exercises that day.' : '';
         const details = `<p class="muted small">${esc(file.name)} was read on this device. Review it before replacing the programme.</p>
           <p><b>Planned programme:</b> ${old.blocks} blocks and ${old.sets} planned sets → ${incoming.blocks} blocks and ${incoming.sets} planned sets.</p>
+          ${cut.blocks || cut.sets ? `<p class="tone-warn"><b>Left out:</b> ${cut.blocks ? `${cut.blocks} blocks and ` : ''}${cut.sets} planned sets. The app holds up to ${LIMITS.blocks} blocks, ${LIMITS.weeks} weeks a block, ${LIMITS.days} days a week, ${LIMITS.entries} exercises a day and ${LIMITS.sets} sets an exercise.</p>` : ''}
           <p><b>Kept:</b> ${app.sets.length} logged sets, ${app.sessions.length} logged sessions, ${app.bodyweights.length} bodyweights, and your settings.${swapNote}</p>
           <p><b>Warnings:</b></p>${warningDetails}${prog.report?.unparsedCells?.length ? `<p>${prog.report.unparsedCells.length} cells not understood.</p>` : ''}
           <label class="row mt-3"><input id="keep-history" type="checkbox" ${app.usingExample || app.programme.workbookHistory !== false ? 'checked' : ''}> Count the workbook's past weeks in Progress and Coach</label>

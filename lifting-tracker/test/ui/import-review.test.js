@@ -135,6 +135,31 @@ test('on example data the import review says that swaps and skips are not kept',
   } finally { dom.restore(); }
 });
 
+test('an import over the app\'s limits says so in the review and gives the counts that are really stored', async () => {
+  const dom = fakeDom();
+  try {
+    const app = await readyApp(), input = bindData(app).root.querySelector('#xlsx');
+    const c = (r, col, v) => ({ r, c: col, v });
+    const preview = async (sets) => {
+      const bytes = makeXlsx({ sheets: [{ name: 'Block 2 - Synthetic', cells: [
+        c(0, 0, 'Week 1'), c(3, 0, 'Day 1'), c(4, 1, 'Reps'), c(4, 2, 'Target RPE'), c(4, 3, 'Load'), c(5, 0, 'Competition Bench Press'),
+        ...Array.from({ length: sets }, (_, i) => [c(5 + i, 1, 5), c(5 + i, 2, 7.5), c(5 + i, 3, 80)]).flat(),
+      ] }] });
+      input.files = [{ name: 'synthetic.xlsx', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }];
+      await input.change({ target: input });
+      return dom.sheets.at(-1);
+    };
+    const full = (await preview(120)).innerHTML;
+    assert.match(full, /→ 1 blocks and 120 planned sets\./);
+    assert.doesNotMatch(full, /Left out/);
+    const sheet = await preview(123);
+    assert.match(sheet.innerHTML, /→ 1 blocks and 120 planned sets\./);
+    assert.match(sheet.innerHTML, /<b>Left out:<\/b> 3 planned sets\. .*120 sets an exercise/);
+    await sheet.querySelector('#review-apply').click();
+    assert.equal(app.programme.blocks[0].weeks[0].days[0].entries[0].sets.length, 120);
+  } finally { dom.restore(); }
+});
+
 test('workbook Apply writes once; a changed source makes a preview stale', async () => {
   const dom = fakeDom();
   try {

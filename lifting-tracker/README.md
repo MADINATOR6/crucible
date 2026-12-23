@@ -106,7 +106,7 @@ Data shows the loaded app version and update status. A ready update can wait unt
 - Sets already logged keep the exercise they were logged with, and an exercise finished as its substitute keeps the substitute's name. To change a logged set, open it, remove it and log it again.
 - A set your workbook marks as done was done as planned: a swap never renames it, and editing it logs the planned exercise.
 
-**Skip session** (or **Skip the rest** once a set is logged) closes a day. It deletes nothing. **Un-skip** on that day reopens it, and so does logging a new set in it. You can skip a day in advance; the days before it stay on offer. The coach's review still counts a skipped session as missed: a skip records a decision, it does not make the work done.
+**Skip session** (or **Skip the rest** once a set is logged) closes a day. It deletes nothing. **Un-skip** on that day reopens it, and so does logging a new set in it (Undo of that set skips the day again). You can skip a day in advance; the days before it stay on offer. The coach's review still counts a skipped session as missed: a skip records a decision, it does not make the work done.
 
 **Next session.** Within the week you last trained, the app offers in this order:
 

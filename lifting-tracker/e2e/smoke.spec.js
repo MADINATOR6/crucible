@@ -223,6 +223,15 @@ test('an exercise swap and a skipped session survive a reload', async ({ page })
   await sheet.locator('.chip:has-text("skipped")').click();
   await logCurrentSet(page, { weight: '121', reps: '5', rpe: '7' });
   await expect(page.locator('#unskip-day')).toHaveCount(0);
+  // Undo takes back both: the set and the reopening.
+  await page.locator('.toast button:has-text("Undo")').click();
+  await expect(page.locator('#unskip-day')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.day-switch h1')).toHaveText(moved);
+  await page.locator('#pick').click();
+  await sheet.locator('.chip:has-text("skipped")').click();
+  await logCurrentSet(page, { weight: '121', reps: '5', rpe: '7' });
+  await expect(page.locator('#unskip-day')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.day-switch h1')).toHaveText(title);
   await logCurrentSet(page, { weight: '122', reps: '5', rpe: '7' });
@@ -419,25 +428,36 @@ test('a full list of own foods or meals says so, and keeps what was typed until 
   expect(await fields()).toEqual(typed);
   await expect(page.locator('[data-del-custom]')).toHaveCount(50);
 
-  // Deleting one redraws the page; the form is still filled, so one tap adds the food.
+  // Deleting one redraws the page; the form is still filled, with what was corrected since, so one tap adds the food.
+  typed.kcal = '450';
+  await form.locator('[name="kcal"]').fill(typed.kcal);
   await page.locator('[data-del-custom="f0"]').click();
   await expect(page.locator('[data-del-custom]')).toHaveCount(49);
   expect(await fields()).toEqual(typed);
   await form.locator('button[type="submit"]').click();
   await expect(page.locator('.toast')).toContainText('Food added');
-  await expect(page.locator('li', { hasText: typed.name })).toHaveCount(1);
+  await expect(page.locator('li', { hasText: typed.name })).toContainText('450 kcal');
   expect((await fields()).name).toBe('');
 
   // The same for the 31st meal.
   await page.locator('details[data-keep-open="meal-builder"] > summary').click();
-  await page.locator('#meal-name').fill('My 31st meal');
+  await page.locator('#meal-name').fill('My meal');
   await page.locator('#meal-save').click();
   await expect(page.locator('.toast')).toContainText('Saved meals are full (30)');
+  await page.locator('#meal-name').fill('My 31st meal');
   await page.locator('[data-del-meal="m0"]').click();
   await expect(page.locator('[data-del-meal]')).toHaveCount(29);
   await expect(page.locator('#meal-name')).toHaveValue('My 31st meal');
   await page.locator('#meal-save').click();
   await expect(page.locator('.toast')).toContainText('Saved "My 31st meal"');
+  await expect(page.locator('#meal-name')).toHaveValue('');
+  // A name outlives the redraw for another row, but not the meal it was typed for.
+  await page.locator('#meal-name').fill('Plate');
+  await page.locator('#meal-add-row').click();
+  await expect(page.locator('#meal-name')).toHaveValue('Plate');
+  await page.locator('#meal-eat').click();
+  await expect(page.locator('.toast')).toContainText('Logged Plate');
+  await expect(page.locator('#meal-name')).toHaveValue('');
   await page.reload();
   await page.locator('[aria-label="Progress section"] button', { hasText: 'Body' }).click();
   await expect(page.locator('[data-eat-meal]')).toHaveCount(30);

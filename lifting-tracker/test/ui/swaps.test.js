@@ -144,12 +144,44 @@ test('logging a set in a skipped day reopens it, so the place is not lost', asyn
   await app.skipDay(day1, '2026-11-10');
   await logPlanned(app, squat, 0, 'low_bar_squat', { reps: 7 });
   assert.ok(app.skippedDay(day1));
-  // The one-tap tick reopens it too, and Undo of that set still works.
+  // The one-tap tick reopens it too.
   const { undoToken } = await app.logAsPlanned({ programmeRef: day1, plannedRef: { entryIndex: 0, setIndex: 1 }, date: '2026-11-10' });
   assert.equal(app.skippedDay(day1), null);
   await app.undoSetChange(undoToken);
   assert.equal(app.sets.length, 1);
+  assert.deepEqual(app.nextSession(), { ...day1, dayNumber: 2 }, 'Undo closes the day again');
+});
+
+test('Undo of the set that reopened a skipped day brings the skip back with it', async () => {
+  const app = await swapApp();
+  const tick = async (setIndex) => (await app.logAsPlanned({ programmeRef: day1, plannedRef: { entryIndex: 0, setIndex }, date: '2026-11-10' })).undoToken;
+  const state = () => [app.sets.length, app.settings.skippedDays];
+  const skip = (on) => ({ '1:1:1': { on, gen: '' } });
+  await app.skipDay(day1, '2026-11-10');
+  let token = await tick(0);
+  // One transaction: when it fails, the set is still there and the day still open.
+  const { deleteAndPut } = app.store;
+  app.store.deleteAndPut = async () => { throw new Error('quota'); };
+  await assert.rejects(app.undoSetChange(token), /quota/);
+  assert.deepEqual(state(), [1, {}]);
+  app.store.deleteAndPut = deleteAndPut;
+  await app.undoSetChange(token);
+  assert.deepEqual(state(), [0, skip('2026-11-10')]);
+  await app.reload();
+  assert.deepEqual(state(), [0, skip('2026-11-10')], 'in storage too');
+  // Two sets, only the last undone: the first one still keeps the day open.
+  await tick(0);
+  await app.undoSetChange(await tick(1));
+  assert.deepEqual(state(), [1, {}]);
   assert.deepEqual(app.nextSession(), day1);
+  // Skipped again before the Undo: one record, the newer one.
+  await app.skipDay(day1, '2026-11-10');
+  token = await tick(1);
+  await app.skipDay(day1, '2026-11-12');
+  await app.undoSetChange(token);
+  assert.deepEqual(state(), [1, skip('2026-11-12')]);
+  await tick(1);
+  assert.deepEqual(state(), [2, {}], 'storage and memory agree, so later sets save');
 });
 
 test('training days out of order postpones a day instead of dropping it', async () => {
