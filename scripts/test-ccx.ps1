@@ -1191,9 +1191,16 @@ try {
       $full = Join-Path $script:repo $job[2]; $date = [IO.File]::GetLastWriteTimeUtc($full)
       & $write $job[2] 'version two'; [IO.File]::SetLastWriteTimeUtc($full, $date)
       Set-Verification $job[0]
+      if (-not $job[3]) { Check-Code (Run-Cli @('gate','-Action','task-accept','-Target',$job[0])) 0 } # Used by the gate, a yes still counts for the same files.
       $r = Run-Cli @('task','done','-Id',$job[0])
       Assert ($r.Code -eq $job[3]) "$($job[2]): exit $($r.Code), expected $($job[3]): $($r.Stdout)"
     }
+    # A push approval is not about a task's files: it outlives a change and works once.
+    $push = Pending-Id 'push' 'synthetic-branch'
+    Check-Code (Run-Cli @('approve','-Id',$push,'-Chat','-Quote','Approve synthetic push')) 0
+    & $write 'part4/notes.txt' 'changed after the yes to the push'
+    Check-Code (Run-Cli @('gate','-Action','push','-Target','synthetic-branch')) 0
+    Check-Code (Run-Cli @('gate','-Action','push','-Target','synthetic-branch')) 10
     # No new question in between: approve itself must refuse, and the same question counts again for the files it showed.
     & $write 'part5/a.txt' 'shown'
     Add-Task 'T5' 'part5/'
@@ -1209,6 +1216,13 @@ try {
     & $git -C $inner init -q | Out-Null; Write-Utf8File (Join-Path $inner 'a.txt') 'x'
     $r = Run-Cli @('gate','-Action','task-accept','-Target','T1'); Check-Code $r 2
     Assert (($r.Stdout + $r.Stderr) -match 'repository inside') 'the refusal does not name its reason'
+    # A folder that takes the place of a tracked file is no repository: its files count, and nothing is refused.
+    $task = @{ owns = @('swap/') }; $item = Join-Path $script:repo 'swap/item'
+    [void][IO.Directory]::CreateDirectory((Split-Path $item)); Write-Utf8File $item 'a file'; & $git -C $script:repo add swap | Out-Null
+    $before = Get-CcxFingerprint -Task $task -Root $script:repo
+    [IO.File]::Delete($item); [void][IO.Directory]::CreateDirectory($item); Write-Utf8File (Join-Path $item 'a.txt') 'one'
+    $one = Get-CcxFingerprint -Task $task -Root $script:repo; Write-Utf8File (Join-Path $item 'a.txt') 'two'
+    Assert ($before -ne $one -and $one -ne (Get-CcxFingerprint -Task $task -Root $script:repo)) 'a folder in the place of a file is not seen'
   }
   Case 'a task-accept sees a new film in a folder Git ignores, and a deletion counts once, not again at its commit (ACCEPT-1)' {
     Add-Task 'T1' 'ignored/film/'

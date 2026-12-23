@@ -35,10 +35,12 @@ TWINS: `task done` read a `task-accept` in three places (review, verifier, human
 - [x] A fresh Claude helper tried to break the first version: seven findings, six repaired. It does not replace the review below.
 - [x] Other approvals as before: a push approval survives a file change and works once.
 - [ ] On the PC: `scripts\test-ccx.ps1`, which holds the same two cases and the changed TK8. Twelve of thirteen related Windows cases also pass on Linux through a small adapter; "Codex unavailability defers" fails there, with and without this change, so the PC run has to settle it.
-- [ ] Review by Codex or the user. Not Gemini (`scripts/ccx-core.ps1` decides its access), not Claude (wrote it).
+- [x] Codex (gpt-6.3-astra) read the joined version: REQUEST_CHANGES, seven points. Repaired: a folder in the place of a tracked file was refused as a repository, equal-sorting names in ignored folders, two missing assertions. The other four stand under Known limits. Nobody but the writer has read those repairs.
+- [ ] Accepted by Codex or the user. Not Gemini (`scripts/ccx-core.ps1` decides its access), not Claude (wrote it).
 
 Untested: Windows PowerShell 5.1 (next: whoever runs the suite on the PC). Known limits:
 
+- From Codex's review of the joined version, left as they are: a link inside an ignored folder is followed (only a checksum is made of what it points to); Git's warning about an unreadable folder is not heard (older than this change); a worktree path written in other capitals asks again; two names that differ only in how an accent is stored count as one in `Get-CcxFingerprint` (older); and very many small ignored files can hold the lock long (measured on the PC: 1.6 s for 454 MB).
 - Above 512 MB in ignored folders, a program that gives a changed file its old size and time is not noticed.
 - A single ignored file inside a normal owned folder is not seen, here as in the verification.
 - `task done` from another checkout of a task without a worktree judges that checkout's files (finding 3, older than this change). Next: a task of its own, if it ever happens.

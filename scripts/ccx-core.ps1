@@ -553,7 +553,7 @@ function Get-CcxFingerprint {
                 $stream = [IO.File]::OpenRead($fullPath)
                 try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
                 finally { $stream.Dispose() }
-            } elseif ([IO.Directory]::Exists($fullPath)) { throw (New-CcxError "Git sees only the folder $path, not its files: a repository inside this one." 2) }
+            } elseif ([IO.Directory]::Exists($fullPath) -and ($path.EndsWith('/') -or (Test-Path -LiteralPath (Join-Path $fullPath '.git')))) { throw (New-CcxError "Git sees only the folder $path, not its files: a repository inside this one." 2) }
             elseif ($path -cin $Task.owns) { $hash = '<missing>' }
             else { continue } # A deleted file Git still lists: the same content before and after the deletion is committed.
             $lines += $path + ':' + $hash
@@ -1206,7 +1206,7 @@ function Get-CcxAcceptFingerprint {
     $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
     if (-not [IO.Directory]::Exists($root)) { throw (New-CcxError 'Task worktree is missing.' 2) }
     $lines = @(if ($Visible) { $Visible } else { Get-CcxFingerprint -Task $task -Root $root })
-    $files = @(Get-CcxUnseenOwned $task $root -Inside | ForEach-Object { Get-ChildItem -LiteralPath (Get-CcxSafeFile -Root $root -Path $_) -Recurse -File -Force } | Sort-Object FullName -Unique)
+    $files = @(Get-CcxUnseenOwned $task $root -Inside | ForEach-Object { Get-ChildItem -LiteralPath (Get-CcxSafeFile -Root $root -Path $_) -Recurse -File -Force } | Sort-Object FullName)
     # ponytail: above 512 MB these files count by size and time, not by content: a render folder has tens of GB and others
     # wait at most 10 seconds for the lock. A program that sets the old time gets past that. Single ignored files inside
     # a normal owned folder stay unseen, here as in the verification, because test logs would end every yes.
