@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-23 [claude] [selling] When clients are wanted, first count the real talks since the last demo: more demos and prospect lists find nobody. For cold email quote the Act itself; two earlier packs contradicted each other because neither did (source: SELL-1)
 - 2026-12-23 [claude] [limits] An AI at its limit stops in the middle of a sentence and hands over nothing. Tick, write the `Next:` line and commit after every finished item; the next AI starts from the files, not from the chat (source: Reference/Takeover.md)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)
 - 2026-12-22 [claude] [agents] A helper of the type general-purpose starts with 116,000 tokens of rules, plugins and tool names, ccx-scout with 32,000 and generalist with 35,000. Take the small types whenever their tools are enough (source: Reference/Team map.md, Measured)

@@ -26,8 +26,9 @@ Before the plan, the brief or the first file, by whoever writes it:
 2. **Why:** read "Pick it when" and "Not for". `node scripts/check-playbooks.mjs --cards` prints both for every playbook on one page, `--cards <name> <name>` the steps too.
 3. **Write it down** in the task file or brief: `Playbooks: video-ad (main: offer, script, openings), edit-video (cutting the talk). Not beat-edit: somebody speaks.`
 4. **How:** read the main one whole before you start, a helper when its step comes. Where two disagree the main one wins, but rules on law, privacy, money and rights always win.
-5. **When again:** the job changes its kind, for example a page gets a film. Another AI takes the job over: it reads the same ones.
-6. **Afterwards:** say in the report what was wrong or missing in them. That is how they learn ([last section](#where-a-new-lesson-goes)).
+5. **Meant to earn money?** Add one line `Buyer:` from [Finding clients](Finding%20clients.md), section 4: who pays, the first step, the test price. Never a real name: this repository is public.
+6. **When again:** the job changes its kind, for example a page gets a film. Another AI takes the job over: it reads the same ones.
+7. **Afterwards:** say in the report what was wrong or missing in them. That is how they learn ([last section](#where-a-new-lesson-goes)).
 
 | The project | Main | Helpers, each at its step | Not this one, and why |
 | --- | --- | --- | --- |
@@ -45,6 +46,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | Single pictures | the picture part of `veo`, on the Google plan | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
 | Study notes | `nursing-notes` | none | anything that sends course text away |
 | A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
+| Finding a buyer for any kind above | `finding-clients`: section 4 for the kind, 3 and 5 for the way and the words | `client-demos` sections 1 and 2 for the trade and its facts | another demo, when nobody has been asked since the last one |
 | Several large parts at once | the one for each part | [Dots](Dots.md) for the brief | one collection of guides for all helpers |
 
 The short names are the ones `--cards` and a skill's `/name` take. No row fits: work without a playbook, and write one afterwards if the job will come back.
@@ -85,12 +87,12 @@ The short names are the ones `--cards` and a skill's `/name` take. No row fits: 
 
 | Playbook | Use it for | Path |
 | --- | --- | --- |
+| [Finding clients](Finding%20clients.md) | A plan for every kind of project: who pays, where they are, the way to reach them, the words, test prices, when to stop | `Reference/Finding clients.md` |
 | [Client demos, sections 1, 2, 7 and 8](Client%20demos.md) | Choosing the trade, checking the facts, the first contact, work for a real client | `Reference/Client demos.md` |
 | [Income research](../handoffs/INCOME-1-report.md) | What sells online, at which price, with sources (December 2026) | `handoffs/INCOME-1-report.md` |
 | [Video ad, section 1](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) | The offer in five lines, before any film or page | `.claude/skills/video-ad/SKILL.md` |
-| Selling playbook | One pilot instead of ten apps: offers, test prices, when to stop | Private, in the user's Drive: `SELLING-PLAYBOOK.md` |
 
-Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's Drive.
+Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's private page and Drive.
 
 ## 5. Study
 
