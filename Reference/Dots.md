@@ -192,7 +192,8 @@ Hand back what the guide lists for the first version, and say what you did not t
 - **A recording, photo or voice of a person** goes to Dots only with that person's yes. **Course text** goes there only if you paste it yourself; nothing from `nursing-a2/`.
 - **A home for sale or rent:** read [Property pages](Property%20pages.md) before the brief: whose pictures, what must be labelled, no scraping.
 - The look of a channel or client is one page, too: typefaces and sizes, colours and what each one means, how things move, what never happens. Send it with the guide. Without it every AI falls back on its own taste.
-- **Not proven yet:** the guides were tested with Claude as the builder (results: Team map, Measured). Whether they help Dots as much is unknown until one job has run with the guide and once without.
+- **Does the guide help Dots?** Yes, modestly: 6 to 2 with judges who saw pictures, 3 to 1 with testers who used the pages (23 December 2026, two trades, each built with and without it; Team map, Measured). It did not cure the look: all seven pages wore the same template, so the quality bar in [Dots draft, team polish](Dots%20draft%2C%20team%20polish.md) now names it.
+- **Dots opens the raw GitHub links by itself,** but its cloud computer had no working browser that day. It tests the code and the drawings, not the page: Claude opens every page at 320, 360 and 1280 px before anybody judges it.
 
 To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
 

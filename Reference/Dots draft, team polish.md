@@ -104,7 +104,8 @@ Quality bar:
 - Keep data (facts, measurements, lists) in its own files, apart from the interface.
 - Mark every invented value as an assumption in a comment, and say on screen what is illustrative.
 - Real sizes for furniture and fittings (for example a queen bed is 1.53 x 2.03 m), so the model shows what fits.
-- No default look: no cream paper, serif headlines, bordered cards or rust buttons unless the five lines ask for them.
+- No default look, which is: a narrow serif headline with one word in italics, tiny spaced typewriter capitals, "Plate 01 / 05" or "Fig. 1" labels, corner marks round a boxed picture, graph paper, cream with dark green, bordered cards, rust buttons. Two pages in one job never share letters, colours and layout: compare them before you hand them back.
+- A choice that looks taken counts at once. Example data never ends up in the customer's message, and starting blank keeps what the customer already chose. There is one place for the customer's own words.
 - The first view stands finished in the HTML, in the right layout for a phone, before any script has loaded.
 - Zero console errors. Say what you could not test.
 ```
