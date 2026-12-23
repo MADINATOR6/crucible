@@ -47,10 +47,12 @@ film({ seconds: 16.5, size: [1080, 1920], date: '2027-02-12T09:30:00',
   hands: [
     { from: 3.3, to: 4.6, at: () => app.point('#pull'), by: () => [70, 13], ease: k => ramp(k, 0, .7) },
     { from: 6.45, to: 6.57, at: () => app.point('#more', .6, .7) },
-    { from: 7.2, to: 7.32, at: () => app.point('[data-file="camera"]', .6, .8) },
+    { from: 7.2, to: 7.32, at: () => app.point('#own', .6, .8) },
     { from: 9.3, to: 9.42, at: () => app.point('#share', .8, .8) }],
   draw(t) {
-    if (!ready) { ready = true; app.run('use(SAMPLE.files[0]); size(3 * FT, 2 * FT); for (const s of [W, H, X0, X1, Y0]) s.x = s.to; L.mine("kind", "size", "pic", "finish", "qty")'); $('html').style.scrollBehavior = 'auto'; $('#who-name').value = 'Kim';
+    if (!ready) { ready = true;
+      // the customer's own picture, first as a chat copy, then the file from the camera: the page measures only a picture somebody opened. The page's own button would ask this computer for a file
+      app.run('window.film = { mine: i => ({ ...SAMPLE.files[i], id: "mine", no: i + 1, file: ["chat-copy.jpg", "", "stall-photo.jpg"][i], name: "My picture" }) }'); $('#own').addEventListener('click', e => { e.stopImmediatePropagation(); e.preventDefault(); app.run('use(film.mine(2))'); }, true); app.run('use(film.mine(0)); size(3 * FT, 2 * FT); for (const s of [W, H, X0, X1, Y0]) s.x = s.to; L.mine("kind", "size", "pic", "finish", "qty")'); $('html').style.scrollBehavior = 'auto'; $('#who-name').value = 'Kim';
       // the page's own verdict, only larger: its sums are too small for a film
       const s = document.createElement('style'), tag = $('#tag'); s.textContent = `#tag{height:${tag.offsetHeight}px;overflow:hidden}#tag p{display:none!important}#tag strong{font-size:46px!important;line-height:1.05!important}#tag strong span,#whole,.words,#rest{display:none!important}`; app.doc.head.append(s);
       const g = my('#photo').getContext('2d'); g.scale(.12, .12); app.win.drawArt(g); }
