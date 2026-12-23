@@ -10,6 +10,9 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-23 [claude] [review] Let an AI that has never seen the app do seven tasks in the user's words, forbidden to read the project: it found 16 faults that 652 green checks on controls missed. Play each one again as a test, then ask a new stranger (source: Reference/Teaching apps.md, section 5)
+- 2026-12-23 [claude] [3d] Names in a bought or free model can be wrong while every data test is green: compare each part's place with a textbook border, measure it on its surface, and look at the simplified copy too, because phones show it first (source: Reference/Teaching apps.md, section 2)
+- 2026-12-23 [claude] [testing] Judge a view on the state that will be. While parts fade or still load, a check sees the old picture and passes or repairs the wrong thing. Wait for loading, then judge again from scratch (source: Reference/Teaching apps.md, section 4)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)
 - 2026-12-22 [claude] [agents] A helper of the type general-purpose starts with 116,000 tokens of rules, plugins and tool names, ccx-scout with 32,000 and generalist with 35,000. Take the small types whenever their tools are enough (source: Reference/Team map.md, Measured)
 - 2026-12-22 [claude] [claude-ai] The connector answers "not found" for somebody else's public claude.ai page. The user presses "Make your own" in Explore and confirms; then `read_artifact` reads the copy whole. Check `list_artifacts` first: a reported copy may be missing (source: SHOWPIECE-5)

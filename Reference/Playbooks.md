@@ -25,6 +25,7 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) `/showpiece` | Any page a client, customer or guest will see. The base for everything in this category | `.claude/skills/showpiece/SKILL.md` |
 | [Model pages](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/MODELS.md) | Which good page to learn from for which job | `.claude/skills/showpiece/MODELS.md` |
 | [Client demos](Client%20demos.md) | A demo for a trade, with an invented business: idea, facts, own look, 3D scene, one file for the phone | `Reference/Client demos.md` |
+| [Teaching apps](Teaching%20apps.md) | An app that teaches: a 3D model to explore, how it works, what goes wrong, questions, each fact with a source | `Reference/Teaching apps.md` |
 | [Property pages](Property%20pages.md) | What is allowed on a page or film about homes for sale or rent, New South Wales and the Philippines | `Reference/Property pages.md` |
 | [Scroll site](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/scroll-site/SKILL.md) `/scroll-site` | A page that plays a film while you scroll | `.claude/skills/scroll-site/SKILL.md` |
 
