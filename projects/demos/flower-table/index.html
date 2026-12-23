@@ -529,7 +529,7 @@ const mixes = s => !s.ex.cols && s.cols.length > 1 && s.cols.length < 4;   // tw
 const KEY = 'quarter-past-four-flowers';
 function restored() {   // only what still makes sense comes back
   try {
-    const o = JSON.parse(localStorage.getItem(KEY)); if (!o || typeof o !== 'object') return null; const s = { kind: 'own', cols: [], shape: '', mix: 'even', ex: { cols: o.ex?.cols === true, shape: o.ex?.shape === true }, ...BLANK() }, t = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    const o = JSON.parse(localStorage.getItem(KEY)); if (o?.kind !== 'own') return null; const s = { kind: 'own', cols: [], shape: '', mix: 'even', ex: { cols: o.ex?.cols === true, shape: o.ex?.shape === true }, ...BLANK() }, t = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
     s.cols = (Array.isArray(o.cols) ? o.cols : []).filter((k, i, a) => Object.hasOwn(COLOURS, k) && a.indexOf(k) === i); s.shape = Object.hasOwn(SHAPES, o.shape) ? o.shape : ''; for (const k of ['cols', 'shape']) if (s.ex[k]) s[k] = LOOK()[k]; if (o.mix === 'first' && mixes(s)) s.mix = 'first'; for (const g of ['on', 'at']) for (const k in s[g]) s[g][k] = o[g]?.[k] === true; for (const k in s.n) s.n[k] = t(o.n?.[k], 3);
     s.budget = t(o.budget, 24); s.words = t(o.words, 800); if (/^\d{4}$/.test(o.year)) s.year = o.year; if (o.month >= 1 && o.month <= 12) s.month = String(+o.month); if (o.day >= 1 && o.day <= 31) s.day = String(+o.day); tidyDate(s); return s;
   } catch { return null; }

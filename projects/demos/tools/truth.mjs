@@ -1,0 +1,52 @@
+// node projects/demos/tools/truth.mjs [name ...]      no name: every demo that has a truth.json
+// Does the page send what the customer chose, and nothing else? page-check.mjs sees how a page looks; this sees what it says.
+// truth.json in the demo's folder: { draft, own, one: [steps], fact, never: [example words], two: [steps], fact2, gone: [words of the old answer], still }
+//   one    the customer sets one single answer; `fact` must then be sent, nothing from `never` may be
+//   two    they set another answer, or change the first; `fact2` must be sent, nothing from `gone`, and their own sentence is still there
+//   still  an answer nobody gave, as the page names it in "Still open" (left out: any will do)
+//   blank  for a page that starts as an empty form, without an example: words that stand in the untouched message (then `never` is [])
+//   steps  ["tap", selector] ["fill", selector, text] ["choose", selector, value] ["at", selector, x, y] (parts of its size) ["key", selector, key] ["wait", ms]
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), home = process.env.CRUCIBLE_PLAYWRIGHT_DIR || path.join(process.env.USERPROFILE || process.env.HOME || '', 'mcp-stack', 'node_modules', 'playwright');
+const { chromium } = createRequire(import.meta.url)(fs.existsSync(home) ? home : 'playwright'), chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const WORDS = 'Gate code 12, please ring after six.', names = process.argv.slice(2).filter(a => !a.startsWith('--')), list = names.length ? names : fs.readdirSync(root).filter(n => fs.existsSync(path.join(root, n, 'truth.json')));
+const browser = await chromium.launch({ executablePath: fs.existsSync(chrome) ? chrome : undefined }); let bad = 0;
+
+async function open(name, seed) {
+  const c = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(20000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.addInitScript(() => { window.sent = []; Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.sent.push(d.text); } }); });
+  if (seed) await p.addInitScript(([k, v]) => { if (!sessionStorage.length && !localStorage.length) { sessionStorage.setItem(k, v); localStorage.setItem(k, v); } }, seed);
+  await p.goto(pathToFileURL(path.join(root, name, 'index.html')).href, { timeout: 90000 }); await p.waitForTimeout(6500); return p;   // the opening has played: what it moved is not the customer's
+}
+const act = async (p, steps) => { for (const [how, s, a, b] of steps) {
+  if (how === 'wait') { await p.waitForTimeout(s); continue; } const e = p.locator(s).first();
+  if (how === 'tap') await e.tap(); else if (how === 'fill') { await e.fill(a); await e.dispatchEvent('change'); } else if (how === 'choose') await e.selectOption(a); else if (how === 'key') await e.press(a);
+  else if (how === 'at') { await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width * a, r.y + r.height * b); } else throw Error('unknown step ' + how); await p.waitForTimeout(500); } };
+const send = async p => { await p.evaluate(() => document.querySelector('#share').click()); await p.waitForTimeout(200); return p.evaluate(() => window.sent.at(-1) || ''); };
+
+async function check(name) {
+  const t = JSON.parse(fs.readFileSync(path.join(root, name, 'truth.json'), 'utf8')), out = [], ok = (good, what, more = '') => { if (!good) bad++; out.push(`${good ? 'ok   ' : 'WRONG'} ${name}: ${what}${good ? '' : `  <- ${JSON.stringify(more).slice(0, 700)}`}`); };
+  const said = (text, words) => (words || []).filter(w => text.includes(w)), OPEN = /still open|not (yet )?(chosen|answered|specified)/i;
+  try {
+    let p = await open(name); const example = await send(p);
+    const unmarked = m => t.blank ? !m.includes(t.blank) : !/^Example only/m.test(m.split('\n').slice(0, 3).join('\n'));
+    ok(!unmarked(example), t.blank ? 'an untouched form says that nothing is answered' : 'an untouched page says it is an example', example.slice(0, 160)); ok(said(example, t.never).length === t.never.length, 'truth.json: every word in `never` stands in the example', t.never.filter(w => !example.includes(w)));
+    await act(p, t.one); const one = await send(p);
+    ok(one.includes(t.fact), 'the first answer is sent', [t.fact, one]); ok(!said(one, t.never).length, 'nothing of the example is sent as their wish', [said(one, t.never), one]); ok(!/Example only/.test(one), 'it is no longer called an example', one.slice(0, 120));
+    ok(t.still ? one.includes(t.still) : OPEN.test(one), 'what nobody answered is named as open', [t.still, one]);
+    await p.fill('#who-name', 'Kim Test'); if (await p.$('#who-phone')) await p.fill('#who-phone', '0491 570 006'); await p.fill(t.own, WORDS); await act(p, t.two); const two = await send(p);
+    ok(two.includes(t.fact2), 'a later answer is sent', [t.fact2, two]); ok(!said(two, t.gone).length, 'the old answer is gone', [said(two, t.gone), two]); ok(two.includes(WORDS), 'their own sentence is still there', two); ok(two.includes('Kim Test'), 'the name goes along', two.slice(0, 80));
+    const kept = await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + location.href + document.cookie); ok(!/Kim Test|570 006/.test(kept), 'name and phone are stored nowhere', kept);
+    const covered = await p.evaluate(async () => { const off = []; for (const e of document.querySelectorAll('button,select,textarea,a[href],input,[role=slider],[role=button]')) {
+      const box = /^(radio|checkbox)$/.test(e.type) ? e.closest('label') || e : e, s = getComputedStyle(box); if (e.disabled || s.visibility === 'hidden' || !box.getClientRects().length || box.closest('[inert],[aria-hidden=true]')) continue;
+      box.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise(r => requestAnimationFrame(r)); const r = box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width < 12 || r.height < 12 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+      const hit = document.elementFromPoint(x, y); if (hit && !box.contains(hit) && !hit.contains(box) && !(hit.closest('label') && hit.closest('label').contains(e))) off.push(`${e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30)} lies under ${hit.id || hit.className || hit.tagName}`); } return off; });
+    ok(!covered.length, 'every control can be reached by a finger', covered);
+    await p.reload(); await p.waitForTimeout(6500); const back = await send(p), rest = x => x.replace(/^From:.*\n+/, '').trim(); ok(rest(back) === rest(two), 'a reload keeps answers and words', [rest(two), rest(back)]); ok(/are back|start again/i.test(await p.evaluate(() => document.body.innerText)), 'and says so');
+    const key = await p.evaluate(() => Object.keys(sessionStorage)[0] || Object.keys(localStorage)[0]); ok(!p.errs.length, 'no script error', p.errs); await p.context().close();
+    if (key) { const w = []; for (const junk of ['{', 'null', '[]', '{"set":["x"],"own":"","fields":[],"state":{}}', '{"s":{},"own":7}']) { p = await open(name, [key, junk]); const m = await send(p); if (p.errs.length || unmarked(m)) w.push([junk, p.errs, m.slice(0, 80)]); await p.context().close(); } ok(!w.length, 'broken stored answers: the example, no error', w); }
+  } catch (e) { ok(false, 'the check could run', e.message.split('\n')[0]); }
+  return out;
+}
+for (const n of list) console.log((await check(n)).join('\n'));
+await browser.close(); console.log(bad ? `${bad} WRONG` : `all right: ${list.join(', ')}`); process.exit(bad ? 1 : 0);

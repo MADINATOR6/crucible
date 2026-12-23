@@ -69,7 +69,7 @@ h2{font-size:clamp(30px,3.6vw,50px)}.line{margin-top:26px;font-size:16px;font-we
 .note{display:block;color:#ffe08f;min-height:0;margin-top:6px}.small{font-size:15px;max-width:48ch}.order .small{margin-top:26px}
 .snap{margin:30px 0 0;max-width:440px;background:var(--cream);color:var(--ink);padding:12px 12px 10px;rotate:-1.6deg;box-shadow:0 18px 30px -10px #3a0318b3}.snap img{display:block;width:100%;height:auto;background:var(--pist)}.snap figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px 0;font-weight:700}.snap .plain{height:46px;font-size:15px}
 .paper{position:relative;background:var(--cream);color:var(--ink);padding:clamp(22px,3vw,38px) clamp(18px,3vw,38px) 34px;box-shadow:0 22px 40px -12px #3a0318b3}.paper:after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:radial-gradient(circle at 50% 0,var(--cream) 0 10px,#0000 10.6px) 0 0/24px 12px}
-.paper h2{font-size:clamp(24px,2.3vw,32px);color:var(--rasp)}textarea{display:block;width:100%;margin-top:14px;border:0;background:repeating-linear-gradient(#0000 0 26px,#ecd9ae 26px 27px) local;font-size:16px;line-height:27px;resize:vertical;padding:0;min-height:300px}
+.paper h2{font-size:clamp(24px,2.3vw,32px);color:var(--rasp)}textarea{display:block;width:100%;margin-top:14px;border:0;background:repeating-linear-gradient(#0000 0 26px,#ecd9ae 26px 27px) local;font-size:16px;line-height:27px;resize:none;padding:0;overflow:hidden}.mine{display:block;margin-top:20px;font-size:15px;font-weight:700}.mine textarea{margin-top:4px;padding:8px 10px;background:#f3b9c033;border-bottom:3px solid var(--rasp);font-weight:650}.mine textarea::placeholder{color:#7c4a5a;opacity:1}.rest{margin-top:16px;font-size:15px;line-height:1.4;font-weight:650}.rest p+p{margin-top:8px}.rest button{min-height:44px;padding:0 12px;border:2px solid var(--rasp);border-radius:22px;background:none;color:var(--rasp);font-weight:750;display:block;margin-top:6px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.plain{height:52px;border:2px solid var(--rasp);border-radius:26px;background:none;color:var(--rasp);font-weight:750;padding:0 18px}.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px 14px;margin-top:18px;font-size:15px;font-weight:700}.who input{display:block;width:100%;height:48px;margin-top:4px;border:0;border-bottom:3px solid var(--rasp);border-radius:0;padding:0 4px;background:#f3b9c033;font-size:17px;font-weight:650}#share:not([hidden])~#copy{background:none;color:var(--rasp);border:2px solid var(--rasp)}#status{margin-top:12px;font-size:15px;font-weight:650;min-height:1.45em}
 .owner{background:var(--pist);padding:clamp(40px,6vw,72px) clamp(16px,3.4vw,48px)}.owner h2{color:var(--rasp)}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,44px);margin:22px 0 26px;font-size:17px}.three b{display:block;font-weight:800;margin-bottom:4px}
 footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px 16px;font-size:14px}
@@ -102,7 +102,7 @@ footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px
  <div class="front" id="front" data-now="size">
   <div class="tabs" role="group" aria-label="What to change"><button type="button" data-to="size" aria-pressed="true">Size</button><button type="button" data-to="shape" aria-pressed="false">Shape</button><button type="button" data-to="icing" aria-pressed="false">Icing</button><button type="button" data-to="words" aria-pressed="false">Words</button></div>
   <div class="row">
-  <div class="grp" data-tab="size"><label class="cap" for="guests">Guests</label><div class="step"><button type="button" id="less" aria-label="One guest fewer">−</button><input id="guests" type="number" inputmode="numeric" min="8" max="200" value="48"><button type="button" id="more" aria-label="One guest more">+</button></div></div>
+  <div class="grp" data-tab="size"><label class="cap" for="guests">Guests</label><div class="step"><button type="button" id="less" aria-label="One guest fewer">−</button><input id="guests" type="number" inputmode="numeric" min="1" max="2000" value="48"><button type="button" id="more" aria-label="One guest more">+</button></div></div>
   <div class="grp" data-tab="shape"><label class="cap" for="n">Tiers</label><select class="sel" id="n"></select></div>
   <fieldset class="grp" data-tab="shape"><legend>Shape</legend><div class="pick shape"><label title="Round"><input type="radio" name="shape" value="Round" checked aria-label="Round"><i></i></label><label title="Square"><input type="radio" name="shape" value="Square" aria-label="Square"><i></i></label></div></fieldset>
   <fieldset class="grp" data-tab="icing"><legend>Icing colour: <span id="icingName"></span></legend><div class="pick dol" id="dol"></div></fieldset>
@@ -115,12 +115,13 @@ footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px
  <div class="ask"><h2 id="orderT">Three things the cake can’t show.</h2>
   <p class="line"><label for="date">We need it on</label> <input type="date" id="date"><span class="note" id="dateNote" role="alert"></span></p>
   <p class="line"><label for="hand">How it gets to us</label> <select id="hand"></select></p>
-  <p class="line"><label for="allergy">Allergies at the table</label> <select id="allergy"><option value="no">None that I know of</option><option value="yes">Yes, please call me</option></select></p>
+  <p class="line"><label for="allergy">Allergies at the table</label> <select id="allergy"><option value="">Not answered yet</option><option value="no">None that I know of</option><option value="yes">Yes, please call me</option></select></p>
   <p class="line" id="allergyBox" hidden><label for="which">Which ones</label> <input id="which" maxlength="80" placeholder="For example nuts and egg" autocomplete="off"></p>
   <p class="small">The baker confirms allergens directly with you, by phone or in person. This page can’t do that.</p>
   <figure class="snap" id="snap"><img id="photo" alt="" width="1200" height="900"><figcaption><span>Your cake</span><button type="button" class="plain" id="save">Save the picture</button></figcaption></figure></div>
- <div class="paper"><h2>Your message to the baker</h2><label class="sr" for="draft">Your message, you can edit it</label><textarea id="draft" spellcheck="true" rows="19"></textarea>
-  <div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb or town<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div><div class="acts"><button type="button" class="go red" id="share" hidden>Send my message</button><button type="button" class="go red" id="copy">Copy</button><button type="button" class="plain" id="again" hidden>Write it again from my cake</button><button type="button" class="plain" id="undo" hidden>Bring my wording back</button></div><p id="status" role="status">Nothing is sent until you press send in your own app.</p></div>
+ <div class="paper"><h2>Your message to the baker</h2><label class="sr" for="draft">Your message, written from your cake</label><textarea id="draft" readonly rows="12"></textarea>
+  <label class="mine" for="own">In your own words <textarea id="own" rows="3" maxlength="600" placeholder="A photo you like, a theme, the time you need it, your budget"></textarea></label>
+  <div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb or town<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div><div class="rest" id="rest" aria-live="polite"></div><div class="acts"><button type="button" class="go red" id="share" hidden>Send my message</button><button type="button" class="go red" id="copy">Copy</button></div><p id="status" role="status">Nothing is sent until you press send in your own app.</p></div>
 </div></section>
 <section class="owner" aria-labelledby="ownT"><div class="in"><h2 id="ownT">If this were your bakery</h2><div class="three">
  <p><b>You get it all in one message.</b> Guests, tins, flavours, colour, words, date, handover and an allergy flag, ready for your price.</p>
@@ -129,7 +130,7 @@ footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px
  <p class="small">Sizes and serves here follow a common guide for wedding slices, about 2.5 by 5 cm from a tier 10 cm high. Prices, flavours and delivery are examples.</p></div></section>
 <footer>Example business, invented for this demo.</footer>
 </main>
-<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script>
+<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script><script src="../lib/letter.js"></script>
 <script>
 'use strict';
 const SAMPLE = {
@@ -327,7 +328,7 @@ function build() {
 let now = plan(), seen = false;
 const money = x => new Intl.NumberFormat(now.v.locale, { style: 'currency', currency: now.v.currency, currencyDisplay: 'code', maximumFractionDigits: 0 }).format(x).replace(/\u00a0/g, ' ');
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`, view = $('view'), slot = $('slot'), pull = $('pull'), hint = $('hint'), wires = $('wires'), wish = p => { const y = topOf(p); return y / (.52 + .41 * Math.sqrt(clamp((y - 3.07) / 4.45))); }, POP = [8.5, .4];
-const tags = Array.from({ length: 5 }, (_, i) => { const l = document.createElement('label'); l.className = 'tag'; l.innerHTML = '<small></small><select></select>'; const s = l.lastChild; s.addEventListener('change', () => { state.flavours[i] = +s.value; refresh(); turn(-.95); }); $('tags').append(l); const w = document.createElementNS('http://www.w3.org/2000/svg', 'path'); wires.append(w); return { l, s, small: l.firstChild, w }; });
+const tags = Array.from({ length: 5 }, (_, i) => { const l = document.createElement('label'); l.className = 'tag'; l.innerHTML = '<small></small><select></select>'; const s = l.lastChild; s.addEventListener('change', () => { state.flavours[i] = +s.value; refresh(); L.mine('tier' + i); turn(-.95); }); $('tags').append(l); const w = document.createElementNS('http://www.w3.org/2000/svg', 'path'); wires.append(w); return { l, s, small: l.firstChild, w }; });
 $('dol').innerHTML = Object.entries(SAMPLE.icing).map(([k, [d, l]], i) => `<label title="${k}"><input type="radio" name="icing" value="${k}" aria-label="${k}"${i ? '' : ' checked'}><i style="--d:${d};--l:${l}"></i></label>`).join('');
 $('brand').textContent = SAMPLE.business;
 const options = (sel, list, value) => { const key = list.join('|'); if (sel.dataset.key !== key) { sel.dataset.key = key; sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); } sel.value = value; };
@@ -335,13 +336,13 @@ const tierName = (i, n) => n === 1 ? 'Tier' : i === 0 ? 'Bottom tier' : i === n 
 
 function refresh() {
   const fit = tierCounts(); let note = ''; if (state.n !== 'auto' && !fit.includes(+state.n)) { note = ` ${NUM[state.n]} ${state.n === '1' ? 'tier does' : 'tiers do'} not suit this number, so the count decides again.`; state.n = 'auto'; }
-  const p = now = plan(); if (document.activeElement !== $('guests') || +$('guests').value === p.g) $('guests').value = p.g;
+  const p = now = plan(); if (document.activeElement !== $('guests') || +$('guests').value === p.g) $('guests').value = state.asked || p.g;
   options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], state.n);
   pull.setAttribute('aria-valuenow', p.g); pull.setAttribute('aria-valuetext', `${p.g} guests, ${plural(p.n, 'tier')}`); $('icingName').textContent = state.icing;
-  $('verdict').textContent = `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.${note}`;
+  $('verdict').textContent = `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. ${state.asked ? `This picture goes from ${SAMPLE.min} to ${SAMPLE.max}. Your message says ${plural(state.asked, 'guest')}.` : `A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.`}${note}`;
   for (const b of document.querySelectorAll('.price')) b.textContent = money(p.price);
   tags.forEach((t, i) => { const on = i < p.n; t.l.hidden = !on; t.w.style.display = on ? '' : 'none'; if (!on) return; options(t.s, p.v.flavours.map((f, k) => [k, f[0]]), state.flavours[i]); t.small.innerHTML = `${p.tins[i]} cm, <i>serves </i>up to ${p.caps[i]}`; t.s.setAttribute('aria-label', `Flavour: ${tierName(i, p.n)}, ${p.tins[i]} cm, serves up to ${p.caps[i]}`); });
-  message(); if (three) dress(p); wake();
+  L.write(); if (three) dress(p); wake();
 }
 function dress(p) {
   const T = three, [deep, light, ink] = SAMPLE.icing[state.icing], a = new THREE.Color(deep), b = new THREE.Color(light), fresh = !seen; seen = true;
@@ -397,46 +398,53 @@ const REST = -.45, turn = (to, how = PRESS) => { if (three) { three.yaw.set(to, 
 
 // ------------------------------------------------------------------ the hand
 let held = false, table = null, used = false;
-const set = g => { g = clamp(Math.round(g), SAMPLE.min, SAMPLE.max); if (g === state.g) return; if (three && !calm.matches) three.sway.v = clamp(three.sway.v + (g > state.g ? 1.1 : -1.1), -3.2, 3.2); state.g = g; refresh(); };
+const set = g => { g = clamp(Math.round(g), SAMPLE.min, SAMPLE.max); if (g === state.g) return; if (three && !calm.matches) three.sway.v = clamp(three.sway.v + (g > state.g ? 1.1 : -1.1), -3.2, 3.2); state.g = g; refresh(); }, mySet = g => { state.asked = 0; set(g); refresh(); L.mine('guests'); }, typed = g => { set(g); state.asked = g === state.g ? 0 : g; refresh(); L.mine('guests'); };   // set: the page by itself. mySet, typed: the customer
 const useIt = () => { if (used) return; used = true; hint.classList.add('off'); };
 function grip(e) {   // where the topper would stand on this screen for every number of guests: so it stays under the finger
   held = true; if (!three) return; const rows = []; for (let g = SAMPLE.min; g <= SAMPLE.max; g++) { const p = plan(g); aim(wish(p)); rows.push(S.where(0, topOf(p), -.1).y); } aim(three.view.x); for (let i = 1; i < rows.length; i++) rows[i] = Math.min(rows[i], rows[i - 1]);
   table = { rows, g: state.g, off: rows[state.g - SAMPLE.min] - e.clientY, span: rows[0] - rows.at(-1) }; }
-function lead(e, dx, dy) { useIt(); if (!table) return; if (table.span < 110) return set(table.g - dy * .62); const y = e.clientY + table.off; let g = 0; while (g < table.rows.length - 1 && table.rows[g] > y) g++; set(g + SAMPLE.min); }
+function lead(e, dx, dy) { useIt(); if (!table) return; if (table.span < 110) return mySet(table.g - dy * .62); const y = e.clientY + table.off; let g = 0; while (g < table.rows.length - 1 && table.rows[g] > y) g++; mySet(g + SAMPLE.min); }
 const loose = () => { held = false; table = null; if (three) three.topY.how = POP; wake(); };
-drag(pull, lead, () => { useIt(); set(state.g + 1); }); pull.addEventListener('pointerdown', grip); pull.addEventListener('lostpointercapture', loose); pull.addEventListener('pointerenter', e => { if (three && e.pointerType === 'mouse' && !calm.matches) { three.sway.v = 1.6; wake(); } });
-pull.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (d) set(state.g + d); else if (e.key === 'Home') set(SAMPLE.min); else if (e.key === 'End') set(SAMPLE.max); else return; e.preventDefault(); useIt(); });
+drag(pull, lead, () => { useIt(); mySet(state.g + 1); }); pull.addEventListener('pointerdown', grip); pull.addEventListener('lostpointercapture', loose); pull.addEventListener('pointerenter', e => { if (three && e.pointerType === 'mouse' && !calm.matches) { three.sway.v = 1.6; wake(); } });
+pull.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (d) mySet(state.g + d); else if (e.key === 'Home') mySet(SAMPLE.min); else if (e.key === 'End') mySet(SAMPLE.max); else return; e.preventDefault(); useIt(); });
 if (three) {
   let way = '', from = 0; canvas.addEventListener('pointerdown', () => { way = ''; from = three.yaw.to; }); canvas.addEventListener('lostpointercapture', loose);
   const which = e => { const hit = S.pick(e, three.tiers.filter(t => t.on).flatMap(t => [t.body, t.cut])); return hit ? three.tiers.findIndex(t => t.body === hit.object || t.cut === hit.object) : -1; };
-  drag(canvas, (e, dx, dy) => { if (!way) { way = e.pointerType === 'mouse' && Math.abs(dy) > Math.abs(dx) ? 'pull' : 'turn'; if (way === 'pull') grip({ clientY: e.clientY - dy }); } way === 'pull' ? lead(e, dx, dy) : turn(from + dx * .008, HAND); }, e => { const i = which(e); if (i < 0) return; state.flavours[i] = (state.flavours[i] + 1) % 5; three.tiers[i].h.v += 1.6; refresh(); turn(-.95); });
+  drag(canvas, (e, dx, dy) => { if (!way) { way = e.pointerType === 'mouse' && Math.abs(dy) > Math.abs(dx) ? 'pull' : 'turn'; if (way === 'pull') grip({ clientY: e.clientY - dy }); } way === 'pull' ? lead(e, dx, dy) : turn(from + dx * .008, HAND); }, e => { const i = which(e); if (i < 0) return; state.flavours[i] = (state.flavours[i] + 1) % 5; three.tiers[i].h.v += 1.6; refresh(); L.mine('tier' + i); turn(-.95); });
   view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons && !calm.matches) three.look.set((e.clientX / innerWidth - .5) * .26, SHOW); });
 }
-$('less').onclick = () => { useIt(); set(state.g - 1); }; $('more').onclick = () => { useIt(); set(state.g + 1); };
-$('guests').addEventListener('input', e => { useIt(); const g = +e.target.value; if (g >= SAMPLE.min && g <= SAMPLE.max) set(g); }); $('guests').addEventListener('change', e => { set(+e.target.value || SAMPLE.start); e.target.value = state.g; });
-$('n').onchange = e => { state.n = e.target.value; refresh(); };
-$('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; if (state.words === (old?.[1] ?? '')) $('words').value = state.words = next[1]; refresh(); };   // the guest's own words stay
-$('words').addEventListener('input', e => { state.words = e.target.value; refresh(); }); $('words').addEventListener('focus', () => turn(0)); $('words').addEventListener('blur', () => turn(REST));
-document.querySelector('.front').addEventListener('change', e => { if (e.target.name === 'shape') { state.shape = e.target.value; refresh(); } if (e.target.name === 'icing') { state.icing = e.target.value; refresh(); } });
+$('less').onclick = () => { useIt(); mySet(state.g - 1); }; $('more').onclick = () => { useIt(); mySet(state.g + 1); };
+$('guests').addEventListener('input', e => { useIt(); const g = Math.round(+e.target.value); if (g >= SAMPLE.min && g < 1e4) typed(g); });   // more or fewer than the picture can show: the message keeps the number that was typed
+$('guests').addEventListener('change', e => { const g = Math.round(+e.target.value); if (g >= 1 && g < 1e4) typed(g); e.target.value = state.asked || state.g; });
+$('n').onchange = e => { state.n = e.target.value; refresh(); L.mine('shape'); };
+$('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; if (state.words === (old?.[1] ?? '')) $('words').value = state.words = next[1]; refresh(); L.mine('occasion'); };   // the guest's own words stay
+$('words').addEventListener('input', e => { state.words = e.target.value; refresh(); L.mine('words'); }); $('words').addEventListener('focus', () => turn(0)); $('words').addEventListener('blur', () => turn(REST));
+document.querySelector('.front').addEventListener('change', e => { if (e.target.name === 'shape') { state.shape = e.target.value; refresh(); L.mine('shape'); } if (e.target.name === 'icing') { state.icing = e.target.value; refresh(); L.mine('icing'); } });
+for (const r of document.querySelectorAll('.front input[type=radio]')) r.addEventListener('click', () => L.mine(r.name));   // tapping what is already shown is a choice too
 for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => { for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b === t); $('front').dataset.now = t.dataset.to; if (t.dataset.to !== 'words') turn(REST); };
 
 // ------------------------------------------------------------------ the message
-let edited = false, before = null, stale = false; const draft = $('draft'), say = t => { $('status').textContent = t; };
+const draft = $('draft'), say = t => { $('status').textContent = t; };
 const pad2 = n => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const longDate = s => new Date(s + 'T12:00').toLocaleDateString(now.v.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-function compose() {
-  const p = now, day = $('date').value, ok = day && day >= today(), odd = /birthday/i.test(state.words) && !/birthday/i.test(state.occasion);
-  $('dateNote').textContent = day && !ok ? 'That day has passed. Please choose a later one.' : ''; $('allergyBox').hidden = $('allergy').value === 'no';
+const goodDay = () => { const d = $('date').value; return d && d >= today() ? d : ''; };
+function compose(has, own, open) {
+  const p = now, odd = /birthday/i.test(state.words) && !/birthday/i.test(state.occasion), al = $('allergy').value, which = $('which').value.trim().replace(/[.\s]+$/, ''), g = has('guests'), row = (k, s) => has(k) ? [s] : [];
+  $('dateNote').textContent = $('date').value && !goodDay() ? 'That day has passed. Please choose a later one.' : ''; $('allergyBox').hidden = al !== 'yes';
   $('wordNote').textContent = odd ? 'The cake still says “birthday”.' : '';
-  return [`Cake enquiry for ${SAMPLE.business}, ${p.v.name}`, '', `Occasion: ${state.occasion}`, `Guests: ${p.g}`, `Date: ${ok ? longDate(day) : 'not chosen yet'}`, `Handover: ${p.v.hand[$('hand').value]}`, '',
-    `Cake: ${state.shape.toLowerCase()}, ${plural(p.n, 'tier')}, serves up to ${p.sum}`, ...p.tins.map((d, i) => `${tierName(i, p.n)}: ${d} cm, serves up to ${p.caps[i]}, ${p.flavours[i][0]}`), `Icing colour: ${state.icing}`, `Words on the cake: ${state.words.trim() || 'none'}`, '',
-    $('allergy').value === 'no' ? 'ALLERGIES: none that I know of. Please check with me.' : `ALLERGIES: YES${$('which').value.trim() ? ', ' + $('which').value.trim().replace(/[.\s]+$/, '') : ''}. Please call me before you quote.`, '',
-    `The page showed an example price of ${money(p.price)}. Please send me your price and tell me if the date is free.`].join('\n');
+  const size = g && !state.asked && has('shape') ? [`Cake: ${state.shape.toLowerCase()}, ${plural(p.n, 'tier')}, serves up to ${p.sum}`] : row('shape', `Shape: ${state.shape.toLowerCase()}`), cake = [...size, ...p.tins.flatMap((d, i) => row('tier' + i, `${tierName(i, p.n)}: ${g && !state.asked && has('shape') ? `${d} cm, serves up to ${p.caps[i]}, ` : ''}${p.flavours[i][0]}`)), ...row('icing', `Icing colour: ${state.icing}`), ...row('words', `Words on the cake: ${state.words.trim() || 'none'}`)];
+  return [`Cake enquiry for ${SAMPLE.business}, ${p.v.name}`, '', ...row('occasion', `Occasion: ${state.occasion}`), ...row('guests', `Guests: ${state.asked || p.g}`), ...(goodDay() ? [`Date: ${longDate(goodDay())}`] : []), ...row('hand', `Handover: ${p.v.hand[$('hand').value]}`), '', ...cake, '',
+    al === 'yes' ? `ALLERGIES: YES${which ? ', ' + which : ''}. Please call me before you quote.` : al === 'no' ? 'ALLERGIES: none that I know of. Please check with me.' : 'ALLERGIES: not answered yet. Please ask me.', '',
+    ...(own ? [`In my own words: ${own}`, ''] : []), ...(open ? [open, ''] : []),
+    `${g && !state.asked && has('hand') ? `The page showed an example price of ${money(p.price)}. ` : ''}Please send me your price${goodDay() ? ' and tell me if the date is free' : ''}.`].join('\n');
 }
-function message(force) { const text = compose(); if (edited && !force) { stale = text !== draft.dataset.from; $('again').hidden = !stale; if (stale) say('Your own wording is safe. The cake has changed since.'); return; } draft.value = draft.dataset.from = text; edited = stale = false; $('again').hidden = true; }
-draft.addEventListener('input', () => { edited = true; $('undo').hidden = true; say('Your wording stays as you typed it.'); });
-$('again').onclick = () => { before = draft.value; message(true); $('undo').hidden = false; say('Written again from your cake.'); };
-$('undo').onclick = () => { draft.value = before; edited = true; $('undo').hidden = true; $('again').hidden = false; say('Your own wording is back.'); };
+const L = Letter({ key: 'cake-tiers', draft, own: $('own'), rest: $('rest'), fields: ['date', 'allergy', 'which'],
+  parts: { occasion: { ask: 'the occasion', shown: () => state.occasion }, guests: { ask: 'the number of guests', shown: () => state.g }, date: { ask: 'the date' }, allergy: { ask: 'allergies', line: true }, hand: { ask: 'pick-up or delivery', shown: () => now.v.hand[$('hand').value] },
+    shape: { ask: 'the shape', shown: () => `${state.shape.toLowerCase()}, ${plural(now.n, 'tier')}` }, ...Object.fromEntries(tags.map((t, i) => ['tier' + i, { get ask() { return now.n === 1 ? 'the flavour' : `the ${tierName(i, now.n).toLowerCase()}’s flavour`; }, shown: () => now.flavours[i][0], when: () => i < now.n }])), icing: { ask: 'the icing colour', shown: () => state.icing }, words: { ask: 'the words on the cake', shown: () => state.words.trim() || 'none' } },
+  state: () => ({ ...state, hand: $('hand').value }), restore: o => {
+    const v = SAMPLE.venues[o.venue], int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi; if (!v || !int(o.g, SAMPLE.min, SAMPLE.max) || !SAMPLE.tins[o.shape] || !SAMPLE.icing[o.icing] || !/^(auto|[1-5])$/.test(o.n) || typeof o.words !== 'string' || !Array.isArray(o.flavours) || o.flavours.length !== 5 || !o.flavours.every(x => int(x, 0, 4)) || !v.hand[o.hand]) throw 0;
+    Object.assign(state, { g: o.g, asked: int(o.asked, 0, 1e4) ? o.asked : 0, venue: o.venue, shape: o.shape, n: String(o.n), icing: o.icing, occasion: String(o.occasion), words: o.words.slice(0, 30), flavours: o.flavours }); $('words').value = state.words;
+    for (const [n, x] of [['venue', o.venue], ['shape', o.shape], ['icing', o.icing]]) document.querySelector(`input[name=${n}][value="${x}"]`).checked = true; shop(o.venue, o.hand); }, compose });
 $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } say(ok ? 'Copied. Paste it into a message to the baker.' : 'Your message is selected. Copy it with your device’s own Copy.'); };
 // Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
 const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + draft.value;
@@ -444,10 +452,11 @@ draft.addEventListener('copy', e => { if (draft.selectionEnd - draft.selectionSt
 // Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy my message' : 'Copy';
 $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
-for (const id of ['date', 'allergy', 'which']) $(id).addEventListener('input', () => message()); $('hand').addEventListener('input', refresh); $('date').min = today();
-function shop(venue) {   // the two places: money, flavours, occasions, words for the handover, and the leaves outside the window
-  state.venue = venue; const v = SAMPLE.venues[venue], list = occasions(); if (!list.some(o => o[0] === state.occasion)) { const was = SAMPLE.occasions.concat(...Object.values(SAMPLE.venues).map(x => x.occasions)).find(o => o[0] === state.occasion); state.occasion = list[0][0]; if (state.words === (was?.[1] ?? '')) $('words').value = state.words = list[0][1]; }
-  options($('occasion'), list.map(o => [o[0], o[0]]), state.occasion); options($('hand'), [['pickup', v.hand.pickup], ['delivery', v.hand.delivery]], $('hand').value || 'pickup'); three?.paintWall(venue); refresh();
+$('date').addEventListener('input', () => goodDay() ? L.mine('date') : L.drop('date')); $('which').addEventListener('input', () => L.write()); $('allergy').addEventListener('input', () => $('allergy').value ? L.mine('allergy') : L.drop('allergy'));
+$('hand').addEventListener('input', () => { refresh(); L.mine('hand'); }); $('date').min = today();
+function shop(venue, hand) {   // the two places: money, flavours, occasions, words for the handover, and the leaves outside the window
+  state.venue = venue; const v = SAMPLE.venues[venue], list = occasions(); if (!list.some(o => o[0] === state.occasion)) { const was = SAMPLE.occasions.concat(...Object.values(SAMPLE.venues).map(x => x.occasions)).find(o => o[0] === state.occasion); state.occasion = list[0][0]; if (state.words === (was?.[1] ?? '')) $('words').value = state.words = list[0][1]; L.drop('occasion'); }
+  options($('occasion'), list.map(o => [o[0], o[0]]), state.occasion); options($('hand'), [['pickup', v.hand.pickup], ['delivery', v.hand.delivery]], hand || $('hand').value || 'pickup'); three?.paintWall(venue); refresh();
 }
 // a picture of the cake to send along, taken from the scene as it stands
 function photo() {
@@ -455,14 +464,14 @@ function photo() {
   const r = canvas.width / W, mid = slot.getBoundingClientRect(), x = mid.left + mid.width / 2 - canvas.getBoundingClientRect().left, phone = W < 700, h = phone ? Math.min(H - 110, W * 1.25) : Math.min(H - 62, W * .75), w = phone ? h * .8 : h * 4 / 3, ch = phone ? 1500 : 900, c = pad(1200, ch, () => {}), p = c.getContext('2d'); p.imageSmoothingQuality = 'high';
   p.drawImage(canvas, clamp(x - w / 2, 0, Math.max(0, W - w)) * r, (H - h) * r, w * r, h * r, 0, 0, 1200, ch); $('photo').src = c.toDataURL('image/jpeg', .88); $('photo').alt = `Your cake: ${state.shape.toLowerCase()}, ${plural(now.n, 'tier')}, ${state.icing.toLowerCase()} icing, ${state.words.trim() ? 'with the words ' + state.words.trim() : 'without words'}`; }
 if (three) { new IntersectionObserver(([e]) => { if (e.isIntersecting) photo(); }).observe($('snap')); $('save').onclick = () => { photo(); Object.assign(document.createElement('a'), { href: $('photo').src, download: 'my-cake.jpg' }).click(); say('Picture saved. Send it with your message.'); }; } else $('snap').hidden = true;
-document.querySelector('.place').addEventListener('change', e => shop(e.target.value));
+document.querySelector('.place').addEventListener('change', e => { L.drop(...tags.map((t, i) => 'tier' + i)); shop(e.target.value); });   // the other bakery has other flavours, so those are open again
 
 // ------------------------------------------------------------------ start
 if (three) {
   shop('au'); surface(canvas, (w, h, r) => { W = w; H = h; S.size(w, h, r); seating(); }); loop(draw);
   document.fonts.load('80px "Bagel Fat One"').then(() => { three.redo(); refresh(); }, () => {});
-  show([1000, () => { hint.textContent = 'Example'; hint.classList.add('ex'); set(SAMPLE.show); }], [3300, () => set(SAMPLE.start)], [4700, () => { hint.textContent = 'Pull me up'; hint.classList.remove('ex'); }]);
+  if (!L.load()) show([1000, () => { hint.textContent = 'Example'; hint.classList.add('ex'); set(SAMPLE.show); }], [3300, () => set(SAMPLE.start)], [4700, () => { hint.textContent = 'Pull me up'; hint.classList.remove('ex'); }]);
   for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && hint.classList.contains('ex')) { hint.textContent = 'Pull me up'; hint.classList.remove('ex'); if (e.target !== pull) set(SAMPLE.start); } }, { capture: true, passive: true });
-} else { view.classList.add('flat'); shop('au'); }
+} else { view.classList.add('flat'); shop('au'); L.load(); }
 </script>
 </body></html>
