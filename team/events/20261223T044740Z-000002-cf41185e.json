@@ -1,0 +1,1 @@
+{"id":"20261223T044740Z-000002-cf41185e","at":"2026-12-23T04:47:40.655Z","type":"result","job":"SCAN-1-review13","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":53,"correlation_id":"cor-69d9af57663a","resetAt":null,"attempt":1}
