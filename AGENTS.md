@@ -143,7 +143,7 @@ ccx serves all three agents. State: `ccx status` (unattended: `-Brief`); stack: 
 
 - With `-TaskId`, ccx picks model and effort by class from `ccx/policy.json`: gpt-6.2-sol for routine (low), gpt-6.3-astra for normal (medium), complex (high), critical and exceptional (xhigh). Override only on purpose and then always both, `-Model` and `-Effort`.
 - Claude: medium for routine work; high for architecture, ambiguity, risky or security review and cross-cutting debugging; max only for exceptional one-off work. Never a high level merely because it exists.
-- CLI versions, fallbacks, visual work, and the check for new models (`node scripts/models.mjs`): TEAM-RULES, Models and effort.
+- CLI versions, fallbacks, visual work, new models: TEAM-RULES, Models and effort.
 
 # Scope
 
