@@ -23,12 +23,12 @@ Each brief ends with its own live **Status**: owner, input version, outputs (lin
 ## Who leads what
 | Owner | Leads | How it runs |
 | --- | --- | --- |
-| Gemini | research and source synthesis, creative development, storyboards, native multimodal visual or video analysis, UX review (`source-research`, `creative`, `ux-review`) | Antigravity CLI (`agy`) on your Google AI Pro plan, tiered by class (`gemini-4-neon-low` routine -> `gemini-4-neon-medium/high/xhigh`). Gemini uses its file tools and Crucible runs permitted follow-up checks. |
-| Codex | implementation, debugging, automation, tests, technical verification | Codex CLI on your ChatGPT plan, in its workspace-write sandbox |
-| Claude | ambiguous projects, planning, architecture, tradeoffs, consequential reviews | headless `claude -p` on your Claude plan; interactive Claude Code for planning sessions |
+| Gemini | research and source synthesis, creative development, storyboards, native multimodal visual or video analysis, UX review, and new code, refactors and documents when you pick no owner (`source-research`, `creative`, `ux-review`, `implement`, `refactor`, `docs`) | Antigravity CLI (`agy`) on your Google AI Pro plan, tiered by class (`gemini-4-neon-low` routine -> `gemini-4-neon-medium/high/xhigh`). Gemini uses its file tools and Crucible runs permitted follow-up checks. |
+| Codex | plans for code, independent checks, debugging, tests, scripted migrations, making and editing video (`research`, `verify`, `debug`, `test-write`, `mechanical-migration`, `media-generate`, `media-edit`) | Codex CLI on your ChatGPT plan, in its workspace-write sandbox |
+| Claude | ambiguous projects, planning, architecture, tradeoffs, consequential reviews (`plan`, `architecture`), and writing code when you name it as owner | headless `claude -p` on your Claude plan; interactive Claude Code for planning sessions |
 | Automatic | ccx picks by the brief's `type:` | |
 
-A brief's `owner:` wins over these defaults. Completion still follows ccx: `ccx verify`, a review by a different agent (normal class and up), then `ccx task done`. A routine-class brief needs no review round.
+A brief's `owner:` wins over these defaults. Completion still follows ccx: `ccx verify`, a review by a different agent (normal class and up), then `ccx task done`. A routine-class brief needs no review round, except `implement`, `refactor` and `docs`: those are always reviewed.
 
 ## What leaves this computer
 The vault is local. Launching sends the brief and whatever the agent reads to that agent's provider (Google, OpenAI or Anthropic). `nursing-a2/` and the athlete workbook are never sent: ccx refuses them as task paths and Gemini ignores them (`.geminiignore`). Put only shareable material in a brief's Inputs.
