@@ -420,7 +420,7 @@ function Get-CcxReviewBlockCore {
         if ($Task.owner -eq 'gemini') { return 'Gemini owns this task' }
         # geminiImplemented is sticky: the run history keeps only the latest runs (Codex review, GEMINI-REVIEWER-2).
         $runs = @($Task.runs) + @($Task.lastDispatch) | Where-Object { $_ }
-        if ($Task.geminiImplemented -or @($runs | Where-Object { $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { return 'Gemini implemented part of this task' }
+        if ($Task.geminiImplemented -or 'gemini' -in @($Task.authors) -or @($runs | Where-Object { $_.provider -eq 'gemini' -and $_.role -eq 'implement' }).Count) { return 'Gemini implemented part of this task' }
     }
     # 1. What the task may change: its owns.
     $block = Find-CcxOwnAccess -Agent $Agent -Subjects @($Task.owns | ForEach-Object { ([string]$_).Replace('\', '/') })
@@ -1345,6 +1345,31 @@ function Clear-CcxReviewBaseOnRepoint($Task, [string]$Field, [string]$Value) {
     # (independent verifier).
     if ($Task.reviewBase -and $Value -cne [string]$Task[$Field]) { $Task.Remove('reviewBase') | Out-Null }
 }
+function Add-CcxFormerAuthor {
+    # At a change of owner: the one who leaves counts as an author when the task's files changed since task add or the
+    # last change of owner, and an author never reviews or verifies the task (Reference/Takeover.md). Work with no
+    # known starting point, and work in folders Git ignores (media-out/), which no fingerprint sees, counts as changed.
+    # ponytail: it sees that files changed, not who typed, and only in the task's worktree or this checkout. Not seen:
+    # single ignored files inside a normal owned folder. Marked although innocent: the first owner of a task whose files
+    # somebody else had left changed at task add. A wrong hit costs one review by somebody else or a task-accept; name
+    # the typist per run if that comes up often.
+    param($Task)
+    $now = $null
+    $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }
+    try {
+        # Without a pathspec: Git 2.x stops with an internal error on one inside an ignored folder.
+        $ignored = @((Invoke-CcxGit -Root $root -Arguments @('ls-files','-z','--others','--ignored','--exclude-standard','--directory')).Split([char]0) | Where-Object { $_ })
+        $unseen = @($Task.owns | Where-Object { $owned = $_; (Test-Path -LiteralPath (Join-Path $root $owned)) -and @($ignored | Where-Object { $owned -eq $_ -or ($_.EndsWith('/') -and $owned.StartsWith($_, [StringComparison]::OrdinalIgnoreCase)) }).Count })
+        if (-not $unseen.Count) { $now = Get-CcxFingerprint -Task $Task -Root $root }
+    } catch { }
+    # A write run that is still going may write after the handover, when nobody looks again: whoever started it counts too.
+    # ponytail: the mark of a run whose launcher crashed or was killed stays, since its AI may live on; that costs the
+    # wrong hit named above. A run from before there were marks counts while its record has no end.
+    $running = $null -eq $Task.writing -and $Task.lastDispatch.role -eq 'implement' -and -not $Task.lastDispatch.endedAt
+    $wrote = @($Task.writing.Values) + $(if ($running -or -not $now -or $now -ne $Task.ownerFingerprint) { $Task.owner })
+    $Task.authors = @(@($Task.authors) + $wrote | Where-Object { $_ } | Select-Object -Unique)
+    $Task.ownerFingerprint = $now
+}
 function Start-CcxTaskInState {
     # Shared task-start logic (CLI, launcher, worktree add): ownership check, baseline, active.
     param($State, $Task, [string]$Worktree, [string]$Branch)
@@ -1480,6 +1505,8 @@ function Invoke-CcxCmdTask {
                 creditCap=$creditCap
             }
             if ($Parameters.Key) { $task.routeContext = $Parameters.Key }
+            # From here on, not from the start: an AI in a chat may write without ever starting the task.
+            try { $task.ownerFingerprint = Get-CcxFingerprint -Task $task -Root $addRoot } catch { }
             $state.tasks[$task.id] = $task
             return @{task=$task; code=0}
         }
@@ -1519,6 +1546,7 @@ function Invoke-CcxCmdTask {
                     if ($Parameters.Owner -notin $script:CcxOwners) { throw (New-CcxError 'Owner must be claude, codex or gemini.' 2) }
                     if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot change owner.' 2) }
                     $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=('Owner ' + $task.owner + ' -> ' + $Parameters.Owner)})
+                    Add-CcxFormerAuthor $task
                     $task.owner = $Parameters.Owner
                     $task.attemptBase = [int]$task.dispatches
                 }
@@ -1528,6 +1556,7 @@ function Invoke-CcxCmdTask {
                 $kind = if ($Parameters.Kind) { $Parameters.Kind } else { 'review' }
                 if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin $script:CcxOwners -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
+                if ($Parameters.By -in @($task.authors)) { throw (New-CcxError "$($Parameters.By) cannot review or verify this task: its files changed while $($Parameters.By) owned it. An agent that wrote none of it reviews, or the user accepts (Reference/Takeover.md)." 2) }
                 # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
                 if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
                 # No agent reviews or verifies changes to its own access (AGY-PARITY-1).
@@ -1554,6 +1583,7 @@ function Invoke-CcxCmdTask {
                 $task.modelEscalations = [int]$task.modelEscalations + 1
                 $task.attemptBase = [int]$task.dispatches
                 $previousOwner = $task.owner
+                if ($target -ne $previousOwner) { Add-CcxFormerAuthor $task }
                 $task.owner = $target
                 $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=('Escalated from ' + $previousOwner + ' to ' + $target + ': ' + $Parameters.Reason)})
             }
@@ -1578,7 +1608,8 @@ function Invoke-CcxCmdTask {
                 $claudeWrote = Test-CcxClaudeImplemented $task
                 $blocked = @{}
                 foreach ($agent in @($task.reviews | ForEach-Object { $_.by } | Select-Object -Unique)) { $blocked[$agent] = [bool](Get-CcxReviewBlock -Task $task -Agent $agent) }
-                $validReviews = @($task.reviews | Where-Object { -not $blocked[$_.by] -and ($_.by -ne 'claude' -or -not $claudeWrote) })
+                $authors = @($task.authors | Where-Object { $_ })
+                $validReviews = @($task.reviews | Where-Object { -not $blocked[$_.by] -and ($_.by -ne 'claude' -or -not $claudeWrote) -and $_.by -notin $authors })
                 if (-not $task.verification -or $task.verification.status -ne 'PASS' -or $task.verification.full -ne $true) { $missing += 'full PASS verification' }
                 $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
                 if (-not $task.verification -or $task.verification.fingerprint -ne (Get-CcxFingerprint -Task $task -Root $root)) { $missing += 'current verification fingerprint' }
@@ -1594,7 +1625,10 @@ function Invoke-CcxCmdTask {
                             if (-not $humanAccept -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
                         }
                         'independent-verifier' {
-                            if (-not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
+                            # After takeovers every agent may be an author or barred; only then may the user's acceptance stand in.
+                            $nobody = $authors.Count -and -not @($script:CcxOwners | Where-Object { $_ -notin $authors -and $_ -ne $task.owner -and -not ($_ -eq 'claude' -and $claudeWrote) -and -not (Get-CcxReviewBlock -Task $task -Agent $_) }).Count
+                            $accepted = $nobody -and @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
+                            if (-not $accepted -and -not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
                         }
                         'human-approval' {
                             if (-not @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count) { $missing += $requirement }
