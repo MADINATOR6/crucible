@@ -1355,8 +1355,6 @@ function Add-CcxFormerAuthor {
     # the typist per run if that comes up often.
     param($Task)
     $now = $null
-    # A run of theirs that is still going may write after the handover, when nobody looks again (Codex review).
-    $running = $Task.lastDispatch -and $Task.lastDispatch.role -eq 'implement' -and -not $Task.lastDispatch.endedAt
     $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }
     try {
         # Without a pathspec: Git 2.x stops with an internal error on one inside an ignored folder.
@@ -1364,7 +1362,9 @@ function Add-CcxFormerAuthor {
         $unseen = @($Task.owns | Where-Object { $owned = $_; (Test-Path -LiteralPath (Join-Path $root $owned)) -and @($ignored | Where-Object { $owned -eq $_ -or ($_.EndsWith('/') -and $owned.StartsWith($_, [StringComparison]::OrdinalIgnoreCase)) }).Count })
         if (-not $unseen.Count) { $now = Get-CcxFingerprint -Task $Task -Root $root }
     } catch { }
-    if ($running -or -not $now -or $now -ne $Task.ownerFingerprint) { $Task.authors = @(@($Task.authors) + $Task.owner | Where-Object { $_ } | Select-Object -Unique) }
+    # A write run that is still going may write after the handover, when nobody looks again: whoever started it counts too.
+    $wrote = @($Task.writing) + $(if (-not $now -or $now -ne $Task.ownerFingerprint) { $Task.owner })
+    $Task.authors = @(@($Task.authors) + $wrote | Where-Object { $_ } | Select-Object -Unique)
     $Task.ownerFingerprint = $now
 }
 function Start-CcxTaskInState {

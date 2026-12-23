@@ -398,7 +398,8 @@ const fs = require('fs');
 const args = process.argv.slice(2);
 const mode = process.env.FAKE_MODE;
 const log = process.env.FAKE_LOG;
-if (log) fs.writeFileSync(log, JSON.stringify({pid: process.pid, args, cwd: process.cwd()}));
+let writing = null; try { writing = JSON.parse(fs.readFileSync(process.env.CCX_STATE_DIR + '/state.json', 'utf8').replace(/^\uFEFF/, '')).tasks.T1.writing; } catch {}
+if (log) fs.writeFileSync(log, JSON.stringify({pid: process.pid, args, cwd: process.cwd(), writing}));
 const index = args.indexOf('--output-last-message');
 const report = index < 0 ? null : args[index + 1];
 const event = value => process.stdout.write(JSON.stringify(value) + '\n');
@@ -1393,13 +1394,14 @@ else {
       Assert ($wait.TotalHours -lt 2) "a third-party limit was recorded for $($wait.TotalHours) hours"
       # Codex review of TAKEOVER-1: other words for the same limits, seconds only, and a number no clock can hold.
       foreach ($case in @(
-          @('Individual quota reached. Resets in 26h30m9s.', 26, 27), @('RESOURCE_EXHAUSTED: Resets in 40s.', 0, 0.1),
+          @('Assertion failed: expected quota reached', $null, $null), @('Individual quota reached. Resets in 26h30m9s.', 26, 27), @('RESOURCE_EXHAUSTED: Resets in 40s.', 0, 0.1),
           @('RESOURCE_EXHAUSTED: Third-party quota reached. Please retry in 109h14m47s.', 0, 2), @('RESOURCE_EXHAUSTED: Resets in 2147483648h.', 0, 2))) {
         $state = Read-CcxState; $state.providerLimits = @{}; Write-CcxState $state
         Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"$($case[0])`"}}`r`nexit /b 1`r`n")
         $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
-        Check-Code $r 4
         $until = (Read-CcxState).providerLimits.gemini
+        if ($null -eq $case[1]) { Assert ($r.Code -ne 4 -and -not $until) "taken for a limit: $($case[0])"; continue }
+        Check-Code $r 4
         Assert ([bool]$until) "no limit recorded for: $($case[0])"
         $wait = [DateTime]::Parse($until).ToUniversalTime() - [DateTime]::UtcNow
         Assert ($wait.TotalHours -gt $case[1] -and $wait.TotalHours -lt $case[2]) "recorded $($wait.TotalHours) hours for: $($case[0])"
@@ -1715,6 +1717,7 @@ else {
     Check-Code $r 0
     $task = (Read-CcxState).tasks.T1
     Assert ($task.dispatches -eq 2 -and $task.lastDispatch.n -eq 2) 'second attempt was not counted once'
+    Assert ((Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).writing -eq 'codex' -and -not $task.writing -and -not $before.writing) 'the mark of a write run is missing during the run or left behind after it'
     Assert ($task.lastDispatch.effort -eq 'high') 'second attempt did not get the one-step escalation of a real retry'
   }
   Ccx-Case 'research and verify run beside a held writer lock' {

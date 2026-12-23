@@ -403,7 +403,7 @@ try {
       $task = Get-CcxTask -State $state -Id $TaskId
       if ($task.status -eq 'planned') { Start-CcxTaskInState -State $state -Task $task }
       elseif ($Role -eq 'implement') { Assert-CcxTaskOwnership -State $state -Task $task }
-      if ($Role -eq 'implement') { $task.dispatches++ }
+      if ($Role -eq 'implement') { $task.dispatches++; $task.writing = $task.owner } # Until this script ends; Add-CcxFormerAuthor reads it.
       $now = Get-CcxNow
       $ladder = @($policy.effortLadder)
       $task.status = 'active'; $task.updated = $now
@@ -723,7 +723,7 @@ $sawErrorEvent = $false
   }
   if ($hasUsage) { Write-Output "Codex tokens: input=$inputTokens (cached=$cachedTokens) output=$outputTokens" }
   else { Write-Output 'Codex tokens: unknown (no turn.completed event)' }
-  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted|reached)'
+  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted)|(?:Individual|Third-party) quota reached'
   # A quota message counts only when the run did not finish: a Codex run that exited 0 with a completed turn
   # recovered, and must not mark the provider unavailable (Codex self-study, CODEX-UPGRADE-1). Only Codex's own
   # turn.completed proves it: Claude and agy report usage on failed results too (Codex review). A billing spend cap
@@ -889,6 +889,9 @@ $sawErrorEvent = $false
   if ($eventsStream) { $eventsStream.Dispose() }
   if ($stderrStream) { $stderrStream.Dispose() }
   if ($process) { $process.Dispose() }
+  if ($dispatch -and $Role -eq 'implement') {
+    try { Invoke-CcxLocked { param($state) $state.tasks[$TaskId].Remove('writing') } | Out-Null } catch { Write-Output "ccx bookkeeping failed: $(Protect-CcxText $_.Exception.Message)" }
+  }
   if ($ownsLock) {
     # Delete while holding the handle, so another writer cannot acquire it between close and delete.
     try { [IO.File]::Delete($lockPath) } catch { Write-Output "Cannot remove dispatch lock: $($_.Exception.Message)" }

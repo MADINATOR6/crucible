@@ -1099,11 +1099,14 @@ try {
   Case 'an owner whose run is still going at the handover is an author, whatever the files say yet (Codex review)' {
     foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0 }
     Invoke-CcxLocked { param($state)
-      $state.tasks.TK9.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow) }
+      $state.tasks.TK9.writing = 'codex' # A read-only check that started during the write run has replaced lastDispatch.
+      $state.tasks.TK9.lastDispatch = @{ role='verify'; provider='openai'; startedAt=(Get-CcxNow) }
       $state.tasks.TK10.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow); endedAt=(Get-CcxNow); exit=4 }
     } | Out-Null
     foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
     Check-Code (Run-Cli @('task','review','-Id','TK9','-Result','pass','-By','codex')) 2
+    Check-Code (Run-Cli @('task','update','-Id','TK9','-Owner','gemini')) 0
+    Assert (((Get-TestTask 'TK9').authors -join ',') -eq 'codex') 'an owner in between counts for a run it did not start'
     Check-Code (Run-Cli @('task','review','-Id','TK10','-Result','pass','-By','codex')) 0
   }
   Case 'work before the start and in a folder Git ignores has an author too; only when all three wrote may the user stand in for the verifier' {

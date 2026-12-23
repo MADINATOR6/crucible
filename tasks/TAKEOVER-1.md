@@ -34,7 +34,7 @@ Any AI that starts a project names its main playbook, its helpers and the reason
 - [x] Takeover cases for ccx pass on Linux in a merge with pull request 20 (5 of 5), and fail with the old `scripts/ccx-core.ps1`. That branch's own Linux suite passes there too, 22 of 22.
 - [x] Trial merges: pull request 35 and the command centre without a conflict. Pull request 20 conflicts in one place in AGENTS.md: it adds a line below the `Caps` line changed here. Keep the new `Caps` line and the added line.
 - [x] Checked by a fresh Claude helper: 14 findings. 12 repaired, one of them only in the text (the router, below); two accepted: the deleted file (below) and the conflict with pull request 20. It counts as evidence, not as the review.
-- [x] Codex (gpt-6.3-astra, high, read-only) reviewed `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` at 19bf2b2 on 23 December: REQUEST_CHANGES, below. Its second look at the repairs is still open.
+- [x] Codex (gpt-6.3-astra, high, read-only) reviewed `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` at 19bf2b2 on 23 December: REQUEST_CHANGES, below. Its second look at the repairs (bc78f04): REQUEST_CHANGES again, four code points and two statements here, all repaired. Nobody but the writer has read that last repair yet.
 - [x] On the PC, at 19bf2b2, one after another: `scripts\test-codex-dispatch.ps1` 101 of 101, `scripts\test-crucible.ps1` 31 of 31, `scripts\test-ccx.ps1` 49 of 49. Side by side they gave false timeouts.
 
 ## What the check found
@@ -53,13 +53,13 @@ A second, narrow look at the repairs held, with four small points: one repaired 
 
 Repaired, each with a check that fails on the old code:
 
-- An owner whose run is still going at the handover now counts as an author, also when it has not written anything yet.
-- "Quota reached" is a limit also without the word RESOURCE_EXHAUSTED. A wait of seconds only is read, "600ms" is no longer 600 minutes, and a number too big for a clock keeps the default hour instead of stopping the bookkeeping.
-- A third-party limit in Antigravity never sets the wait for Gemini's own models, whichever words it uses.
+- Whoever started a write run that is still going at the handover now counts as an author, also when it has not written anything yet, and also when a read-only check started meanwhile.
+- Antigravity's "Individual quota reached" and "Third-party quota reached" are limits also without the word RESOURCE_EXHAUSTED. A wait of seconds only is read, "600ms" is no longer 600 minutes, and a number too big for a clock keeps the default hour instead of stopping the bookkeeping.
+- The long reset time of a third-party limit in Antigravity is never taken over for Gemini's own models, whichever words it uses. They still wait the default hour.
 
 For the user, because it changes what a yes is worth:
 
-- A `task-accept` counts for its task for good, also after the files changed again. That is older than this task, but the new way past the verifier uses it too. Codex would tie the yes to the files as they were.
+- A `task-accept` still counts after the files changed again: for 120 minutes, or for good once `ccx gate` has used it. That is older than this task, but the new way past the verifier uses it too. Codex would tie the yes to the files as they were.
 - An agent can record the user's yes itself (`approve -Chat -Quote`). That is how chat approvals have always worked here; the quote stands in the record.
 
 Left as they are, already named in the comment of `Add-CcxFormerAuthor` or older than this task: work in a second checkout that the task does not know, single ignored files inside a normal folder, tasks handed over before this change, and the list of ignored files that is read without a time limit.
