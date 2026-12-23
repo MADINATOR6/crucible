@@ -25,6 +25,14 @@ Fix round 1 (Codex's review 1, handoffs/GUARD-FIXES-1-review-1.md on the integra
 8. An agent whose Colab login cannot be hidden is not started; before, it ran with the login readable and said so.
 9. The result event says `spawned: false` when the agent itself did not start (missing program or interpreter), and holds `colabLogin`.
 
+Fix round 2 (Codex's review 2, handoffs/GUARD-FIXES-1-review-2.md: 4 High, 1 Medium, all fixed, not yet checked again; the cap of two review cycles is reached):
+
+1. `((agy -p review))` is two subshells in dash, so the text in it is also read as commands.
+2. `a[1 << 2]=3` with spaces is a subscript too. A here-document whose end word never comes is also read as commands.
+3. `printf`'s precision, width, `*`, `%b` and `%c` are worked out. On 381 random `printf` commands the text is the same as bash's, NUL bytes left out.
+4. The status of `(( ))` counts as not known: neither what follows `&&` nor what follows `||` counts as run.
+5. An agent that was not started because the login could not be hidden says "could not be hidden", no longer "hidden".
+
 INTENT: the gate refuses some verify commands it passed (`! true && x`) and passes some it refused (`exit 0 | x`), and accepts "- Claude will run it"; it follows what bash does. A handoff that used to lose a file now stops.
 
 TWINS: `git grep` for `split('\0')` finds the handoff's and the gate's name lists (all through gitNames now), the guard's NUL cut, and gitNames itself. The policy file's patterns are read in one place, `patterns()`. The Colab job runner starts scripts too; it gets the hidden login in the Colab slice that follows.
@@ -56,4 +64,4 @@ Status: done
 Worker: claude-code-cloud
 Branch: claude/guard-fixes
 Commit: integrator
-Untested: the hidden login in a run where Codex really works (next owner: the integrator, at the review of this slice).
+Untested: fix round 2 by another maker (next owner: Codex, after the owner's yes to a third check). Codex itself worked twice with its login file hidden this way (its two reviews).

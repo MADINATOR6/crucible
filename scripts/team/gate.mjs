@@ -107,6 +107,7 @@ const NOOP = /^(?:true|:|echo|printf)$/;
 export const checksNothing = (cmd) => { const r = runList(shellList(String(cmd)), 0); return !r || !r.real; };
 // The index of the ) that closes the group open at k (k at its "(", or inside it).
 const closing = (items, k) => { let d = 0; for (let j = k + 1; j < items.length; j++) { if (items[j] === '(') d++; else if (items[j] === ')') { if (!d) return j; d--; } } return items.length; };
+const turned = (status) => (status === null ? null : status ? 0 : 1);
 function runList(items, depth) {
   if (!items) return null;
   let status = 0, before = 0, run = true, sub = 0, neg = false; const groups = []; // groups: for each open ( its pipeline's ! and the status before it
@@ -115,9 +116,9 @@ function runList(items, depth) {
     const it = items[k];
     if (typeof it === 'string') {
       if (!['(', ')', '|'].includes(it)) neg = false; // a ! holds for its own pipeline
-      if (it === '&&') run = status === 0; else if (it === '||') run = status !== 0;
+      if (it === '&&') run = status === 0; else if (it === '||') run = status !== 0 && status !== null; // null: not known, so neither counts as run
       else if (it === '(') { if (run) { sub++; if (items[k - 1] === '|') status = before; else before = status; groups.push([neg, before]); neg = false; } else k = closing(items, k); }
-      else if (it === ')') { if (sub) { sub--; [neg, before] = groups.pop(); if (neg && items[k + 1] !== '|') status = status ? 0 : 1; run = true; } }
+      else if (it === ')') { if (sub) { sub--; [neg, before] = groups.pop(); if (neg && items[k + 1] !== '|') status = turned(status); run = true; } }
       else if (it !== '|') run = true;
       continue;
     }
@@ -125,9 +126,10 @@ function runList(items, depth) {
     // The status of a pipeline is its last command's; a ! before its first command turns it round.
     const piped = items[k - 1] === '|', pipes = items[k + 1] === '|';
     if (!piped) { before = status; neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
-    const set = (x) => { status = neg && !pipes ? (x ? 0 : 1) : x; };
+    const set = (x) => { status = neg && !pipes ? turned(x) : x; };
     for (const s of it.subs || []) { const r = inner(s); if (!r || r.real) return r; }
     const at = commandAt(it); if (at >= it.length) { if (items[k + 1] !== '(') set(0); continue; }
+    if (it[at].startsWith('((')) { set(null); continue; } // a sum: its status is not worked out, and dash reads two subshells
     const name = it[at].replace(/^.*[\\/]/, '');
     const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin }), (piped && saidTo(items, k)) || []) : [];
     if (scripts.length) { for (const s of scripts) { const r = inner(s); if (!r || r.real) return r; set(r.status); } continue; }

@@ -1499,18 +1499,20 @@ test('full access: a shell\'s input, a case in $(...), env -S and a NUL hide not
     sh1('echo "$(case x in x) agy -p review;; esac)"'), sh1('echo "$(case x in (x) case y in y) agy -p r;; esac;; esac)"'), sh1('echo "$(echo ")" ; agy -p x)"'), sh1('echo "$(echo a # )\n agy -p x)"'), sh1('echo "$(echo case; agy -p x)" ok'), sh1('echo `echo \\`agy -p x\\``'), sh1('true &&\n agy -p x'),
     ['env', '-S', 'agy\\_-p\\_review'], ['env', '-iS', 'agy -p', 'x'], ['env', '--split-string=gemini\\_-y'], ['env', '-S', '"agy" -p x \\c --sandbox'], ['env', '-S', 'agy -p x # --sandbox'],
     sh1("codex exec $'--yolo\\0x' -"), sh1("codex exec $'--yolo\\400x' -"), // a NUL three ways
-    '(( n = 1 << 2 ))\nagy -p review', 'a[1<<2]=3\nagy -p review', '(( n = $(agy -p x) ))', "printf '%s\\n' 'agy -p review' | bash", "printf 'a%s -p x' gy | bash", "echo -n 'agy -p review' | bash", "echo 'agy -p x' | bash -c 'bash -s'", "env -S 'bash -s' <<< 'agy -p review'", "cat <<'E' | bash\nagy -p x\nE", "bash -c 'bash' <<< 'agy -p x'", sh1("codex exec $'--yo'$'lo\\u0000x' -"), sh1('agy -p $(echo --sandbox)')]) assert.ok(guard.fullAccess(c), JSON.stringify(c));
+    '(( n = 1 << 2 ))\nagy -p review', 'a[1<<2]=3\nagy -p review', 'a[1 << 2]=3\nagy -p review', 'echo a[ ; agy -p x; b]=', '(( n = $(agy -p x) ))', sh1('((agy -p review))'), "printf '%.3s -p x' agyfoo | bash", "printf '%.*s -p x' 3 agyfoo | bash", "printf '%b' 'agy\\x20-p x' | bash", "printf '%s\\n' 'agy -p review' | bash", "printf 'a%s -p x' gy | bash", "echo -n 'agy -p review' | bash", "echo 'agy -p x' | bash -c 'bash -s'", "env -S 'bash -s' <<< 'agy -p review'", "cat <<'E' | bash\nagy -p x\nE", "bash -c 'bash' <<< 'agy -p x'", sh1("codex exec $'--yo'$'lo\\u0000x' -"), sh1('agy -p $(echo --sandbox)')]) assert.ok(guard.fullAccess(c), JSON.stringify(c));
   for (const c of [sh1('agy --sandbox -p review # never use --yolo here'), 'agy --sandbox -p review # never use --yolo here', sh1('agy -p $(echo review) --sandbox'), 'agy -p `cat brief` --sandbox', sh1("agy -p x --sandbox <<'E'\nplease run agy -p y\nE"), sh1("cat > f <<'E'\n$(agy -p x)\nE"),
-    ['env', '-S', 'agy\\_-p\\_x\\_--sandbox'], sh1("echo 'agy -p x' | grep agy"), "echo 'agy -p x' | bash -c 'wc -c'", '(( n = 1 << 2 )); echo done', sh1("wc -c <<< 'agy -p x'"), 'agy --sandbox -p x$((1+2))']) assert.equal(guard.fullAccess(c), null, JSON.stringify(c));
+    ['env', '-S', 'agy\\_-p\\_x\\_--sandbox'], sh1("echo 'agy -p x' | grep agy"), "echo 'agy -p x' | bash -c 'wc -c'", '(( n = 1 << 2 )); echo done', '(( n = (1 + 2) * 3 )); a[1 << 2]=3; echo done', sh1("wc -c <<< 'agy -p x'"), 'agy --sandbox -p x$((1+2))']) assert.equal(guard.fullAccess(c), null, JSON.stringify(c));
 });
 test('gate: whether a verify command checks anything is what bash would run', () => {
   const root = mkdtempSync(join(tmpdir(), 'team-verify-')); writeFileSync(join(root, 'REAL'), `#!/bin/sh\n: > '${root}/ran'\n`, { mode: 0o755 });
   for (const c of ['! true && REAL; true', 'true ||\n REAL', '! false && REAL', 'exit 0 | REAL', 'exit 0 & REAL', 'false && true | REAL', '! (true) && REAL', '! (false) && REAL', '! true | false && REAL', '! false | true && REAL', '! (exit 1) && REAL', '(! true) && REAL', '! (! true || (true | true)) &&\nREAL',
     'true &&\n\n# c\nREAL', 'bash -c "! true" && REAL', '! bash -c "false" && REAL', 'bash <<< "true"', 'bash <<< "REAL"', 'bash <<E\ntrue\nE', 'true $(REAL)', 'exit 1 | true && REAL', '! ! true && REAL', '(false && false) | REAL', '(true; exit 3; REAL) || true', '(exit 1) || REAL',
-    'false | exit || REAL', 'false | exit && REAL', '(exit 3); true | exit && REAL', 'echo true | bash', 'cat <<E | bash\ntrue\nE', 'false | (exit || false && true) && REAL', 'echo REAL | bash', "printf '%s\\n' REAL | bash", 'echo false | bash || REAL', '((1)) && REAL', '(( n = 1 << 2 ))\nREAL', '((true); true) && REAL']) {
+    'false | exit || REAL', 'false | exit && REAL', '(exit 3); true | exit && REAL', 'echo true | bash', 'cat <<E | bash\ntrue\nE', 'false | (exit || false && true) && REAL', 'echo REAL | bash', "printf '%s\\n' REAL | bash", 'echo false | bash || REAL', '(( n = 1 << 2 ))\nREAL', '((true); true) && REAL']) {
     rmSync(join(root, 'ran'), { force: true }); spawnSync('bash', ['-c', c], { cwd: root, env: { ...process.env, PATH: `${root}:${process.env.PATH}` } });
     assert.equal(gate.checksNothing(c), !existsSync(join(root, 'ran')), JSON.stringify(c));
   }
+  // A sum's status is not worked out: what hangs on it never counts as run.
+  for (const c of ['((false)) && REAL; true', '((0)) && REAL', '((1)) || REAL', '((1)) && REAL', '! ((1)) && REAL']) assert.equal(gate.checksNothing(c), true, c);
 });
 test('report contract: a word before a user is no next owner, an empty "Next owner:" names nobody, "- Claude will run it" does', () => {
   const reg = route.registry(REPO);
@@ -1563,6 +1565,6 @@ test('run: an agent finds the Colab login empty, and a program that is not there
   // The login cannot be hidden: the program does not start.
   const bin = mkdtempSync(join(tmpdir(), 'team-bin-')); writeFileSync(join(bin, 'mount'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const no = cli(root, ['run', '--job', 'CL-6', '--agent', 'claude-code-cloud', '--class', 'claude_session', '--', 'sh', '-c', `: > '${seen}3'`], { XDG_DATA_HOME: home, PATH: `${bin}:${process.env.PATH}` });
-  assert.notEqual(no.status, 0); assert.equal(existsSync(seen + '3'), false); assert.equal(event('CL-6').spawned, false);
+  assert.notEqual(no.status, 0); assert.equal(existsSync(seen + '3'), false); assert.equal(event('CL-6').spawned, false); assert.equal(event('CL-6').colabLogin, 'could not be hidden');
   rmSync(file); assert.equal(JSON.parse(run('CL-3', 'true').stdout).colabLogin, 'none here');
 });

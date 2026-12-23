@@ -457,7 +457,7 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
     const { cmd: run, hidden } = withoutColabLogin(cmd);
     const child = spawn(run[0], run.slice(1), { cwd, env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe', ...(hidden ? ['pipe'] : [])], detached: posix, windowsHide: true });
     // With the login hidden, a starter runs first and says on descriptor 3 whether the agent itself started.
-    let said = ''; if (hidden) child.stdio[3].on('data', (d) => { said += d; }); else child.on('spawn', () => { spawned = true; });
+    let said = '', hid = false; if (hidden) child.stdio[3].on('data', (d) => { said += d; }); else child.on('spawn', () => { spawned = true; });
     const killTree = (sig) => { if (!child.pid) return; try { if (posix) process.kill(-child.pid, sig); else spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* the group is gone */ } };
     const alive = () => { try { process.kill(-child.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -489,7 +489,7 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
       await (reaping || reap(0)); // nothing the agent started outlives the run, and a signal meanwhile still reaches it
       clearTimeout(escalate); for (const s of signals) process.off(s, onSignal);
       if (!killed && killState().mode === 'stop') killed = true; // a stop set while the run was ending counts
-      if (hidden) { const no = readStart(said); spawned = no === null; if (no !== null) { stdout += `\nspawn failed: ${no}`; stream.write(`\nspawn failed: ${no}\n`); } }
+      if (hidden) { const r = readStart(said), no = r.error; hid = r.hidden; spawned = no === null; if (no !== null) { stdout += `\nspawn failed: ${no}`; stream.write(`\nspawn failed: ${no}\n`); } }
       stream.end();
       const seconds = Math.round((Date.now() - started) / 100) / 10; const tail = stdout.slice(-20000);
       let outcome = code === 0 ? 'success' : 'failed';
@@ -497,7 +497,7 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
       else if (code !== 0 && /usage limit|rate limit|quota (?:exceeded|exhausted)|limit reached|\b429\b/i.test(tail)) outcome = 'limit';
       else if (code !== 0 && /\b(50[0234]|529)\b|overloaded|at capacity|temporarily unavailable|ECONNRESET|ETIMEDOUT/i.test(tail)) outcome = 'transient';
       const reset = tail.match(/(?:resets?|try again)\s+(?:at|in)\s+([0-9T:\-.Z ]{10,30})/i);
-      resolve({ code: code ?? 1, outcome, seconds, stdout, spawned, colabLogin: hidden ? 'hidden' : 'none here', log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
+      resolve({ code: code ?? 1, outcome, seconds, stdout, spawned, colabLogin: !hidden ? 'none here' : hid ? 'hidden' : 'could not be hidden', log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
     });
   });
 }

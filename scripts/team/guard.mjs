@@ -54,7 +54,7 @@ function settingsOff(e) {
 // redirection and its target (2>/dev/null, >out, <in, {fd}>x) are no words of the command. A command substitution
 // ($(...) or `...`, in double quotes or not) stays in its word, and it and a process substitution (<(...)) are listed in
 // the command's .subs, to be read as scripts of their own. A here-string (<<<) or here-document (<<) is the command's
-// .stdin. No expansion is done. null when sh would refuse the text as a script: a bracket inside a word (Bash(git
+// .stdin. Text that one shell reads as a sum or a subscript and another as commands is in .sums. No expansion is done. null when sh would refuse the text as a script: a bracket inside a word (Bash(git
 // status)). shellList also gives the operators between the commands.
 export function shellList(s) {
   // drop says that the next word belongs to a redirection: true for a file, 'string' for <<<, 'doc' or 'tabs' for << and <<-.
@@ -95,12 +95,12 @@ export function shellList(s) {
   // The bodies of the here-documents whose line ends at i, and the index after the last.
   const bodies = (i) => {
     for (const { to, end, tabs, quoted: raw } of docs) {
-      let text = '';
-      for (let done = false; i < s.length && !done;) {
+      let text = '', done = false;
+      while (i < s.length && !done) {
         const e = s.indexOf('\n', i), stop = e < 0 ? s.length : e; let line = s.slice(i, stop); if (tabs) line = line.replace(/^\t+/, '');
         i = Math.min(stop + 1, s.length); if (line === end) done = true; else text += line + '\n';
       }
-      to.stdin = (to.stdin ?? '') + text;
+      to.stdin = (to.stdin ?? '') + text; if (!done) (to.sums ||= []).push(text); // its end word never comes: perhaps no here-document at all
       if (!raw) (to.subs ||= []).push(...inText(text)); // $(...) runs in it unless its end word is quoted
     }
     docs = []; return i;
@@ -138,7 +138,9 @@ export function shellList(s) {
     if (c === '\\') { quoted = true; if (i + 1 < s.length && s[i + 1] !== '\n') w = (w ?? '') + s[i + 1]; i += 2; continue; }
     if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
     if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> and &>> redirect both streams
-    if (c === '<' && w !== null && /^[A-Za-z_]\w*\[[^\]]*$/.test(w)) { w += c; i++; continue; } // a[1<<2]=x is a subscript
+    if (c === '[' && w !== null && !quoted && /^[A-Za-z_]\w*$/.test(w)) { // a[1 << 2]=x: a subscript, no here-document
+      const m = /^\[[^\]]*\](?=\+?=)/.exec(s.slice(i, i + 4096)); if (m) { (words.sums ||= []).push(m[0].slice(1, -1)); w += m[0]; i += m[0].length; continue; }
+    }
     if (c === '<' || c === '>') {
       if (w !== null && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(w)) w = null; // the 2 of 2>, the {fd} of {fd}>
       word(); i++; let kind = true;
@@ -147,9 +149,9 @@ export function shellList(s) {
       if (s[i] === '(') { const [inner, j] = close(i); sub(inner); i = j; continue; } // <(...) and >(...)
       drop = kind; continue; // the next word is the target
     }
-    if (c === '(' && s[i + 1] === '(' && w === null) { // (( n = 1 << 2 )): a sum, no brackets of commands and no here-document
+    if (c === '(' && s[i + 1] === '(' && w === null) { // (( n = 1 << 2 )): a sum in bash, no here-document; in dash two subshells
       const [inner, j] = close(i + 1);
-      if (s[j] === ')') { for (const x of inText(inner)) sub(x); w = ':'; i = j + 1; word(); continue; }
+      if (s[j] === ')') { for (const x of inText(inner)) sub(x); (words.sums ||= []).push(inner); w = `((${inner}))`; i = j + 1; word(); continue; }
     }
     if (c === '(') { if (w !== null) return null; open++; cmd('('); i++; continue; }
     if (c === ')') { if (open) { open--; cmd(')'); } else cmd(';'); i++; continue; }
@@ -275,9 +277,17 @@ export function saidTo(items, n) {
   if (name !== 'printf') return null;
   if (words[0] === '--') words = words.slice(1);
   const format = words.shift() ?? ''; let text = '';
-  for (let left = -1; words.length !== left;) { left = words.length; text += unescaped(format.replace(/%%|%[-+ #0]*[\d.*]*[A-Za-z]/g, (m) => (m === '%%' ? '%' : words.shift() ?? ''))); if (!words.length) break; }
+  for (let left = -1; words.length !== left;) { left = words.length; text += filled(format, words); if (!words.length) break; }
   return [text];
 }
+// printf's format with its words filled in, cut to a precision (%.3s) and padded to a width, as printf does.
+const filled = (format, words) => format.replace(/%%|%([-+ #0]*)(\*|\d+)?(?:\.(\*|\d*))?([A-Za-z])|\\(?:[nt\\]|x[0-9a-fA-F]{1,2}|0?[0-7]{1,3})/g, (m, flags, width, cut, kind) => {
+  if (m === '%%') return '%'; if (m[0] === '\\') return unescaped(m);
+  const number = (x) => (x === '*' ? parseInt(words.shift(), 10) || 0 : Number(x || 0));
+  const wide = width === undefined ? 0 : number(width), most = cut === undefined ? -1 : number(cut); let t = words.shift() ?? '';
+  if (kind === 'b') t = unescaped(t); if (kind === 'c') t = t.slice(0, 1); if (most >= 0 && 'sbq'.includes(kind)) t = t.slice(0, most);
+  return wide < 0 || flags.includes('-') ? t.padEnd(Math.min(Math.abs(wide), 4096)) : t.padStart(Math.min(wide, 4096));
+});
 const unescaped = (t) => t.replace(/\\(?:([nt\\])|x([0-9a-fA-F]{1,2})|0?([0-7]{1,3}))/g, (m, c, x, o) => (c ? { n: '\n', t: '\t', '\\': '\\' }[c] : String.fromCharCode((x ? parseInt(x, 16) : parseInt(o, 8)) & 255)));
 export function fullAccess(argv) {
   // A string is a command line, read as sh reads it; an array is the argv the CLI gets.
@@ -300,6 +310,7 @@ export function fullAccess(argv) {
         if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
         const hit = walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit;
       }
+      for (const text of ws.sums || []) { const inner = shellList(text); const hit = inner && walk(inner, depth + 1, []); if (hit) return hit; } // a sum sh cannot read as commands runs none
     }
     return null;
   };

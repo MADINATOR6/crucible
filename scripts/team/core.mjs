@@ -186,8 +186,8 @@ export function withoutColabLogin(cmd) {
   const file = colabLogin(); if (process.platform !== 'linux' || !existsSync(file)) return { cmd, hidden: null };
   return { cmd: ['unshare', '--mount', 'python3', '-I', '-c', STARTER, file, ...cmd], hidden: true };
 }
-// What the starter said: null when the program started, else why it did not.
-export const readStart = (said) => (said === 'ok' ? null : /error: (.*)/s.exec(said)?.[1] || 'the Colab login could not be hidden');
+// What the starter said: whether the login was hidden, and why the program did not start (null when it did).
+export const readStart = (said) => ({ hidden: said.startsWith('ok'), error: said === 'ok' ? null : /error: (.*)/s.exec(said)?.[1] || 'the Colab login could not be hidden' });
 // One caller at a time for a read-then-write on a shared file (the Dots slot rows): an atomic mkdir of
 // team/locks/<name>, held only while fn runs. A caller waits up to waitMs, then fails rather than write unlocked.
 // ponytail: a lock left by a crashed caller is never taken over (removing it safely needs the holder's pid and a host
