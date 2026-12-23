@@ -1,8 +1,8 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 03:00Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 03:02Z.
 
-One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation. n/a means no reading and no known limit (UNKNOWN), never zero.
+One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation; **manual_reconcile** (Dots, Duet, the Gemini Agent) means nobody reads the use live, so the line says unknown and shows the dispatch cap and the jobs handed out in the last 24 hours, and the owner records the official number at least weekly (the Inbox asks). n/a means no reading and no known limit (UNKNOWN), never zero.
 
 ## anthropic
 
@@ -10,7 +10,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | claude_code_cloud_sessions | `··········` | n/a | 4.802778 session-hours in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | claude_code_usage | `··········` | n/a | 0 tokens in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
-| claude_duet_usage | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
+| claude_duet_usage | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
 | claude_plan_limits | `··········` | n/a | 0 fraction in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | cloud_watcher_runtime | `··········` | n/a | 0.065 minutes in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | anthropic_usd | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -22,7 +22,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | shared_chatgpt_codex_allowance | `████████░░` | 83% | 2.46602 fraction in 63 row(s), 63 estimated | info | api | 2026-12-23 03:00Z | 2026-12-26 22:21Z | 121% | 150% | 122% |
 | codex_cloud_tasks | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | codex_delegated_from_dots | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
-| dots_separate_allowance | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
+| dots_separate_allowance | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
 | dots_subagent_slots | `░░░░░░░░░░` | 0% est. | – | ok | estimate | – | – | 0% | 0% | 0% |
 | dots_internal_vs_delegated (worst of its parts) | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | openai_usd | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -38,7 +38,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | antigravity_sandbox_resources | `··········` | n/a | 1.774222 vcpu-hours in 19 row(s), 19 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_cli_usage | `··········` | n/a | 1112307 tokens in 19 row(s), 2 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_a2a_subagent_invocations | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
-| gemini_app_usage | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
+| gemini_app_usage | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
 | colab_compute_units_month | `░░░░░░░░░░` | 1% | – | ok | api STALE | 2026-12-21 04:36Z | – | 1% | 1% | 1% |
 | colab_gpu_hours | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | colab_session_minutes | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -137,10 +137,10 @@ Cost = the largest share of a quota window each run used (official after a recon
 | 2026-12-22 | 15 | 0 | 0.756378 | 0 |
 | 2026-12-23 | 1 | 0 | 0.06148 | 0 |
 
-Attributed rows (task id and correlation id): 80%. Cost per task: 0.044082; per merged task: 0.079779; per failed task: 0.014937.
+Attributed rows (task id and correlation id): 80%. Cost per task: 0.044082; per merged task: 0.126756; per failed task: 0.014937.
 
 ## Dots swarm
 
-Slots in use: 0 of 6 (6 per Dot, observed config). Slot claims: 0; slot-hours: 0. Gated Dot branches: 0, passing: 0. Dots' own daily allowance is read from its product page (manual), never from the shared Codex meter.
+Slots in use: 0 of 6 (6 per Dot, observed config). Slot claims: 0; slot-hours: 0. Gated Dot branches: 0, passing: 0. Dots' own daily allowance is read from its product page by hand (manual_reconcile: the jobs handed to Dots are capped and counted), never from the shared Codex meter.
 
 Ledger queries: `node scripts/team-route.mjs usage query --meter <id>` · `usage rollup` · `usage forecast` · `usage reconcile`.

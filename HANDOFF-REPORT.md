@@ -1,10 +1,10 @@
 # Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:00 UTC on Wed 23 Dec 2026 (2:00 pm Wed 23 Dec AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:12 UTC on Wed 23 Dec 2026 (2:12 pm Wed 23 Dec AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
 ## The honest number
 
-5.5 out of 10 on the ten criteria, the same as before; 5.4 on the nine later ones (was 5.2); 5.5 on all nineteen. It is not 8 or 9. Today's live runs added points, and Codex's sixth check plus today's own findings took the same number away. Sixteen open defects are in our control and not fixed (7 + 1 + 1 + 1 + 1 + 3 + 1 + 1): seven from Codex's sixth check, the forecast, the Colab login every agent can read, two lines of Setup.md counted as one, `guard diff` reading one added line at a time (fixed and approved in GUARD-LINES-1, not merged), three from the latest check of SCAN-1 (1 Medium, 2 Low), the missing off switch for Colab (fixed and approved in COLAB-GUARD-1, not merged), and one found on Tue 22 Dec: `redactText` (scripts/team/core.mjs, `patterns`) hides no secrets, and says nothing, when it cannot read `ccx/policy.json`, as when it runs outside the repository. CAPS-1 is approved. The scores were not recomputed since Mon 21 Dec.
+5.5 out of 10 on the ten criteria, the same as before; 5.4 on the nine later ones (was 5.2); 5.5 on all nineteen. It is not 8 or 9. Today's live runs added points, and Codex's sixth check plus today's own findings took the same number away. Fourteen open defects are in our control and not fixed (7 + 1 + 1 + 1 + 3 + 1): seven from Codex's sixth check, the forecast, the Colab login every agent can read, two lines of Setup.md counted as one, three from the latest check of SCAN-1 (1 Medium, 2 Low), and one found on Tue 22 Dec: `redactText` (scripts/team/core.mjs, `patterns`) hides no secrets, and says nothing, when it cannot read `ccx/policy.json`, as when it runs outside the repository. CAPS-1, COLAB-GUARD-1 and GUARD-LINES-1 merged on Wed 23 Dec. The scores were not recomputed since Mon 21 Dec.
 
 ## The brief, item by item
 
@@ -12,7 +12,7 @@ Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:00 UTC on Wed 2
 2. **Stop-hook run records: done,** committed with provenance in `29ee9cd`, `39fb38a` and `536d12a`.
 3. **One-time checklist: below.** Per-agent steps are in [Re-auth](Reference/Re-auth.md).
 4. **Re-auth checklist and sign-in check: done.** AUTH-1 (Claude) merged in `74e564f` and DOCS-1 (Gemini) in `22b14fd`, both approved by Codex; demo in `2cb76b6`. An agent that is not signed in gets no work, and the Inbox says "re-auth needed".
-5. **Caps: built, not merged.** CAPS-1 is on `claude/dispatch-caps` (`f2f4763`, 54 of 54 tests) after six Codex checks; the sixth asked for changes, now made with tests. It caps Dots, Duet and the Gemini Agent at 3 jobs a day and 2 per session each. These numbers are an ASSUMPTION; the owner changes them in a reviewed change. Until it merges, `Usage.md` does not show "capped at N dispatches/day".
+5. **Caps: merged** on Wed 23 Dec (`0d12d40`, owner's approval `f9d2e8d`). CAPS-1 caps Dots, Duet and the Gemini Agent at 3 jobs a day and 2 per session each. These numbers are an ASSUMPTION; the owner changes them in a reviewed change.
 6. **Pilot: done, except Colab.**
    - Claude and Gemini built separate slices at the same time (01:17 to 01:28).
    - Codex reviewed each slice; no maker reviewed its own work.
@@ -25,9 +25,9 @@ Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:00 UTC on Wed 2
 8. **Scorecard: rewritten on evidence.** Every remaining item is tagged (a), (b), (c) or (d).
 9. **This report.**
 
-## Warning: Colab costs money on this branch
+## Colab: the off switch is in
 
-Until COLAB-GUARD-1 merges, never run `node scripts/team-route.mjs colab run` without `--runtime local`. While Colab is signed in, the code on this branch starts a paid Colab runtime even though the registry marks Colab blocked. The fix is on `claude/colab-guard` (`7d37512`, 66 of 66 tests): there, no Colab session starts without the owner's approval file for that job. Codex's eleventh check approved it ([review 11](handoffs/COLAB-GUARD-1-review-11.md)) and its gate passes; it waits for the owner's `team/approvals/COLAB-GUARD-1.json`.
+COLAB-GUARD-1 is merged (`a2dd73e`, owner's approval `d266f54`). No Colab session starts without the owner's committed `team/approvals/<job>-colab.json` for that job. Checked live on Wed 23 Dec with a stand-in for the Colab program: on `auto` the job ran on the local CPU, with `--runtime colab` it was refused, and the stand-in got no call. A checkout or branch from before `a2dd73e` still has the old code: there, use `--runtime local`.
 
 ## One-time owner checklist (item 3)
 
@@ -36,7 +36,7 @@ Quickest first. "Done looks like" says how to tell that it worked.
 1. **Desk task.** Open the scheduled task "Crucible cloud desk" at `claude.ai/code/routines`. Add the repository `MADINATOR6/crucible` and the Gmail, Google Docs and Google Drive connectors. Done looks like: its next run (every 4 hours; next at 08:02 UTC, 7:02 pm AEDT) pushes its events to `claude/kind-carson-52cd6z`. Claude cannot do this: the scheduled-task tools here have no field for a repository, and a copy of the task made today with the three connectors stored none of them (it was deleted).
 2. **Duet and the Gemini Agent.** Paste each one's message once, from [Cloud device, One message each, once](Reference/Cloud%20device.md#one-message-each-once). Done looks like: a new Desk job for either gets a dated line under Results without anyone opening its app.
 3. **Dots.** If it asks again before an emailed Desk job, answer it once in Gmail ([Re-auth](Reference/Re-auth.md), dots-duet-gemini-agent).
-4. **Colab.** Nothing now. After COLAB-GUARD-1 merges, say yes and give a unit cap for one GPU run of `Reference/tasks/pilot_gpu.yaml`. In each new container, sign in again ([Re-auth](Reference/Re-auth.md), colab).
+4. **Colab.** Nothing now. For one paid GPU run: say yes, give a unit cap, and commit that job's `-colab.json` approval file. The job is `Reference/tasks/pilot_gpu.yaml`. In each new container, sign in again ([Re-auth](Reference/Re-auth.md), colab).
 5. **Antigravity's Claude and GPT models.** Nothing to do. They are at 100% until Wed 23 Dec 16:14:33 UTC (Thu 24 Dec 3:14 am AEDT). Preflight sends that class to the Gemini models until then and lets it back by itself: `preflight --class agy_other_models` gives go false, rerouted to `antigravity_gemini_models` (exit 4); with `TEAM_NOW=2026-12-23T16:15:00Z` it gives go true. The rule is in `Reference/quotas.yaml`.
 6. **On the PC.** Approve ccx approval A-0001, run the Windows suites (`scripts\test-crucible.ps1` and the others) and decide on the [CI proposal](Reference/ci/team-gate.yml).
 7. **Decisions.** Done on the owner's yes (05:15Z to 06:35Z): Codex's third check of COLAB-GUARD-1 and sixth of CAPS-1 (both REQUEST_CHANGES, both fixed with tests), and SCAN-1 with its two reviews (both REQUEST_CHANGES; fixes in `d7ea5fa` and `c984133`). Each needs a new yes:
@@ -49,7 +49,8 @@ Quickest first. "Done looks like" says how to tell that it worked.
    - Done on Tue 22 Dec, up to 23:15Z, on the owner's yes ("Do both as proposed"): [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-10.md) `5b98622` turns the CLI's own retries off; review 9's High is fixed, changes needed again (2 Low, report text). [SCAN-1](handoffs/SCAN-1-review-9.md) `8039723` names glued tokens as a known limit, no code changed; changes needed again (1 Medium, 1 Low), because the promise written beside the limit was still too strong. `main` (pull request 34) is merged into this branch;
    - Done on Tue 22 Dec, up to 23:24Z, on the owner's yes ("Correct both reports and check again"): [COLAB-GUARD-1](handoffs/COLAB-GUARD-1-review-11.md) `7d37512` APPROVED by Codex, gate passed (3 Low notes, none blocking). [SCAN-1](handoffs/SCAN-1-review-10.md) `c5c580f`: the best-effort wording holds; changes needed again (1 High, 2 Low) for a case under a quoted key that no earlier review had;
    - Done on Wed 23 Dec, up to 03:00Z, on the owner's yes ("Fix and check SCAN-1"): [SCAN-1](handoffs/SCAN-1-review-11.md) `d8c7855`: review 10's three findings are fixed, and packed data in a demo file on main no longer reads as a token; changes needed again (1 Medium, 2 Low). Main (7194240) merged into the integration branch;
-   - the owner's approval file for COLAB-GUARD-1, and how to go on with SCAN-1 (see Exact next steps).
+   - Done on Wed 23 Dec, up to 03:12Z: the owner committed the approval files of COLAB-GUARD-1, GUARD-LINES-1 and CAPS-1; each merged through `team-route merge`; then 75 of 75 tests, check exit 0, Linux ccx 22 of 22, and `integrate-check` ok for both job files;
+   - how to go on with SCAN-1 (see Exact next steps).
 
 ## Not in MEMORY.md
 
@@ -59,9 +60,8 @@ Quickest first. "Done looks like" says how to tell that it worked.
 
 ## Exact next steps
 
-1. GUARD-LINES-1 and CAPS-1: the owner commits `team/approvals/GUARD-LINES-1.json` and `team/approvals/CAPS-1.json` (links in [Cockpit/Inbox.md](Cockpit/Inbox.md)); then gate again if the branch moved, merge each and run `integrate-check`. The two merge together without a conflict (`git merge-tree`). GUARD-LINES-1 is in `practical10.yaml`, CAPS-1 in `pilot_c.yaml`. Known and accepted: an empty `password:` line followed by another field then fails `guard diff`.
-2. The other two need the owner's yes for another fix and check. Claude's recommendation:
-   - COLAB-GUARD-1: approved and gated; after the owner's approval file, merge it. Codex's three Low notes for a later change: `maxAttempts: 0` in a job file means four attempts (colab.mjs, older than the slice), a result is told apart by its file time only, and the usage poll does not set the retry switch (no effect on starts). Until this merges, the integration branch has no off switch.
+1. Done: COLAB-GUARD-1 (`a2dd73e`), GUARD-LINES-1 (`e6243a4`) and CAPS-1 (`0d12d40`) are merged. Known and accepted: an empty `password:` line followed by another field now fails `guard diff`. Codex's three Low notes on COLAB-GUARD-1, for a later change: `maxAttempts: 0` in a job file means four attempts (colab.mjs, older than the slice), a result is told apart by its file time only, and the usage poll does not set the retry switch (no effect on starts).
+2. SCAN-1 needs the owner's yes for another fix and check. Claude's recommendation:
    - SCAN-1: one code point is left (review 11, Medium, reproduced). A text with about 1.5 million chained line ends after a quoted secret (3 MB or more) overflows JavaScript's regex stack, so `guard scan` and `redactText` stop with an error; they show nothing. ccx skips files over 1 MB. Proposed fix, tried in a scratch copy: `{0,1000}` in place of the loop's `*`; 56 MB then pass, and from the 1,001st chained field on, one value in about a thousand stays visible, as a Known limit. With it a test, two sentences in the report (one match can now cover two lines that ccx listed apart; which part of `ccx verify` was run), then one Codex check. It needs the owner's yes. The other choice: approve as it is and list the crash as a Known limit; that still needs a reviewer's APPROVE for the gate.
 3. Fix check 6's seven findings by kind, each with a test that fails without its fix. Changes to `scripts/team/` can be reviewed only by Codex or the owner.
 4. SCAN-1, once approved: gate, the owner's `team/approvals/SCAN-1.json`, merge, `integrate-check`. Then on the PC: pull, restart the Codex bridge so it loads the new `redact.js`, and run `scripts\test-ccx.ps1` in Windows PowerShell 5.1, which the cloud cannot run.

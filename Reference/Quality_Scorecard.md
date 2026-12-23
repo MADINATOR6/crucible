@@ -28,8 +28,8 @@ Codex has checked this batch six times, and every check was BLOCK ([1](../handof
 
 - Codex's sixth check: seven open findings, (d) below.
 - **The desk task never worked.** Its runs start with no repository. No tick has landed since Sun 20 Dec 15:44, and its pushes at 00:02 and 04:02 were refused (403), yet each run showed SUCCEEDED (`0b47b97`).
-- **Colab spend gap.** On this branch, `colab run` without `--runtime local` starts a paid Colab runtime even while the registry marks Colab blocked. The usage poll also asks a `colab` on PATH rather than the jobs' CLI. COLAB-GUARD-1 fixes both on `claude/colab-guard` (`bab53ce`): 53 of 53 tests pass, and each new test fails on the old code. Codex's three checks, the third on the owner's yes, all asked for changes (check 1: retries still opened sessions; check 2: a kill could slip in between the checks; check 3: three more, in `handoffs/COLAB-GUARD-1-review-3.md`). All are fixed. A fourth check waits for the owner.
-- **CAPS-1 not merged.** It adds dispatch caps for Dots, Duet and the Gemini Agent (`claude/dispatch-caps`, `f2f4763`, 54 of 54 tests). After six Codex checks, the sixth on the owner's yes, it is not merged, so `Usage.md` does not yet show "capped at N dispatches/day".
+- **Colab spend gap: closed on Wed 23 Dec.** COLAB-GUARD-1 is merged (`a2dd73e`) after Codex's eleventh check approved it: no Colab session starts without the owner's approval file for that job, and the usage poll asks the jobs' CLI. The scores below are from Mon 21 Dec, before the merge.
+- **CAPS-1: merged on Wed 23 Dec** (`0d12d40`) after Codex's tenth check approved it. It caps dispatches to Dots, Duet and the Gemini Agent. The scores below are from before the merge.
 - **The secret scan misses Google sign-in tokens.** Random test values shaped like `ya29.…` and `1//0…`, bare or as JSON `"access_token": "…"`, pass `guard scan`; a client secret that follows `client_secret =` is caught. A Colab login of this kind is stored on this machine (a keyring file, mode 600), and every agent here runs as root, so every agent can read it. SCAN-1 (new patterns, a change to the secrets policy that the owner approved today) is built on `claude/scan-google-tokens` (`c984133`). Codex's two reviews found 13 problems, and 12 are fixed; it is not merged.
 - **`guard diff` reads one added line at a time.** A quoted key on one added line and its value on the next pass it (Codex, SCAN-1 review 2). The whole-file scans, `guard scan` and ccx's secrets stage, catch it. The fix is in the merge gate, so it waits for the owner.
 - **The forecast is fragile.** It draws a straight line through the last two readings, even when they are 27 seconds apart, so one noisy pair gives a wild exhaustion time.
@@ -61,9 +61,9 @@ Mean of the ten: (7 + 7 + 7 + 8 + 4 + 5 + 4 + 6 + 3 + 4) / 10 = 55 / 10 = **5.5*
 | Operability | 5 → 6 | +1: the kill switch stopped a real build live today, and the sign-in check writes the Inbox item. Tests: drain, clear, timeouts, the 20-minute silence stop | (a) the desk task fix (criterion 1). (c) the meta-watch catching a lost desk tick: proven when its next report names the missing ticks |
 | Human UX | 6 → 7 | +1: the owner used it, committing two approvals on GitHub at 03:37 | (a) open the cockpit in Obsidian once |
 | Compliance | 5 → 5 | Each route records its terms reading and data residency | (c) residency is "not verified" on every route: proven per route by the provider's own statement |
-| System self-test | 7 → 7 | 46 tests on this branch (52 on `claude/colab-guard`); each new test shown to fail on the old code | (a) turn on CI. (a) run the Windows suites on the PC |
+| System self-test | 7 → 7 | 75 tests on this branch since the merges of Wed 23 Dec; each new test shown to fail on the old code | (a) turn on CI. (a) run the Windows suites on the PC |
 | Human cockpit (Obsidian) | 6 → 6 | `Cockpit/` renders from the events, deterministically (tests) | (a) open it once |
-| Usage and cost discipline | 6 → 6 | +1: Colab read live. −1: the claim "GPU jobs fall back to the CPU or wait" did not hold on this branch while Colab is signed in | (a) the COLAB-GUARD-1 decision. Until it merges, never run `colab run` without `--runtime local` |
+| Usage and cost discipline | 6 → 6 | +1: Colab read live. −1: the claim "GPU jobs fall back to the CPU or wait" did not hold on this branch while Colab is signed in | Closed on Wed 23 Dec: COLAB-GUARD-1 is merged; not rescored yet |
 | Dots swarm utilization | 3 → 3 | Six slots, claim and release, one Dot at a time (tests); one emailed Desk job (20 Dec) | (c) one swarm job on two or more slots: proven by two claim and release pairs and an evidence report per subagent. (b) Dots has no API |
 | Learning from experience | 6 → 7 | LEARN-PILOT-1 (20 Dec): 4 of 6 held-out tests without lessons, 6 of 6 with them. +1: live today, the guard refused to promote two candidates, one checked by its own maker and one not held out | (c) one pair of tasks of one kind is a signal, not proof: it is proven when lessons also raise held-out results on a second kind of task |
 
@@ -81,8 +81,8 @@ The earlier estimate of about 8.5 out of 10 came with no evidence. These scores 
 | Google (AI Pro), Gemini models | `agy usage --json` | 47% of the week (resets Sun 27 Dec 05:28 UTC); 5-hour window 22% (resets 07:00 UTC) | Builder and researcher |
 | Google (AI Pro), Claude and GPT models | `agy usage --json` | 100% until Wed 23 Dec 16:14 UTC (Thu 24 Dec 3:14 am AEDT) | Stopped; preflight sends the class to the Gemini models and lets it back after the reset |
 | Anthropic (Claude Ultra) | the claude.ai usage page, by hand | unknown | Claude works; no reading here |
-| OpenAI Dots | none: no API | unknown | Email only; caps wait on CAPS-1 |
-| Google Colab | the Colab CLI | 198.4 compute units, 0.8% used (read with the jobs' CLI; the plain poll on this branch says "not signed in" until COLAB-GUARD-1 merges) | Blocked in the registry until one real paid job has run; jobs use the CPU fallback |
+| OpenAI Dots | none: no API | unknown | Email only; dispatch caps since CAPS-1 (Wed 23 Dec) |
+| Google Colab | the Colab CLI | 198.4 compute units, 0.8% used (read with the jobs' CLI, which the usage poll now asks too) | Blocked in the registry until one real paid job has run; jobs use the CPU fallback |
 | GitHub | Actions minutes, API calls | 0 minutes (no workflow is on); API 0% | Fine |
 
 Refresh: `node scripts/team-route.mjs usage poll`, then `node scripts/team-route.mjs usage status`.

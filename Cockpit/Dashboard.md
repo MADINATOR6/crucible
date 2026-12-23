@@ -1,6 +1,6 @@
 # Dashboard
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 03:00Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 03:02Z.
 
 **Kill switch:** off · **Needs you:** 7 ([[Inbox]]) · **Last watcher run:** 2026-12-20 15:44Z
 
@@ -8,7 +8,7 @@
 
 | queued | running | review | done | blocked | failed | dead-letter | reopened |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | 51 | 9 | 1 | 1 | 0 | 0 |
+| 0 | 0 | 50 | 10 | 1 | 1 | 0 | 0 |
 
 ## Fuel gauges (fullest first)
 

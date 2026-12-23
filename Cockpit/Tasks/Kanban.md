@@ -20,7 +20,6 @@ kanban-plugin: basic
 - [ ] BATCH-REVIEW-4 (codex-cli)
 - [ ] BATCH-REVIEW-5 (codex-cli)
 - [ ] BATCH-REVIEW-6 (codex-cli)
-- [ ] CAPS-1 (codex-cli)
 - [ ] CAPS-1-review10 (codex-cli)
 - [ ] CAPS-1-review6 (codex-cli)
 - [ ] CAPS-1-review7 (codex-cli)
@@ -79,6 +78,7 @@ kanban-plugin: basic
 ## done
 
 - [x] AUTH-DEMO (codex-cli)
+- [x] CAPS-1 (codex-cli) merged `0d12d402`
 - [x] DOCS-1 (antigravity-cli) merged `22b14fd7`
 - [x] GOLDEN-G1-exact-antigravity-cli (antigravity-cli)
 - [x] GOLDEN-G1-exact-codex-cli (codex-cli)
