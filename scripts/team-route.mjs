@@ -38,7 +38,7 @@ const HELP = {
   branches: 'agent branches by prefix, age and staleness',
   guard: 'scan <file> | diff --base ref [--tip ref] | wrap --source s <file> | injection <file> | deps --before a.json --after b.json [--lock l.json]',
   learn: 'reflect --json {...} | propose --json {...} | retrieve <query> [--task t] [--all] | verify --id x --reviewer W --evidence f --result pass|fail | outcome --id x --task t --result success|fail | rollback --id x --reason r | distill | metrics | list',
-  colab: 'run <job.yaml> [--runtime auto|colab|local] [--simulate-disconnect-at n]: a compute job with checkpoints and the fallback chain',
+  colab: 'jobs (the menu) | make <job> <file...> [--minutes n] | quote <job.yaml> | run <job.yaml> [--runtime auto|colab|local] [--simulate-disconnect-at n]: compute jobs, free here or on Colab within an approved unit cap',
   cockpit: 'render the Obsidian cockpit (Cockpit/) from the event store and the ledger',
   help: 'this list'
 };
@@ -192,7 +192,14 @@ async function main(argv) {
     case 'learn': return learn(o);
     case 'colab': {
       const c = await import('./team/colab.mjs');
-      if (o._[0] !== 'run') throw new Usage('colab run <job.yaml>');
+      const { approvalLink, repoInfo } = await import('./team/cockpit.mjs'); const link = (id) => (units, spec) => approvalLink(repoInfo(ROOT), `${id}-colab`, { job: id, action: 'colab', decision: 'approve', maxUnits: units, spec });
+      if (o._[0] === 'jobs') { out(c.menu(ROOT)); return 0; }
+      if (o._[0] === 'quote') { const file = need(o._[1], 'a job spec'); const spec = loadSpec(file); out(c.quote(spec, ROOT, file, link(spec.id))); return 0; }
+      if (o._[0] === 'make') {
+        const m = c.make(need(o._[1], 'a job from the menu (colab jobs)'), o._.slice(2), { root: ROOT, ...(o.minutes ? { minutes: Number(o.minutes) } : {}) });
+        out(`Made ${m.id} in ${m.dir}\n\nFree, on this computer:\nnode scripts/team-route.mjs colab run ${m.dir}/free.yaml\n\n${typeof m.gpu === 'string' ? `Not on Colab: ${m.gpu}` : c.quote(m.gpu, ROOT, `${m.dir}/gpu.yaml`, link(m.id))}`); return 0;
+      }
+      if (o._[0] !== 'run') throw new Usage('colab jobs | make <job> <file...> [--minutes n] | quote <job.yaml> | run <job.yaml>');
       const r = await c.runJob(loadSpec(need(o._[1], 'a job spec')), { runtime: o.runtime || 'auto', simulateDisconnectAt: o['simulate-disconnect-at'] ? Number(o['simulate-disconnect-at']) : null });
       out(r); return r.ok ? 0 : r.queued ? 4 : 1;
     }

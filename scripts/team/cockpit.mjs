@@ -63,6 +63,10 @@ export function cockpitPages(root = ROOT) {
     if (approvals.some((a) => a.job === j.job && a.action === 'full-access')) continue;
     inbox.push(`- [ ] **${j.job} asks for full access** (no sandbox: it may run any command): [approve for this job](${approvalLink(repo, `${j.job}-full-access`, { job: j.job, action: 'full-access', decision: 'approve' })}) · [reject with a reason](${approvalLink(repo, `${j.job}-full-access-reject`, { job: j.job, action: 'full-access', decision: 'reject', reason: 'write the reason here' })})`);
   }
+  for (const j of Object.values(jobs).filter((x) => x.status === 'queued' && x.needs === 'colab' && x.spec)) {
+    if (approvals.some((a) => a.job === j.job && a.action === 'colab' && a.spec === j.spec)) continue;
+    inbox.push(`- [ ] **${j.job} waits for a yes to spend Colab units**: ${j.units ? `[approve at most ${j.units} units](${approvalLink(repo, `${j.job}-colab`, { job: j.job, action: 'colab', decision: 'approve', maxUnits: j.units, spec: j.spec })})` : `it names no number of units; add "units" to the job, then run it again`}`);
+  }
   // Re-auth: one line per agent and container whose newest sign-in record says missing, or that its check failed
   // (signin.mjs), with the jobs that wait for it in that container.
   const authLast = new Map();

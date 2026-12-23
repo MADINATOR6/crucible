@@ -1,0 +1,37 @@
+{
+  "about": "The jobs `node scripts/team-route.mjs colab make` can prepare. Only a job named here gets files and packages; a new job, package or version comes in through a reviewed change. packages: exact versions, installed on the Colab machine with gpuPackages, and here with localPackages in a private environment for the free CPU run. soundOnly: a recording goes in without its picture. accelerators: the ones this job may use.",
+  "jobs": {
+    "captions": {
+      "does": "Captions (.srt), a transcript and the time of every word, from a video or a sound recording",
+      "script": "colab/jobs/captions.py",
+      "types": ["mp4", "mov", "mkv", "webm", "mp3", "wav", "m4a", "flac", "ogg"],
+      "packages": ["faster-whisper==1.2.1", "ctranslate2==4.9.4", "av==16.0.1"],
+      "gpuPackages": ["nvidia-cublas-cu12==12.9.2.10", "nvidia-cudnn-cu12==9.19.0.56"],
+      "localPackages": [],
+      "soundOnly": true,
+      "accelerators": ["T4"],
+      "gpuArgs": ["--model", "large-v3"],
+      "cpuArgs": ["--model", "small"],
+      "cpu": true,
+      "checkpointEvery": 10,
+      "choose": "Free on this computer with the small model. Colab runs the large model, which hears names and accents better."
+    },
+    "upscale": {
+      "does": "Pictures or one short video made 2 or 4 times larger and sharper",
+      "script": "colab/jobs/upscale.py",
+      "types": ["png", "jpg", "jpeg", "webp", "mp4", "mov", "mkv", "webm"],
+      "packages": ["spandrel==0.4.2"],
+      "accelerators": ["T4"],
+      "localIndex": "https://download.pytorch.org/whl/cpu",
+      "localPackages": ["torch==2.16.0", "torchvision==0.29.2", "pillow==13.0.0", "numpy==2.5.5"],
+      "gpuArgs": ["--scale", "2"],
+      "cpuArgs": ["--scale", "2"],
+      "cpu": true,
+      "checkpointEvery": 120,
+      "choose": "A few small pictures are free on this computer. Video needs the GPU."
+    }
+  },
+  "elsewhere": {
+    "blender": "3D renders already have their own route with the same kind of cap: scripts/blender-cloud.ps1 (.claude/skills/blender/cloud.md)."
+  }
+}

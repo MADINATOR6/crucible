@@ -910,8 +910,8 @@
       "limits": "monthly compute units: meter colab_compute_units_month (Reference/quotas.yaml)",
       "jobContract": {
         "code": "a script or notebook in this repo (colab/jobs/)",
-        "inputs": "GitHub or Drive paths, no secrets",
-        "outputs": "result.json and checkpoints downloaded to media-out/colab/<job>/ or Drive",
+        "inputs": "files the owner named, copied by `colab make` (colab/jobs/catalog.json is the menu); no secrets, nothing from a private folder",
+        "outputs": "the results and checkpoints, checked by hash, in media-out/colab/<job>/",
         "launch": "node scripts/team-route.mjs colab run <job.yaml>",
         "checkpoints": "mandatory; the job resumes from the last one",
         "secrets": "only through --env from a secret store, never in the repo or the job file"
@@ -919,8 +919,8 @@
       "routes": {
         "launch": {
           "how": "google-colab-cli 0.8.1 (`colab new --gpu`, upload, exec, download, usage, stop)",
-          "status": "blocked",
-          "evidence": "installed in the cloud container 2026-12-20; sign-in needs the owner (OAuth code typed into the CLI); Linux and macOS only"
+          "status": "untested",
+          "evidence": "the CLI is installed and signed in since 21 Dec 2026 and reads the balance; no job of colab.mjs has run on a real Colab machine yet. Each paid job needs the owner's own approval with a unit cap (team/approvals/<job>-colab.json), so this line opens nothing by itself; Linux and macOS only"
         }
       },
       "lastVerifiedAt": null,

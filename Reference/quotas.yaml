@@ -101,6 +101,6 @@
     "codexFractionPerKiloToken": { "value": null, "note": "calibrated by reconciliation rows from rate_limits before and after runs" },
     "agyFractionPerKiloToken": { "value": null, "note": "calibrated the same way from agy usage readings" },
     "dotsFractionPerSlotHour": { "value": null, "note": "UNKNOWN until two owner readings bracket a Dots job" },
-    "colabUnitsPerHour": { "T4": null, "L4": null, "A100": null, "CPU-highmem": null, "note": "read from `colab usage` (rate) when signed in; UNKNOWN until then" }
+    "colabUnitsPerHour": { "T4": 1.32, "L4": 2.73, "A100": null, "CPU-highmem": null, "note": "T4 and L4 as measured on 6 Dec 2026 in the Blender cloud runs; null is UNKNOWN, and colab.mjs does not use an accelerator without a price. A session whose live rate (`colab usage`) is higher gets a shorter limit" }
   }
 }

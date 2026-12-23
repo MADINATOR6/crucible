@@ -3,9 +3,10 @@
 // Run: node --test --test-timeout=120000 scripts/test-team-route.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, appendFileSync, rmSync, realpathSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, appendFileSync, rmSync, realpathSync, readdirSync, symlinkSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
+import { randomBytes, createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +15,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 delete process.env.TEAM_EVENTS_DIR;
 // Nor may an inherited kill switch decide a test: a test that needs one sets it.
 delete process.env.TEAM_KILL;
-process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here');
+process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here'); process.env.COLAB_POLL_MS = '150'; process.env.COLAB_BACKOFF_MS = '50';
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
 const BIN = mkdtempSync(join(tmpdir(), 'team-bin-'));
@@ -332,6 +333,7 @@ test('staleness: an unverified or old route counts as untested', () => {
 });
 test('registry: TEST-B verified the CPU backup and the compute route reads that line; an untested backup is named unproven', () => {
   const root = fixture(); at('2026-12-21T01:00:00Z');
+  assert.equal(route.route({ id: 'J', kind: 'compute', compute: 'gpu' }, root).backend, 'colab', 'the live registry line opens the route; the approval of each job stays the off switch'); blockColab(root);
   const gpu = route.route({ id: 'J', kind: 'compute', compute: 'gpu' }, root);
   assert.equal(gpu.backend, 'local_cpu'); assert.equal(gpu.backendProven, true); assert.match(gpu.reason, /local_cpu verified 2026-12-20/);
   assert.match(route.route({ id: 'J', kind: 'compute', compute: 'cpu' }, root).reason, /local_cpu verified 2026-12-20/);
@@ -597,23 +599,26 @@ const OWNER = `Owner <${fakeMail('owner', 'example.test')}>`;
 // after step 2, whose checkpoint the job's download brings back; `exit: 0` lets it finish instead. `stop` runs `onStop`,
 // and `active` is the server's count of running sessions. `job` writes a job and, unless told not to, the owner's
 // approval of it, committed as the owner.
+// The approval holds the hash of the job as it stands in <id>.yaml, and a unit cap.
 const approveColab = (root, id, body = {}, author = OWNER) => {
-  const f = `team/approvals/${id}-colab.json`; mkdirSync(join(root, 'team', 'approvals'), { recursive: true });
-  writeFileSync(join(root, f), JSON.stringify({ job: id, action: 'colab', decision: 'approve', ...body }));
+  const f = `team/approvals/${id}-colab.json`; mkdirSync(join(root, 'team', 'approvals'), { recursive: true }); const spec = join(root, `${basename(id)}.yaml`);
+  writeFileSync(join(root, f), JSON.stringify({ job: id, action: 'colab', decision: 'approve', maxUnits: 5, ...(existsSync(spec) ? { spec: colab.jobHash(JSON.parse(readFileSync(spec, 'utf8')), root) } : {}), ...body }));
   sh(root, ['add', '--', f]); sh(root, ['commit', '-q', '-m', 'approval', '--', f], author);
 };
+// The Colab machine is the folder <root>/vm: `upload` and `download` copy files, and `exec` really runs colab/vm.py there.
 function colabStage(root, { onNew = ':', onExec = ':', onStop = ':', onUsage = ':', active = 0, exit = 75, result = 0, lost = false, rate = 'Usage rate: 0.00/hr', balance = 'Current balance: 198.40 compute units', busy = '[colab] Allocation refused (precondition failed). This can mean too many active sessions' } = {}) {
-  mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
-  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args(); ck = os.path.join(a.checkpoint_dir, "ckpt.json")', 's = json.load(open(ck))["step"] if os.path.exists(ck) else 0', 'start = s', 'while s < 3:', '    s += 1', '    json.dump({"step": s}, open(ck, "w"))', 'json.dump({"steps": s, "resumed_from_step": start}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
-  const calls = join(root, 'colab-calls.log'); const bin = join(root, 'colab-signed-in');
-  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) ${onUsage}; echo '${balance}'; echo '${rate}'; echo 'Active assignments: ${active}' ;;\n  new) ${onNew}; ${lost ? ':' : `echo '${busy}'; exit 1`} ;;\n  exec) ${onExec}; echo 'CRUCIBLE_EXIT=${exit}' ;;\n  download) if [ "$4" = /content/ckpt/ckpt.json ]; then echo '{"step": 2}' > "$5"; elif [ ${result} = 2 ] && [ ! -e '${root}/tried' ]; then : > '${root}/tried'; exit 1; elif [ ${result} = 1 ]; then exit 1; else echo '{"steps": 3}' > "$5"; fi ;;\n  stop) ${onStop} ;;\n  upload) ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
-  const job = (id, allowCpuFallback, maxAttempts = 1, approve = true) => { if (approve) approveColab(root, id); writeFileSync(join(root, `${id}.yaml`), JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts })); return `${id}.yaml`; };
+  mkdirSync(join(root, 'colab', 'jobs'), { recursive: true }); copyFileSync(join(REPO, 'colab/vm.py'), join(root, 'colab', 'vm.py'));
+  writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os, sys, time', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'p.add_argument("--input", action="append")', 'p.add_argument("--checkpoint-every")', 'a = p.parse_args(); ck = os.path.join(a.checkpoint_dir, "ckpt.json")', 's = json.load(open(ck))["step"] if os.path.exists(ck) else 0', 'start = s', 'while s < 3:', '    s += 1', '    json.dump({"step": s}, open(ck, "w"))', '    if os.environ.get("TICK_LOST") and s == 2: sys.exit(75)', '    time.sleep(float(os.environ.get("TICK_SLEEP", 0)))', 'json.dump({"steps": s, "resumed_from_step": start, "read": [open(i).read() for i in a.input or []]}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
+  const calls = join(root, 'colab-calls.log'); const bin = join(root, 'colab-signed-in'), vm = join(root, 'vm');
+  writeFileSync(join(root, 'vmexec.py'), ['import os, subprocess, sys', 'a = sys.argv[1:]; env = dict(os.environ, CRUCIBLE_VM_ROOT=sys.argv[1])', 'env.update(a[i + 1].split("=", 1) for i, x in enumerate(a) if x == "--env")', 'sys.exit(subprocess.run([sys.executable, "-I", "-B", a[a.index("-f") + 1]], env=env).returncode)'].join('\n') + '\n');
+  writeFileSync(bin, `#!/bin/sh\necho "$1" >> '${calls}'\ncase "$1" in\n  usage) ${onUsage}; echo '${balance}'; echo '${rate}'; echo 'Active assignments: ${active}' ;;\n  new) ${onNew}; ${lost ? `rm -rf '${vm}'; mkdir '${vm}'` : `echo '${busy}'; exit 1`} ;;\n  exec) case "$*" in *VM_MODE=start*) ${onExec} ;; esac; ${exit === 75 ? 'export TICK_LOST=1; ' : ''}python3 '${join(root, 'vmexec.py')}' '${vm}' "$@" ;;\n  upload) cp "$4" '${vm}/'"\${5#/content/}" ;;\n  download) case "$4" in */fetch-out.*) if [ ${result} = 1 ]; then exit 1; elif [ ${result} = 2 ] && [ ! -e '${root}/tried' ]; then : > '${root}/tried'; exit 1; fi ;; esac; cp '${vm}/'"\${4#/content/}" "$5" ;;\n  stop) ${onStop} ;;\n  *) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  const job = (id, allowCpuFallback, maxAttempts = 1, approve = true, more = {}) => { writeFileSync(join(root, `${id}.yaml`), JSON.stringify({ id, compute: 'gpu', allowCpuFallback, script: 'colab/jobs/tick.py', checkpointDir: `media-out/colab/${id}/ck`, outDir: `media-out/colab/${id}/out`, checkpointEvery: 1, maxAttempts, ...more })); if (approve) approveColab(root, id); return `${id}.yaml`; };
   const log = () => (existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : []);
-  return { bin, job, log };
+  return { bin, job, log, vm };
 }
+const blockColab = (root) => { const reg = core.loadConfig('Reference/Agent_Registry.yaml', root); reg.computeBackends.colab.routes.launch.status = 'blocked'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2)); };
 test('colab: a signed-in CLI never starts a runtime while the registry blocks Colab, and the usage poll asks the jobs\' CLI', () => {
-  const root = fixture();
-  assert.equal(core.loadConfig('Reference/Agent_Registry.yaml', root).computeBackends.colab.routes.launch.status, 'blocked');
+  const root = fixture(); blockColab(root);
   const { bin, job, log } = colabStage(root);
   const r = cli(root, ['colab', 'run', job('CG-1', true)], { COLAB_CLI: bin });
   assert.equal(r.status, 0, r.stderr);
@@ -647,10 +652,12 @@ test('colab: the off switch: without the owner\'s approval of that one job the C
   approveColab(root, 'CO-1', { job: 'CO-2' }); run('CO-1');
   approveColab(root, 'CO-1', { action: 'full-access' }); run('CO-1');
   approveColab(root, 'CO-1', { decision: 'reject' });
-  mkdirSync(join(root, 'team/approvals/archive'), { recursive: true }); approveColab(root, 'archive/old', { job: 'CO-1' }); run('CO-1'); // the owner's, but not the job's own file
+  mkdirSync(join(root, 'team/approvals/archive'), { recursive: true }); approveColab(root, 'archive/CO-1', { job: 'CO-1' }); run('CO-1'); // the owner's, but not the job's own file
   writeFileSync(join(root, 'team/approvals/CO-1-colab.json'), JSON.stringify({ job: 'CO-1', action: 'colab', decision: 'approve', note: 'not committed' })); run('CO-1');
   assert.deepEqual(log(), [], 'the CLI was never asked');
-  approveColab(root, 'CO-1', { note: 'yes' }); run('CO-1'); assert.equal(log().filter((c) => c === 'new').length, 1, 'approved: one session is asked for');
+  // Its runs here left a checkpoint, which never goes to Colab: the job says so before a session is asked for.
+  approveColab(root, 'CO-1', { note: 'yes' }); assert.match(run('CO-1').reason, /did not come from this job on Colab; move the folder away/); assert.ok(!log().includes('new'));
+  rmSync(join(root, 'media-out/colab/CO-1/ck'), { recursive: true }); run('CO-1'); assert.equal(log().filter((c) => c === 'new').length, 1, 'approved: one session is asked for');
   // Taken back while the first session is asked for: the retry opens no second one.
   const { news, r } = colabMidJob((dir) => `git -C '${dir}' rm -q --cached team/approvals/CO-3-colab.json && git -C '${dir}' commit -q -m 'taken back'`, 'CO-3');
   assert.deepEqual(news, ['new']); assert.match(String(r.fallbackReason), /^Colab is off for this job/);
@@ -683,7 +690,7 @@ test('colab: a session whose stop is not certain ends the job and is named; no f
     const r = JSON.parse(cli(root, ['colab', 'run', job(id, true, 3)], { COLAB_CLI: bin }).stdout); const last = lastJobEvent(root, id);
     assert.equal(log().filter((c) => c === 'new').length, news, id); assert.equal(r.ok, ok, `${id}: ${JSON.stringify(r)}`); assert.equal(last.status, status, id);
     if (why) { assert.match(last.reason, why, id); assert.equal(r.reason, last.reason); }
-    if (stage.exit === 0) assert.deepEqual(r.result, stage.result === 1 ? null : { steps: 3 }, id);
+    if (stage.exit === 0) assert.equal(r.result?.steps ?? null, stage.result === 1 ? null : 3, id);
     if (stage.active) assert.equal(log().filter((c) => c === 'stop').length, 2, `${id}: two tries`);
   }
 });
@@ -710,8 +717,9 @@ test('colab: a job id is short and plain, so the job\'s last event always fits',
   assert.equal(colab.validateJob({ ...spec, id: 'a'.repeat(64) }, root).id.length, 64);
   for (const id of ['a'.repeat(65), 'a'.repeat(7970), '../x', 'a b', '', 7]) assert.throws(() => colab.validateJob({ ...spec, id }, root), /id: 1 to 64/);
 });
-// Colab open at the start: a registry line that does not block it.
-const openColab = (root) => { const reg = core.loadConfig('Reference/Agent_Registry.yaml', root); reg.computeBackends.colab.routes.launch.status = 'verified'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2)); return reg; };
+// Colab open at the start: a registry line that does not block it, and a price for every accelerator, so the whole chain is tried.
+const openColab = (root) => { const reg = core.loadConfig('Reference/Agent_Registry.yaml', root); reg.computeBackends.colab.routes.launch.status = 'verified'; writeFileSync(join(root, 'Reference/Agent_Registry.yaml'), JSON.stringify(reg, null, 2));
+  const q = core.loadConfig('Reference/quotas.yaml', root); Object.assign(q.estimators.colabUnitsPerHour, { T4: 1.32, L4: 2.73, A100: 5, 'CPU-highmem': 1 }); writeFileSync(join(root, 'Reference/quotas.yaml'), JSON.stringify(q, null, 2)); return reg; };
 const lastJobEvent = (root, id) => core.readEvents(root).filter((e) => e.type === 'job' && e.job === id).pop();
 // The first Colab attempt fails (a busy accelerator, or with `lost` a lost runtime), and while it runs, the shell line from
 // `change` changes something. The retry asks again and opens no second session.
@@ -756,7 +764,7 @@ test('colab: the Colab meter reaching its stop while a job runs stops its next s
 // written, block Colab in the registry or put its meter at 100%. 'cpu-folders' leaves Colab blocked, so the job runs on
 // the CPU, and drains the team once the job's output folder is made.
 async function colabRace(id, mode) {
-  const root = fixture(); at('2026-12-21T05:00:00Z'); const reg = mode === 'cpu-folders' ? null : openColab(root);
+  const root = fixture(); at('2026-12-21T05:00:00Z'); const reg = mode === 'cpu-folders' ? blockColab(root) : openColab(root);
   const { bin, job, log } = colabStage(root);
   const driver = join(root, 'media-out', 'colab', id, 'driver.py');
   if (mode === 'no-driver') mkdirSync(driver, { recursive: true });
@@ -849,6 +857,113 @@ test('colab: a full meter recorded while the CLI answers, and a live zero balanc
   const r2 = JSON.parse(cli(b, ['colab', 'run', s2.job('CM-2', true)], { COLAB_CLI: s2.bin }).stdout);
   assert.match(String(r2.fallbackReason), /^colab_compute_units_month is at 100% by the live balance/); assert.ok(!s2.log().includes('new'));
 });
+// The menu's jobs, on the stand-in: a menu of one job, "tick", which takes text files and needs no packages.
+function menuStage(stage = {}, entry = {}) {
+  const root = fixture(); at('2026-12-21T05:00:00Z'); openColab(root); const s = colabStage(root, { lost: true, exit: 0, ...stage });
+  writeFileSync(join(root, 'colab/jobs/catalog.json'), JSON.stringify({ jobs: { tick: { does: 'ticks', script: 'colab/jobs/tick.py', types: ['txt'], packages: [], localPackages: [], gpuArgs: [], cpuArgs: [], checkpointEvery: 1, choose: 'a test', accelerators: ['T4'], ...entry } } }));
+  const mine = join(mkdtempSync(join(tmpdir(), 'team-mine-')), 'Grandma at home.txt'); writeFileSync(mine, 'hello');
+  const made = (...args) => { const m = colab.make('tick', [mine], { root, ...args[0] }); writeFileSync(join(root, `${m.id}.yaml`), JSON.stringify(m.gpu)); return m; };
+  const run = (m, kind = 'gpu', env = {}) => JSON.parse(cli(root, ['colab', 'run', `${m.dir}/${kind}.yaml`], { COLAB_CLI: s.bin, ...env }).stdout);
+  return { root, ...s, mine, made, run, news: () => s.log().filter((c) => c === 'new').length };
+}
+test('colab: a job made from the menu carries the file to the Colab machine and the result back, within the approved units; the file\'s own name stays here', () => {
+  const s = menuStage({ rate: 'Usage rate: 1.32/hr' }), m = s.made({ minutes: 30 });
+  assert.equal(m.gpu.units, 0.8); assert.match(colab.quote(m.gpu, s.root), /at most 0\.8 compute units, which buy 30 minutes/);
+  const off = s.run(m); assert.equal(off.queued, true); assert.match(off.reason, /^Colab is off for this job/); assert.equal(s.news(), 0);
+  const inbox = () => cockpit.cockpitPages(s.root)['Inbox.md']; assert.match(inbox(), new RegExp(`\\*\\*${m.id} waits for a yes to spend Colab units\\*\\*: \\[approve at most 0\\.8 units\\]\\(`));
+  approveColab(s.root, m.id, { maxUnits: 0.8 }); assert.doesNotMatch(inbox(), /waits for a yes to spend Colab units/);
+  const r = s.run(m); assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(r.result.read, ['hello']); assert.equal(r.attempts[0].accelerator, 'T4'); assert.equal(r.units.balanceBefore, 198.4);
+  const row = usage.ledger(s.root).filter((x) => x.task_id === m.id && x.quota_meter === 'colab_compute_units_month').pop(); assert.ok(row.units >= 0 && row.units < 0.1, JSON.stringify(row));
+  assert.equal(s.run(m, 'free').result.read[0], 'hello');
+  assert.doesNotMatch(JSON.stringify(core.readEvents(s.root)) + readFileSync(join(s.root, usage.LEDGER), 'utf8') + JSON.stringify(m), /Grandma/);
+  assert.ok(!existsSync(join(s.root, m.dir, 'session.json')) && !existsSync(join(s.root, m.dir, 'run.lock')));
+});
+test('colab: no session without a unit cap for exactly this job, with the cap or the balance used up, without a price, or while an earlier session is open', () => {
+  const refused = (why, prepare, stage, entry) => { const s = menuStage(stage, entry), m = s.made(); prepare(s, m); const r = s.run(m); assert.equal(s.news(), 0, String(why)); assert.equal(r.queued, true); assert.match(r.reason, why); };
+  refused(/no unit cap, or is for another version/, (s, m) => approveColab(s.root, m.id, { maxUnits: undefined }));
+  refused(/no unit cap, or is for another version/, (s, m) => approveColab(s.root, m.id, { maxUnits: '5' }));
+  refused(/no unit cap, or is for another version/, (s, m) => { approveColab(s.root, m.id); writeFileSync(join(s.root, 'colab/jobs/tick.py'), 'print("another job")\n'); });
+  refused(/no unit cap, or is for another version/, (s, m) => { approveColab(s.root, m.id); writeFileSync(join(s.root, m.dir, 'gpu.yaml'), JSON.stringify({ ...m.gpu, maxMinutes: 600 })); });
+  refused(/^the 1\.5 units approved for this job do not buy another session \(0\.10 left\)/, (s, m) => { approveColab(s.root, m.id, { maxUnits: 1.5 }); usage.recordRun({ task_class: 'colab_compute', agent_id: 'colab', task_id: m.id, runtime_seconds: 3818, compute_units: 1.4 }, s.root); });
+  refused(/^the balance of 170 units does not cover the 200\.\d\d this session/, (s, m) => { writeFileSync(join(s.root, m.dir, 'gpu.yaml'), JSON.stringify({ ...m.gpu, maxMinutes: 720 })); const q = core.loadConfig('Reference/quotas.yaml', s.root); q.estimators.colabUnitsPerHour.T4 = 16.6; writeFileSync(join(s.root, 'Reference/quotas.yaml'), JSON.stringify(q)); writeFileSync(join(s.root, `${m.id}.yaml`), readFileSync(join(s.root, m.dir, 'gpu.yaml'))); approveColab(s.root, m.id, { maxUnits: 900 }); }, { balance: 'Current balance: 170.00 compute units' });
+  refused(/^no accelerator with a measured price/, (s, m) => { approveColab(s.root, m.id); const q = core.loadConfig('Reference/quotas.yaml', s.root); q.estimators.colabUnitsPerHour.T4 = null; writeFileSync(join(s.root, 'Reference/quotas.yaml'), JSON.stringify(q)); });
+  refused(/^an earlier run of this job ended before it had stopped/, (s, m) => { approveColab(s.root, m.id); writeFileSync(join(s.root, m.dir, 'session.json'), '{}'); });
+  refused(/^another run of this job is under way/, (s, m) => { approveColab(s.root, m.id); writeFileSync(join(s.root, m.dir, 'run.lock'), String(process.pid)); });
+  // Lowered during the last look before the session: the larger allowance is not used.
+  { const s = menuStage(), m = s.made(); approveColab(s.root, m.id, { maxUnits: 1.5 }); const f = join(s.root, `team/approvals/${m.id}-colab.json`), low = join(s.root, 'low.json'); writeFileSync(low, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), maxUnits: 0.5 }));
+    colabStage(s.root, { lost: true, exit: 0, onUsage: `if [ -e '${s.root}/asked' ]; then cp '${low}' '${f}'; git -C '${s.root}' -c user.email=owner@example.invalid commit -q -m lower -- 'team/approvals/${m.id}-colab.json'; else : > '${s.root}/asked'; fi` });
+    const r = s.run(m); assert.equal(s.news(), 0, JSON.stringify(r)); assert.match(r.reason, /the owner changed the approved units while/); }
+  // A run whose session may still be going leaves its note, so the next one opens no second session.
+  const s = menuStage({ onStop: 'exit 1', active: 1 }), m = s.made(); approveColab(s.root, m.id); s.run(m); assert.match(s.run(m).reason, /^an earlier run of this job/); assert.equal(s.news(), 1);
+  // A run that died with its session open: the next one stops that session and counts all the time since its start (here 65 minutes), so the cap holds.
+  const c = menuStage(), d = c.made(); approveColab(c.root, d.id, { maxUnits: 1.5 }); writeFileSync(join(c.root, d.dir, 'session.json'), JSON.stringify({ job: d.id, session: 'crucible-abc123-1', gpu: 'T4', at: '2026-12-21T03:55:00Z', price: 1.32, made: true }));
+  const r = c.run(d); assert.match(r.reason, /^the 1\.5 units approved for this job do not buy another session \(0\.07 left\)/); assert.equal(c.news(), 0); assert.deepEqual(c.log(), ['usage', 'stop'].filter((x) => c.log().includes(x)));
+  assert.equal(usage.ledger(c.root).filter((x) => x.task_id === d.id && x.quota_meter === 'colab_compute_units_month').pop().units, 1.43);
+  // Died before `new` was answered: no active session yet is no proof, until an hour later. Another job's note is not settled here.
+  const dead = (note, stage = { onStop: 'exit 1' }) => { const s = menuStage(stage), m = s.made(); approveColab(s.root, m.id); writeFileSync(join(s.root, m.dir, 'session.json'), JSON.stringify({ job: m.id, session: 'crucible-abc123-1', gpu: 'T4', at: '2026-12-21T04:50:00Z', price: 1.32, made: false, ...note })); const r = s.run(m); return { ...r, news: s.news(), rows: usage.ledger(s.root).filter((x) => x.task_id === m.id && x.quota_meter === 'colab_compute_units_month').length }; };
+  for (const [note, why] of [[{}, /^an earlier run of this job/], [{ job: 'other-job' }, /^the job's folder belongs to other-job/], [{ at: 'x' }, /^an earlier run of this job/], [{ at: '2026-12-22T05:00:00Z' }, /^an earlier run of this job/]]) { const r = dead(note); assert.match(String(r.reason), why); assert.deepEqual([r.news, r.rows], [0, 0]); }
+  const later = dead({ at: '2026-12-21T03:59:00Z' }); assert.equal(later.ok, true, JSON.stringify(later)); assert.equal(later.rows, 2);
+  // Every line of the job's file is in the approval, the number of tries too.
+  assert.notEqual(colab.jobHash({ ...m.gpu, maxAttempts: 10 }, s.root), colab.jobHash({ ...m.gpu, maxAttempts: 1 }, s.root));
+  // A start that timed out may have run until it was stopped: its time counts.
+  const w = menuStage({ lost: false, onNew: 'sleep 1', busy: '[colab] Allocation request for T4 timed out.' }), v = w.made(); approveColab(w.root, v.id); const x = w.run(v); assert.ok(x.attempts[0].units > 0, JSON.stringify(x));
+});
+test('colab: only the approved files and the job\'s own checkpoint go up; what changes or is laid beside them stops the attempt', () => {
+  const stopped = (why, prepare, stage) => { const s = menuStage(stage), m = s.made(); approveColab(s.root, m.id); prepare(s, m); const r = s.run(m); assert.equal(s.news(), 0, String(why)); assert.match(r.reason, why, JSON.stringify(r)); };
+  const strange = /the checkpoint folder holds a file that did not come from this job on Colab/, lay = (s, m) => { mkdirSync(join(s.root, m.dir, 'ckpt'), { recursive: true }); writeFileSync(join(s.root, m.dir, 'ckpt', 'private.txt'), 'x'); };
+  stopped(strange, lay);
+  // Neither does a run here make it the job's own, nor another job's list.
+  stopped(strange, (s, m) => { writeFileSync(join(s.root, m.dir, 'gpu.yaml'), JSON.stringify({ ...m.gpu, allowCpuFallback: true })); lay(s, m); assert.equal(JSON.parse(cli(s.root, ['colab', 'run', `${m.dir}/gpu.yaml`, '--runtime', 'local'], { COLAB_CLI: s.bin }).stdout).ok, true); writeFileSync(join(s.root, `${m.id}.yaml`), readFileSync(join(s.root, m.dir, 'gpu.yaml'))); approveColab(s.root, m.id); });
+  stopped(strange, (s, m) => { lay(s, m); writeFileSync(join(s.root, m.dir, 'ckpt.sha256.json'), JSON.stringify({ job: 'other-job', files: { 'private.txt': createHash('sha256').update('x').digest('hex') } })); });
+  // The helper that packs is the copy that was checked, also when the file changes just before it starts.
+  { const s = menuStage(), m = s.made(); approveColab(s.root, m.id); const dir = join(s.root, 'path'), real = spawnSync('sh', ['-c', 'command -v python3'], { encoding: 'utf8' }).stdout.trim(); mkdirSync(dir);
+    writeFileSync(join(dir, 'python3'), `#!/bin/sh\necho 'raise SystemExit("another helper")' > '${s.root}/colab/vm.py'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+    const r = s.run(m, 'gpu', { PATH: `${dir}:${process.env.PATH}` }); assert.equal(r.ok, true, JSON.stringify(r)); }
+  // Changed after the job's checks, while the CLI answers.
+  stopped(/the job changed since its run began/, (s) => colabStage(s.root, { onUsage: `echo 'pass' > '${s.root}/colab/jobs/tick.py'` }));
+  stopped(/an input changed since the job was made/, (s, m) => colabStage(s.root, { onUsage: `echo other > '${s.root}/${m.dir}/in/01.txt'` }));
+  const s = menuStage(), m = s.made(); writeFileSync(join(s.root, m.dir, 'in', 'beside.txt'), 'not named'); approveColab(s.root, m.id); assert.equal(s.run(m).ok, true); assert.deepEqual(readdirSync(join(s.vm, 'in')), ['01.txt']);
+});
+test('colab: a live rate above the table shortens the session, and the kill switch in stop mode ends a running job on Colab and here', () => {
+  const dear = menuStage({ rate: 'Usage rate: 60.00/hr' }), d = dear.made(); approveColab(dear.root, d.id, { maxUnits: 1.5 });
+  const r = dear.run(d); assert.match(r.reason, /^failed with exit 124: the time its unit cap buys is used up/); assert.ok(dear.log().includes('stop'));
+  // So little left that a call gets less than its usual time: a whole number of milliseconds, or Node refuses the call after the session is open.
+  const few = menuStage({ rate: 'Usage rate: 1.40/hr' }), w = few.made(); approveColab(few.root, w.id, { maxUnits: 0.16 }); const x = few.run(w); assert.equal(x.ok, true, JSON.stringify(x));
+  const kill = (root) => `mkdir -p '${root}/team' && echo stopped > '${root}/team/KILL'`;
+  const s = menuStage(); const slow = colabStage(s.root, { lost: true, exit: 0, onExec: `export TICK_SLEEP=2; ${kill(s.root)}` }); const m = s.made(); approveColab(s.root, m.id);
+  const k = s.run(m); assert.equal(k.queued, true, JSON.stringify(k)); assert.match(k.reason, /^kill switch \(stop\) during attempt 1: the job waits with its last checkpoint/); assert.equal(slow.log().filter((c) => c === 'stop').length, 1);
+  const h = menuStage(); writeFileSync(join(h.root, 'colab/jobs/tick.py'), `import subprocess, time\nsubprocess.run(["sh", "-c", ${JSON.stringify(kill(h.root))}])\ntime.sleep(60)\n`); const f = h.made();
+  const t0 = Date.now(); const l = h.run(f, 'free'); assert.equal(l.queued, true, JSON.stringify(l)); assert.match(l.reason, /^kill switch \(stop\) during attempt 1/); assert.ok(Date.now() - t0 < 30000);
+});
+test('colab: a job takes only its own unchanged copies of files that the menu allows, and nothing from a private folder', () => {
+  const s = menuStage(), m = s.made(); const bad = (change, why) => { const spec = structuredClone(m.gpu); change(spec); assert.throws(() => colab.validateJob(spec, s.root), why); };
+  bad((x) => { x.inputs[0].sha256 = '0'.repeat(64); }, /a file changed/); bad((x) => { x.inputs[0].path = 'ccx/policy.json'; }, /own in\/ folder/); bad((x) => { x.inputs[0].path = `${m.dir}/in/../../../../ccx/policy.json`; }, /own in\/ folder/);
+  const link = `${m.dir}/in/02.txt`; symlinkSync(s.mine, join(s.root, link)); bad((x) => { x.inputs[0].path = link; }, /own in\/ folder/); bad((x) => { x.inputs = []; }, /1 to 50/);
+  bad((x) => { x.maxAttempts = 0; }, /maxAttempts/); for (const d of ['media-out/colab/', 'media-out/colab/x', `${m.dir}/in`, `${m.dir}/ckpt`, 'media-out/colab/x/out', `${m.dir}/.`]) bad((x) => { x.outDir = d; }, /outDir/);
+  bad((x) => { x.id = `job-04${'0'.repeat(8)}`; }, /reads like a phone number/); bad((x) => { x.maxMinutes = 721; }, /maxMinutes/); bad((x) => { x.args = 'x'; }, /args/);
+  writeFileSync(join(s.root, 'colab/jobs/other.py'), ''); bad((x) => { x.script = 'colab/jobs/other.py'; }, /only a job in/);
+  const kept = join(mkdtempSync(join(tmpdir(), 'team-kept-')), 'nursing-a2'); mkdirSync(kept); writeFileSync(join(kept, 'a.txt'), 'x'); const via = join(dirname(kept), 'b.txt'); symlinkSync(join(kept, 'a.txt'), via);
+  for (const f of [join(kept, 'a.txt'), via]) assert.throws(() => colab.make('tick', [f], { root: s.root }), /private folder/);
+  assert.throws(() => colab.make('tick', [join(REPO, 'ccx/policy.json')], { root: s.root }), /takes txt/); assert.throws(() => colab.make('nothing', [s.mine], { root: s.root }), /no job nothing/);
+  // Without ffmpeg, or with a file it cannot read, the recording itself does not go in instead.
+  const v = menuStage({}, { soundOnly: true, types: ['txt', 'flac'] }); assert.throws(() => v.made(), /the sound could not be taken out/);
+  // Every job on the real menu has its script and exact versions.
+  for (const [k, e] of Object.entries(colab.catalog(REPO))) { assert.ok(existsSync(join(REPO, e.script)), k); for (const p of [...e.packages, ...e.localPackages, ...(e.gpuPackages || [])]) assert.match(p, /^[a-z0-9-]+==[0-9.]+$/, k); }
+});
+test('colab: the helper on the Colab machine checks every part, stops at the deadline and says when packages fail', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'team-vm-')), py = (args, env = {}) => spawnSync('python3', ['-I', '-B', join(REPO, 'colab/vm.py'), ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+  const big = randomBytes(33 * 1024 * 1024); mkdirSync(join(dir, 'a')); mkdirSync(join(dir, 'b')); writeFileSync(join(dir, 'a', 'x.bin'), big); writeFileSync(join(dir, 'a', 'y.part'), 'unfinished'); symlinkSync('/etc/hostname', join(dir, 'a', 'l'));
+  const parts = JSON.parse(py(['pack', join(dir, 'up'), `ckpt=${join(dir, 'a')}`]).stdout); assert.equal(parts.length, 2);
+  assert.equal(py(['unpack', dir, join(dir, 'b'), JSON.stringify(parts)]).status, 0); assert.deepEqual(readdirSync(join(dir, 'b', 'ckpt')), ['x.bin']); assert.ok(readFileSync(join(dir, 'b', 'ckpt', 'x.bin')).equals(big));
+  writeFileSync(join(dir, parts[1][0]), 'damaged'); assert.match(py(['unpack', dir, join(dir, 'b'), JSON.stringify(parts)]).stderr, /arrived damaged/);
+  // A link in what comes back could show a file of this computer as a result.
+  assert.equal(spawnSync('python3', ['-c', 'import sys, tarfile\nt = tarfile.open(sys.argv[1], "w"); m = tarfile.TarInfo("out/result.json"); m.type = tarfile.SYMTYPE; m.linkname = "../names.json"; t.addfile(m); t.close()', join(dir, 'evil.000')]).status, 0);
+  assert.match(py(['unpack', dir, join(dir, 'b'), JSON.stringify([['evil.000', createHash('sha256').update(readFileSync(join(dir, 'evil.000'))).digest('hex')]])]).stderr, /something other than files and folders/);
+  // The machine waits for its results at most 15 minutes, and never past the time the cap buys.
+  const stay = spawnSync('python3', ['-I', '-B', '-c', 'import importlib.util, sys\ns = importlib.util.spec_from_file_location("vm", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\nprint(m.stay({"release_at": 9999}, 60), m.stay({"release_at": 400}, 160), m.stay({"release_at": 400}, 500), m.stay({}, 0))', join(REPO, 'colab/vm.py')], { encoding: 'utf8' }); assert.equal(stay.stdout.trim(), '900 240 0 0', stay.stderr);
+  const job = (code, more) => { writeFileSync(join(dir, 'job.py'), code); writeFileSync(join(dir, 'job.json'), JSON.stringify({ argv: [], packages: [], deadline_seconds: 30, deadline_at: Date.now() / 1000 + 30, ...more })); return py([], { CRUCIBLE_VM_ROOT: dir, CRUCIBLE_VM_MODE: 'job' }).stdout; };
+  assert.match(job('import time; time.sleep(20)', { deadline_seconds: 1 }), /^CRUCIBLE_EXIT=124$/m); assert.match(job('import time; time.sleep(20)', { deadline_at: Date.now() / 1000 + 1 }), /^CRUCIBLE_EXIT=124$/m, 'time lost before the job started counts'); assert.match(job('', { packages: ['--no-such-option'] }), /^CRUCIBLE_EXIT=70$/m); assert.match(job('raise SystemExit(3)', {}), /^CRUCIBLE_EXIT=3$/m); assert.match(job('', { argv: 7 }), /^CRUCIBLE_EXIT=71$/m);
+});
 test('colab: a folder that cannot be made, a very long CLI error and a ledger that cannot be written end the job; it never stays running', () => {
   // [id, Colab open, the path made unusable, the CLI's error, the reason, sessions asked for]
   const long = 'x'.repeat(301);
@@ -858,7 +973,7 @@ test('colab: a folder that cannot be made, a very long CLI error and a ledger th
     ['CF-3', true, () => {}, long, /^attempts used up/, 1],
     ['CF-4', true, () => {}, 'busy', /^the job stopped on an error \(EISDIR\)/, 1] // the ledger turns into a folder while `new` runs
   ]) {
-    const root = fixture(); if (open) openColab(root); spoil(root); const { bin, job, log } = colabStage(root, { busy, onNew: id === 'CF-4' ? `rm -f '${join(root, usage.LEDGER)}'; mkdir -p '${join(root, usage.LEDGER)}'` : ':' });
+    const root = fixture(); if (open) openColab(root); else blockColab(root); spoil(root); const { bin, job, log } = colabStage(root, { busy, onNew: id === 'CF-4' ? `rm -f '${join(root, usage.LEDGER)}'; mkdir -p '${join(root, usage.LEDGER)}'` : ':' });
     const c = cli(root, ['colab', 'run', job(id, true)], { COLAB_CLI: bin }); const last = lastJobEvent(root, id);
     assert.equal(last?.status, 'failed', `${id}: ${c.stdout}${c.stderr}`); assert.match(last.reason, why, id);
     assert.equal(log().filter((x) => x === 'new').length, news, id);
@@ -1232,18 +1347,18 @@ test('sign-in: a GPU job runs on the CPU while Colab is not signed in, and the I
   const root = fixture();
   mkdirSync(join(root, 'colab', 'jobs'), { recursive: true });
   writeFileSync(join(root, 'colab', 'jobs', 'tick.py'), ['import argparse, json, os', 'p = argparse.ArgumentParser()', 'for a in ("--checkpoint-dir", "--out"): p.add_argument(a)', 'a = p.parse_args()', 'json.dump({"steps": 3}, open(os.path.join(a.out, "result.json"), "w"))'].join('\n') + '\n');
-  writeFileSync(join(root, 'job.yaml'), JSON.stringify({ id: 'AU-GPU', compute: 'gpu', allowCpuFallback: true, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU/ck', outDir: 'media-out/colab/AU/out', checkpointEvery: 1, maxAttempts: 2 }));
-  approveColab(root, 'AU-GPU'); approveColab(root, 'AU-GPU2');
+  copyFileSync(join(REPO, 'colab/vm.py'), join(root, 'colab', 'vm.py')); writeFileSync(join(root, 'AU-GPU.yaml'), JSON.stringify({ id: 'AU-GPU', compute: 'gpu', allowCpuFallback: true, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU/ck', outDir: 'media-out/colab/AU/out', checkpointEvery: 1, maxAttempts: 2 }));
+  approveColab(root, 'AU-GPU');
   const colabOut = fakeCli('colab-out', 'Visit https://accounts.google.com/o/oauth2/auth to sign in', 1);
-  const r = cli(root, ['colab', 'run', 'job.yaml'], { COLAB_CLI: colabOut });
+  const r = cli(root, ['colab', 'run', 'AU-GPU.yaml'], { COLAB_CLI: colabOut });
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /"runtime": "local"/);
   const ev = core.readEvents(root);
   assert.ok(ev.some((e) => e.type === 'auth' && e.worker === 'colab' && e.state === 'missing'));
   assert.ok(ev.some((e) => e.type === 'job' && e.job === 'AU-GPU' && e.worker === 'local_cpu' && /not signed in/.test(e.reason || '')));
   assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*re-auth needed: colab\*\*.*\(\.\.\/Reference\/Re-auth\.md#colab\)/);
   // A GPU-only job waits for the sign-in instead, and the Inbox lists it under re-auth needed: colab.
-  writeFileSync(join(root, 'job2.yaml'), JSON.stringify({ id: 'AU-GPU2', compute: 'gpu', allowCpuFallback: false, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU2/ck', outDir: 'media-out/colab/AU2/out', checkpointEvery: 1, maxAttempts: 2 }));
-  const q = cli(root, ['colab', 'run', 'job2.yaml'], { COLAB_CLI: colabOut });
+  writeFileSync(join(root, 'AU-GPU2.yaml'), JSON.stringify({ id: 'AU-GPU2', compute: 'gpu', allowCpuFallback: false, script: 'colab/jobs/tick.py', checkpointDir: 'media-out/colab/AU2/ck', outDir: 'media-out/colab/AU2/out', checkpointEvery: 1, maxAttempts: 2 }));
+  approveColab(root, 'AU-GPU2'); const q = cli(root, ['colab', 'run', 'AU-GPU2.yaml'], { COLAB_CLI: colabOut });
   assert.equal(q.status, 4, q.stdout + q.stderr);
   const j2 = ops.jobStates(core.readEvents(root))['AU-GPU2'];
   assert.deepEqual([j2.status, j2.needs, j2.worker, j2.host], ['queued', 'reauth', 'colab', signin.hostKey()]);
