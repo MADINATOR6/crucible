@@ -20,7 +20,7 @@ if (process.argv[2] === '--test') {
     assert.equal(asksFor(p).length, 1, `must see the file in ${p}`);
   for (const p of ['<img src="data:image/png;base64,AA">', '<a href="#top">', '<a href="tel:123">', '<a href="sms:?body=a">', '<svg fill="url(#g)">', '<script>i.src = URL.createObjectURL(b); fetch(u)</script>', '<!-- <img src="old.png"> -->'])
     assert.deepEqual(asksFor(p), [], `asks for nothing: ${p}`);
-  console.log('build.mjs: 16 of 16 right'); process.exit(0);
+  console.log('build.mjs: 17 of 17 right'); process.exit(0);
 }
 const wrong = process.argv.slice(2).filter(n => !/^[\w-]+$/.test(n));
 if (wrong.length) { console.error(`not the name of a demo folder: ${wrong.join(', ')}`); process.exit(1); }
