@@ -49,6 +49,7 @@ kanban-plugin: basic
 - [ ] PILOT-CPU-1 (local_cpu)
 - [ ] SCAN-1-review (codex-cli)
 - [ ] SCAN-1-review10 (codex-cli)
+- [ ] SCAN-1-review11 (codex-cli)
 - [ ] SCAN-1-review2 (codex-cli)
 - [ ] SCAN-1-review3 (codex-cli)
 - [ ] SCAN-1-review4 (codex-cli)
