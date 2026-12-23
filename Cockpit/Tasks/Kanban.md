@@ -7,6 +7,7 @@ kanban-plugin: basic
 
 ## running
 
+- [ ] captions-20261223-ea9add-free (local_cpu)
 
 ## review
 
@@ -36,10 +37,14 @@ kanban-plugin: basic
 - [ ] COLAB-GUARD-1-review7 (codex-cli)
 - [ ] COLAB-GUARD-1-review8 (codex-cli)
 - [ ] COLAB-GUARD-1-review9 (codex-cli)
+- [ ] COLAB-USE-1-review1 (codex-cli)
+- [ ] COLAB-USE-1-review2 (codex-cli)
 - [ ] DOCS-1-review (codex-cli)
 - [ ] DOCS-1-review-2 (codex-cli)
 - [ ] DOCS-1-review-3 (codex-cli)
 - [ ] DOCS-1-review-4 (codex-cli)
+- [ ] GUARD-FIXES-1-review1 (codex-cli)
+- [ ] GUARD-FIXES-1-review2 (codex-cli)
 - [ ] GUARD-LINES-1-review1 (codex-cli)
 - [ ] PILOT-B-review (antigravity-cli)
 - [ ] PILOT-B-review-2 (antigravity-cli)
@@ -49,6 +54,7 @@ kanban-plugin: basic
 - [ ] SCAN-1-review (codex-cli)
 - [ ] SCAN-1-review10 (codex-cli)
 - [ ] SCAN-1-review11 (codex-cli)
+- [ ] SCAN-1-review12 (codex-cli)
 - [ ] SCAN-1-review2 (codex-cli)
 - [ ] SCAN-1-review3 (codex-cli)
 - [ ] SCAN-1-review4 (codex-cli)
@@ -60,6 +66,7 @@ kanban-plugin: basic
 - [ ] STALE-1-review (codex-cli)
 - [ ] STALE-1-review-2 (codex-cli)
 - [ ] STALE-1-review-3 (codex-cli)
+- [ ] upscale-20261223-1c6703-free (local_cpu)
 
 ## reopened
 

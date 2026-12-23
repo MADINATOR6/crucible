@@ -29,6 +29,15 @@ Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:12 UTC on Wed 2
 
 COLAB-GUARD-1 is merged (`a2dd73e`, owner's approval `d266f54`). No Colab session starts without the owner's committed `team/approvals/<job>-colab.json` for that job. Checked live on Wed 23 Dec with a stand-in for the Colab program: on `auto` the job ran on the local CPU, with `--runtime colab` it was refused, and the stand-in got no call. A checkout or branch from before `a2dd73e` still has the old code: there, use `--runtime local`.
 
+## Wed 23 Dec, after 03:12 UTC: "fix what needs to be fixed and find a way for Colab to be useful"
+
+Three slices are built and wait. None is merged, and no Colab unit was spent.
+
+- **SCAN-1** `382d205` (pushed): the crash of review 11 is fixed. 47 of 47 tests. Codex's twelfth check ([review 12](handoffs/SCAN-1-review-12.md)) led to round 10, which nobody but its maker has checked. Another check needs the owner's yes.
+- **GUARD-FIXES-1** `1272362` (local branch `claude/guard-fixes`): the open defects of BATCH-REVIEW-6 and the later finds. Codex checked it twice ([9 findings](handoffs/GUARD-FIXES-1-review-1.md), [5 findings](handoffs/GUARD-FIXES-1-review-2.md)). All are fixed with tests; the last five fixes are not checked by another maker, and the cap of two checks is used up.
+- **COLAB-USE-1** `9ac526c` (local branch `claude/colab-use`, stands on GUARD-FIXES-1): a menu of two jobs, captions and upscaling, free on this computer or on Colab within an approved unit cap. Codex's [first check](handoffs/COLAB-USE-1-review-1.md) found ten High defects; its [second](handoffs/COLAB-USE-1-review-2.md) confirmed six as fixed and asked for five more changes. All are fixed with tests; the last five are not checked by another maker, and the cap is used up. Both jobs ran for real here on the CPU. Nothing has run on a real Colab machine.
+- **Next, on the owner's yes:** one more Codex check of each slice (about 1 to 2 points of Codex's allowance each, by the last ones; 88% was used at 04:21 UTC), then the gates, then the owner's three approval files, in the order SCAN-1, GUARD-FIXES-1, COLAB-USE-1. Then one capped Colab run.
+
 ## One-time owner checklist (item 3)
 
 Quickest first. "Done looks like" says how to tell that it worked.

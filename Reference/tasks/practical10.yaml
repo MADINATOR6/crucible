@@ -64,6 +64,64 @@
       "verify": ["node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"],
       "reviewer": "codex-cli",
       "report": "handoffs/GUARD-LINES-1-report.md"
+    },
+    {
+      "id": "GUARD-FIXES-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/guard-fixes",
+      "risk": "high",
+      "mergeExpected": true,
+      "owns": [
+        "scripts/team/guard.mjs",
+        "scripts/team/gate.mjs",
+        "scripts/team/core.mjs",
+        "scripts/team/ops.mjs",
+        "scripts/team/usage.mjs",
+        "scripts/team-route.mjs",
+        "scripts/test-team-route.mjs",
+        "Reference/Cloud device.md",
+        "Reference/Setup.md",
+        "handoffs/GUARD-FIXES-1-report.md"
+      ],
+      "task": "Fix the seven findings of Codex's sixth check (BATCH-REVIEW-6), the forecast from readings seconds apart, the redaction that failed open without its patterns, and the Colab login every agent could read.",
+      "verify": [
+        "node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"
+      ],
+      "reviewer": "codex-cli",
+      "report": "handoffs/GUARD-FIXES-1-report.md"
+    },
+    {
+      "id": "COLAB-USE-1",
+      "worker": "claude-code-cloud",
+      "branch": "claude/colab-use",
+      "risk": "high",
+      "mergeExpected": true,
+      "dependsOn": [
+        "GUARD-FIXES-1"
+      ],
+      "owns": [
+        "scripts/team/colab.mjs",
+        "scripts/team/cockpit.mjs",
+        "scripts/team-route.mjs",
+        "scripts/test-team-route.mjs",
+        "colab/",
+        "Reference/Colab jobs.md",
+        "Reference/quotas.yaml",
+        "Reference/Agent_Registry.yaml",
+        "Reference/Re-auth.md",
+        "Reference/Setup.md",
+        "Reference/Cloud device.md",
+        "Reference/Team map.md",
+        "Reference/Playbooks.md",
+        "EXTERNAL-TOOLS.md",
+        "handoffs/COLAB-USE-1-report.md"
+      ],
+      "task": "Make Colab useful and usable: captions and upscaling from a menu, free here or on Colab within an approved unit cap, with the files carried both ways.",
+      "verify": [
+        "node --test --test-timeout=240000 scripts/test-team-route.mjs && node scripts/team-route.mjs check"
+      ],
+      "reviewer": "codex-cli",
+      "report": "handoffs/COLAB-USE-1-report.md"
     }
   ],
   "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; a slice touching a sensitive path also waits for the owner's approval file; then the integrator merges with --no-ff"

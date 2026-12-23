@@ -24,13 +24,20 @@ Codex has checked this batch six times, and every check was BLOCK ([1](../handof
 - **Antigravity's exhausted models.** Antigravity's Claude and GPT models are at 100% until 2026-12-23T16:14:33Z. Preflight for that class says no and names `antigravity_gemini_models` (exit 4). With the clock set to 16:15:00Z it says go, so the class comes back by itself.
 - **Lessons loop.** CAPS-1's reflection wrote two candidate lessons, `x-f7cc90f5` and `x-e1a121d7` (`5674754`). The guard refused to promote either: one verify came from the same maker, the other was not held out. The store holds 9 entries, 1 verified. Retrieval serves verified entries only (`scripts/team/learn.mjs`).
 
+## State on Wed 23 Dec 2026 (no score changed)
+
+- The defects marked (d) below from Codex's sixth check, the forecast and the readable Colab login are fixed in GUARD-FIXES-1 (`1272362`, local branch `claude/guard-fixes`). It is not merged, and Codex has not checked its last five fixes. Until it merges, the lines below hold.
+- SCAN-1 is at `382d205`; its last fix round is not checked by another maker, and it is not merged.
+- COLAB-USE-1 gives Colab two ready jobs, captions and upscaling, with a unit cap per job. Not merged; no job has run on a real Colab machine.
+- The scores stay as they are until these merge after another maker's APPROVE.
+
 ## Found today, which lowered scores or held them down
 
 - Codex's sixth check: seven open findings, (d) below.
 - **The desk task never worked.** Its runs start with no repository. No tick has landed since Sun 20 Dec 15:44, and its pushes at 00:02 and 04:02 were refused (403), yet each run showed SUCCEEDED (`0b47b97`).
 - **Colab spend gap: closed on Wed 23 Dec.** COLAB-GUARD-1 is merged (`a2dd73e`) after Codex's eleventh check approved it: no Colab session starts without the owner's approval file for that job, and the usage poll asks the jobs' CLI. The scores below are from Mon 21 Dec, before the merge.
 - **CAPS-1: merged on Wed 23 Dec** (`0d12d40`) after Codex's tenth check approved it. It caps dispatches to Dots, Duet and the Gemini Agent. The scores below are from before the merge.
-- **The secret scan misses Google sign-in tokens.** Random test values shaped like `ya29.…` and `1//0…`, bare or as JSON `"access_token": "…"`, pass `guard scan`; a client secret that follows `client_secret =` is caught. A Colab login of this kind is stored on this machine (a keyring file, mode 600), and every agent here runs as root, so every agent can read it. SCAN-1 (new patterns, a change to the secrets policy that the owner approved today) is built on `claude/scan-google-tokens` (`c984133`). Codex's two reviews found 13 problems, and 12 are fixed; it is not merged.
+- **The secret scan misses Google sign-in tokens.** Random test values shaped like `ya29.…` and `1//0…`, bare or as JSON `"access_token": "…"`, pass `guard scan`; a client secret that follows `client_secret =` is caught. A Colab login of this kind is stored on this machine (a keyring file, mode 600), and every agent here runs as root, so every agent can read it. SCAN-1 (new patterns, a change to the secrets policy that the owner approved today) is built on `claude/scan-google-tokens`; it is not merged (state above).
 - **`guard diff` reads one added line at a time.** A quoted key on one added line and its value on the next pass it (Codex, SCAN-1 review 2). The whole-file scans, `guard scan` and ccx's secrets stage, catch it. The fix is in the merge gate, so it waits for the owner.
 - **The forecast is fragile.** It draws a straight line through the last two readings, even when they are 27 seconds apart, so one noisy pair gives a wild exhaustion time.
 - **A wrong commit author.** The checkout's git config named Gemini as author, so one pushed merge commit, `bdabefe`, shows Gemini although Claude made it. The setting was removed today. Its cause is unknown (no team-route code sets it). Pushed history is not rewritten.
