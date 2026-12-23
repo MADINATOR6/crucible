@@ -25,7 +25,7 @@ Fix round 1 (Codex's review 1, handoffs/GUARD-FIXES-1-review-1.md on the integra
 8. An agent whose Colab login cannot be hidden is not started; before, it ran with the login readable and said so.
 9. The result event says `spawned: false` when the agent itself did not start (missing program or interpreter), and holds `colabLogin`.
 
-Fix round 2 (Codex's review 2, handoffs/GUARD-FIXES-1-review-2.md: 4 High, 1 Medium, all fixed, not yet checked again; the cap of two review cycles is reached):
+Fix round 2 (Codex's review 2, handoffs/GUARD-FIXES-1-review-2.md: 4 High, 1 Medium, all fixed):
 
 1. `((agy -p review))` is two subshells in dash, so the text in it is also read as commands.
 2. `a[1 << 2]=3` with spaces is a subscript too. A here-document whose end word never comes is also read as commands.
@@ -33,19 +33,29 @@ Fix round 2 (Codex's review 2, handoffs/GUARD-FIXES-1-review-2.md: 4 High, 1 Med
 4. The status of `(( ))` counts as not known: neither what follows `&&` nor what follows `||` counts as run.
 5. An agent that was not started because the login could not be hidden says "could not be hidden", no longer "hidden".
 
+Fix round 3 (Codex's review 3, handoffs/GUARD-FIXES-1-review-3.md, on the owner's yes past the cap: 3 High, 1 Medium, all fixed):
+
+1. `((1)) && exit 0; REAL`: a command behind a status that is not known may end the list, so nothing after such an exit counts as a check. The same kind, found by the random comparison: `exec true` and `eval 'exit 0'` end the list, and a `{ ...; }` group is read as a group, skipped whole behind a failed command.
+2. `a[1+($(agy -p review))]=3`: what a subscript substitutes is read, also when its text is no command.
+3. `\c` in a `%b` word or in `echo -e` ends the output there, as in bash; dash's `echo` does it without `-e`, so both readings are checked.
+4. `echo 'agy -p review' | dash -c '((sh))'`: the two subshells of dash read the same input.
+
 INTENT: the gate refuses some verify commands it passed (`! true && x`) and passes some it refused (`exit 0 | x`), and accepts "- Claude will run it"; it follows what bash does. A handoff that used to lose a file now stops.
 
 TWINS: `git grep` for `split('\0')` finds the handoff's and the gate's name lists (all through gitNames now), the guard's NUL cut, and gitNames itself. The policy file's patterns are read in one place, `patterns()`. The Colab job runner starts scripts too; it gets the hidden login in the Colab slice that follows.
 
-Known limits, also in Reference/Cloud device.md, items 12 and 17:
+Known limits, the first two also in Reference/Cloud device.md, items 12 and 17:
 - a script that reaches a shell from a file or a process substitution, that another command makes, or that comes through a pipe from anything but `echo`, `printf` or a bare `cat <<E` is not read;
-- an agent that runs as root without a sandbox can undo the hidden login.
+- an agent that runs as root without a sandbox can undo the hidden login;
+- the gate reads if, while, case and function bodies as their commands in order.
 
 ## Evidence
 
 - `scripts/test-team-route.mjs`: seven new tests; on the old code all seven fail, on this one all pass.
 - `scripts/team/guard.mjs`, `scripts/team/gate.mjs`, `scripts/team/core.mjs`, `scripts/team/ops.mjs`, `scripts/team/usage.mjs`, `scripts/team-route.mjs`
 - `Reference/Cloud device.md`, `Reference/Setup.md`
+
+After fix round 3: 12,000 more random commands with sums, `eval`, `exec` and `{ }` groups; the gate never counted a check that did not run, and refused one that did run only behind a sum (163, on purpose). 858 random `printf` commands with `\c` read as bash prints them.
 
 The gate's reading was compared with bash itself: 33 fixed commands and 3,000 random ones (true, false, exit with and without a number, `!`, brackets, pipes, bash -c) ran in bash with a stand-in check that leaves a mark, and the gate agreed on every one. Codex's sandbox was tried on the hidden login: it could not read the file, unmount the empty one, or reach the file through /proc.
 
@@ -64,4 +74,4 @@ Status: done
 Worker: claude-code-cloud
 Branch: claude/guard-fixes
 Commit: integrator
-Untested: fix round 2 by another maker (next owner: Codex, after the owner's yes to a third check). Codex itself worked twice with its login file hidden this way (its two reviews).
+Untested: fix round 3 by another maker (next owner: Codex). Codex itself worked three times with its login file hidden this way (its reviews).

@@ -139,7 +139,7 @@ export function shellList(s) {
     if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
     if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> and &>> redirect both streams
     if (c === '[' && w !== null && !quoted && /^[A-Za-z_]\w*$/.test(w)) { // a[1 << 2]=x: a subscript, no here-document
-      const m = /^\[[^\]]*\](?=\+?=)/.exec(s.slice(i, i + 4096)); if (m) { (words.sums ||= []).push(m[0].slice(1, -1)); w += m[0]; i += m[0].length; continue; }
+      const m = /^\[[^\]]*\](?=\+?=)/.exec(s.slice(i, i + 4096)); if (m) { for (const x of inText(m[0])) sub(x); (words.sums ||= []).push(m[0].slice(1, -1)); w += m[0]; i += m[0].length; continue; }
     }
     if (c === '<' || c === '>') {
       if (w !== null && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(w)) w = null; // the 2 of 2>, the {fd} of {fd}>
@@ -175,7 +175,7 @@ function toolRules(v) {
 // Where a command's own name stands: past reserved words (if, then, do, !, {, function name), assignments (X=1) and
 // wrappers (env, timeout 60, nice -n 5, nohup, xargs ...) with their dashed and numeric options.
 const WRAPPER = /^(?:env|timeout|nice|nohup|exec|command|builtin|stdbuf|time|sudo|xargs|setsid|ionice|chrt|taskset|unbuffer)$/;
-const RESERVED = new Set(['!', '{', '}', '[[', ']]', 'if', 'then', 'elif', 'else', 'fi', 'do', 'done', 'while', 'until', 'for', 'in', 'case', 'esac', 'select', 'function', 'coproc']);
+export const RESERVED = new Set(['!', '{', '}', '[[', ']]', 'if', 'then', 'elif', 'else', 'fi', 'do', 'done', 'while', 'until', 'for', 'in', 'case', 'esac', 'select', 'function', 'coproc']);
 const ASSIGN = /^[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=/;
 const base = (w) => String(w ?? '').replace(/^.*[\\/]/, '');
 export function commandAt(ws) {
@@ -272,22 +272,28 @@ function commandFullAccess(ws, structure = true) {
 export function saidTo(items, n) {
   const from = items[n - 1] === '|' ? items[n - 2] : null; if (!Array.isArray(from)) return null;
   const at = commandAt(from); let words = from.slice(at + 1); const name = base(from[at]);
-  if (name === 'echo') { while (/^-[neE]+$/.test(words[0] || '')) words = words.slice(1); return [unescaped(words.join(' '))]; }
+  let e; if (name === 'echo') { while (/^-[neE]+$/.test(words[0] || '')) { if (/e/.test(words[0])) e = true; if (/E/.test(words[0])) e = false; words = words.slice(1); } const all = words.join(' '), cut = upToC(all); return e ? [cut.text] : [...new Set([unescaped(all), cut.text])]; } // dash's echo reads \c without -e too
   if (name === 'cat' && from.stdin != null && words.every((w) => w.startsWith('-'))) return [from.stdin];
   if (name !== 'printf') return null;
   if (words[0] === '--') words = words.slice(1);
   const format = words.shift() ?? ''; let text = '';
-  for (let left = -1; words.length !== left;) { left = words.length; text += filled(format, words); if (!words.length) break; }
+  for (let left = -1; words.length !== left;) { left = words.length; const f = filled(format, words); text += f.text; if (f.ended || !words.length) break; }
   return [text];
 }
 // printf's format with its words filled in, cut to a precision (%.3s) and padded to a width, as printf does.
-const filled = (format, words) => format.replace(/%%|%([-+ #0]*)(\*|\d+)?(?:\.(\*|\d*))?([A-Za-z])|\\(?:[nt\\]|x[0-9a-fA-F]{1,2}|0?[0-7]{1,3})/g, (m, flags, width, cut, kind) => {
+// A \c in a %b word ends all output there.
+const filled = (format, words) => { let ended = false, text = '', from = 0; const re = /%%|%([-+ #0]*)(\*|\d+)?(?:\.(\*|\d*))?([A-Za-z])|\\(?:[nt\\]|x[0-9a-fA-F]{1,2}|0?[0-7]{1,3})/g, one = (m, flags, width, cut, kind) => {
   if (m === '%%') return '%'; if (m[0] === '\\') return unescaped(m);
   const number = (x) => (x === '*' ? parseInt(words.shift(), 10) || 0 : Number(x || 0));
   const wide = width === undefined ? 0 : number(width), most = cut === undefined ? -1 : number(cut); let t = words.shift() ?? '';
-  if (kind === 'b') t = unescaped(t); if (kind === 'c') t = t.slice(0, 1); if (most >= 0 && 'sbq'.includes(kind)) t = t.slice(0, most);
+  if (kind === 'b') ({ text: t, ended } = upToC(t)); if (kind === 'c') t = t.slice(0, 1); if (most >= 0 && 'sbq'.includes(kind)) t = t.slice(0, most);
   return wide < 0 || flags.includes('-') ? t.padEnd(Math.min(Math.abs(wide), 4096)) : t.padStart(Math.min(wide, 4096));
-});
+};
+  for (let m; !ended && (m = re.exec(format)); from = re.lastIndex) text += format.slice(from, m.index) + one(...m);
+  return { text: ended ? text : text + format.slice(from), ended };
+};
+// Text up to its \c, where echo -e and %b stop, with its escapes read.
+const upToC = (t) => { const m = /^((?:[^\\]|\\(?!c)[^])*?)\\c/.exec(t); return { text: unescaped(m ? m[1] : t), ended: !!m }; };
 const unescaped = (t) => t.replace(/\\(?:([nt\\])|x([0-9a-fA-F]{1,2})|0?([0-7]{1,3}))/g, (m, c, x, o) => (c ? { n: '\n', t: '\t', '\\': '\\' }[c] : String.fromCharCode((x ? parseInt(x, 16) : parseInt(o, 8)) & 255)));
 export function fullAccess(argv) {
   // A string is a command line, read as sh reads it; an array is the argv the CLI gets.
@@ -310,7 +316,7 @@ export function fullAccess(argv) {
         if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
         const hit = walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit;
       }
-      for (const text of ws.sums || []) { const inner = shellList(text); const hit = inner && walk(inner, depth + 1, []); if (hit) return hit; } // a sum sh cannot read as commands runs none
+      for (const text of ws.sums || []) { const inner = shellList(text); const hit = inner && walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit; } // a sum sh cannot read as commands runs none
     }
     return null;
   };

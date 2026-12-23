@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { ROOT, git, gitNames, tryGit, sha256, readEvents, writeEvent, now } from './core.mjs';
 import { registry, policy } from './route.mjs';
-import { scanDiff, scanText, protectedPaths, ownedUnder, shellList, commandAt, scriptsIn, saidTo, SHELL } from './guard.mjs';
+import { scanDiff, scanText, protectedPaths, ownedUnder, shellList, commandAt, RESERVED, scriptsIn, saidTo, SHELL } from './guard.mjs';
 import { ownerApprovals } from './usage.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -104,22 +104,42 @@ export const isOwned = (path, owns) => owns.some((o) => path === o || (o.endsWit
 // ponytail: if, while and case are read as their commands in order (`if false; then npm test; fi` counts as a check),
 // and the gate cannot tell whether a real command checks the slice: the reviewer reads the verify list.
 const NOOP = /^(?:true|:|echo|printf)$/;
+// A command after && or || behind a status that cannot be worked out (a sum) may or may not run: it is no check, and an exit
+// there may end the list, so nothing after it counts either.
 export const checksNothing = (cmd) => { const r = runList(shellList(String(cmd)), 0); return !r || !r.real; };
-// The index of the ) that closes the group open at k (k at its "(", or inside it).
-const closing = (items, k) => { let d = 0; for (let j = k + 1; j < items.length; j++) { if (items[j] === '(') d++; else if (items[j] === ')') { if (!d) return j; d--; } } return items.length; };
+const opens = (it) => it === '(' || it === '{';
+// The index of the ) or } that closes the group open at k.
+const closing = (items, k) => { let d = 0; for (let j = k + 1; j < items.length; j++) { if (opens(items[j])) d++; else if ((items[j] === ')' || items[j] === '}')) { if (!d) return j; d--; } } return items.length; };
+// shellList leaves { and } as words of their commands; here they stand alone, as ( and ) do.
+const braced = (items) => {
+  let open = 0; const split = (it) => {
+    if (typeof it === 'string') return [it];
+    if (it[0] === '}' && open) { open--; return ['}']; }
+    const at = it.findIndex((w) => !RESERVED.has(w) || w === '{'); if (it[at] !== '{') return [it];
+    open++; const rest = Object.assign(it.slice(at + 1), { subs: it.subs, stdin: it.stdin });
+    return [...(at ? [it.slice(0, at)] : []), '{', ...(rest.length || rest.subs || rest.stdin != null ? split(rest) : [])];
+  };
+  return items && items.flatMap(split);
+};
 const turned = (status) => (status === null ? null : status ? 0 : 1);
-function runList(items, depth) {
-  if (!items) return null;
-  let status = 0, before = 0, run = true, sub = 0, neg = false; const groups = []; // groups: for each open ( its pipeline's ! and the status before it
+function runList(list, depth) {
+  const items = braced(list); if (!items) return null;
+  let status = 0, before = 0, run = true, neg = false;
+  // For each open group its pipeline's !, the status before it, where it closes, and whether it is a shell of its own: ( ) is, and so is a { } in a pipeline or before &.
+  const groups = [];
   const inner = (script) => (depth < 3 ? runList(shellList(script), depth + 1) : { real: true });
+  let maybe = false; // the next command stands behind a status that is not known
   for (let k = 0; k < items.length; k++) {
     const it = items[k];
     if (typeof it === 'string') {
-      if (!['(', ')', '|'].includes(it)) neg = false; // a ! holds for its own pipeline
-      if (it === '&&') run = status === 0; else if (it === '||') run = status !== 0 && status !== null; // null: not known, so neither counts as run
-      else if (it === '(') { if (run) { sub++; if (items[k - 1] === '|') status = before; else before = status; groups.push([neg, before]); neg = false; } else k = closing(items, k); }
-      else if (it === ')') { if (sub) { sub--; [neg, before] = groups.pop(); if (neg && items[k + 1] !== '|') status = turned(status); run = true; } }
-      else if (it !== '|') run = true;
+      if (!['(', ')', '{', '}', '|'].includes(it)) neg = false; // a ! holds for its own pipeline
+      if (it === '&&' || it === '||') { maybe = status === null; run = maybe || (it === '&&') === (status === 0); }
+      else if (it === '(' || it === '{') {
+        const end = closing(items, k), own = it === '(' || items[k - 1] === '|' || ['|', '&'].includes(items[end + 1]);
+        if (run && maybe && !own) return { real: false, status: null, ended: true }; // an exit in it would end the list
+        if (run && !maybe) { if (items[k - 1] === '|') status = before; else before = status; groups.push({ neg, before, end, own }); neg = false; } else k = end;
+      } else if (it === ')' || it === '}') { if (groups.length) { ({ neg, before } = groups.pop()); if (neg && items[k + 1] !== '|') status = turned(status); run = true; maybe = false; } }
+      else if (it !== '|') { run = true; maybe = false; }
       continue;
     }
     if (!run) continue;
@@ -127,21 +147,24 @@ function runList(items, depth) {
     const piped = items[k - 1] === '|', pipes = items[k + 1] === '|';
     if (!piped) { before = status; neg = false; for (const w of it) { if (w !== '!') break; neg = !neg; } }
     const set = (x) => { status = neg && !pipes ? turned(x) : x; };
-    for (const s of it.subs || []) { const r = inner(s); if (!r || r.real) return r; }
-    const at = commandAt(it); if (at >= it.length) { if (items[k + 1] !== '(') set(0); continue; }
+    for (const s of it.subs || []) { const r = inner(s); if (!r || (r.real && !maybe)) return r; }
+    const at = commandAt(it); if (at >= it.length) { if (!opens(items[k + 1])) set(0); continue; }
+    const alone = !piped && !pipes && items[k + 1] !== '&'; // in the list's own shell, so an exit there ends it
     if (it[at].startsWith('((')) { set(null); continue; } // a sum: its status is not worked out, and dash reads two subshells
     const name = it[at].replace(/^.*[\\/]/, '');
-    const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin }), (piped && saidTo(items, k)) || []) : [];
-    if (scripts.length) { for (const s of scripts) { const r = inner(s); if (!r || r.real) return r; set(r.status); } continue; }
-    if (NOOP.test(name) || (name === 'cat' && it.stdin != null && it.slice(at + 1).every((w) => w.startsWith('-')))) { set(0); continue; } // cat <<E only repeats its text
-    if (name === 'false') { set(1); continue; }
-    if (name === 'exit') {
-      const code = /^\d+$/.test(it[at + 1] || '') ? Number(it[at + 1]) : piped ? before : status; // a bare exit gives the status before its pipeline
-      if (piped || pipes || items[k + 1] === '&') { set(code); continue; } // a subshell of its own
-      if (!sub) return { real: false, status: code };
-      k = closing(items, k) - 1; status = code; continue; // on to the ) that ends the subshell
-    }
-    return { real: true };
+    const scripts = SHELL.test(name) || name === 'eval' ? scriptsIn(Object.assign(it.slice(at), { stdin: it.stdin }), ((piped && saidTo(items, k)) || []).slice(0, 1)) : [];
+    let code; // the status of a command that checks nothing; undefined: a check
+    let ends = name === 'exit' || it.slice(0, at).includes('exec'); // exit, exec true, eval 'exit 0'
+    if (scripts.length) for (const s of scripts) { const r = inner(s); if (!r) return r; if (r.real) { code = undefined; break; } code = r.status; ends ||= name === 'eval' && r.ended === true; }
+    else if (NOOP.test(name) || (name === 'cat' && it.stdin != null && it.slice(at + 1).every((w) => w.startsWith('-')))) code = 0; // cat <<E only repeats its text
+    else if (name === 'false') code = 1;
+    else if (name === 'exit') code = /^\d+$/.test(it[at + 1] || '') ? Number(it[at + 1]) : piped ? before : status; // a bare exit gives the status before its pipeline
+    if (code === undefined) { if (!maybe) return { real: true }; status = null; if (!ends) continue; } // it may have run, with any status
+    if (!ends || !alone) { set(maybe ? null : code); continue; } // a pipeline's part is a subshell of its own
+    if (maybe) code = null;
+    while (groups.length && !groups.at(-1).own) groups.pop();
+    if (!groups.length) return { real: false, status: code, ended: true };
+    k = groups.at(-1).end - 1; status = code; // on to the end of the shell it ends
   }
   return { real: false, status };
 }
