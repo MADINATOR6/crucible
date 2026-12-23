@@ -76,10 +76,11 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 .sheet{background:var(--paper);padding:28px 24px 20px;box-shadow:0 1px 5px #0005}
 .sheet h2{font-size:38px;margin-bottom:10px}
 textarea{width:100%;height:452px;border:0;padding:0;resize:vertical;background:repeating-linear-gradient(#0000 0 27px,#1c433426 27px 28px) local;font-size:16px;line-height:28px;font-weight:500}
-.go{display:flex;align-items:center;gap:14px;margin-top:14px;font-weight:600}
-#copy,.fine button{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
-#copy:hover{background:#ff8437}
-#copy:active{transform:translateY(2px)}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;font-weight:600}
+#share,#copy,.fine button{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
+#share:not([hidden])~#copy{background:#13251c1a}
+#share:hover,#copy:hover{background:#ff8437}
+#share:active,#copy:active{transform:translateY(2px)}
 #changed{background:#ffe3c9;padding:10px 12px;margin-bottom:10px;font-weight:550}
 .fine button{min-height:44px;padding:0 12px;margin:6px 6px 0 0}#stay{background:#13251c1a}
 .side{display:grid;gap:12px}
@@ -157,7 +158,7 @@ footer{margin-top:22px;font-weight:600}
       <h2>Docket for the first call</h2>
       <p class="fine" id="changed" hidden>The fence has changed since you wrote here. <button id="renew">Put the new numbers in</button> <button id="stay">Keep my words</button></p>
       <textarea id="text" aria-label="Your docket, you can edit it" spellcheck="false"></textarea>
-      <div class="go"><button id="copy">Copy the docket</button><span role="status" id="copied"></span></div>
+      <div class="go"><button id="share" hidden>Send the docket</button><button id="copy">Copy</button><span role="status" id="copied"></span></div>
     </div>
   </div>
   <div class="side">
@@ -625,6 +626,9 @@ addEventListener('resize', grow); document.fonts.ready.then(grow);
 $('renew').onclick = () => { write(true); area.focus(); }; $('stay').onclick = () => { kept = wrote2; $('changed').hidden = true; area.focus(); };
 area.addEventListener('input', () => { grow(); $('copied').textContent = ''; });
 $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(area.value); ok = true; } catch { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.'; };
+// Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
+const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the docket' : 'Copy';
+$('share').onclick = () => { if (shares) navigator.share({ text: area.value }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(area.value); } };
 $('snaps').innerHTML = SNAPS.map(([say]) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox"><span>${say}</span></div></label>`).join('');
 $('docket').addEventListener('change', e => { if (e.target !== area) write(); });
 $('rules').textContent = `Example settings on this page: panels up to ${SAMPLE.spans['Timber palings']} m (timber) and ${SAMPLE.spans['Steel sheets']} m (steel), one gate of ${SAMPLE.gateWidth} m, heights ${SAMPLE.heights.join(' and ')} m.`;

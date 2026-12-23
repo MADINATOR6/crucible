@@ -23,8 +23,8 @@ iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
 <h1 class="big" data-from="2.6" data-to="5.05">Now your customer pulls a&nbsp;peg. The&nbsp;fence follows.</h1>
 <h1 class="big" data-from="5.1" data-to="7.1">They pick timber or&nbsp;steel.</h1>
 <h1 class="big" data-from="7.15" data-to="8.95">Old fence out? One&nbsp;tap.</h1>
-<h1 class="board" data-from="9.05" data-to="10.95" data-way="cut">They copy it and text&nbsp;it to&nbsp;you.</h1>
-<section id="phone" data-from="10.95" data-to="14.1" data-way="cut"><b>Customer</b><p class="msg" id="land"></p></section>
+<h1 class="board" data-from="9.05" data-to="10.4" data-way="cut">They press Send. You&nbsp;have&nbsp;it.</h1>
+<section id="phone" data-from="10.4" data-to="14.1" data-way="cut"><b>From your website</b><p class="msg" id="land"></p></section>
 <section class="end" data-from="14.1" data-way="cut">Know the job before you start the&nbsp;ute.<p>Your name. Your panel sizes. The&nbsp;price stays with&nbsp;you.</p><span class="do">Reply and I’ll make&nbsp;yours.</span><small>Lomandra Fence &amp; Gate is an example, not a real business.</small></section>
 <script src="../tools/film.js"></script>
 <script>
@@ -38,16 +38,16 @@ film({ seconds: 17.6, size: [1080, 1920], date: '2027-02-12T09:30:00',
     { from: 5.55, to: 5.67, at: () => app.point('[data-v="Steel sheets"]') },
     { from: 7.55, to: 7.67, at: () => app.point('[data-flip="old"]') },
     { from: 8.85, to: 8.95, at: () => app.point('#peek em') },
-    { from: 10.65, to: 10.78, at: () => app.point('#copy') },
+    { from: 10.05, to: 10.18, at: () => app.point('#share') },
     { from: 15.1, to: 16.6, at: () => app.point(peg(3)), by: () => [36, -8] }],
   draw(t) {
     veil.style.transform = `translateY(${-100 * ramp(t, 2.3, 2.7)}%)`;
     if (first) { first = false; $('.head').style.visibility = 'hidden'; }
     if (t >= 14.1 && !back) { back = true; app.win.scrollTo({ top: 0, behavior: 'instant' }); }
-    if (t > 9.6 && t < 10.6) app.win.scrollTo({ top: $('#copy').getBoundingClientRect().bottom + app.win.scrollY - lerp(740, 590, ramp(t, 9.6, 10.3)), behavior: 'instant' });
+    if (t > 9.25 && t < 10.3) app.win.scrollTo({ top: $('#share').getBoundingClientRect().bottom + app.win.scrollY - lerp(740, 590, ramp(t, 9.25, 9.75)), behavior: 'instant' });
     const near = ramp(t, 2.4, 3.1) - ramp(t, 4.55, 5.1);
     if (t >= 14.1) app.zoom(1, [0, 0], 0, 268); else app.zoom(1 + near * .32, [250, 300]);
-    if (t >= 10.9 && !land.childElementCount) for (const l of lines()) land.append(Object.assign(document.createElement('span'), { textContent: l }));
-    [...land.children].forEach((e, i) => { const k = ramp(t, 11.05 + i * .32, 11.25 + i * .32); e.style.opacity = k; e.style.translate = `0 ${(1 - k) * 12}px`; });
+    if (t >= 10.38 && !land.childElementCount) for (const l of lines()) land.append(Object.assign(document.createElement('span'), { textContent: l }));
+    [...land.children].forEach((e, i) => { const k = ramp(t, 10.5 + i * .3, 10.7 + i * .3); e.style.opacity = k; e.style.translate = `0 ${(1 - k) * 12}px`; });
   } });
 </script></body></html>

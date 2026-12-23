@@ -16,6 +16,7 @@ const { chromium } = await (async () => { try { return createRequire(path.join(r
 // Runs in every frame before the page's own code. One clock for all frames, kept by the topmost one.
 function takeClock(startDate) {
   const real = { raf: window.requestAnimationFrame.bind(window), Date: window.Date }, top = window.top === window;
+  try { Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} }); } catch {}   // a phone has a share menu; here it answers and nothing leaves the picture
   if (top) window.__film = { now: 0, start: startDate, frames: [], skip: false, id: 1 };
   const T = window.top.__film, me = { w: window, raf: [], timers: [], seen: new Map(), drew: false }; T.frames = T.frames.filter(f => f.w !== window && f.w.parent); T.frames.push(me);
   performance.now = () => T.now;

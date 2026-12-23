@@ -126,6 +126,8 @@ Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the f
 
 A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 
+**Send first, copy second.** On a phone the request leaves by one "Send" button that opens the phone's own share menu (`navigator.share`, else a text message with the words filled in); nothing goes anywhere until the customer presses send in their own app. Copy stays beside it for a desk and for frames that forbid sharing. Every test viewer of the films named copy, change app, paste as the weak spot. The pattern is in `projects/demos/fence-line/index.html` (look for `share`).
+
 ### A film of the demo
 
 A demo needs somebody who opens it. A film of 12 to 17 seconds plays by itself, can be shown on your own phone, and says in the first second whose trouble this is. `film.html` in each demo folder is that film, a page of its own around the demo:
@@ -137,7 +139,7 @@ It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a sec
 1. **It speaks to the owner,** not to the owner's customers: their trouble in the words that land in their inbox, the page doing its one thing under a finger, the message on their phone, one sentence and one request. The question of the opening is the one the end answers.
 2. **Words never lie on busy parts of the page.** Open on a plain board from the page's own world and let it lift off the picture; hide the page's own headline while yours stands there.
 3. **Zoom until it can be read on a phone,** and look whether a line is cut off at the edge.
-4. **It shows only what the page can do.** The demo pages send nothing: the customer copies the text and sends it. Test viewers noticed at once when a film skipped that step, so show the tap on the copy button, then the message arriving: three to five large lines, read from the page by code, not the whole letter. A price is the owner's own, say so or leave it out. No savings, no customers, no numbers that are not on the page. The last picture says that the business is an example.
+4. **It shows only what the page can do.** The page itself sends nothing: "Send" opens the phone's share menu and the customer sends from their own app. Test viewers noticed at once when a film skipped that step, so show the tap on "Send", then the message arriving: three to five large lines, read from the page by code, not the whole letter. A price is the owner's own, say so or leave it out. No savings, no customers, no numbers that are not on the page. The last picture says that the business is an example.
 5. **It has no sound.** Add licensed music only when it is posted as an advert.
 6. **Let a stranger see it** who knows neither the demo nor your plan: another AI gets the film as pictures, two a second, and answers which trade it is for after one second, what it does for the owner and when that was clear, what could not be read, what looks untrue, and the one change that would help most. Repair once.
 7. A film is a sales message like any other: section 7 decides whether you may send it.
