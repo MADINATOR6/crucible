@@ -76,6 +76,7 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 .sheet{background:var(--paper);padding:28px 24px 20px;box-shadow:0 1px 5px #0005}
 .sheet h2{font-size:38px;margin-bottom:10px}
 textarea{width:100%;height:452px;border:0;padding:0;resize:vertical;background:repeating-linear-gradient(#0000 0 27px,#1c433426 27px 28px) local;font-size:16px;line-height:28px;font-weight:500}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px 12px;margin-top:16px;font-size:15px;font-weight:600}.who input{display:block;width:100%;height:46px;margin-top:3px;border:0;border-bottom:2px solid #1c4334;border-radius:0;padding:0 2px;background:#1c43340d;font-size:16px;font-weight:500}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;font-weight:600}
 #share,#copy,.fine button{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
 #share:not([hidden])~#copy{background:#13251c1a}
@@ -158,6 +159,7 @@ footer{margin-top:22px;font-weight:600}
       <h2>Docket for the first call</h2>
       <p class="fine" id="changed" hidden>The fence has changed since you wrote here. <button id="renew">Put the new numbers in</button> <button id="stay">Keep my words</button></p>
       <textarea id="text" aria-label="Your docket, you can edit it" spellcheck="false"></textarea>
+      <div class="who" role="group" aria-label="So they can call you back"><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div>
       <div class="go"><button id="share" hidden>Send the docket</button><button id="copy">Copy</button><span role="status" id="copied"></span></div>
     </div>
   </div>
@@ -612,11 +614,14 @@ $('peek').onclick = () => $('docket').scrollIntoView({ behavior: calm.matches ? 
 
 // ---- the docket: plain text, yours to change
 let wrote = '', kept = ''; const area = $('text');
+// Who is asking stands in its own three fields, is stored nowhere and leads the message only when something was typed.
+const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + area.value;
+area.addEventListener('copy', e => { if (area.selectionEnd - area.selectionStart === area.value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole sheet copied by hand brings the name along
 const SNAPS = [['The whole line from one end', 'whole line'], ['Where the gate goes', 'gate spot'], ['The ground up close: slope, rock, roots', 'ground'], ['The way in for a ute', 'way in']];
 function docket() {
   const have = [...document.querySelectorAll('#snaps input')].map((b, i) => b.checked && SNAPS[i][1]).filter(Boolean), sides = q.runs.map(m1).join(' + ');
   return [`${SAMPLE.business.toUpperCase()}`, `A guide for the first call, not a quote`, ``, `Fence: ${s.material.toLowerCase()}, ${s.height} m high`, `Line: ${m1(q.total)} m${q.runs.length > 1 ? ` in ${q.runs.length} sides (${sides})` : ''}${q.closed ? ', closed all round' : ''}`, `About ${q.posts} posts, ${q.panels} panels, ${q.corners} ${q.corners === 1 ? 'corner' : 'corners'}`,
-    `Gate: ${q.gate ? `one, ${SAMPLE.gateWidth} m wide, in side ${q.gate.i + 1}, ${m1(q.gate.lo)} m from its start` : s.gate ? 'wanted, but no side is long enough yet' : 'none'}`, `Ground: ${s.slope === 'Flat' ? 'flat' : (s.slope === 'Gentle' ? 'gentle' : 'steep') + ' slope. The installer decides on site whether panels are stepped or raked.'}`, `Rock: ${document.querySelector('[name=rock]:checked').value}`, `Old fence to take away: ${s.old ? 'yes. Fibro (cement sheet)? It may contain asbestos: ' : 'no'}`, `Photos I have: ${have.length ? have.join(', ') : 'none yet'}`, `My suburb and best time to call: `,
+    `Gate: ${q.gate ? `one, ${SAMPLE.gateWidth} m wide, in side ${q.gate.i + 1}, ${m1(q.gate.lo)} m from its start` : s.gate ? 'wanted, but no side is long enough yet' : 'none'}`, `Ground: ${s.slope === 'Flat' ? 'flat' : (s.slope === 'Gentle' ? 'gentle' : 'steep') + ' slope. The installer decides on site whether panels are stepped or raked.'}`, `Rock: ${document.querySelector('[name=rock]:checked').value}`, `Old fence to take away: ${s.old ? 'yes. If it is fibro (cement sheet), it may contain asbestos.' : 'no'}`, `Photos I have: ${have.length ? have.join(', ') : 'none yet'}`,
     ...(SAMPLE.showOwnerPrice && q.total ? [`Example range: AUD ${Math.round(q.total * SAMPLE.pricePerM[0])} to ${Math.round(q.total * SAMPLE.pricePerM[1])}. Gate, old fence removal and slope not included. Not a quote.`] : []), ``, `This is a sketch, not a survey. The boundary and underground services must be checked before digging. The price comes after the site check.`].join('\n');
 }
 function write(force) { const text = docket(); if (text === wrote && !force) return; const mine = area.value !== wrote; if (mine && !force) { $('changed').hidden = kept === text; wrote2 = text; return; } wrote = text; area.value = text; grow(); $('changed').hidden = true; kept = ''; $('copied').textContent = ''; }
@@ -625,10 +630,10 @@ function grow() { area.style.height = 'auto'; area.style.height = area.scrollHei
 addEventListener('resize', grow); document.fonts.ready.then(grow);
 $('renew').onclick = () => { write(true); area.focus(); }; $('stay').onclick = () => { kept = wrote2; $('changed').hidden = true; area.focus(); };
 area.addEventListener('input', () => { grow(); $('copied').textContent = ''; });
-$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(area.value); ok = true; } catch { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.'; };
+$('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.'; };
 // Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the docket' : 'Copy';
-$('share').onclick = () => { if (shares) navigator.share({ text: area.value }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(area.value); } };
+$('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
 $('snaps').innerHTML = SNAPS.map(([say]) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox"><span>${say}</span></div></label>`).join('');
 $('docket').addEventListener('change', e => { if (e.target !== area) write(); });
 $('rules').textContent = `Example settings on this page: panels up to ${SAMPLE.spans['Timber palings']} m (timber) and ${SAMPLE.spans['Steel sheets']} m (steel), one gate of ${SAMPLE.gateWidth} m, heights ${SAMPLE.heights.join(' and ')} m.`;
