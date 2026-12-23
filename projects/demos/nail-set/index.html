@@ -20,7 +20,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 #mast{position:absolute;left:32px;right:32px;top:8px;height:calc(var(--m)*.72);pointer-events:none}
 #slot{position:absolute;left:32px;right:92px;top:calc(var(--m)*.72 + 4px);bottom:258px;pointer-events:none}
 #nails button{position:absolute;touch-action:none;border-radius:40% 40% 46% 46%;cursor:none}
-#say{position:absolute;left:34px;top:calc(var(--m) + 16px);width:206px;margin:0;font-size:19px;line-height:1.32;font-weight:450}
+#say{position:absolute;pointer-events:none;left:34px;top:calc(var(--m) + 16px);width:206px;margin:0;font-size:19px;line-height:1.32;font-weight:450}
 #cut{position:absolute;right:28px;top:calc(var(--m) + 14px);display:grid;gap:6px;justify-items:end}#cut>div{display:grid;justify-items:end}
 #cut p{margin:0;font-size:15px;line-height:1.3;text-align:right;white-space:nowrap}#cut b{font-weight:600}
 .kinds{display:grid;grid-template-columns:repeat(3,52px);justify-items:center;align-items:end}
@@ -412,7 +412,7 @@ function spread(n, dt) { const f = n.film; let least = 1; const k = n.flow ? 1 -
   for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const o = j * GX + i, h = f[o]; const m = Math.max(i ? f[o - 1] : 0, i < GX - 1 ? f[o + 1] : 0, j ? f[o - GX] : 0, j < GZ - 1 ? f[o + GX] : 0); let v = h; if (m > h && (n.flow || h > .3)) v = h + (m - h) * k; if (v > .25) v = Math.min(1, v + lift * v); f[o] = v; if (v < least) least = v; } n.stale = true; return least; }
 const STROKES = [[0, .0, .34], [-.62, .30, .66], [.62, .62, .98]];   // the way it is done: once down the middle, then each side
 function auto(n, delay = 0, slow = 1) { n.path = { t: -delay, slow, at: -1 }; }
-function remember() { past.push(JSON.stringify({ ...set, mine: PARTS.filter(own) })); if (past.length > 60) past.shift(); }
+function remember() { past.push(JSON.stringify({ ...set, tone: SAMPLE.tone, mine: PARTS.filter(own) })); if (past.length > 60) past.shift(); }
 function setNail(i, want, how = {}) { if (!how.quiet) remember(); set.nails[i] = want && { ...want }; const n = nails[i]; if (n) { dip(n, want); n.grow.set(want ? 1 : 0, [4.6, .8]); growing.add(n); } }
 const paintWith = () => brush.polish === 'Bare' ? null : { ...brush };
 function placeOn(n, u, t, up = 0, out = tip.to) {   // a point on the nail, in the table's world
@@ -433,7 +433,7 @@ function strokeEnd(tap) { if (!lead) return; if (tap || !lead.begun) paintNail(l
 function paintNail(i) { setNail(i, paintWith()); if (nails[i]) { calm.matches ? settle(nails[i]) : auto(nails[i]); busy = nails[i]; } done(i); }
 let busy = null;
 function paintAll() { const w = paintWith(); remember(); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); L.drop(...BRUSH); L.mine(...NAILS); changed(); }
-function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p); put(o); L.drop(...PARTS.filter(k => !o.mine.includes(k))); L.mine(...o.mine); last = null; say('Undone. ' + timeWords()); changed(); }
+function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p); put(o); tone(o.tone); L.drop(...PARTS.filter(k => !o.mine.includes(k))); L.mine(...o.mine); last = null; say('Undone. ' + timeWords()); changed(); }
 function put(o) { const was = set.nails; for (let i = 0; i < 10; i++) if (JSON.stringify(was[i]) !== JSON.stringify(o.nails[i])) { set.nails[i] = o.nails[i]; const n = nails[i]; if (n) { dip(n, o.nails[i]); n.grow.set(o.nails[i] ? 1 : 0, [4.6, .8]); growing.add(n); if (calm.matches) settle(n); else { n.film.fill(.45); n.flow = true; } } } set.shape = o.shape; set.length = o.length; cut(); }
 function cut() { SHAPES.forEach((x, i) => mix3[i].set(x === set.shape ? 1 : 0, PRESS)); free.set(FREE[set.length], PRESS); }
 
@@ -456,7 +456,7 @@ TIPS.forEach(o => { const v = o.art || o.finish; button($(o.art ? 'design' : 'fi
 const OUTLINE = { Round: 'M-9 12V-1C-9 -9 -5 -13 0 -13S9 -9 9 -1V12Q0 19 -9 12Z', Almond: 'M-9 12V1C-9 -7 -4 -16 0 -16S9 -7 9 1V12Q0 19 -9 12Z', Square: 'M-9 12L-8 -10Q-8 -13 -5 -13H5Q8 -13 8 -10L9 12Q0 19 -9 12Z' }, LONG = { Short: -3, Medium: -10, Long: -18 };
 for (const x of SHAPES) button($('shape'), `${x} shape for all ten`, `<svg viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { remember(); set.shape = x; cut(); say(`${x}. ${timeWords()}`); L.mine('shape'); changed(); }).dataset.shape = x;
 for (const x of Object.keys(LONG)) button($('length'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { remember(); set.length = x; cut(); say(`${x}. ${timeWords()}`); L.mine('length'); changed(); }).dataset.length = x;
-const tones = document.querySelector('.tones'); const tone = i => { SAMPLE.tone = i; if (s) uSkin.value.set(SAMPLE.tones[i]), uBed.value.copy(bedOf(SAMPLE.tones[i])); }; SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { tone(i); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
+const tones = document.querySelector('.tones'); const tone = i => { SAMPLE.tone = i; if (s) uSkin.value.set(SAMPLE.tones[i]), uBed.value.copy(bedOf(SAMPLE.tones[i])); }; SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { if (i !== SAMPLE.tone) remember(); tone(i); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
 const bedOf = t => new THREE.Color(t).lerp(new THREE.Color('#f0a08f'), .42);
 for (let i = 0; i < 10; i++) { const b = button($('nails'), '', '', null); b.dataset.i = i; let from = null;
   b.addEventListener('pointerdown', e => { if (e.button || !s) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); strokeStart(i, e); hush(); });

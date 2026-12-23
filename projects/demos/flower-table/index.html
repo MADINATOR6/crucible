@@ -127,7 +127,7 @@ output{display:block}
 #fix .link{color:var(--ink);display:block}
 .row .hint{margin:0 0 6px}
 .sub .hint{margin-top:-2px}
-#nobody{margin-top:10px;font-size:16px;line-height:1.3}
+#eg,#nobody{margin-top:10px;font-size:16px;line-height:1.3}
 #nobody:not([hidden])+.go{margin-top:2px}
 .go{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:14px}
 #share,#copy{min-height:54px;font-weight:700;font-size:19px;padding:0 22px;transition:transform .12s}
@@ -234,6 +234,7 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
   <div class="who" role="group" aria-label="So the florist can answer you"><label>Name<input id="who-name" autocomplete="name" maxlength="120"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="120"></label><label>Suburb or venue of the wedding<input id="who-place" autocomplete="off" maxlength="120"></label></div>
   <div id="card"><span id="from"></span><output id="msg" aria-live="off"></output></div>
   <div id="fix" hidden><span id="fix-text"></span><button class="link" id="fix-go">Take me there</button></div>
+  <p id="eg">This is an example. Nothing in it is your choice yet.</p>
   <p id="nobody">No name or phone in it yet. <button class="link" id="nobody-go">Add them</button></p>
   <div class="go"><button id="share" hidden>Send to the florist</button><button id="copy">Copy</button></div>
   <p role="status" id="done"></p>
@@ -603,7 +604,7 @@ function render() {
   for (const k in S.on) { $('on-' + k).checked = S.on[k]; for (const e of [$('c-' + k), $('s-' + k)]) if (e) e.hidden = !S.on[k]; } for (const k in S.at) $('at-' + k).checked = S.at[k];
   for (const k in COUNT) { const e = $(k), n = whole(k); fill(e, S.n[k]); e.setAttribute('aria-invalid', !!wrong[k]); text($('e-' + k), wrong[k] || ''); e.previousSibling.disabled = !wrong[k] && (n === null || n <= COUNT[k][0]); e.nextSibling.disabled = n !== null && n >= COUNT[k][1]; }
   for (const k of ['tables', 'holes']) $('h-' + k).hidden = !S.on[k] || !!S.n[k].trim(); $('h-bouquets').hidden = !!(wrong.bridal || wrong.maids || whole('bridal') || whole('maids'));
-  if (!nothing()) text($('e-start'), ''); $('nobody').hidden = !!($('who-name').value.trim() || $('who-phone').value.trim());
+  if (!nothing()) text($('e-start'), ''); $('eg').hidden = S.kind !== 'example'; $('nobody').hidden = !!($('who-name').value.trim() || $('who-phone').value.trim());
   fill($('budget'), S.budget); $('budget').setAttribute('aria-invalid', !!wrong.budget); text($('e-budget'), wrong.budget || ''); fill($('words'), S.words);
   $('msg').value = message(); text($('from'), who()); $('fix').hidden = !F.length; if (F.length) { text($('fix-text'), 'Before it goes out. ' + F[0][1]); $('fix-go').dataset.to = F[0][0]; } room();
 }

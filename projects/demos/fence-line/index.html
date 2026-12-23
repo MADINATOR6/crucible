@@ -65,7 +65,7 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 #ctx button:hover{background:#13251c26}
 #ctx .br{display:none}
 #ctx input{width:78px;height:44px;border:2px solid var(--ink);border-radius:3px;background:#fff;text-align:center;font-weight:650;font-size:17px}
-#say{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:#fff;border-radius:3px;font-weight:550;font-size:15px;max-width:calc(100% - 24px);text-align:center}
+#say{position:absolute;pointer-events:none;left:50%;bottom:164px;transform:translateX(-50%);padding:9px 14px;background:var(--ink);color:#fff;border-radius:3px;font-weight:550;font-size:15px;max-width:calc(100% - 24px);text-align:center}
 .snaps canvas{width:100%;aspect-ratio:4/3;display:block;background:#9fb98a}
 #none{position:absolute;left:50%;bottom:172px;width:min(640px,72%);transform:translateX(-50%);text-align:center;font-weight:600}
 /* the verandah boards below */
@@ -328,7 +328,7 @@ function world() {
   function shore(y, tall, other) {                                               // y: pixels from the top of the picture to the far waterline
     if (other) { const e = other.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]), at = d => [other.position.x - Math.sin(yaw) * d, LAKE, other.position.z - Math.cos(yaw) * d]; hills.position.set(...at(190)); hills.rotation.y = yaw; hills.scale.set(420, 22, 1); hillMap.repeat.x = 2.4; lake.position.set(...at(103)); lake.rotation.y = yaw; lake.scale.set(420, 1, 176); lakeMap.repeat.x = 2; return; }
     const r = C.getBoundingClientRect(), cam = S.camera, yaw = Math.atan2(cam.matrixWorld.elements[8], cam.matrixWorld.elements[10]), hit = S.ground({ clientX: r.left + r.width / 2, clientY: r.top + y }, LAKE) || V(cam.position.x - Math.sin(yaw) * 300, LAKE, cam.position.z - Math.cos(yaw) * 300);
-    const flat = shore.far = Math.min(320, Math.hypot(hit.x - cam.position.x, hit.z - cam.position.z)); hit.set(cam.position.x - Math.sin(yaw) * flat, LAKE, cam.position.z - Math.cos(yaw) * flat);
+    const flat = shore.far = Math.min(Math.max(320, cam.position.length() * 1.3), Math.hypot(hit.x - cam.position.x, hit.z - cam.position.z)); hit.set(cam.position.x - Math.sin(yaw) * flat, LAKE, cam.position.z - Math.cos(yaw) * flat);
     const e = cam.matrixWorld.elements, deep = -((hit.x - cam.position.x) * e[8] + (hit.y - cam.position.y) * e[9] + (hit.z - cam.position.z) * e[10]), wpp = 2 * deep * Math.tan(cam.fov * Math.PI / 360) / r.height, H = tall * wpp * 1.12, wide = r.width * wpp * 1.7;
     hills.position.copy(hit); hills.rotation.y = yaw; hills.scale.set(wide, H, 1); hillMap.repeat.x = wide / (H * 8);
     const near = flat * .72; lake.position.set(hit.x + Math.sin(yaw) * near / 2, LAKE, hit.z + Math.cos(yaw) * near / 2); lake.rotation.y = yaw; lake.scale.set(wide, 1, near); lakeMap.repeat.x = Math.max(1, wide / near * .8); }
@@ -505,7 +505,7 @@ const onYard = (e, up = 0) => { let a = [0, 0]; for (let k = 0; k < 6; k++) { a 
 function lay() {
   if (!S) return; const head = document.querySelector('.head').getBoundingClientRect(), t0 = scene.getBoundingClientRect().top, small = phone(), water = head.bottom - t0 + (small ? 50 : 76);
   const b = frameBox; W.tilt(); S.aim({ box: [[b.x0.x, 0, b.z0.x], [b.x1.x, 2 + Math.max(0, groundY(b.x0.x)) * .8, b.z1.x]], yaw: yaw.x, pitch: small ? .64 : .43, zoom: small ? 1.03 : 1.08, slot: $('yard') });
-  const far = Math.hypot(S.camera.position.x, S.camera.position.y, S.camera.position.z); S.scene.fog.near = far * 1.25; S.scene.fog.far = far * 1.25 + 190; W.shore(water, small ? 42 : 72); { const z = S.camera.position.z - W.shore.far; W.pier.position.set(-.6, 0, z + (-13 - z) * (small ? .32 : .13)); W.pier.visible = S.where(-.6, groundY(-.6) + 2, -8).y - S.where(-.6, LAKE + .4, W.pier.position.z + 1.8).y > 14; }   // no jetty when the fence hides all but its posts
+  const far = Math.hypot(S.camera.position.x, S.camera.position.y, S.camera.position.z); Object.assign(S.camera, { near: Math.max(.5, far / 200), far: Math.max(400, far * 2.6) }).updateProjectionMatrix(); S.scene.fog.near = far * 1.25; S.scene.fog.far = far * 1.25 + 190; W.shore(water, small ? 42 : 72); { const z = S.camera.position.z - W.shore.far; W.pier.position.set(-.6, 0, z + (-13 - z) * (small ? .32 : .13)); W.pier.visible = S.where(-.6, groundY(-.6) + 2, -8).y - S.where(-.6, LAKE + .4, W.pier.position.z + 1.8).y > 14; }   // no jetty when the fence hides all but its posts
   const size = `100% ${Math.round(water + 60)}px`; if (lay.size !== size) { lay.size = size; scene.style.backgroundImage = `url(${lay.sky ||= skyPicture.toDataURL('image/jpeg', .9)})`; scene.style.backgroundSize = size; scene.style.backgroundRepeat = 'no-repeat'; }
 }
 let lettered = '';
@@ -525,8 +525,9 @@ function follow(wave) {
 }
 // what in the yard is theirs and what is still the example: on the bar and painted on the grass
 const KEYS = ['line', 'bit', 'material', 'height', 'slope', 'gate', 'spot', 'old'], marks = () => L.fresh() ? [] : KEYS.filter(k => L.has(k)), many = (n, one) => `${n} ${n === 1 ? one : one + 's'}`, tooLong = () => q.runs.some((_, i) => long(s, i)), side = i => m1(long(s, i) || q.runs[i]);
+const noGate = () => !s.gate && L.has('gate');
 function label() {
-  const m = marks(), whole = ['line', 'material', 'gate'].every(k => m.includes(k)); if (W) letters(m1(q.total) + ' m', m.includes('line') ? '' : s.own.some(Boolean) ? 'part example' : 'example yard');
+  const m = marks(), whole = ['line', 'material', 'gate'].every(k => m.includes(k)); if ($('snap1')) $('snap1').closest('.snap').hidden = noGate(); if (W) letters(m1(q.total) + ' m', m.includes('line') ? '' : s.own.some(Boolean) ? 'part example' : 'example yard');
   $('sum').textContent = !q.total ? 'Tap the grass to set a peg' : `${whole ? 'Your fence' : m.length ? 'Partly example' : 'Example'}: ` + (tooLong() ? `${m1(q.total)}\u00a0m, but the picture stops at ${SAMPLE.maxStraight}\u00a0m a side` : `${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${many(q.corners, 'corner').replace(' ', '\u00a0')}${q.gate ? ', 1\u00a0gate' : ''}`);
 }
 // the customer set these sides. The line is theirs when every side is, or when they press "Keep"
@@ -542,7 +543,7 @@ const over = $('over'), el = { peg: [], run: [], gate: null };
 const make = (cls, inner) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = inner; over.append(b); return b; };
 function tags() {
   while (el.peg.length > s.p.length) el.peg.pop().remove(); while (el.run.length > q.runs.length) el.run.pop().remove();
-  while (el.run.length < q.runs.length) { const i = el.run.length, b = make('tape', '<b></b>'); b.onclick = () => pick({ kind: 'run', i }); el.run.push(b); }
+  while (el.run.length < q.runs.length) { const i = el.run.length, b = make('tape', '<b></b>'); b.onclick = () => under1() || pick({ kind: 'run', i }); el.run.push(b); }
   if (!el.gate) { el.gate = make('tape', '<b>Gate</b>'); el.gate.style.touchAction = 'none'; holdGate(el.gate); }
   while (el.peg.length < s.p.length) { const i = el.peg.length, b = make('peg', '<i></i>'); hold(b, i); el.peg.push(b); }
   el.run.forEach((b, i) => { b.firstChild.textContent = side(i) + ' m'; b.setAttribute('aria-label', `Side ${i + 1}, ${side(i)} metres. Press to type the length.`); b.setAttribute('aria-pressed', sel?.kind === 'run' && sel.i === i); });
@@ -569,7 +570,7 @@ function snap(a, i) { const n = s.p.length; a = [Math.round(a[0] * 10) / 10, Mat
 function hold(b, i) {
   let off = [0, 0], live = false; const up = () => s.height + .075;
   b.addEventListener('pointerdown', e => { const g = onYard(e, up()); off = g ? [s.p[i][0] - g[0], s.p[i][1] - g[1]] : [0, 0]; live = false; });
-  drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; s.own[i - 1] &&= true; s.own[i] &&= true; follow(); mine(i - 1, i); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : pick({ kind: 'peg', i }));
+  drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; s.own[i - 1] &&= true; s.own[i] &&= true; follow(); mine(i - 1, i); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : under1() || pick({ kind: 'peg', i }));
   b.addEventListener('lostpointercapture', () => { if (!live) return; live = false; frame(); W?.twang(.16, now()); wake(); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); });
   b.addEventListener('click', e => { if (!e.detail) pick({ kind: 'peg', i }); });
   b.addEventListener('keydown', e => { const d = { ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, -.5], ArrowDown: [0, .5] }[e.key]; if (d) { e.preventDefault(); nudge(i, d); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); takeOut(i); } });
@@ -586,23 +587,24 @@ function holdGate(b) {
 // ---- the small slip beside the thing you touched
 // a length typed but not confirmed counts too: a tap on the grass or a peg takes the field away before it can tell
 let unlaid = false;   // a straight length is typed and "Lay it" not pressed yet
-function typed() { const f = $('metres'); if (unlaid) { unlaid = false; if (sel?.kind === 'draw' && +f?.value >= 1) $('ctx').querySelector('[data-do=straight]').click(); } else if (sel?.kind === 'run' && +f?.value && +f.value !== +side(sel.i)) setRun(sel.i, +f.value); }
+function typed() { const f = $('metres'); if (unlaid) { unlaid = false; if (sel?.kind === 'draw' && +f?.value >= 1) $('ctx').querySelector('[data-do=straight]').click(); } else if (sel?.kind === 'run' && +f?.value && f.value !== f.defaultValue && +f.value !== +side(sel.i)) setRun(sel.i, +f.value); }   // only a number somebody typed: the page's own is old once a peg has moved
 function pick(what) {
   if (unlaid) { typed(); if (what?.kind !== 'draw') what = null; } else typed(); sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
   const br = '<i class="br"></i>', done = '<button data-do="shut">Done</button>';
   if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${side(what.i)}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
     : what.kind === 'peg' ? `<span>Peg ${what.i + 1}</span><button data-do="-.5,0" aria-label="Left">←</button><button data-do="0,-.5" aria-label="Towards the lake">↑</button><button data-do="0,.5" aria-label="Towards you">↓</button><button data-do=".5,0" aria-label="Right">→</button>${br}<button data-do="out">Take out</button>${done}`
     : `<span>Tap the grass, peg by peg.</span>${br}<button data-do="on">Peg 3 m on</button><button data-do="clear">Clear the yard</button>${done}${br}<label for="metres">Or one straight side:</label><input id="metres" type="number" inputmode="decimal" min="1" max="${SAMPLE.maxStraight}" step=".1" value="20"><span>m</span><button data-do="straight">Lay it</button>`;
-  follow(); if (what) park();
+  follow(); if (what) { park(); if (c.getBoundingClientRect().bottom > innerHeight + 4) c.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }   // a phone held sideways: the slip lies below it
 }
 function park() { const c = $('ctx'), dock = $('dock'), wide = scene.clientWidth; if (phone()) { c.style.minHeight = dock.offsetHeight + 'px'; c.style.transform = `translate(0,${dock.offsetTop + dock.offsetHeight - c.offsetHeight}px)`; return; }   // on the phone the slip takes the place of the choices, so the yard stays free
   c.style.minHeight = ''; const w = c.offsetWidth, h = c.offsetHeight; let x = (wide - w) / 2, y = dock.offsetTop - h - 8; const b = sel.kind === 'draw' ? null : (sel.kind === 'run' ? el.run : el.peg)[sel.i], m = b?.style.transform.match(/translate\(([-\d.]+)px, ?([-\d.]+)px/); if (m) { x = +m[1] - w / 2; y = +m[2] - h - 26; if (y < $('yard').offsetTop - 60) y = +m[2] + 30; }
   c.style.transform = `translate(${clamp(x, 8, Math.max(8, wide - w - 8))}px,${clamp(y, 60, dock.offsetTop - h - 6)}px)`; }
 const tooBig = L => `The picture stops at ${SAMPLE.maxStraight} metres a side. Your docket says ${m1(L)} metres.`;
 function setRun(i, want) { want = Math.round(want * 10) / 10; if (!(want >= .5 && want < 1e4)) return say('A side starts at 0.5 metres.', true); const L = Math.min(want, SAMPLE.maxStraight), big = want > L; touched = true; const a = s.p[i], b = s.p[i + 1], k = L / q.runs[i], d = [(b[0] - a[0]) * (k - 1), (b[1] - a[1]) * (k - 1)], open = q.closed;
-  change(() => { s.own[i] = big ? want : true; for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); mine(i, open ? s.p.length - 2 : i); const f = $('metres'); if (f && document.activeElement !== f) f.value = side(i); if (big) say(tooBig(want), true); else say(`Side ${i + 1} is ${side(i)} metres. The line is ${m1(q.total)} metres.`); }
-function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (unlaid) { unlaid = false; $('metres').value = 20; } if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); mine(n - 1); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
-$('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do, i = sel?.i;
+  change(() => { s.own[i] = big ? want : true; for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); mine(i, open ? s.p.length - 2 : i); const f = $('metres'); if (f && sel?.kind === 'run') { f.defaultValue = side(i); if (document.activeElement !== f) f.value = side(i); } if (big) say(tooBig(want), true); else say(`Side ${i + 1} is ${side(i)} metres. The line is ${m1(q.total)} metres.`); }
+let planted = -1e9; const under1 = () => adding && performance.now() - planted < 500;   // the tap that sets a peg may end on the label or peg that has just come up under the finger
+function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (unlaid) { unlaid = false; $('metres').value = 20; } if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; planted = performance.now(); change(() => { s.p.push(a); }); mine(n - 1); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
+$('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do, i = sel?.i; if (sel?.kind === 'run') typed();   // on some phones a tap on a button does not leave the field
   if (d === 'shut') { const back = sel.kind === 'draw' ? $('draw') : (sel.kind === 'run' ? el.run : el.peg)[i]; pick(null); back?.focus(); }
   else if (d === 'less' || d === 'more') setRun(i, +side(i) + (d === 'more' ? .5 : -.5));
   else if (d === 'split') { if (q.runs[i] < 1) return say('This side is too short for another peg.', true); touched = true; change(() => { s.p.splice(i + 1, 0, lerp(s.p[i], s.p[i + 1], .5)); const o = long(s, i) ? long(s, i) / 2 : !!s.own[i]; s.own.splice(i, 1, o, o); if (s.seg > i) s.seg++; else if (s.seg === i) { if (s.pos > .5) s.seg++; s.pos = .5; } }); mine(); pick({ kind: 'peg', i: i + 1 }); el.peg[i + 1].focus(); say('A new peg. Pull it.', true); }
@@ -636,7 +638,7 @@ area.addEventListener('copy', e => { if (area.selectionEnd - area.selectionStart
 const SNAPS = [['The whole line from one end', 'whole line'], ['Where the gate goes', 'gate spot'], ['The ground up close: slope, rock, roots', 'ground'], ['The way in for a ute', 'way in']];
 const rocks = [...document.querySelectorAll('[name=rock]')], rock = () => rocks.find(r => r.checked)?.value || '', list = l => l.map(i => `side ${i + 1} is ${side(i)} m`).join(', ');
 function compose(has, own, open) {
-  label(); const have = SNAPS.filter((_, i) => $('snap' + i).checked).map(x => x[1]), sides = q.runs.map((_, i) => side(i)).join(' + '), whole = has('line') && q.runs.length, bits = s.own.flatMap((o, i) => o ? [i] : []);
+  label(); const have = SNAPS.filter((_, i) => $('snap' + i).checked && !(i === 1 && noGate())).map(x => x[1]), sides = q.runs.map((_, i) => side(i)).join(' + '), whole = has('line') && q.runs.length, bits = s.own.flatMap((o, i) => o ? [i] : []);
   const row = (on, text) => on ? [text] : [], fence = [...row(has('material'), s.material.toLowerCase()), ...row(has('height'), `${s.height} m high`)].join(', '), at = q.gate && has('spot') ? `, in side ${q.gate.i + 1}${whole && !tooLong() ? `, ${m1(q.gate.lo)} m from its start` : ''}` : has('spot') ? '' : ', place still open';
   return [`${SAMPLE.business.toUpperCase()}`, `A guide for the first call, not a quote`, ``, ...row(fence, `Fence: ${fence}`), ...row(whole, `Line: ${m1(q.total)} m${q.runs.length > 1 ? ` in ${q.runs.length} sides (${sides})` : ''}${q.closed ? ', closed all round' : ''}`), ...row(has('line') && !whole, 'Line: not measured yet'), ...row(!has('line') && bits.length, `Line so far: ${list(bits)}`),
     ...row(whole && !tooLong() && has('material') && has('gate') && (has('spot') || !q.gate), `About ${many(q.posts, 'post')}, ${many(q.panels, 'panel')}, ${many(q.corners, 'corner')}`), ...row(has('gate'), `Gate: ${!s.gate ? 'none' : whole && !q.gate ? 'wanted, but no side is long enough yet' : `one, ${SAMPLE.gateWidth} m wide${at}`}`),

@@ -1,3 +1,9 @@
 { "draft": "#request", "own": "#own",
   "one": [["fill", "#when", "the first week of March"]], "fact": "stay again: the first week of March", "never": ["4 people", "people", "again, 4", "Which days are free"], "still": "the number of guests",
-  "two": [["tap", "#more"], ["fill", "#when", "Easter"]], "fact2": "stay again: Easter, 5 people", "gone": ["March", "Still open"] }
+  "two": [["tap", "#more"], ["fill", "#when", "Easter"]], "fact2": "stay again: Easter, 5 people", "gone": ["March", "Still open"],
+  "more": [
+    {"what": "looking at a leaving job does not tick it off", "steps": [["tap", "[data-state=leaving]"], ["wait", 1500], ["tap", "#tags [data-go=dishes]"], ["wait", 3500], ["tap", "#next"], ["wait", 3500], ["tap", "#next"], ["wait", 3500], ["tap", "#back"], ["wait", 1200]], "shows": ["5 things before you go"], "hides": ["done:"]},
+    {"what": "a tick can be set and taken off again", "steps": [["tap", "[data-state=leaving]"], ["wait", 1500], ["tap", "#tags [data-go=bins]"], ["wait", 3000], ["tap", "#do"], ["tap", "#next"], ["wait", 3000], ["tap", "#do"], ["tap", "#do"], ["tap", "#back"], ["wait", 1200]], "shows": ["1 of 5 done"]},
+    {"what": "“shower” finds the one indoors first", "steps": [["fill", "#word", "shower"], ["key", "#word", "Enter"], ["wait", 2500]], "shows": ["Lever left for hot"]},
+    {"what": "a word with a typing slip still finds its thing", "steps": [["fill", "#word", "hot watr"], ["key", "#word", "Enter"], ["wait", 2500]], "shows": ["Lever left for hot"]},
+    {"what": "a bigger group than the counter takes is not called 12", "steps": [["tap", "#more", 9]], "has": ["more than 12 people"], "not": [", 12 people"]} ] }

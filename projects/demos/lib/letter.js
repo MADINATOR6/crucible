@@ -71,6 +71,8 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     } };
   // no box cuts a name or an allergy short in silence: there is room, and a full box says so
   const boxes = [...document.querySelectorAll('input[maxlength]')]; for (const e of boxes) { e.maxLength = Math.max(e.maxLength, 120); e.addEventListener('input', () => tell()); }
+  // a number that was just typed keeps the cursor: the mouse wheel over it would count it down instead of scrolling the page
+  addEventListener('wheel', e => { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { capture: true, passive: true });
   own.maxLength = 2000; draft.readOnly = true; draft.spellcheck = false; own.addEventListener('input', write); addEventListener('resize', () => loaded && write()); addEventListener('pageshow', e => e.persisted && loaded && judge()); document.addEventListener('visibilitychange', () => !document.hidden && loaded && judge());
   document.fonts?.ready.then(() => write());
   for (const e of document.querySelectorAll('input,select,textarea')) if (!/^who-/.test(e.id)) e.autocomplete = 'off';   // the browser's own memory of a field would not tell the message
