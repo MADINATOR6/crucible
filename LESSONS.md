@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-23 [claude] [agents] A role text ("you are a senior tester") gave page testers nothing: 17 of 18 serious faults without one, 17 with our own, 14 with a public one. Put the words into the order: what it is for, who gets hurt, exact steps, at most ten (source: Reference/Skills reviewed.md)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)
 - 2026-12-22 [claude] [agents] A helper of the type general-purpose starts with 116,000 tokens of rules, plugins and tool names, ccx-scout with 32,000 and generalist with 35,000. Take the small types whenever their tools are enough (source: Reference/Team map.md, Measured)
 - 2026-12-22 [claude] [claude-ai] The connector answers "not found" for somebody else's public claude.ai page. The user presses "Make your own" in Explore and confirms; then `read_artifact` reads the copy whole. Check `list_artifacts` first: a reported copy may be missing (source: SHOWPIECE-5)

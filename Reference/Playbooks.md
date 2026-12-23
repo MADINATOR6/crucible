@@ -74,6 +74,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | --- | --- | --- |
 | [Showpiece, section 7](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) | A page: `node scripts/page-check.mjs <page>`, seven questions, a judge who did not build it | `.claude/skills/showpiece/SKILL.md` |
 | [Client demos, section 2](Client%20demos.md#2-check-the-facts-before-the-look) | Names, claims, numbers, sums, languages | `Reference/Client demos.md` |
+| [Client demos, section 5](Client%20demos.md#5-test-look-judge) | Letting another AI use a page like a customer: the order to paste, step 7 | `Reference/Client demos.md` |
 | [Fable judge](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/fable-judge/SKILL.md) `/fable-judge` | Whether a "done" report is true | `.claude/skills/fable-judge/SKILL.md` |
 | [Review checklist](Review%20checklist.md) | A reviewer who has seen nothing of the work | `Reference/Review checklist.md` |
 | [Rea](../EXTERNAL-TOOLS.md#rea-reverse-engineering) | How a finished program or app works when its source is not at hand. Only programs you own or may inspect, without running them first | `EXTERNAL-TOOLS.md`, Rea; when and how: `ccx/TOOL-RULES.md` |

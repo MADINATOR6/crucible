@@ -17,7 +17,7 @@
 4. You: Hand the brief for the first version to Dots
 5. Any AI: Give it its own world and rebuild the picture
 6. Any AI: Run the page check, then look at desk and phone
-7. Another AI: Judge the pictures without having built them
+7. Another AI: Use the page like a customer and judge its pictures
 8. You (approve): Show it to one owner, by visit or call, not by mail
 
 How to make a demo for a trade (a fencer, a clinic, a bakery) that an owner would put their own name on. Written while twelve of them were built on Tue 22 and Wed 23 Dec 2026; they stand in [projects/demos](../projects/demos). It adds to [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) (`.claude/skills/showpiece/SKILL.md`), which stays the base: five lines, numbers, checks.
@@ -103,7 +103,12 @@ Learned while building the twelve, so that nobody pays for it twice:
    - Does it take reading to see what one can do?
 4. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
 5. Take the judge's pictures after the opening show has ended, and three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
-6. `node projects/demos/tools/truth.mjs <name>` uses the page like a customer and reads what it sends. Its few lines of data stand in the demo's `truth.json`. Then send a tester through it who did not build it.
+6. `node projects/demos/tools/truth.mjs <name>` uses the page like a customer and reads what it sends. Its few lines of data stand in the demo's `truth.json`. It knows only the faults we already had.
+7. Then let an AI use it that did not build it. Any AI with a browser will do; Dots had none that worked on 23 December 2026. This order is enough, no role text needed:
+
+   > Test this page by using it: <link>. A customer puts together a request there and sends it to the business as a message. Find the faults that would really hurt the customer or the business when real people use it. At most 10, worst first. For each one: the exact steps from a fresh page, what the page did in its own words, who is hurt and how, one picture.
+
+   On 23 December 2026 one tester per page, on three pages that had passed every check, found 17 of the 18 serious faults we know of, and invented none. Repeat its steps before you repair.
 
 What the judge saw and the builders and their coordinator had not, on ten pages that had passed every check:
 
@@ -138,6 +143,9 @@ A private page on claude.ai runs in a frame that ignores downloads and printing:
 - A reload brings answers and words back and says so. Name, phone and suburb are stored nowhere.
 - One changed piece of a set (one tier, one stop) is one answer, not the whole set. A switch to another shop or place opens the answers that now mean something else.
 - A typed number the picture cannot show stays as typed in the message, and the page says so at the field.
+- What people type is never changed in silence: "bar fridge" does not become a bar stool, "150 boxes" not 99, a date typed at a desk is judged when the field is left and not at each key.
+- A chosen thing stays chosen: opening an own photo does not swap the size.
+- Tap everything once at 320 x 568 and sideways. On one page a see-through layer ate every tap there and the page looked perfect.
 
 ### A film of the demo
 
