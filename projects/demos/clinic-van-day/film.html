@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: pull the queue</title>
+<!-- A 15.7 second film for the owner of a mobile check-up clinic. node projects/demos/tools/film.mjs projects/demos/clinic-van-day/film.html
+ 0 to 2.8    an eye chart: the company's questions come into focus, row by row
+ 2.8 to 5.7  a finger pulls the queue from 30 to 80 people; the page's own sentence counts along
+ 5.8 to 8    a tap on "one van": the second van drives in, done by 10:44
+ 8 to 8.9    the page's request on its clipboard, a tap on its Send button
+ 8.9 to 12.3 it lands in the clinic's inbox: four answers, word for word from the page, ringed by hand
+ 12.3 to 15.7 the day plays above, benefit and one request below -->
+<style>
+@font-face{font-family:Onest;src:url(onest-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#0c6f6d;font-family:Onest}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}body>:not(iframe),body>:not(iframe) *{pointer-events:none}
+#chart{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#fffefa,#f1ede2);color:#0b2f33;text-align:center}
+#chart b{position:absolute;left:0;right:0;font-weight:860;line-height:1;white-space:nowrap}
+#chart u{position:absolute;left:26px;right:26px;height:6px;border-radius:3px}
+#sums{position:absolute;left:0;right:0;top:532px;background:#ff7259;color:#2b0d06;font:860 36px/1 Onest;letter-spacing:-.03em;padding:19px 0 21px;text-align:center;white-space:nowrap}
+.cap{position:absolute;left:14px;top:46px;background:#ff7259;color:#2b0d06;font:860 32px/1.02 Onest;letter-spacing:-.04em;white-space:nowrap;padding:10px 14px 14px;border-radius:6px;box-shadow:0 3px 0 #a8351f}
+.head{position:absolute;left:0;right:0;top:0;height:146px;background:#0c6f6d;color:#fff;font:860 37px/1.04 Onest;letter-spacing:-.035em;padding:56px 18px 0;text-wrap:balance}
+#mail{position:absolute;inset:0;background:#0c6f6d}#sheet{position:absolute;left:10px;right:10px;top:122px;height:640px;background:#fffdf8;color:#0b2f33;border-radius:16px 16px 0 0;box-shadow:0 -4px 30px #06303388}
+#who{display:flex;align-items:center;gap:12px;height:70px;padding:0 20px;border-bottom:2px solid #d5e4e1;font:800 25px/1 Onest;letter-spacing:-.02em}#who i{width:42px;height:42px;border-radius:50%;background:#0c6f6d;display:grid;place-items:center}#who b{margin-left:auto;width:15px;height:15px;border-radius:50%;background:#ff7259}
+#who small{display:block;font:600 17px/1.2 Onest;letter-spacing:-.01em;margin-top:4px;color:#0c6f6d}#text{padding:14px 30px 0 26px;font:700 28px/1.18 Onest;letter-spacing:-.03em}#text p{margin-bottom:22px;width:fit-content;text-wrap:pretty}
+#text .from{width:auto;margin:0 0 13px;padding-bottom:11px;border-bottom:2px solid #d5e4e1}#mail .head{height:120px;padding-top:52px}
+#rings{position:absolute;left:0;top:0;width:405px;height:720px}#rings path{fill:none;stroke:#e0452b;stroke-width:4;stroke-linecap:round}
+#end{clip-path:inset(0);opacity:.999;position:absolute;left:0;right:0;top:268px;height:470px;background:#ff7259;color:#2b0d06;padding:22px 58px 0 22px}
+#end h1{font:860 43px/1 Onest;letter-spacing:-.04em}#end p{font:680 25px/1.2 Onest;letter-spacing:-.02em;margin-top:11px}
+#end .do{display:block;width:max-content;margin-top:15px;background:#063f43;color:#fff;border-radius:9px;padding:13px 20px 17px;font:860 31px/1.06 Onest;letter-spacing:-.03em}
+#end small{display:block;margin-top:13px;font:600 16px/1.25 Onest}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="chart"><u style="top:226px;background:#2f7d4f"></u><u style="top:462px;background:#ff7259"></u>
+<b style="top:52px;font-size:172px;letter-spacing:-.04em">80</b><b style="top:248px;font-size:62px">CHECK-UPS</b><b style="top:324px;font-size:50px">IN ONE DAY?</b><b style="top:388px;font-size:39px">HOW MANY VANS?</b><b style="top:480px;font-size:32px">WHO COMES WHEN?</b>
+<p id="sums" data-from="1.3" data-to="3.2">And you do the sums.</p></div>
+<h1 class="cap" data-from="3.05" data-to="5.7">On your website,<br>HR plans the day.</h1>
+<h1 class="cap" data-from="5.8" data-to="8">Second van?<br>Done by 10:44.</h1>
+<h1 class="head" data-from="8" data-to="9.25" data-way="cut">They press Send.</h1>
+<section id="mail" data-from="8.95" data-to="12.6" data-way="own"><h1 class="head">It’s in your inbox.</h1><div id="sheet"><div id="who"><i><svg width="26" height="26" viewBox="0 0 26 26" fill="#fff"><circle cx="13" cy="8.500" r="5"/><path d="M3 24c0-6 4.500-9 10-9s10 3 10 9z"/></svg></i><span>Customer<small>from your own website</small></span><b></b></div><div id="text"></div></div><svg id="rings"></svg></section>
+<section id="end" data-from="12.25" data-way="own"><h1>Requests that already add&nbsp;up.</h1><p>Your name, your vans, your&nbsp;minutes.</p><span class="do">Reply and I’ll<br>make yours.</span><small>Bayside Mobile Checks is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), id = s => document.getElementById(s), rows = [...document.querySelectorAll('#chart b')], SHARP = [-1, -1, .25, .6, .95];
+let stage = 0, sent = ''; const once = (n, f) => { if (stage < n) { stage = n; f(); } };
+const heads = n => { const e = $('#count'); e.value = n; e.dispatchEvent(new app.win.Event('input', { bubbles: true })); };
+film({ seconds: 15.65, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 3.3, to: 5, at: () => app.point('#pull u', .5, .8), by: () => [195, 0] },
+    { from: 6.35, to: 6.47, at: () => app.point('#vans', .86, .72) },
+    { from: 8.45, to: 8.57, at: () => app.point('#share') }],
+  draw(t) {
+    once(1, () => { Object.defineProperty(app.win.navigator, 'share', { configurable: true, value: async d => { sent = d.text; } }); $('#who-name').value = 'Kim'; app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: `*{-webkit-tap-highlight-color:transparent!important}.top,.set,#crew,.bar,.pull em{visibility:hidden!important}.say{top:146px!important;height:44px}.film-end .say{top:-118px!important;height:0}.film-end :is(#tags,.say,.pull){visibility:hidden!important}
+      #draft{height:300px!important;min-height:0!important;field-sizing:fixed!important;overflow:hidden}#note{font-size:19px!important;line-height:1.3!important}` })); heads(30); app.doc.querySelector('.tag.a').click(); });
+    rows.forEach((e, i) => { const k = 1 - ramp(t, SHARP[i], SHARP[i] + .28); e.style.filter = k ? `blur(${k * 9}px)` : ''; e.style.opacity = 1 - k * .55; e.style.scale = 1 + k * .06; });
+    const out = ramp(t, 2.75, 3.1); id('chart').style.cssText = out ? `opacity:${1 - out};filter:blur(${out * 14}px);scale:${1 + out * .1};visibility:${out < 1 ? 'visible' : 'hidden'}` : ''; app.frame.style.filter = t > 2.6 && t < 3.3 ? `blur(${10 * (1 - ramp(t, 2.85, 3.25))}px)` : '';
+    if (t >= 5.05) once(2, () => heads(80));
+    if (t >= 9.05) once(3, () => { const all = sent.split('\n'); for (const has of ['From', 'People', 'Vans', 'Sample plan', 'Arrival']) { const p = document.createElement('p'); p.textContent = all.find(l => l.startsWith(has)); id('text').append(p); const ring = document.createElementNS('http://www.w3.org/2000/svg', 'path'); ring.setAttribute('pathLength', 1); id('rings').append(ring); } id('text').firstChild.className = 'from'; });
+    if (t >= 12.25) once(4, () => { app.win.scrollTo({ top: 0, behavior: 'instant' }); app.doc.body.classList.add('film-end'); $('#play').click(); });
+    if (t < 8) app.zoom(1); else if (t < 12.25) { app.win.scrollBy({ top: $('#share').getBoundingClientRect().top - 540, behavior: 'instant' }); app.zoom(1); } else app.zoom(1);
+    id('mail').style.transform = `translateY(${103 * (1 - ramp(t, 8.95, 9.25))}%)`; id('end').style.transform = `translateY(${110 * (1 - ramp(t, 12.25, 12.6))}%)`;
+    id('text').querySelectorAll('p').forEach((p, i) => { const on = i ? 9.4 + i * .45 : 99, r = p.getBoundingClientRect(), x = r.left - 10, y = r.top - 4, w = r.width + 20, h = r.height + 8, e = id('rings').children[i], q = Math.min(26, h / 2); e.setAttribute('d', `M${x + w * .3} ${y + 1}L${x + w - q} ${y - 3}Q${x + w + 4} ${y - 2} ${x + w + 3} ${y + q}L${x + w + 1} ${y + h - q}Q${x + w} ${y + h + 3} ${x + w - q} ${y + h + 2}L${x + q} ${y + h}Q${x - 3} ${y + h} ${x - 2} ${y + h - q}L${x} ${y + q}Q${x + 1} ${y - 2} ${x + q} ${y - 1}L${x + w * .5} ${y + 4}`); e.style.strokeDasharray = `${ramp(t, on, on + .35)} 2`; e.style.visibility = t < on ? 'hidden' : 'inherit'; });
+  } });
+</script></body></html>

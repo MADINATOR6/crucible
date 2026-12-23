@@ -81,7 +81,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 #lids button { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: center; text-align: left; min-height: 48px; font-size: 17px; line-height: 1.3 } #lids button:hover { text-decoration: underline; text-underline-offset: 4px }
 #lids i { width: 26px; height: 15px; border-radius: 7px 7px 2px 2px; background: var(--lid); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22) }
 .does { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center }
-.do { min-height: 48px; padding: 8px 20px 9px; background: var(--ink); color: #fff4dd; font-weight: 600; border-radius: 3px } .do:hover { background: #24426a }
+.do { min-height: 48px; padding: 8px 20px 9px; background: var(--ink); color: #fff4dd; font-weight: 600; border-radius: 3px } .do:hover { background: #24426a } .who { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 10px 16px; margin-top: 14px } .who input { display: block; margin-top: 2px; font-size: 17px } #share:not([hidden]) ~ #copy { background: #17324a1c; color: var(--ink); margin: 4px 0 }
 .go { min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #c98a4b; text-underline-offset: 5px } .go:hover { text-decoration-color: var(--ink) }
 
 /* quiet words on the ground */
@@ -174,8 +174,9 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
         <label for="request">Your message</label>
         <textarea id="request" spellcheck="true"></textarea>
         <div id="clash" role="alert" hidden>You changed the message yourself. Write it again with the new answers?<br><button type="button" class="go" id="again">Write it again</button><button type="button" class="go" id="mine">Keep my words</button></div>
-        <div class="does"><button type="button" class="do" id="copy">Copy the message</button><span class="said" id="copied" role="status"></span></div>
-        <p class="sample">This page sends nothing. Paste the message where you already write to us.</p>
+        <div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label></div>
+        <div class="does"><button type="button" class="do" id="share" hidden>Send the message</button><button type="button" class="do" id="copy">Copy</button><span class="said" id="copied" role="status"></span></div>
+        <p class="sample">Nothing is sent until you press send in your own app.</p>
       </div>
     </div>
   </div>
@@ -378,7 +379,13 @@ function write(force) { $('guests').textContent = guests; $('less').disabled = g
 $('when').addEventListener('input', () => write()); $('less').addEventListener('click', () => { guests = Math.max(1, guests - 1); write(); }); $('more').addEventListener('click', () => { guests = Math.min(12, guests + 1); write(); });
 const grow = () => { const f = $('request'); f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }; addEventListener('resize', grow);
 $('request').addEventListener('input', () => { grow(); mine = $('request').value !== typed; if (!mine) $('clash').hidden = true; $('copied').textContent = ''; }); $('again').addEventListener('click', () => { write(true); $('request').focus(); }); $('mine').addEventListener('click', () => { $('clash').hidden = true; $('request').focus(); });
-$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; if (!f.value.trim()) { say('Write a line first.'); return f.focus(); } try { await navigator.clipboard.writeText(f.value); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
+$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; if (!f.value.trim()) { say('Write a line first.'); return f.focus(); } try { await navigator.clipboard.writeText(signed()); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
+// Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
+const who = () => ['name', 'phone'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), signed = () => (who() ? `From: ${who()}\n\n` : '') + $('request').value;
+$('request').addEventListener('copy', e => { if ($('request').selectionEnd - $('request').selectionStart === $('request').value.length) { e.clipboardData.setData('text/plain', signed()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
+// Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
+const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the message' : 'Copy';
+$('share').onclick = () => { if (!$('request').value.trim()) return $('copy').click(); if (shares) navigator.share({ text: signed() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(signed()); } };
 write(true);
 try { root.style.setProperty('--wood', `url(${HOUSE.table()})`); } catch { }
 

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: pull the cake taller</title>
+<!-- A 16 second film for the owner of a cake shop. node projects/demos/tools/film.mjs projects/demos/cake-tiers/film.html
+ 0 to 2.7    the inbox line and the four questions the baker types back, one tier each: a cake made of questions
+ 2.7 to 5.5  a finger pulls the topper: one tier becomes three, a plate for every guest
+ 5.5 to 7.3  two guests more, and the example price follows: the baker sets it
+ 7.3 to 8.8  the page's own form: the day and the allergy
+ 8.8 to 9.7  the page's own message, a tap on its Send button
+ 9.7 to 12.8 it lands in the baker's messages: four answers, word for word from the page
+ 12.8 to 16  awning, benefit, one request; below it the cake turns -->
+<style>
+@font-face{font-family:"Bagel Fat One";src:url(bagel-fat-one.woff2) format("woff2")}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#9c1b45}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}body>:not(iframe),body>:not(iframe) *{pointer-events:none}
+.fat{position:absolute;left:10px;right:10px;font:400 41px/1.02 "Bagel Fat One";letter-spacing:-.01em;color:#9c1b45;text-align:center;text-wrap:balance}
+#open{position:absolute;inset:0 0 -20px;background:repeating-linear-gradient(90deg,#0000 0 56px,#a9c096 56px 58px),linear-gradient(#cfe0ac,#b9d09d 74%,#f0dcae 74.2%,#ecd3a0)}
+#open:after,.awn:after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:22px;background:radial-gradient(circle at 50% 0,#9c1b45 0 16px,#fff1d0 16.6px 20px,#0000 20.6px) 50% 0/40.5px 22px}
+#open:before{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:#9c1b45}
+.t{position:absolute;left:50%;display:grid;place-items:center;border-radius:12px 12px 7px 7px;font:400 34px/1 "Bagel Fat One";color:#6f0f30;transform-origin:50% 0;background:linear-gradient(90deg,#0000001c,#fff5 22%,#fff0 60%,#0000001f),var(--c)}
+.t:before{content:"";position:absolute;left:-5px;right:-5px;bottom:-6px;height:15px;background:radial-gradient(circle at 50% 45%,#fffaf0 0 6px,#f3d9c4 7.2px,#0000 7.8px) 50% 0/15px 15px}
+#dish{position:absolute;left:50%;width:390px;height:15px;margin-left:-195px;top:612px;border-radius:50%;background:#fffaf2;box-shadow:0 5px 0 #e6cfc0,0 16px 20px #5a371744}
+#top{position:absolute;left:50%;width:6px;height:64px;margin-left:-3px;transform-origin:50% 100%;background:repeating-linear-gradient(20deg,#fff1d0 0 6px,#d2577c 6px 12px)}
+#top b{position:absolute;left:50%;top:-42px;width:78px;height:78px;margin-left:-39px;border-radius:50%;background:#9c1b45;box-shadow:0 0 0 5px #fff1d0,0 0 0 9px #9c1b45;display:grid;place-items:center;font:400 54px/1 "Bagel Fat One";color:#fff1d0}
+.awn{position:absolute;left:0;right:0;top:0;background:#9c1b45;color:#fff1d0;text-align:center;text-wrap:balance}
+.band{height:146px;padding:58px 14px 0;font:400 38px/1 "Bagel Fat One";letter-spacing:-.01em}
+#phone{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 56px,#a9c09666 56px 58px),linear-gradient(#cfe0ac,#b9d09d)}
+#who{position:absolute;left:18px;top:148px;display:flex;align-items:center;gap:11px;font:800 25px/1 Figtree;color:#6f0f30}#who i{width:44px;height:44px;border-radius:50%;background:#9c1b45;display:grid;place-items:center}
+#who small{display:block;font:650 17px/1.2 Figtree;margin-top:4px;color:#6f0f30}#mail{position:absolute;left:14px;right:14px;top:204px;padding:15px 14px 16px 62px;background:#fff8e8;color:#3f1424;border-radius:6px 24px 24px 24px;box-shadow:0 14px 26px #3c3a1455;transform-origin:0 0;font:750 26px/1.13 Figtree;letter-spacing:-.01em}
+#mail p{position:relative;padding:7px 0 8px;text-wrap:balance}#mail p:before{content:"";position:absolute;inset:0 -6px 0 -8px;border-radius:9px;background:#fbc3cd;transform-origin:0 50%;scale:var(--on) 1}#mail p span{position:relative}
+#mail .from{margin-left:-46px;padding:0 0 9px;font-size:25px;border-bottom:3px solid #fbc3cd;margin-bottom:7px;white-space:nowrap}#mail .from:before,#mail .from i{display:none}#phone .band{height:112px;padding-top:50px}
+#mail u{display:block;text-decoration:none;line-height:.5;height:17px;color:#9b6a78}
+#mail p i{position:absolute;left:-49px;top:4px;width:34px;height:34px;border-radius:50%;background:#9c1b45;scale:var(--pop)}#mail p i:after{content:"";position:absolute;left:9px;top:9px;width:14px;height:8px;border:solid #fff1d0;border-width:0 0 5px 5px;rotate:-46deg}
+#end{height:392px;padding:58px 16px 0}#end h1{font:400 48px/1 "Bagel Fat One";letter-spacing:-.01em}
+#end p{font:750 25px/1.2 Figtree;margin-top:14px;text-wrap:balance}#end .do{display:inline-block;margin-top:18px;background:#fff1d0;color:#6f0f30;border-radius:34px;padding:17px 19px 18px;white-space:nowrap;font:400 25px/1 "Bagel Fat One"}
+#end small{display:block;margin-top:15px;font:600 16px/1.3 Figtree;text-wrap:balance}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="open"><div id="dish"></div><div id="top"><b>?</b></div>
+<div class="t" style="--c:#fbc3c8;width:226px">How many?</div><div class="t" style="--c:#f7a9b8;width:270px">What day?</div><div class="t" style="--c:#f390a5;width:322px">Which flavours?</div><div class="t" style="--c:#ee7f97;width:362px">Any allergies?</div>
+<h1 class="fat" style="top:62px;font-size:56px" data-from="0" data-to="1.35" data-way="cut">“How much for a&nbsp;cake?”</h1><h1 class="fat" style="top:62px;font-size:56px" data-from="1.35" data-way="cut">You ask it all back. Again.</h1></div>
+<h1 class="fat" style="top:70px" data-from="2.95" data-to="5.45">On your page, they pull the cake&nbsp;taller.</h1>
+<h1 class="fat" style="top:62px" data-from="5.6" data-to="7.25">The price follows.<br>You set it.</h1>
+<h1 class="awn band" data-from="7.3" data-to="8.8" data-way="own">They add the day and allergies.</h1>
+<h1 class="awn band" data-from="8.8" data-to="10.05" data-way="cut">They press Send.</h1>
+<section id="phone" data-from="9.7" data-to="12.9" data-way="own"><h1 class="awn band">It’s in your messages.</h1>
+<div id="who"><i><svg width="26" height="26" viewBox="0 0 26 26" fill="#fff1d0"><circle cx="13" cy="8.500" r="5"/><path d="M3 24c0-6 4.500-9 10-9s10 3 10 9z"/></svg></i><span>Customer<small>from your own website</small></span></div><div id="mail"></div></section>
+<section class="awn" id="end" data-from="12.8" data-way="own"><h1>Know the cake before you&nbsp;call.</h1><p>Your name, your tins, your flavours.</p><span class="do">Reply and I’ll make yours.</span><small>Sugar Gum Cakes is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), id = s => document.getElementById(s), tiers = [...document.querySelectorAll('.t')];
+const pop = x => x <= 0 ? 0 : 1 - Math.exp(-9 * x) * Math.cos(15 * x), H = 68, AT = [-1, .3, .75, 1.2];
+let stage = 0, sent = ''; const once = (n, f) => { if (stage < n) { stage = n; f(); } };
+const scroll = top => app.win.scrollTo({ top, behavior: 'instant' }), at = s => $(s).getBoundingClientRect().top + app.win.scrollY;
+film({ seconds: 16, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 3.2, to: 4.75, at: () => { const p = app.point('#pull'); return [p[0], p[1] + 42]; }, by: () => [4, -88] },
+    { from: 6.05, to: 6.17, at: () => app.point('#more') },
+    { from: 6.5, to: 6.62, at: () => app.point('#more') },
+    { from: 9.25, to: 9.37, at: () => app.point('#share') }],
+  draw(t) {
+    once(1, () => { Object.defineProperty(app.win.navigator, 'share', { configurable: true, value: async d => { sent = d.text; } }); $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; app.run(`set(24); hint.classList.add('off')`); $('.say').style.visibility = 'hidden';  app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: `*{-webkit-tap-highlight-color:transparent!important}#tags,#wires{transition:opacity .3s}.film-near #tags,.film-near #wires{opacity:0}.film-near .front>*,.front .wide,.front .tabs,.film-form .paper{visibility:hidden}.front{padding-top:0!important}.front .row{height:76px!important;gap:22px!important;align-items:end!important}.front .grp>.cap{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;font-size:19px!important}.front .step{width:186px!important}.front .cost{font-size:19px!important;align-self:end!important;white-space:nowrap}.front .price{font-size:36px!important;line-height:1.1!important}
+      .tag{width:176px!important}.tag small{display:none}.tag select{padding-top:0!important;font-size:17px!important}
+      #status{font-size:21px!important;line-height:1.25}#snap,.ask .small,.line:has(#hand){display:none!important}.line{font-size:21px!important;margin-top:34px!important}.line input,.line select{font-size:29px!important;height:60px!important}` })); });
+    app.doc.body.classList.toggle('film-near', t < 5.3 || t >= 12.8); app.doc.body.classList.toggle('film-form', t < 8.8);
+    let low = 612; tiers.map((e, i) => [e, pop(t - AT[i])]).reverse().forEach(([e, k]) => { low -= H * Math.max(0, k); Object.assign(e.style, { top: low + 'px', height: H + 'px', marginLeft: -parseFloat(e.style.width) / 2 + 'px', transform: `scale(${1 + (1 - k) * .1},${Math.max(.001, k)})`, visibility: k > .02 ? 'inherit' : 'hidden' }); });
+    id('top').style.top = low - 58 + 'px'; id('top').style.rotate = Math.sin(t * 5) * 3 + 'deg';
+    id('open').style.transform = `translateY(${-108 * ramp(t, 2.6, 3.05)}%)`;
+    if (t >= 5.3) once(2, () => {});
+    if (t >= 7.58) once(3, () => { for (const [k, v] of [['date', '2027-03-20'], ['allergy', 'yes'], ['which', 'nuts']]) { $('#' + k).value = v; $('#' + k).dispatchEvent(new app.win.Event('input', { bubbles: true })); } $('#draft').style.height = '297px'; $('#draft').scrollTop = 0;
+      const d = $('#date'); d.type = 'text'; d.value = ''; $('#allergy').value = 'no'; $('#allergyBox').hidden = true; });   // the message is written; now the answers come in one by one, the date as an Australian phone shows it
+    if (t >= 7.9) once(4, () => { $('#date').value = '20/03/2027'; });
+    if (t >= 8.25) once(5, () => { $('#allergy').value = 'yes'; $('#allergyBox').hidden = false; });
+    if (t >= 9.8) once(6, () => { const all = sent.split('\n'), line = a => all.find(l => l.startsWith(a)), gap = document.createElement('u'); gap.textContent = '…';
+      const said = [line('From'), line('Guests'), line('Date'), line('Bottom tier').replace(/: .*, /, ': … '), line('ALLERGIES')]; said.forEach((l, i) => { const p = document.createElement('p'), s = document.createElement('span'); s.textContent = l; p.append(s, document.createElement('i')); if (!i) p.className = 'from'; if (i > 2) id('mail').append(gap.cloneNode(true)); id('mail').append(p); }); });
+    if (t >= 12.8) once(7, () => { scroll(0); app.run(`three.yaw.x = three.yaw.to = -1.5; three.yaw.v = 0`); });
+    if (t >= 13.2) once(8, () => app.run(`turn(.3, [.85, 1])`));
+    if (t < 7.58) { const near = 1.2 + .4 * ramp(t, 2.8, 3.2) * (1 - ramp(t, 3.6, 4.7)), k = near - (near - 1) * ramp(t, 5.2, 5.8); app.zoom(k, [150, 330], 0, -70 * ramp(t, 5.3, 5.9)); }
+    else if (t < 8.8) { scroll(at('.line') - 178); app.zoom(1); }
+    else if (t < 12.8) { scroll(at('#share') - 500); app.zoom(1.06, [180, 500]); }
+    else app.zoom(1, [0, 0], 0, 205);
+    for (const e of document.querySelectorAll('.band[data-way=own]')) e.style.transform = `translateY(${-120 * (1 - ramp(t, 7.3, 7.58))}%)`;
+    id('phone').style.transform = `translateY(${103 * (1 - ramp(t, 9.7, 10))}%)`; { const x = Math.max(0, t - 10); id('mail').style.scale = Math.max(.01, 1 - Math.exp(-11 * x) * Math.cos(6 * x)); } id('end').style.transform = `translateY(${-108 * (1 - ramp(t, 12.8, 13.2))}%)`;
+    id('mail').querySelectorAll('p:not(.from)').forEach((p, i) => { const on = 10.5 + i * .42; p.style.setProperty('--on', ramp(t, on, on + .25)); p.style.setProperty('--pop', pop(t - on)); });
+  } });
+</script></body></html>

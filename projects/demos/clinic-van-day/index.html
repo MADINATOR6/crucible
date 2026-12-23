@@ -112,6 +112,8 @@ h2{font-weight:840;font-size:clamp(30px,3.7vw,50px);line-height:1.06;letter-spac
 .acts button{min-height:50px;border-radius:25px;padding:0 24px;font-weight:720;background:var(--ink);color:#fff}
 .acts button.soft{background:#dcebe7;color:var(--ink)}
 .acts button[hidden]{display:none}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px;margin:4px 0 18px}.sheet .who label{font-size:15px;font-weight:700}.who input{display:block;width:100%;height:48px;margin-top:4px;border:2px solid #a9c9c3;border-radius:12px;padding:0 10px;background:#f1f8f6;font-size:17px;font-weight:600}
+.acts #share:not([hidden])~#copy{background:#dcebe7;color:var(--ink)}
 .sheet p{margin-top:12px;font-size:15px;line-height:1.45}
 .owner{background:var(--deep);color:#fff;padding:clamp(40px,5.4vw,76px) clamp(16px,3.2vw,48px)}
 .owner>div{max-width:1180px;margin:auto}
@@ -160,11 +162,11 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
 </section>
 <div class="kerb" aria-hidden="true"></div>
 <section class="table" id="request"><div>
- <div><h2>Take it to the clinic</h2><p class="lead">Your plan is already written down. Add two dates and what your site has, then copy it into an email or chat.</p>
+ <div><h2>Take it to the clinic</h2><p class="lead">Your plan is already written down. Add two dates and what your site has, then send it by email or chat.</p>
   <div class="asks"><div class="dates"><label class="date">Best date<input id="dateA" type="date"></label><label class="date">Second choice<input id="dateB" type="date"></label><p id="dateNote" role="status"></p></div>
   <fieldset><legend>What your site has</legend><div class="needs"><label><input type="checkbox" class="need" value="level parking for the van">Level parking</label><label><input type="checkbox" class="need" value="a power point outside">Power outside</label><label><input type="checkbox" class="need" value="a roof over the queue">Roof over the queue</label><label><input type="checkbox" class="need" value="a step-free way to the van">Step-free way</label></div></fieldset>
   <div class="groups"><b>Give people arrival times, in groups.</b><ol id="groups"></ol></div></div></div>
- <div class="board"><div class="sheet"><label for="draft">Your request, ready to edit</label><textarea id="draft" spellcheck="true"></textarea><div class="acts"><button id="copy" type="button">Copy request</button><button class="soft" id="renew" type="button" hidden>Write it again from the plan</button><button class="soft" id="undo" type="button" hidden>Bring my text back</button></div><p id="note" role="status">Nothing is sent from this page. Please leave out names and anything about health.</p></div></div>
+ <div class="board"><div class="sheet"><label for="draft">Your request, ready to edit</label><textarea id="draft" spellcheck="true"></textarea><div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>City or area<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div><div class="acts"><button id="share" type="button" hidden>Send the request</button><button id="copy" type="button">Copy</button><button class="soft" id="renew" type="button" hidden>Write it again from the plan</button><button class="soft" id="undo" type="button" hidden>Bring my text back</button></div><p id="note" role="status">Nothing is sent until you press send in your own app. Please leave out staff names and anything about health.</p></div></div>
 </div></section>
 <section class="owner"><div><h2>If you run the clinic</h2><ul>
  <li><b>You get</b>One complete message: headcount, check-up, vans, sessions, two dates and what the site has.</li>
@@ -689,7 +691,13 @@ for (const id of ['dateA', 'dateB']) { const e = $(id); e.min = iso(today); e.ad
 for (const e of document.querySelectorAll('.need')) e.addEventListener('change', write);
 draft.addEventListener('input', () => { dirty = true; $('undo').hidden = true; $('note').textContent = 'Your own text. The page will not write over it.'; });
 $('renew').addEventListener('click', () => { kept = draft.value; dirty = false; write(); $('undo').hidden = false; $('note').textContent = 'Written again from the plan.'; }); $('undo').addEventListener('click', () => { draft.value = kept; dirty = true; $('undo').hidden = true; $('renew').hidden = false; $('note').textContent = 'Your own text is back.'; });
-$('copy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(draft.value); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } $('note').textContent = ok ? 'Copied. Paste it into an email or chat. Nothing was sent from this page.' : 'Your browser did not allow copying. The text is marked: copy it with your device.'; });
+$('copy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } $('note').textContent = ok ? 'Copied. Paste it into an email or chat. Nothing was sent from this page.' : 'Your browser did not allow copying. The text is marked: copy it with your device.'; });
+// Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
+const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + draft.value;
+draft.addEventListener('copy', e => { if (draft.selectionEnd - draft.selectionStart === draft.value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
+// Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
+const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy request' : 'Copy';
+$('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
 
 // ---------------------------------------------------------------- START
 state.chosen = 'a'; update(true); loop(draw);

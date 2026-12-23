@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: pull the table longer</title>
+<!-- A 16 second film for the owner of a restaurant that takes groups. node projects/demos/tools/film.mjs projects/demos/long-table/film.html
+ 0 to 2.9    a docket prints under the kitchen rail: table for 24, and a question mark behind every line
+ 2.9 to 5.9  a finger pulls the end of the table, friends sit down
+ 6 to 8.5    a tap on a guest, a tap on Allergy
+ 8.5 to 9.4  the page's docket, a tap on its Send button
+ 9.4 to 12.6 it lands in the kitchen: ticks (for the allergy the page's own orange mark, it still needs a word) stand where the question marks stood, the words read from the page
+ 12.6 to 16  the deck at dusk, all raise a glass, benefit and one request in the sky -->
+<style>
+@font-face{font-family:"Young Serif";src:url(young-serif-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Familjen Grotesk";src:url(familjen-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 700}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#0f1830}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}body>:not(iframe),body>:not(iframe) *{pointer-events:none}
+.kit{position:absolute;inset:0;background:radial-gradient(ellipse 300px 380px at 50% 180px,#ffc46b55,#ffc46b00),repeating-linear-gradient(#0000 0 70px,#0b1226 70px 73px),repeating-linear-gradient(90deg,#1b2747 0 132px,#0b1226 132px 135px)}
+.rail{position:absolute;left:0;right:0;top:0;height:64px;background:linear-gradient(#5f6876,#cfd6df 40%,#8993a3 62%,#4d5666);box-shadow:0 10px 22px #0009;z-index:2}
+#slip{position:absolute;left:26px;right:26px;top:0;height:176px;padding:92px 22px 0;background:linear-gradient(#d8d2c6,#f8f5ee 170px);color:#231d17;filter:drop-shadow(0 20px 24px #0009)}
+#slip:after{content:"";position:absolute;left:0;right:0;top:100%;height:11px;background:conic-gradient(from -45deg at 50% 0,#0000 0,#0000 0) ,linear-gradient(135deg,#f8f5ee 50%,#0000 50.5%) 0 0/15px 15px,linear-gradient(-135deg,#f8f5ee 50%,#0000 50.5%) 0 0/15px 15px}
+#slip div{overflow:hidden;height:100%}#slip h1{font:400 47px/1 "Young Serif";letter-spacing:-.025em;white-space:nowrap;padding-bottom:18px;border-bottom:3px dashed #231d1777}
+#slip p{display:flex;justify-content:space-between;align-items:center;height:62px;font:700 33px/1 "Familjen Grotesk";border-bottom:1.500px solid #231d1722}#slip p b{font:400 52px/1 "Young Serif";color:#d23c1e}
+.say{position:absolute;left:14px;right:14px;font:400 36px/1.08 "Young Serif";letter-spacing:-.015em;color:#fff4e2;text-align:center;text-wrap:balance;text-shadow:0 2px 16px #0f1830}
+#dusk{position:absolute;left:0;right:0;top:0;height:230px;background:linear-gradient(#0f1830f2 52%,#0f183000)}#band{position:absolute;left:0;right:0;top:0;height:148px;background:#0f1830;box-shadow:0 12px 26px #0009}
+#land{position:absolute;inset:0}#who{position:absolute;left:18px;top:118px;display:flex;align-items:center;gap:11px;font:700 26px/1 "Familjen Grotesk";color:#fff4e2}#who i{width:44px;height:44px;border-radius:50%;background:#ffc46b;display:grid;place-items:center}
+#who small{display:block;font:600 17px/1.2 "Familjen Grotesk";margin-top:4px;color:#ffd9a0}#note{position:absolute;left:10px;right:10px;top:176px;padding:14px 10px 12px 17px;color:#231d17;background:linear-gradient(#d8d2c6,#f8f5ee 40px);border-radius:4px 4px 0 0;filter:drop-shadow(0 20px 24px #0009)}
+#note .from{padding:0 0 10px!important;margin-bottom:11px;white-space:nowrap;border-bottom:3px dashed #231d1777!important}#note h2{font:400 28px/1.1 "Young Serif";letter-spacing:-.02em;padding-bottom:10px;border-bottom:3px dashed #231d1777}#note p{position:relative;padding:8px 52px 8px 0;font:700 25px/1.1 "Familjen Grotesk";letter-spacing:-.02em;border-bottom:1.500px solid #231d1722;text-wrap:pretty}#note p:last-child{border:0}
+#note svg{position:absolute;right:4px;top:50%;margin-top:-20px;width:46px;height:42px;overflow:visible}#note path{fill:none;stroke:#1f8a4c;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#end{position:absolute;inset:0;color:#fff4e2;text-align:center;padding:60px 16px 0;background:linear-gradient(#0f1830 60px,#0f1830e6 110px,#0f1830e6 330px,#0f183000 440px)}#end h1{font:400 49px/1.04 "Young Serif";letter-spacing:-.02em;text-shadow:0 2px 20px #0f1830}
+#end p{font:700 25px/1.2 "Familjen Grotesk";margin-top:12px;text-shadow:0 1px 12px #0f1830;text-wrap:balance}#end .do{display:inline-block;margin-top:16px;background:#ffc46b;color:#221509;border-radius:34px;padding:15px 19px 18px;font:400 26px/1 "Young Serif";letter-spacing:-.01em;white-space:nowrap}
+#end small{display:block;text-wrap:balance;margin:12px 50px 0;font:600 16px/1.25 "Familjen Grotesk";text-shadow:0 1px 8px #0f1830,0 0 4px #0f1830}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div class="kit" id="kitchen"><div id="slip"><div><h1>Table for 24?</h1><p>Kids?<b>?</b></p><p>Vegans?<b>?</b></p><p>Allergies?<b>?</b></p><p>Which day?<b>?</b></p></div></div><div class="rail"></div></div>
+<h1 class="say" id="again" style="top:548px;font-size:40px" data-from="1.55" data-to="2.85">So you ring back.&nbsp;Again.</h1>
+<div id="dusk" data-from="3" data-to="8.5" data-way="own"></div>
+<h1 class="say" style="top:58px;font-size:33px" data-from="3.1" data-to="5.9">On your page, guests pull the table&nbsp;longer.</h1>
+<h1 class="say" style="top:58px" data-from="6" data-to="8.5">They mark kids, vegans, allergies.</h1>
+<div id="band" data-from="8.5" data-to="9.7" data-way="cut"><h1 class="say" style="top:58px">They press Send.</h1></div>
+<section class="kit" id="land" data-from="9.4" data-to="12.95" data-way="own"><h1 class="say" style="top:62px;left:0;right:0;font-size:34px;white-space:nowrap">It’s in your messages.</h1><div id="who"><i><svg width="26" height="26" viewBox="0 0 26 26" fill="#221509"><circle cx="13" cy="8.500" r="5"/><path d="M3 24c0-6 4.500-9 10-9s10 3 10 9z"/></svg></i><span>Customer<small>from your own website</small></span></div><div id="note"></div></section>
+<section id="end" data-from="12.8"><h1>Ring back once. Say&nbsp;yes or&nbsp;no.</h1><p>Your name, your tables, your menu.</p><span class="do">Reply and I’ll make yours.</span><small>Quillfish Dining is an example, not a real restaurant.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), id = s => document.getElementById(s), rows = [...document.querySelectorAll('#slip p')], AT = [.3, .65, 1, 1.35], WHO = 17;
+let stage = 0, sent = ''; const once = (n, f) => { if (stage < n) { stage = n; f(); } };
+const guest = () => app.run(`(() => { const g = T.guests[${WHO}].head, p = s.where(g.x, g.y - .1, g.z); return [p.x, p.y]; })()`);
+film({ seconds: 16, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 3.45, to: 5.05, at: () => app.point('#pull', .5, .9), by: () => [30, 143] },
+    { from: 6.5, to: 6.62, at: () => app.point(guest()) },
+    { from: 7.4, to: 7.52, at: () => app.point('#who [data-key=allergy]') },
+    { from: 8.95, to: 9.07, at: () => app.point('#share') }],
+  draw(t) {
+    once(1, () => { Object.defineProperty(app.win.navigator, 'share', { configurable: true, value: async d => { sent = d.text; } }); $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; app.run(`for (const k of ['high', 'child', 'veg', 'vegan', 'allergy']) setNeed(k, 0); setN(10); setNeed('child', 2); setNeed('veg', 2); setNeed('vegan', 1);`);
+      app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: `*{-webkit-tap-highlight-color:transparent!important}header,.edge,#fit,#offers,#pull u,.say{visibility:hidden!important}#draft{height:234px!important;min-height:0!important}#told{font-size:20px!important}` })); });
+    app.run('kitTouched = performance.now(); fresh = true; wake()');   // the page rests between pictures; the recorder would then photograph an empty canvas
+    rows.forEach((e, i) => { e.style.visibility = t >= AT[i] - .02 ? 'inherit' : 'hidden'; }); const fed = AT.reduce((y, a) => y + ramp(t, a - .12, a + .1), 0); id('slip').style.height = 190 + fed * 62 + 'px'; id('slip').style.transform = `translateY(${-560 * ramp(t, 2.7, 3)}px)`; id('kitchen').style.opacity = 1 - ramp(t, 2.85, 3.15); id('kitchen').style.visibility = t < 3.15 ? 'visible' : 'hidden';
+    if (t >= 5.1) once(2, () => app.run('setN(24)'));
+    if (t >= 8.5) once(3, () => app.run(`close(); setNeed('child', 3); setNeed('high', 1); setNeed('veg', 3); draw()`));
+    if (t >= 9.5) once(4, () => { const all = sent.split('\n'), line = a => all.find(l => l.includes(a)), h = document.createElement('h2'); h.textContent = line('guests, '); { const f = document.createElement('p'); f.className = 'from'; f.textContent = line('From:'); id('note').append(f, h); }
+      for (const a of ['When:', 'grown-ups', 'Vegetarian', 'Allergies']) { const p = document.createElement('p'); p.textContent = line(a); p.insertAdjacentHTML('beforeend', a === 'Allergies' ? '<svg viewBox="0 0 46 42"><path pathLength="1" d="M23 3L41 21L23 39L5 21Z" style="stroke:#e2551f;fill:#ff7a4d55"/></svg>' : '<svg viewBox="0 0 46 42"><path pathLength="1" d="M5 23L17 36L42 4"/></svg>'); id('note').append(p); } });
+    if (t >= 12.6) once(5, () => { app.win.scrollTo({ top: 0, behavior: 'instant' }); $('#pull').style.visibility = 'hidden'; });
+    if (t >= 13.6) once(6, () => app.run('T.cheers(0, reach(state.n))'));
+    if (t < 8.5) app.zoom(1.14, [200, 420], 0, -90 * ramp(t, 6.65, 7.1));
+    else if (t < 12.6) { app.win.scrollBy({ top: $('#share').getBoundingClientRect().top - 510, behavior: 'instant' }); app.zoom(1); }
+    else app.zoom(1.38, [200, 420], 0, 185);
+    id('dusk').style.opacity = ramp(t, 3, 3.3); id('land').style.transform = `translateY(${103 * (1 - ramp(t, 9.4, 9.7)) - 103 * ramp(t, 12.55, 12.9)}%)`;
+    id('note').querySelectorAll('path').forEach((e, i) => { const on = 10.3 + i * .42; e.style.strokeDasharray = `${ramp(t, on, on + .25)} 2`; e.style.visibility = t < on ? 'hidden' : 'inherit'; });
+  } });
+</script></body></html>
