@@ -1,0 +1,46 @@
+## Result
+
+COLAB-USE-1 of PRACTICAL-10, on the owner's "find a way for Colab to be useful and can be used; make suggestions and implement them" (Wed 23 Dec 2026). It stands on GUARD-FIXES-1 (`1272362`), which has to merge first.
+
+What is new for the owner: `node scripts/team-route.mjs colab jobs` shows a menu, `colab make captions talk.mp4` prepares a job, and it prints a free command for this computer and, for Colab, the most it can cost with an approval link. Guide: `Reference/Colab jobs.md`.
+
+1. Two jobs (`colab/jobs/captions.py`, `colab/jobs/upscale.py`): captions, transcript and word times from a recording; pictures or one short video made larger. Both write checkpoints and go on from them. Model files are pinned by commit or SHA-256.
+2. The runner (`scripts/team/colab.mjs`) carries files to the Colab machine and all results back, in parts checked by SHA-256 (`colab/vm.py`). Before, only `result.json` and one checkpoint file came back, and one call of the CLI had to last as long as the job; that CLI drops a call that prints nothing for 30 seconds. Now the job runs there on its own and is looked at every 20 seconds.
+3. The approval: it now holds a unit cap (`maxUnits`) and a hash of the script, helper, settings, files and packages. An approval without them opens nothing. The cap counts all runs of the job, sets how long a session may last, and keeps five minutes for the last download and the stop. The balance must cover the session. A live rate above the table shortens it.
+4. An accelerator without a measured price is not used (T4 and L4 have one, measured on 6 Dec 2026).
+5. One run of a job at a time, and a run that ended before it had stopped its session leaves a note (`session.json`) that keeps the job from opening another.
+6. The kill switch in stop mode ends a running attempt, on Colab and here; before, it only stopped the next one.
+7. A job here runs with the Colab login hidden and without the other variables of this machine; its packages live in a private environment.
+8. The Inbox shows a waiting job with its approval link. File names stay in the gitignored job folder: the copies are called 01, 02 and so on, because events and approvals are public.
+9. The registry's Colab line goes from "blocked" (written before the CLI was signed in) to "untested". The off switch stays the owner's approval of each job.
+
+INTENT: an approval in the old form (without `maxUnits` and `spec`) no longer opens Colab. `maxAttempts` 0 is refused; it used to mean 4. High-memory jobs do not run on Colab until somebody has measured their price.
+
+TWINS: `git grep "colab', 'run'"` and `git grep COLAB_CLI` find no other caller that opens a session but `scripts/blender-cloud.ps1`, which has its own cap and is not changed. The hidden login is the one function in `scripts/team/core.mjs`.
+
+Known limits: a stop that hangs, or a server that charges more than its own `usage` says, can take a job slightly past its cap (the calls after the limit are cut short; two tries to stop may take six minutes, 0.13 units on a T4). The note and the lock are files of one container. The packages of the packages are not pinned.
+
+## Evidence
+
+- `scripts/test-team-route.mjs`: five new tests; the Colab stand-in now really runs `colab/vm.py`.
+- `scripts/team/colab.mjs`, `scripts/team/cockpit.mjs`, `scripts/team-route.mjs`, `colab/vm.py`, `colab/jobs/captions.py`, `colab/jobs/upscale.py`, `colab/jobs/catalog.json`
+- `Reference/Colab jobs.md`, `Reference/quotas.yaml`, `Reference/Agent_Registry.yaml`
+
+Real runs in this container, through `colab make` and `colab run` with the free file: a public 13-second recording gave three captions with the right words (9 s); a 200 x 130 picture came back at 2 times its size (20 s). Run by hand: both scripts stopped on purpose (exit 75) and went on from the checkpoint; a 16-frame video came back at 320 x 180 with its 16 frames and its sound. The two graphics-card libraries of the captions job were installed and found by name; there is no graphics card here to use them.
+
+## Checks
+
+Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
+
+```text
+# tests 87
+# pass 87
+# fail 0
+ok   experience store: 9 entries, 1 verified
+```
+
+Status: done
+Worker: claude-code-cloud
+Branch: claude/colab-use
+Commit: integrator
+Untested: a real Colab machine, so also the speed on a T4, the real transfer of files and the release of the machine 15 minutes after a job (next owner: the owner, with a yes to one capped run, then Claude runs it).

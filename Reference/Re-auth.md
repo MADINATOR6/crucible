@@ -25,9 +25,9 @@ Sign-ins are not kept between cloud containers. The candidate lists below are in
 
 ## colab
 
-- **Sign in:** The owner signs in before a GPU job. Without a sign-in, `/root/.local/colab-cli/bin/colab usage` prints a Google sign-in address and stops; whether that sign-in can be finished in a headless container is UNKNOWN. The CLI's other route is `--auth adc` after `gcloud auth application-default login`.
-- **Check:** `/root/.local/colab-cli/bin/colab usage` prints the compute-unit balance and the hourly rate (the two values `scripts/team/usage.mjs` reads); whether it also lists GPU types is UNKNOWN until a signed-in run.
-- **Done looks like:** `/root/.local/colab-cli/bin/colab usage` prints the compute-unit balance and the hourly rate (whether it also lists GPU types is UNKNOWN until a signed-in run), and a GPU job's events name `colab` as the worker once it runs there.
+- **Sign in:** The owner signs in before a GPU job, once in each new container: `/root/.local/colab-cli/bin/colab usage` prints a Google sign-in address, the owner opens it and gives the code it shows to the CLI. That worked in a headless container on Mon 21 Dec 2026. The CLI's other route is `--auth adc` after `gcloud auth application-default login`.
+- **Check:** `/root/.local/colab-cli/bin/colab usage` prints the compute-unit balance and the hourly rate (the two values `scripts/team/usage.mjs` reads) and the number of sessions; it lists no GPU types.
+- **Done looks like:** `/root/.local/colab-cli/bin/colab usage` prints the compute-unit balance and the hourly rate, and a GPU job's events name `colab` as the worker once it runs there ([Colab jobs](Colab%20jobs.md)).
 - **Meanwhile:** A job whose spec has `allowCpuFallback` true runs on the local CPU (TEST-B did on Sun 20 Dec 2026); a GPU-only job waits in the queue.
 
 ## github

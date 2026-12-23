@@ -132,7 +132,7 @@ User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity
 | Antigravity browser helper | Opens and tests web pages | Yes | Ready |
 | Claude models inside Antigravity | Extra Claude work on Google's allowance | Yes | Own weekly limit |
 | Developer credits, US$10 a month | The official way to run Google's video, picture and text models from a script | Yes | Needs the user: link the plan in a Google Developer Profile |
-| Google Colab, 200 units a month | A rented graphics card for long Blender renders | No | Ready |
+| Google Colab, 200 units a month | A rented graphics card: Blender renders, captions with the large speech model, upscaling a video ([Colab jobs](Colab%20jobs.md)) | No | Blender: ready. Captions and upscale: the free run works, the Colab run waits for its first yes |
 | AI Studio | Two natural voices from one script (Speech Playground, free of charge; Google may then use the text to improve its products); trying models | With an API key | Ready, not tried; needs the user's yes |
 | Gemini in Gmail, Docs, Sheets, Slides, Meet, Chrome | Small help where the user already is | No | Ready |
 | 5 TB of Drive | Second home of every project, and the Desk | Yes, connectors | In use |
