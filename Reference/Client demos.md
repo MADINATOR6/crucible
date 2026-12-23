@@ -136,15 +136,15 @@ A private page on claude.ai runs in a frame that ignores downloads and printing:
 
 **The message holds only what the customer chose.** On 23 December 2026 all twelve finished demos failed this after every check and judge had passed them: a cake order nobody had touched said "ALLERGIES: none that I know of", 400 guests became 200, a reload wiped everything without a word. Load `projects/demos/lib/letter.js`.
 
-It does by itself: an untouched page says "Example only"; after the first own choice the examples leave the message and stand above Send as "Shown, but not chosen by you"; what nobody answered goes out as "Still open"; the customer's own words have their own box; a reload brings everything back and says so; a day that passes or stays half typed is named; name, phone and suburb are stored nowhere.
+It does by itself: an untouched page says "Example only"; after the first own choice the examples leave the message and stand above Send as "Shown, but not chosen by you"; what nobody answered goes out as "Still open"; the customer's own words have their own box; a reload brings everything back and says so; a day that passes or stays half typed is named, and so is a full box; "Copied" goes away when the message changes; the first tap on a line above Send counts, although it leaves a field; name, phone and suburb are stored nowhere.
 
 Your page must do the rest:
 
 - **Never answer for them.** Allergies, health, safety and dates are not filled in by the page and not kept by a button.
-- **Never change what they typed.** "Bar fridge" is no bar stool, "chairs" are not armchairs, "150 boxes" not 99, "beds" without a number is a question. A number the picture cannot show stays in the message, and the page says so at the field.
+- **Never change what they typed.** "Bar fridge" is no bar stool, "chairs" are not armchairs, "150 boxes" not 99, "beds" without a number is a question. Leave a field alone while somebody types in it: setting the `min` of a date field on every change made 2 January out of 12 January, only on a keyboard. A number the picture cannot show stays in the message, and the page says so at the field.
 - **Name what they began and did not finish** (`notes` in `letter.js`): typed and never pressed "Add", a colour picked and never painted, a length typed and closed by a tap beside the field.
-- **A second change takes nothing back in silence.** Fewer guests cut the marked allergies from 8 to 6, and more guests did not bring them back. Keep the wish, say what does not fit, give it back when it fits again. Undo brings the answers back too, not only the picture.
-- **One piece of a set is one answer** (one tier, one stop), but whoever moves a stop has chosen the whole order. Another shop or place opens the answers that now mean something else. A second product goes beside the first one, not over it.
+- **A second change takes nothing back in silence.** Fewer guests cut the marked allergies from 8 to 6, and more guests did not bring them back. Keep the wish, say what does not fit, give it back when it fits again. A choice belongs to the thing, not to its place in the list: one more tier turned the top flavour into the middle one. Undo brings the answers back too, not only the picture.
+- **One piece of a set is one answer** (one tier, one stop), but whoever moves a stop has chosen the whole order. Another shop or place opens the answers that now mean something else. A second product goes beside the first one, not over it. A button names all that it changes: "All ten" beside the shapes repainted every nail.
 - **Two things close together stay two:** a tap on the next door is a new mark, not the old one.
 - **The message counts for itself.** The opening show plays with other numbers; a page said "coals 04:55" and its message 06:55. A time that is already over today is no wish.
 
