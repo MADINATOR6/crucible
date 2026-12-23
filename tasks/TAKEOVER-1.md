@@ -34,8 +34,8 @@ Any AI that starts a project names its main playbook, its helpers and the reason
 - [x] Takeover cases for ccx pass on Linux in a merge with pull request 20 (5 of 5), and fail with the old `scripts/ccx-core.ps1`. That branch's own Linux suite passes there too, 22 of 22.
 - [x] Trial merges: pull request 35 and the command centre without a conflict. Pull request 20 conflicts in one place in AGENTS.md: it adds a line below the `Caps` line changed here. Keep the new `Caps` line and the added line.
 - [x] Checked by a fresh Claude helper: 14 findings. 12 repaired, one of them only in the text (the router, below); two accepted: the deleted file (below) and the conflict with pull request 20. It counts as evidence, not as the review.
-- [x] Codex (gpt-6.3-astra, high, read-only) reviewed `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` at 19bf2b2 on 23 December: REQUEST_CHANGES, below. Its second look at the repairs (bc78f04): REQUEST_CHANGES again, four code points and two statements here, all repaired. Nobody but the writer has read that last repair yet.
-- [x] On the PC, at 19bf2b2, one after another: `scripts\test-codex-dispatch.ps1` 101 of 101, `scripts\test-crucible.ps1` 31 of 31, `scripts\test-ccx.ps1` 49 of 49. Side by side they gave false timeouts.
+- [x] Codex (gpt-6.3-astra, high, read-only) reviewed `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` at 19bf2b2 on 23 December: REQUEST_CHANGES, below. Its second look at the repairs (bc78f04): REQUEST_CHANGES again, four code points and two statements here, all repaired. Its third look (a8a2d18): REQUEST_CHANGES, six points: four repaired, two left and named below. Nobody but the writer has read those last repairs (c060ebd); two review rounds are the cap, so the user decides whether they need another reader.
+- [x] On the PC, at 19bf2b2, one after another: `scripts\test-codex-dispatch.ps1` 101 of 101, `scripts\test-crucible.ps1` 31 of 31, `scripts\test-ccx.ps1` 49 of 49. Side by side they gave false timeouts. With all repairs, at c060ebd: 102 of 102, 31 of 31 and 50 of 50.
 
 ## What the check found
 
