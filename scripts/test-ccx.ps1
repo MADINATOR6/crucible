@@ -1096,6 +1096,16 @@ try {
     Check-Code (Run-Cli @('task','update','-Id','TK1','-Owner','claude')) 0
     Assert ((Get-CcxGeminiReviewBlock (Get-TestTask 'TK1')) -match 'part of this task') 'Gemini could be sent to review what it wrote as an earlier owner'
   }
+  Case 'an owner whose run is still going at the handover is an author, whatever the files say yet (Codex review)' {
+    foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0 }
+    Invoke-CcxLocked { param($state)
+      $state.tasks.TK9.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow) }
+      $state.tasks.TK10.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow); endedAt=(Get-CcxNow); exit=4 }
+    } | Out-Null
+    foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
+    Check-Code (Run-Cli @('task','review','-Id','TK9','-Result','pass','-By','codex')) 2
+    Check-Code (Run-Cli @('task','review','-Id','TK10','-Result','pass','-By','codex')) 0
+  }
   Case 'work before the start and in a folder Git ignores has an author too; only when all three wrote may the user stand in for the verifier' {
     Check-Code (Run-Cli @('task','add','-Id','TK4','-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','tk4/')) 0
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'tk4')); [IO.File]::WriteAllText((Join-Path $repo 'tk4/a.txt'), 'one')

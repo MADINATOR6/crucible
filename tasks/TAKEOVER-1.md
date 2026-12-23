@@ -34,8 +34,8 @@ Any AI that starts a project names its main playbook, its helpers and the reason
 - [x] Takeover cases for ccx pass on Linux in a merge with pull request 20 (5 of 5), and fail with the old `scripts/ccx-core.ps1`. That branch's own Linux suite passes there too, 22 of 22.
 - [x] Trial merges: pull request 35 and the command centre without a conflict. Pull request 20 conflicts in one place in AGENTS.md: it adds a line below the `Caps` line changed here. Keep the new `Caps` line and the added line.
 - [x] Checked by a fresh Claude helper: 14 findings. 12 repaired, one of them only in the text (the router, below); two accepted: the deleted file (below) and the conflict with pull request 20. It counts as evidence, not as the review.
-- [ ] Review by Codex or the user of `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` (Gemini may not, Claude wrote them).
-- [ ] `scripts\test-ccx.ps1`, `scripts\test-codex-dispatch.ps1` and `scripts\test-crucible.ps1` run on the PC.
+- [x] Codex (gpt-6.3-astra, high, read-only) reviewed `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` at 19bf2b2 on 23 December: REQUEST_CHANGES, below. Its second look at the repairs is still open.
+- [x] On the PC, at 19bf2b2, one after another: `scripts\test-codex-dispatch.ps1` 101 of 101, `scripts\test-crucible.ps1` 31 of 31, `scripts\test-ccx.ps1` 49 of 49. Side by side they gave false timeouts.
 
 ## What the check found
 
@@ -49,6 +49,21 @@ Accepted, with the reason:
 
 A second, narrow look at the repairs held, with four small points: one repaired (headless Claude keeps its own reset time), two written into the comment of `Add-CcxFormerAuthor`, and one older gap left for a decision by Codex or the user: a complex task that was never properly started (`task update -Status active` instead of `task start`) and never changed hands can close on nobody's verifier and not on the user's yes either. The way out today is `ccx task start` at the beginning.
 
+## What Codex found
+
+Repaired, each with a check that fails on the old code:
+
+- An owner whose run is still going at the handover now counts as an author, also when it has not written anything yet.
+- "Quota reached" is a limit also without the word RESOURCE_EXHAUSTED. A wait of seconds only is read, "600ms" is no longer 600 minutes, and a number too big for a clock keeps the default hour instead of stopping the bookkeeping.
+- A third-party limit in Antigravity never sets the wait for Gemini's own models, whichever words it uses.
+
+For the user, because it changes what a yes is worth:
+
+- A `task-accept` counts for its task for good, also after the files changed again. That is older than this task, but the new way past the verifier uses it too. Codex would tie the yes to the files as they were.
+- An agent can record the user's yes itself (`approve -Chat -Quote`). That is how chat approvals have always worked here; the quote stands in the record.
+
+Left as they are, already named in the comment of `Add-CcxFormerAuthor` or older than this task: work in a second checkout that the task does not know, single ignored files inside a normal folder, tasks handed over before this change, and the list of ignored files that is read without a time limit.
+
 INTENT: no old test changed, except that the brief test now also looks for `playbooks:`.
 TWINS: searched every place that decides on a reviewer by the present owner alone (`$Task.owner -eq`, `$task.owner` in `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1`) - found 1 other site: the guard the launcher asks before a review by Antigravity (`Get-CcxReviewBlockCore`). Repaired too.
-Untested: the three Windows suites and a real run at a limit - next owner: Codex or the user, on the PC.
+Untested: a real run at a limit - next owner: whoever meets the next one.

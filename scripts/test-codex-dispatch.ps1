@@ -1391,6 +1391,19 @@ else {
       Check-Code $r 4
       $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
       Assert ($wait.TotalHours -lt 2) "a third-party limit was recorded for $($wait.TotalHours) hours"
+      # Codex review of TAKEOVER-1: other words for the same limits, seconds only, and a number no clock can hold.
+      foreach ($case in @(
+          @('Individual quota reached. Resets in 26h30m9s.', 26, 27), @('RESOURCE_EXHAUSTED: Resets in 40s.', 0, 0.1),
+          @('RESOURCE_EXHAUSTED: Third-party quota reached. Please retry in 109h14m47s.', 0, 2), @('RESOURCE_EXHAUSTED: Resets in 2147483648h.', 0, 2))) {
+        $state = Read-CcxState; $state.providerLimits = @{}; Write-CcxState $state
+        Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"$($case[0])`"}}`r`nexit /b 1`r`n")
+        $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+        Check-Code $r 4
+        $until = (Read-CcxState).providerLimits.gemini
+        Assert ([bool]$until) "no limit recorded for: $($case[0])"
+        $wait = [DateTime]::Parse($until).ToUniversalTime() - [DateTime]::UtcNow
+        Assert ($wait.TotalHours -gt $case[1] -and $wait.TotalHours -lt $case[2]) "recorded $($wait.TotalHours) hours for: $($case[0])"
+      }
     } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
   }
   Ccx-Case 'Codex limit dispatches the class model through agy' {

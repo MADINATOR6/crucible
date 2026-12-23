@@ -723,7 +723,7 @@ $sawErrorEvent = $false
   }
   if ($hasUsage) { Write-Output "Codex tokens: input=$inputTokens (cached=$cachedTokens) output=$outputTokens" }
   else { Write-Output 'Codex tokens: unknown (no turn.completed event)' }
-  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted)'
+  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted|reached)'
   # A quota message counts only when the run did not finish: a Codex run that exited 0 with a completed turn
   # recovered, and must not mark the provider unavailable (Codex self-study, CODEX-UPGRADE-1). Only Codex's own
   # turn.completed proves it: Claude and agy report usage on failed results too (Codex review). A billing spend cap
@@ -825,19 +825,21 @@ $sawErrorEvent = $false
         # Every run's input version, output and verdict, so a cross-agent task keeps its whole trail.
         $task.runs = @(@($task.runs | Where-Object { $_ }) + @($dispatch.Clone()) | Select-Object -Last 20)
         if ($limitMessages.Count -gt 0) {
-          $resetText = ''
-          foreach ($message in $limitMessages) {
-            if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
-          }
           # Gemini says "Please retry in 15h22m7.08s", Antigravity "Resets in 26h30m9s": a time the reset parser accepts.
           # Antigravity's Claude models have a weekly limit of their own ("Third-party quota reached"), but every agy
           # limit is stored for the whole provider: their long reset would switch Gemini's own models off for days.
           # ponytail: those keep the default hour; store them under a key of their own if the hourly retry bothers.
-          $words = if (($providerName -eq 'gemini' -and $Model -like 'claude-*') -or ($limitMessages -join ' ') -match '(?i)third-party') { 'retry' } else { 'retry|resets' }
-          if (-not $resetText) {
+          $resetText = ''
+          if (-not (($providerName -eq 'gemini' -and $Model -like 'claude-*') -or ($limitMessages -join ' ') -match '(?i)third-party')) {
             foreach ($message in $limitMessages) {
-              if ($message -match "(?i)\b(?:$words) in (?:(\d+)h)?(?:(\d+)m)?" -and ($Matches[1] -or $Matches[2])) {
-                $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
+              if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
+            }
+            # At most 9999 hours and never "600ms": anything else keeps the default hour instead of stopping the bookkeeping.
+            if (-not $resetText) {
+              foreach ($message in $limitMessages) {
+                if ($message -match '(?i)\b(?:retry|resets) in (?:(\d{1,4})h)?(?:(\d{1,5})m(?!s))?(?:(\d{1,6})(?:\.\d+)?s)?' -and ($Matches[1] -or $Matches[2] -or $Matches[3])) {
+                  $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).AddSeconds([int]$Matches[3]).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
+                }
               }
             }
           }
