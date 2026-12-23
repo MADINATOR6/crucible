@@ -4,10 +4,10 @@ import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock } from './core.mjs';
+import { ROOT, loadConfig, appendJsonl, readJsonl, now, rid, hours, days, tryGit, gitLine, sha256, repoInfo, withLock, redactText, redactValue, killState } from './core.mjs';
 
 export const LEDGER = 'Reference/Usage_Ledger.jsonl';
-const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot']);
+const KINDS = new Set(['usage', 'reading', 'correction', 'reconciliation', 'calibration', 'slot', 'dispatch']);
 const SOURCES = new Set(['api', 'dashboard', 'manual', 'estimate']);
 const NUMERIC = ['runtime_seconds', 'tokens_in', 'tokens_out', 'actions_count', 'compute_units', 'gpu_minutes', 'units', 'used_fraction', 'headroom_before', 'headroom_after', 'estimated_cost_usd', 'official_cost_usd', 'subagent_slot'];
 const AGENT_EMAIL = /^(noreply@anthropic\.com|267193182\+codex@users\.noreply\.github\.com|176961590\+gemini-code-assist\[bot\]@users\.noreply\.github\.com)$/i;
@@ -37,10 +37,16 @@ export function validateRow(row, q) {
     else for (const [k, v] of Object.entries(row.fix)) {
       if (!FIXABLE.has(k)) errors.push(`fix may change only ${[...FIXABLE].join(', ')}, not ${k}`);
       if (k === 'timestamp' && Number.isNaN(Date.parse(v))) errors.push('fix.timestamp must be an ISO time');
+      // A dispatch retry answers with the stored correlation id, so a fix may not store one that no event can hold.
+      if (k === 'correlation_id' && !(typeof v === 'string' && DISPATCH_ID.test(v))) errors.push("fix.correlation_id must be 1 to 80 letters, digits, '.', '_', ':' or '-', starting with a letter or digit");
     }
   }
   if (row.kind === 'usage' && !['success', 'fail', 'dead-letter', 'running'].includes(row.status)) errors.push('usage status is success, fail, dead-letter or running');
   if (row.kind === 'usage' && row.task_class && !q.taskClasses[row.task_class]) errors.push(`unknown task class ${row.task_class}`);
+  if (row.kind === 'dispatch') {
+    if (q.meters[row.quota_meter] && !q.meters[row.quota_meter].dispatchCap) errors.push(`a dispatch row belongs on a meter with a dispatchCap, not ${row.quota_meter}`);
+    for (const k of ['agent_id', 'task_id', 'session_id']) if (typeof row[k] !== 'string' || !row[k]) errors.push(`a dispatch row names its ${k}`);
+  }
   for (const k of NUMERIC) if (row[k] != null && !(typeof row[k] === 'number' && Number.isFinite(row[k]) && row[k] >= 0)) errors.push(`${k} must be a finite number of at least 0`);
   if (row.used_fraction != null && row.used_fraction > 1.5) errors.push('used_fraction above 1.5 is not a reading');
   if (row.note && String(row.note).length > 300) errors.push('note longer than 300 characters: the ledger holds numbers, never logs');
@@ -49,13 +55,30 @@ export function validateRow(row, q) {
   return errors;
 }
 
+const SETTLE_PASSES = 12, SETTLE_CHARS = 20000; // a ledger row is about 1,000 characters
 export function record(fields, root = ROOT) {
   const q = quotas(root);
   const at = now().toISOString();
   const row = { row_id: 'u-' + rid(6), timestamp: at, recorded_at: at, correction: false, estimated: fields.source === 'estimate', ...fields };
-  const errors = validateRow(row, q);
+  // The check is made on the row as it will be stored. The redaction can change a value (an id that held a phone number)
+  // or lengthen a note, and one pass can uncover a match for the next (a keyword before an e-mail address becomes a secret
+  // once the address is a marker), so it runs until nothing changes; appendJsonl's own pass then changes nothing, and the
+  // stored row is the checked row. A row still changing after SETTLE_PASSES is refused rather than stored unchecked, and
+  // so is one that passes SETTLE_CHARS (a pattern that matches its own marker can multiply it with each pass). Both
+  // limits are fixed, so the work is bounded whatever the patterns or the text do; no rule guesses whether it converges.
+  // ponytail: a note that needs more passes (one per keyword stacked before one secret) is refused, with this reason.
+  let stored = redactValue(row, root), text = JSON.stringify(stored);
+  for (let pass = 1; ; pass++) {
+    if (text.length > SETTLE_CHARS) throw new Error(`ledger row refused: ${text.length} characters after redaction pass ${pass} (at most ${SETTLE_CHARS})`);
+    const again = redactValue(stored, root), next = JSON.stringify(again);
+    if (next === text) break;
+    if (pass >= SETTLE_PASSES) throw new Error(`ledger row refused: its redaction does not settle (still changing after pass ${pass + 1})`);
+    stored = again; text = next;
+  }
+  const errors = validateRow(stored, q);
   if (errors.length) throw new Error('ledger row refused: ' + errors.join('; '));
-  return appendJsonl(LEDGER, row, root);
+  appendJsonl(LEDGER, stored, root);
+  return row;
 }
 
 // A mistaken field (a run stamped after the reading that followed it, a wrong task id) is fixed by a new row.
@@ -63,7 +86,15 @@ export function fixRow(rowId, fix, reason, root = ROOT) {
   const target = readJsonl(LEDGER, root).find((r) => r.row_id === rowId);
   if (!target) throw new Error(`no ledger row ${rowId}`);
   if (!reason) throw new Error('a fix needs a reason');
-  return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: String(reason).slice(0, 300) }, root);
+  // A correlation id passes the whole dispatch id rule, as in dispatch (one the redaction would change becomes a marker,
+  // which record refuses with a less helpful message). The reason is cut to 300 characters after the redaction, which can
+  // lengthen it; in the rare case where the cut makes a new match, record refuses the row instead of storing it.
+  // Every fixed field needs a value (a flag given none arrives as true), and a fixed task id passes the same rule as a
+  // correlation id when the row is a dispatch row: an empty one would make a corrected dispatch row fail check. Other
+  // rows keep the plain task id rule they were recorded under.
+  for (const k of ['timestamp', 'task_id', 'phase', 'correlation_id']) if (k in fix && (typeof fix[k] !== 'string' || !fix[k])) throw new Error(`--${k.replace('_', '-')} needs a value`);
+  for (const [k, name] of [['correlation_id', 'correlation-id'], ...(target.kind === 'dispatch' ? [['task_id', 'task-id']] : [])]) if (fix[k] != null) { const bad = dispatchIdProblems({ [name]: fix[k] }, root); if (bad.length) throw new Error(bad.join('; ')); }
+  return record({ kind: 'correction', corrects: rowId, fix, quota_meter: target.quota_meter, provider: target.provider || null, task_id: target.task_id || null, agent_id: target.agent_id || null, source: 'manual', estimated: false, correction: true, note: redactText(String(reason), root).slice(0, 300) }, root);
 }
 
 // One usage row per meter the task class touches, so attribution never depends on which meter was asked.
@@ -316,6 +347,9 @@ export function manualReading({ meter, used, source = 'dashboard', note = null }
 }
 const round = (x) => Math.round(x * 1e6) / 1e6;
 const obsTime = (r) => Date.parse(r.observed_at || r.timestamp);
+// An official reading is one not made by the dispatcher: read by a poller (api), or typed in from a product page or by
+// the owner (dashboard, manual).
+const isOfficial = (r) => r.kind === 'reading' && r.source !== 'estimate' && !r.estimated;
 
 // ---- meter status, tiers and the dispatch gate --------------------------------------------------------------------
 function thresholdsOf(meter, q) { return { ...q.defaults.thresholds, ...(meter.thresholds || {}) }; }
@@ -332,7 +366,7 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
     const kids = (use.length ? use : meter.children).map((c) => meterStatus(c, rows, q, at));
     const known = kids.filter((k) => k.used != null);
     const worst = known.reduce((a, b) => (!a || b.used > a.used ? b : a), null);
-    return { id: meterId, unit: meter.unit, used: worst ? worst.used : null, tier: worst ? worst.tier : 'unknown', source: worst?.source || null, officialAt: worst?.officialAt || null, officialValue: worst?.officialValue ?? null, stale: kids.some((k) => k.stale), estimated: kids.some((k) => k.estimated), derivedFrom: meter.children };
+    return { id: meterId, unit: meter.unit, used: worst ? worst.used : null, tier: worst ? worst.tier : 'unknown', source: worst?.source || null, officialAt: worst?.officialAt || null, officialValue: worst?.officialValue ?? null, officialValueAt: worst?.officialValueAt || null, stale: kids.some((k) => k.stale), estimated: kids.some((k) => k.estimated), derivedFrom: meter.children };
   }
   const mine = rows.filter((r) => r.quota_meter === meterId);
   if (meterId === 'dots_subagent_slots') {
@@ -361,14 +395,14 @@ export function meterStatus(meterId, rows, q, at = now(), only = null) {
     used = meter.limit === 0 ? (total > 0 ? 1 : 0) : total / meter.limit;
     source = 'estimate'; estimated = mine.some((r) => r.estimated);
   }
-  const staleHours = q.defaults.officialStaleAfterHours;
-  const stale = !!(officialAt && source !== 'estimate' && at.getTime() - Date.parse(officialAt) > hours(staleHours));
+  // The newest official value as read, before any estimate is added for runs after it, and whatever estimate came later.
+  const official = mine.filter(isOfficial).sort((a, b) => obsTime(a) - obsTime(b)).pop() || null;
+  const officialValue = !official ? null : (official.buckets || []).length ? round(Math.max(...official.buckets.map((b) => b.used))) : official.used_fraction ?? official.units ?? null;
+  const officialValueAt = official ? official.observed_at || official.timestamp : null;
+  const stale = !!(officialValueAt && officialIsOld(meter, officialValueAt, q, at));
   const totals = windowTotals(mine, at, winMs);
   const binding = buckets && buckets.length ? buckets.reduce((a, b) => (b.used > a.used ? b : a)) : null;
-  // The newest official value as read, before any estimate is added for runs after it.
-  const official = lastReading && lastReading.source !== 'estimate' && !lastReading.estimated ? lastReading : null;
-  const officialValue = !official ? null : (official.buckets || []).length ? round(Math.max(...official.buckets.map((b) => b.used))) : official.used_fraction ?? official.units ?? null;
-  return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
+  return { id: meterId, unit: meter.unit, limit: meter.limit, window: meter.window, used: used == null ? null : round(used), tier: tierOf(used, thresholdsOf(meter, q)), source, officialAt, officialValue, officialValueAt, count, stale, estimated, resetsAt: binding ? binding.resetsAt : lastReading?.window_resets_at || null, buckets, totals };
 }
 function windowTotals(rows, at, winMs) {
   const from = Number.isFinite(winMs) ? at.getTime() - winMs : 0;
@@ -432,7 +466,7 @@ export function preflight({ taskClass, priority = 'P1', estimatedCostUsd = 0 }, 
       else reasons.push(`${s.id} is past the gate with the owner's approval`);
     } else if (s.tier === 'warn') { preferFallback = true; reasons.push(`${s.id} is at ${pct(s.used)} (warn): prefer ${(q.meters[s.id].fallback || []).join(', ') || 'a cheaper route'}`); }
     else if (s.tier === 'unknown') reasons.push(`${s.id}: no reading or limit (${q.defaults.unknownPolicy})`);
-    if (s.stale) reasons.push(`${s.id}: official reading is stale (${s.officialAt})`);
+    if (s.stale) reasons.push(`${s.id}: official reading is stale (${s.officialValueAt})`);
   }
   // Dollar budgets are hard gates, not notifications.
   if (estimatedCostUsd > 0) {
@@ -484,10 +518,12 @@ export function usageAlerts(root = ROOT, at = now()) {
     const s = meterStatus(id, rows, q, at);
     const affected = [...new Set(rows.filter((r) => r.quota_meter === id && r.kind === 'usage' && r.task_id).map((r) => r.task_id))].slice(-5);
     const query = `node scripts/team-route.mjs usage query --meter ${id}`;
-    if (['info', 'warn', 'gate', 'stop'].includes(s.tier)) alerts.push({ key: `usage:${id}:${s.tier}:${s.resetsAt || 'window'}`, level: s.tier, meter: id, text: `${id} at ${pct(s.used)} (${s.tier})${s.stale ? ', reading stale' : ''}${s.estimated ? ', partly estimated' : ''}`, query, affected });
-    const f = forecast(id, rows, q, at);
+    // A meter nobody reads live (manual_reconcile) says when its number was read, and gets no forecast.
+    const live = q.meters[id].sourceOfTruth !== 'manual_reconcile';
+    if (['info', 'warn', 'gate', 'stop'].includes(s.tier)) alerts.push({ key: `usage:${id}:${s.tier}:${s.resetsAt || 'window'}`, level: s.tier, meter: id, text: live ? `${id} at ${pct(s.used)} (${s.tier})${s.stale ? ', reading stale' : ''}${s.estimated ? ', partly estimated' : ''}` : `${id}: the last reading said ${pct(s.used)} (${s.tier}) at ${s.officialAt}${s.estimated ? ', an estimate' : ''}; nobody reads it live`, query, affected });
+    const f = live ? forecast(id, rows, q, at) : {};
     if (f.hoursToGate != null && f.hoursToGate <= 72) alerts.push({ key: `forecast:${id}:${s.resetsAt || 'window'}`, level: 'forecast', meter: id, text: `${id} forecast to reach ${Math.round(thresholdsOf(q.meters[id], q).gate * 100)}% in about ${f.hoursToGate < 48 ? `${Math.round(f.hoursToGate)} hours` : `${Math.round(f.hoursToGate / 24)} days`}`, query, affected });
-    if (s.stale) alerts.push({ key: `stale:${id}:${s.officialAt}`, level: 'stale', meter: id, text: `${id}: official source last read ${s.officialAt}`, query, affected });
+    if (s.stale) alerts.push({ key: `stale:${id}:${s.officialValueAt}`, level: 'stale', meter: id, text: `${id}: official source last read ${s.officialValueAt}`, query, affected });
   }
   return alerts;
 }
@@ -612,8 +648,8 @@ export function reconcile(root = ROOT, at = now(), { since = days(7) } = {}) {
       }
       out.buckets[bucket] = r;
     }
-    const lastReading = rows.filter((r) => r.quota_meter === meterId && r.kind === 'reading').sort((x, y) => obsTime(x) - obsTime(y)).pop();
-    out.stale = !!(lastReading && at.getTime() - obsTime(lastReading) > hours(q.defaults.officialStaleAfterHours));
+    const lastOfficial = rows.filter((r) => r.quota_meter === meterId && isOfficial(r)).sort((x, y) => obsTime(x) - obsTime(y)).pop();
+    out.stale = !!(lastOfficial && officialIsOld(meter, lastOfficial.observed_at || lastOfficial.timestamp, q, at));
     if (!Object.keys(out.buckets).length) out.note = readings.length < 2 ? 'fewer than two official readings in the period' : 'no new comparable reading pair with runs in between';
     results.push(out);
   }
@@ -649,4 +685,61 @@ function claimUnlocked({ sessionId, jobId, slices, correlationId = null, parentS
 }
 export function releaseSlot({ sessionId, slot, outcome = 'success' }, root = ROOT) {
   return record({ kind: 'slot', action: 'release', session_id: sessionId, subagent_slot: slot, status_note: outcome, quota_meter: 'dots_subagent_slots', task_class: 'dot_internal', source: 'estimate', estimated: true }, root);
+}
+
+// ---- dispatch caps (manual_reconcile meters: Dots, Duet, the Gemini Agent) -----------------------------------------------
+// Nobody can read these agents' use live, so the number of jobs handed to them is what is limited: perDay in any 24
+// hours (a rolling window, so no time zone decides where a day ends) and perSession in one dispatching session.
+export const capMeterOf = (taskClass, q) => (q.taskClasses[taskClass]?.meters || []).find((id) => q.meters[id]?.dispatchCap) || null;
+export function dispatchState(meterId, rows, q, { session = null, at = now() } = {}) {
+  const cap = q.meters[meterId].dispatchCap;
+  const mine = rows.filter((r) => r.kind === 'dispatch' && r.quota_meter === meterId);
+  // A row stamped after `at` still counts: a clock that went back never frees a place.
+  const within = (ms) => mine.filter((r) => Date.parse(r.timestamp) > at.getTime() - ms).length;
+  return { perDay: cap.perDay, perSession: cap.perSession, day: within(days(1)), week: within(days(7)), inSession: session ? mine.filter((r) => r.session_id === session).length : 0 };
+}
+// Job and session ids are stored as given: an id the redaction would change (an e-mail address, a phone number) would
+// never match its own row again, and a long one would not fit an event, so both are refused before anything is written.
+const DISPATCH_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+export function dispatchIdProblems(ids, root = ROOT) {
+  return Object.entries(ids).filter(([, v]) => typeof v !== 'string' || !DISPATCH_ID.test(v) || redactText(v, root) !== v)
+    .map(([k]) => `--${k} must be 1 to 80 letters, digits, '.', '_', ':' or '-', starting with a letter or digit, and nothing the redaction would hide (an e-mail address, a phone number)`);
+}
+// The check and the row it writes happen under one lock, so two dispatchers at once cannot both take the last place.
+// A dry run checks and writes nothing.
+export function claimDispatch({ meter, agent, job, session, correlationId = null, dryRun = false }, root = ROOT) {
+  const bad = dispatchIdProblems({ job, session, ...(correlationId != null ? { correlation: correlationId } : {}) }, root); if (bad.length) throw new Error(bad.join('; '));
+  return withLock('dispatch', () => {
+    const q = quotas(root); const rows = ledger(root); const at = now(); const st = dispatchState(meter, rows, q, { session, at });
+    // The kill switch is read again under the lock: one set while this dispatcher waited for the lock stops it.
+    const k = killState(root); if (k.killed) return { go: false, killed: true, reasons: [`kill switch (${k.mode}): ${k.reason}`], state: st };
+    // The same job in the same session is counted once while its place still counts (24 hours), so a dispatcher that
+    // retries after a failed e-mail takes no second place; an older one, or the same job in a later session, competes for
+    // a place again.
+    const counted = rows.find((r) => r.kind === 'dispatch' && r.quota_meter === meter && r.task_id === job && r.session_id === session && Date.parse(r.timestamp) > at.getTime() - days(1));
+    if (counted) return { go: true, already: true, reasons: [], state: st, row: counted };
+    const reasons = [];
+    if (st.day >= st.perDay) reasons.push(`${meter}: ${st.day} job(s) handed out in the last 24 hours; the cap is ${st.perDay} a day`);
+    if (st.inSession >= st.perSession) reasons.push(`${meter}: ${st.inSession} job(s) handed out in session ${session}; the cap is ${st.perSession} a session`);
+    if (reasons.length || dryRun) return { go: !reasons.length, reasons, state: st };
+    const row = record({ kind: 'dispatch', quota_meter: meter, provider: q.meters[meter].provider, agent_id: agent, task_id: job, session_id: session, correlation_id: correlationId, source: 'estimate', estimated: true, note: 'one job handed out; the use it causes is read by hand at the reconcile' }, root);
+    return { go: true, reasons, state: { ...st, day: st.day + 1, week: st.week + 1, inSession: st.inSession + 1 }, row };
+  }, root);
+}
+// When a meter's newest official number is old. A meter nobody reads live (manual_reconcile) is read by hand once a week,
+// so its number is old from the moment its reconcile is due (defaults.reconcileEveryDays or more); any other meter's after
+// defaults.officialStaleAfterHours. meterStatus, reconcile and reconcileDue all ask this, so they agree at every boundary.
+function officialIsOld(meter, officialAt, q, at) {
+  const age = at.getTime() - Date.parse(officialAt);
+  return meter.sourceOfTruth === 'manual_reconcile' ? age >= days(q.defaults.reconcileEveryDays) : age > hours(q.defaults.officialStaleAfterHours);
+}
+// The manual_reconcile meters whose newest official number (a reading typed from a product page, or the owner's own) is
+// old (officialIsOld) or missing: the Inbox asks the owner for it.
+export function reconcileDue(rows, q, at = now()) {
+  const every = q.defaults.reconcileEveryDays;
+  return Object.entries(q.meters).filter(([, m]) => m.sourceOfTruth === 'manual_reconcile').map(([id, m]) => {
+    const last = rows.filter((r) => r.quota_meter === id && isOfficial(r)).sort((a, b) => obsTime(a) - obsTime(b)).pop();
+    const lastAt = last ? last.observed_at || last.timestamp : null;
+    return { meter: id, unit: m.unit, collector: m.collector || null, everyDays: every, lastOfficialAt: lastAt, due: !lastAt || officialIsOld(m, lastAt, q, at) };
+  }).filter((x) => x.due);
 }

@@ -214,8 +214,11 @@ test('swarm slots: claims count against the six per Dot, a release frees a slot,
 });
 test('swarm slots: ten Dots claiming at once leave one session active', async () => {
   const root = fixture();
-  writeFileSync(join(root, 'claim.mjs'), `const u = await import(${JSON.stringify(join(REPO, 'scripts', 'team', 'usage.mjs'))}); try { u.claimSlots({ sessionId: process.argv[2], jobId: 'J', slices: ['a'] }, process.env.TEAM_ROOT); console.log('claimed'); } catch { console.log('refused'); }`);
-  const claims = await Promise.all(Array.from({ length: 10 }, (_, i) => new Promise((r) => { const c = spawn(process.execPath, [join(root, 'claim.mjs'), `D${i}`], { env: { ...process.env, TEAM_ROOT: root } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', () => r(o.trim())); })));
+  // Each process loads the code first and then waits for one shared moment, so the claims really overlap (without the
+  // wait, the processes started too far apart to show a missing lock in most runs).
+  writeFileSync(join(root, 'claim.mjs'), `const u = await import(${JSON.stringify(join(REPO, 'scripts', 'team', 'usage.mjs'))}); const t = Number(process.env.START); while (Date.now() < t); try { u.claimSlots({ sessionId: process.argv[2], jobId: 'J', slices: ['a'] }, process.env.TEAM_ROOT); console.log('claimed'); } catch { console.log('refused'); }`);
+  const start = String(Date.now() + 2500);
+  const claims = await Promise.all(Array.from({ length: 10 }, (_, i) => new Promise((r) => { const c = spawn(process.execPath, [join(root, 'claim.mjs'), `D${i}`], { env: { ...process.env, TEAM_ROOT: root, START: start } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', () => r(o.trim())); })));
   assert.equal(claims.filter((c) => c === 'claimed').length, 1, claims.join(' '));
   assert.equal(usage.slotState(usage.ledger(root), usage.quotas(root)).activeSessions, 1);
 });
@@ -1211,4 +1214,280 @@ test('sign-in: the newest record by its time wins, whatever order the files sort
   assert.deepEqual(ev.map((e) => e.state), ['ok', 'missing'], 'read in time order');
   assert.equal(signin.signinState('codex-cli', core.readEvents(root)).state, 'missing');
   assert.match(cockpit.cockpitPages(root)['Inbox.md'], /\*\*re-auth needed: codex-cli\*\*/);
+});
+
+// ---- dispatch caps (manual_reconcile meters) ----------------------------------------------------------------------------
+const dispatchCli = (root, agent, job, session, extra = []) => { const r = cli(root, ['dispatch', '--agent', agent, '--job', job, '--session', session, ...extra]); let json = null; try { json = JSON.parse(r.stdout); } catch { /* a refusal prints text */ } return { code: r.status, json, text: `${r.stdout}${r.stderr}` }; };
+const dispatchRows = (root) => usage.ledger(root).filter((r) => r.kind === 'dispatch');
+test('dispatch caps: 3 jobs a day and 2 a session for each agent; the 24 hours roll; a dry run, a refusal and the kill switch count nothing', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  const dry = dispatchCli(root, 'dots', 'J1', 's1', ['--dry-run']);
+  assert.equal(dry.code, 0, dry.text); assert.equal(dry.json.go, true); assert.equal(dry.json.day, 0);
+  assert.equal(dispatchRows(root).length, 0, 'a dry run writes no row'); assert.equal(core.readEvents(root).filter((e) => e.type === 'dispatch').length, 0, 'and no event');
+  for (const [job, s, n] of [['J1', 's1', 1], ['J2', 's1', 2]]) { const r = dispatchCli(root, 'dots', job, s); assert.equal(r.code, 0, r.text); assert.deepEqual([r.json.day, r.json.inSession, r.json.perDay, r.json.perSession], [n, n, 3, 2]); }
+  const third = dispatchCli(root, 'dots', 'J3', 's1');
+  assert.equal(third.code, 4); assert.equal(third.json.action, 'capped'); assert.match(third.json.reasons.join(' '), /2 job\(s\) handed out in session s1; the cap is 2 a session/);
+  assert.equal(dispatchCli(root, 'dots', 'J3', 's2').code, 0, 'a new session may take the third place of the day');
+  const fourth = dispatchCli(root, 'dots', 'J4', 's3');
+  assert.equal(fourth.code, 4); assert.match(fourth.json.reasons.join(' '), /3 job\(s\) handed out in the last 24 hours; the cap is 3 a day/);
+  assert.equal(dispatchCli(root, 'duet', 'J5', 's3').code, 0, 'Duet has its own cap');
+  assert.equal(dispatchCli(root, 'gemini-agent', 'J6', 's3').code, 0, 'and so has the Gemini Agent');
+  const rows = dispatchRows(root);
+  assert.deepEqual(rows.map((r) => [r.agent_id, r.task_id, r.session_id, r.quota_meter]), [['dots', 'J1', 's1', 'dots_separate_allowance'], ['dots', 'J2', 's1', 'dots_separate_allowance'], ['dots', 'J3', 's2', 'dots_separate_allowance'], ['duet', 'J5', 's3', 'claude_duet_usage'], ['gemini-agent', 'J6', 's3', 'gemini_app_usage']]);
+  assert.ok(rows.every((r) => r.estimated === true && r.source === 'estimate' && r.correlation_id), 'a counted job, not a reading of the use');
+  const ev = core.readEvents(root).filter((e) => e.type === 'dispatch');
+  // Each answer came from its own process at one frozen time, so the order among them is the ids' random part.
+  assert.deepEqual(ev.map((e) => `${e.job}:${e.go}`).sort(), ['J1:true', 'J2:true', 'J3:false', 'J3:true', 'J4:false', 'J5:true', 'J6:true']);
+  assert.equal(core.readEvents(root).filter((e) => e.type === 'job').length, 0, 'no job event the watcher could take for a silent run');
+  // The kill switch stops a dispatch before anything is counted.
+  assert.equal(cli(root, ['kill', 'stop', '--reason', 'test']).status, 0);
+  assert.equal(dispatchCli(root, 'duet', 'J7', 's9').code, 3); assert.equal(dispatchRows(root).length, 5);
+  assert.equal(cli(root, ['kill', 'clear']).status, 0);
+  // Any 24 hours: one second after the first three are a day old, Dots may take a job again.
+  at('2026-12-22T01:00:01Z');
+  const next = dispatchCli(root, 'dots', 'J8', 's4'); assert.equal(next.code, 0, next.text); assert.equal(next.json.day, 1);
+  // A clock that went back frees no place: rows stamped later still count.
+  at('2026-12-20T12:00:00Z'); assert.equal(dispatchCli(root, 'dots', 'J9', 's5').code, 4);
+  // Only the agents with a cap; a missing argument is a usage error.
+  const wrong = dispatchCli(root, 'codex-cli', 'J10', 's6'); assert.equal(wrong.code, 2); assert.match(wrong.text, /codex-cli has no dispatchCap/);
+  assert.equal(cli(root, ['dispatch', '--agent', 'dots', '--job', 'J11']).status, 2);
+  assert.equal(dispatchRows(root).length, 6);
+});
+test('dispatch caps: Usage.md says unknown and capped, the Dashboard has no gauge for it, and the Inbox asks for the weekly number until a reading', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  usage.claimDispatch({ meter: 'dots_separate_allowance', agent: 'dots', job: 'J1', session: 's1' }, root);
+  usage.manualReading({ meter: 'dots_separate_allowance', used: 0.5, source: 'estimate', note: 'an estimate is not the official number' }, root);
+  reading(root, 'shared_chatgpt_codex_allowance', [{ bucket: 'primary-300m', used: 0.3, resets_at: '2026-12-21T05:00:00Z' }], '2026-12-21T01:00:00Z');
+  let p = cockpit.cockpitPages(root);
+  assert.match(p['Usage.md'], /\| dots_separate_allowance \| – \| unknown — capped at 3 dispatches\/day \(1 in the last 24 h\); no official number yet \|/);
+  assert.match(p['Usage.md'], /\| claude_duet_usage \| – \| unknown — capped at 3 dispatches\/day \(0 in the last 24 h\); no official number yet \|/);
+  const gauges = p['Dashboard.md'].split('## Fuel gauges')[1].split('## Pages')[0];
+  assert.match(gauges, /shared_chatgpt_codex_allowance/); assert.doesNotMatch(gauges, /dots_separate_allowance|claude_duet_usage|gemini_app_usage/);
+  for (const [m, arg] of [['dots_separate_allowance', '--used <the share used, 0 to 1>'], ['claude_duet_usage', '--units <minutes>'], ['gemini_app_usage', '--units <tasks>']]) {
+    assert.ok(p['Inbox.md'].includes(`**Reconcile ${m}** (no official number in 7 days; last: never)`), m);
+    assert.ok(p['Inbox.md'].includes(`usage reading --meter ${m} ${arg} --source dashboard`), m);
+  }
+  // A reading of the wrong kind is refused; the right one is the official number and ends the Inbox item.
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'claude_duet_usage', '--used', '0.5']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--units', '3']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--used', '0.1', '--units', '2']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'claude_duet_usage', '--units', '42', '--source', 'dashboard']).status, 0);
+  p = cockpit.cockpitPages(root);
+  assert.ok(!p['Inbox.md'].includes('Reconcile claude_duet_usage')); assert.ok(p['Inbox.md'].includes('Reconcile dots_separate_allowance'), 'an estimate is no official number');
+  assert.match(p['Usage.md'], /\| claude_duet_usage \| – \| unknown — capped at 3 dispatches\/day \(0 in the last 24 h\); last official 42 minutes at 2026-12-21 01:00Z \|/);
+  const status = cli(root, ['usage', 'status']).stdout;
+  assert.match(status, /dots_separate_allowance\s+unknown — capped at 3 dispatches\/day \(1 in the last 24 h\); no official number yet/, 'an estimate is never called official');
+  assert.match(status, /claude_duet_usage\s+unknown — capped at 3 dispatches\/day \(0 in the last 24 h\); last official 42 minutes at 2026-12-21T01:00:00.000Z/);
+  const json = JSON.parse(cli(root, ['usage', 'status', '--json']).stdout).find((m) => m.meter === 'dots_separate_allowance');
+  assert.equal(json.current_estimate, null); assert.equal(json.source_of_truth, 'manual_reconcile'); assert.deepEqual(json.dispatch_cap, { per_day: 3, per_session: 2, last_24h: 1 });
+  assert.equal(json.last_official_value, null); assert.equal(json.last_official_at, null, 'the estimate\'s time is not an official time');
+  assert.match(p['Usage.md'], /\| dots_separate_allowance \| – \| unknown[^|]*\| [^|]*\| [^|]*\| manual_reconcile \| – \|/, 'nor in the Official at column');
+  // Seven days on, the Inbox asks again. The cockpit renders as of the newest record (so one commit renders the same
+  // bytes anywhere), and the watcher's tick is the record that moves it on.
+  at('2026-12-28T01:00:01Z'); core.writeEvent({ type: 'watcher', polled: [], actions: 0, newAlerts: 0, returned: 0, rejectsLearned: 0 }, root);
+  assert.ok(cockpit.cockpitPages(root)['Inbox.md'].includes('**Reconcile claude_duet_usage** (no official number in 7 days; last: 2026-12-21 01:00Z)'));
+});
+test('dispatch caps: check refuses a missing or broken cap and two capped meters in one task class; the ledger refuses a dispatch row without its names', () => {
+  const root = fixture(); const file = join(root, 'Reference', 'quotas.yaml'); const base = readFileSync(file, 'utf8');
+  const quotaErrors = () => { const r = cli(root, ['check']); return r.stdout.split('\n').filter((l) => l.startsWith('FAIL quotas')).join('\n'); };
+  assert.equal(quotaErrors(), '', 'the real caps pass');
+  writeFileSync(file, base.replace('"sourceOfTruth": "manual_reconcile", "dispatchCap": { "perDay": 3, "perSession": 2 }, "collector": "the owner or Duet', '"sourceOfTruth": "manual_reconcile", "collector": "the owner or Duet'));
+  assert.match(quotaErrors(), /claude_duet_usage needs a dispatchCap/);
+  writeFileSync(file, base.replace('"dispatchCap": { "perDay": 3, "perSession": 2 }, "collector": "the Gemini app', '"dispatchCap": { "perDay": 2, "perSession": 3 }, "collector": "the Gemini app'));
+  assert.match(quotaErrors(), /gemini_app_usage needs a dispatchCap/);
+  writeFileSync(file, base.replace('"sourceOfTruth": "dashboard", "collector": "claude.ai usage page', '"sourceOfTruth": "dashboard", "dispatchCap": { "perDay": 1, "perSession": 1 }, "collector": "claude.ai usage page'));
+  assert.match(quotaErrors(), /task class duet_job names more than one meter with a dispatchCap/);
+  writeFileSync(file, base.replace('"codex_cli": { "meters": ["shared_chatgpt_codex_allowance"] }', '"codex_cli": { "meters": ["shared_chatgpt_codex_allowance", "gemini_app_usage"] }'));
+  assert.match(quotaErrors(), /gemini_app_usage has a dispatchCap and stands in 2 task classes/, 'Codex may not dispatch against the Gemini Agent\'s cap');
+  writeFileSync(file, base);
+  const q = usage.quotas(root); const row = { row_id: 'u-x', timestamp: '2026-12-21T01:00:00Z', kind: 'dispatch', source: 'estimate', estimated: true, correction: false, agent_id: 'dots', task_id: 'J1', session_id: 's1' };
+  assert.deepEqual(usage.validateRow({ ...row, quota_meter: 'dots_separate_allowance' }, q), []);
+  assert.match(usage.validateRow({ ...row, quota_meter: 'claude_plan_limits' }, q).join(' '), /belongs on a meter with a dispatchCap/);
+  assert.match(usage.validateRow({ ...row, quota_meter: 'dots_separate_allowance', session_id: '' }, q).join(' '), /names its session_id/);
+});
+test('dispatch caps: ten dispatchers released at the same moment hand out exactly three Dots jobs', async () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  // Each process loads the code first and then waits for one shared moment, so their claims really overlap.
+  writeFileSync(join(root, 'dispatch.mjs'), `const u = await import(${JSON.stringify(join(REPO, 'scripts', 'team', 'usage.mjs'))}); const t = Number(process.env.START); while (Date.now() < t); const r = u.claimDispatch({ meter: 'dots_separate_allowance', agent: 'dots', job: process.argv[2], session: process.argv[2] }, process.env.TEAM_ROOT); console.log(r.go ? 'go' : 'capped');`);
+  const start = String(Date.now() + 2500);
+  const said = await Promise.all(Array.from({ length: 10 }, (_, i) => new Promise((r) => { const c = spawn(process.execPath, [join(root, 'dispatch.mjs'), `J${i}`], { env: { ...process.env, TEAM_ROOT: root, START: start } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', () => r(o.trim())); })));
+  assert.equal(said.filter((x) => x === 'go').length, 3, said.join(' ')); assert.equal(said.filter((x) => x === 'capped').length, 7, said.join(' '));
+  assert.equal(dispatchRows(root).length, 3);
+});
+test('dispatch caps: run never starts a capped agent or class; ids the ledger would change are refused; a retry in one session counts once; a kill switch set while waiting for the lock stops the claim', async () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  for (const args of [['--agent', 'dots', '--class', 'codex_cli'], ['--agent', 'codex-cli', '--class', 'dot_internal'], ['--agent', 'gemini-agent', '--class', 'agy_gemini']]) {
+    const r = cli(root, ['run', '--job', 'R1', ...args, '--', 'sh', '-c', 'echo started > started.txt']);
+    assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /whose jobs are handed out with dispatch/);
+  }
+  assert.ok(!existsSync(join(root, 'started.txt'))); assert.equal(usage.ledger(root).length, 0, 'no run counts against their meters');
+  // An id the redaction would change could never match its own row again; one too long would not fit an event.
+  for (const [job, session] of [['J1', fakeMail('owner', 'example.com')], ['J1', ['0412', '345', '678'].join('')], ['J'.repeat(81), 's1'], ['.J1', 's1']]) {
+    const r = dispatchCli(root, 'dots', job, session); assert.equal(r.code, 2, `${job} ${session}`); assert.match(r.text, /must be 1 to 80 letters/);
+  }
+  assert.throws(() => usage.claimDispatch({ meter: 'dots_separate_allowance', agent: 'dots', job: 'J1', session: fakeMail('a', 'example.com') }, root), /must be 1 to 80 letters/);
+  assert.equal(dispatchRows(root).length, 0); assert.equal(core.readEvents(root).filter((e) => e.type === 'dispatch').length, 0);
+  // A retry of the same job in the same session takes no second place, and the place it holds does not refuse it.
+  const first = dispatchCli(root, 'dots', 'J1', 's1'); assert.equal(first.code, 0, first.text);
+  const again = dispatchCli(root, 'dots', 'J1', 's1'); assert.equal(again.code, 0); assert.equal(again.json.action, 'already-counted'); assert.equal(again.json.correlation_id, first.json.correlation_id);
+  assert.equal(dispatchCli(root, 'dots', 'J2', 's1').code, 0); assert.equal(dispatchCli(root, 'dots', 'J1', 's1').code, 0, 'the session is full, but J1 is already in it');
+  assert.equal(dispatchCli(root, 'dots', 'J1', 's2').code, 0, 'the same job in a later session counts again');
+  assert.equal(dispatchRows(root).length, 3); assert.equal(dispatchCli(root, 'dots', 'J3', 's3').code, 4);
+  // The kill switch is read again under the lock.
+  cli(root, ['kill', 'stop', '--reason', 'test']);
+  const k = usage.claimDispatch({ meter: 'claude_duet_usage', agent: 'duet', job: 'J9', session: 's9' }, root);
+  assert.equal(k.go, false); assert.equal(k.killed, true);
+  cli(root, ['kill', 'clear']);
+  mkdirSync(join(root, 'team', 'locks', 'dispatch'), { recursive: true });
+  const waiting = new Promise((r) => { const c = spawn(process.execPath, [join(REPO, 'scripts', 'team-route.mjs'), 'dispatch', '--agent', 'duet', '--job', 'J8', '--session', 's8'], { cwd: root, env: { ...process.env, TEAM_ROOT: root } }); let o = ''; c.stdout.on('data', (x) => (o += x)); c.on('close', (code) => r({ code, o })); });
+  await new Promise((r) => setTimeout(r, 2000)); // past its first kill-switch check, it waits for the lock
+  cli(root, ['kill', 'stop', '--reason', 'set while it waited']); rmSync(join(root, 'team', 'locks', 'dispatch'), { recursive: true });
+  const w = await waiting; assert.equal(w.code, 3, w.o); assert.match(w.o, /not dispatched: kill switch \(stop\): set while it waited/);
+  assert.equal(dispatchRows(root).filter((r) => r.quota_meter === 'claude_duet_usage').length, 0);
+  assert.ok(core.readEvents(root).some((e) => e.type === 'dispatch' && e.action === 'killed' && e.job === 'J8'), 'a kill-switch stop is an event too');
+});
+test('dispatch caps: a newer estimate hides no official number, an estimated row is no official number, the reconcile is due at 7 days, and the Inbox says how a number was read', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '0.4', '--source', 'dashboard']).status, 0);
+  at('2026-12-22T01:00:00Z'); usage.manualReading({ meter: 'dots_separate_allowance', used: 0.9, source: 'estimate' }, root);
+  const json = JSON.parse(cli(root, ['usage', 'status', '--json']).stdout).find((m) => m.meter === 'dots_separate_allowance');
+  assert.equal(json.last_official_value, 0.4); assert.equal(json.last_official_at, '2026-12-21T01:00:00.000Z');
+  const p = cockpit.cockpitPages(root);
+  assert.match(p['Usage.md'], /\| dots_separate_allowance \| – \| unknown — capped at 3 dispatches\/day \(0 in the last 24 h\); last official 40% at 2026-12-21 01:00Z \|/);
+  const line = p['Inbox.md'].split('\n').find((l) => l.includes('**dots_separate_allowance at 90%**'));
+  assert.ok(line, p['Inbox.md']); assert.match(line, /\(the last reading, an estimate, at 2026-12-22 01:00Z; nobody reads it live\)/);
+  assert.doesNotMatch(p['Inbox.md'], /dots_separate_allowance forecast/);
+  const alerts = usage.usageAlerts(root).filter((a) => a.meter === 'dots_separate_allowance');
+  assert.ok(!alerts.some((a) => a.level === 'forecast')); assert.match(alerts.find((a) => a.level === 'warn').text, /the last reading said 90% \(warn\) at 2026-12-22T01:00:00.000Z, an estimate; nobody reads it live/);
+  // A row typed as dashboard but marked estimated is no official number; the reconcile is due at exactly 7 days.
+  usage.record({ kind: 'reading', quota_meter: 'gemini_app_usage', units: 2, used_fraction: null, buckets: [], source: 'dashboard', estimated: true, note: 'a guess' }, root);
+  const q = usage.quotas(root); const due = (iso) => usage.reconcileDue(usage.ledger(root), q, new Date(iso)).map((d) => d.meter);
+  assert.ok(due('2026-12-22T01:00:00Z').includes('gemini_app_usage'));
+  assert.ok(!due('2026-12-28T00:59:59Z').includes('dots_separate_allowance')); assert.ok(due('2026-12-28T01:00:00Z').includes('dots_separate_allowance'), 'due at exactly 7 days');
+  // A count of tasks is a whole number; a share of a limit is a number from 0 to 1.5.
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2.5']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', 'two']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', 'abc']).status, 2);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'claude_duet_usage', '--units', '12.5']).status, 0, 'minutes need not be whole');
+});
+test('dispatch caps: a retry is free only while its place still counts; a long correlation id is refused; staleness follows the official reading; a share is 0 to 1', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  assert.equal(dispatchCli(root, 'dots', 'J1', 's1').code, 0);
+  at('2026-12-22T02:00:00Z');
+  for (const j of ['J2', 'J3', 'J4']) assert.equal(dispatchCli(root, 'dots', j, `s-${j}`).code, 0);
+  const late = dispatchCli(root, 'dots', 'J1', 's1');
+  assert.equal(late.code, 4, 'yesterday\'s place no longer counts, so the retry competes for one today'); assert.equal(late.json.action, 'capped');
+  // Every id is checked before anything is written, the correlation id too.
+  const long = cli(root, ['dispatch', '--agent', 'duet', '--job', 'J5', '--session', 's5', '--correlation', 'c'.repeat(9000)]);
+  assert.equal(long.status, 2); assert.equal(dispatchRows(root).filter((r) => r.quota_meter === 'claude_duet_usage').length, 0);
+  assert.throws(() => usage.claimDispatch({ meter: 'claude_duet_usage', agent: 'duet', job: 'J5', session: 's5', correlationId: 'c'.repeat(81) }, root), /must be 1 to 80/);
+  assert.equal(cli(root, ['dispatch', '--agent', 'duet', '--job', 'J5', '--session', 's5', '--correlation', 'cor-test1']).status, 0);
+  // Staleness, the preflight reason and the alert follow the newest official reading, not a newer row marked estimated.
+  at('2026-12-19T01:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.3, source: 'dashboard' }, root);
+  at('2026-12-20T01:00:00Z'); usage.record({ kind: 'reading', quota_meter: 'claude_plan_limits', used_fraction: 0.5, buckets: [{ bucket: 'manual', used: 0.5, resets_at: null }], source: 'dashboard', estimated: true, note: 'a guess' }, root);
+  at('2026-12-22T01:30:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.55, source: 'estimate' }, root); // a fresh estimate keeps no old official number fresh
+  at('2026-12-22T02:00:00Z');
+  const pf = usage.preflight({ taskClass: 'duet_job' }, root);
+  assert.ok(pf.reasons.includes('claude_plan_limits: official reading is stale (2026-12-19T01:00:00.000Z)'), pf.reasons.join(' | '));
+  assert.match(usage.usageAlerts(root).find((a) => a.level === 'stale' && a.meter === 'claude_plan_limits').text, /official source last read 2026-12-19T01:00:00.000Z/);
+  // A meter read by hand once a week is stale only once its reconcile is due.
+  at('2026-12-20T02:00:00Z'); usage.countReading('gemini_app_usage', 2, 'dashboard', 'read from the app', root);
+  const stale = (iso) => usage.meterStatus('gemini_app_usage', usage.ledger(root), usage.quotas(root), new Date(iso)).stale;
+  assert.equal(stale('2026-12-22T02:00:00Z'), false); assert.equal(stale('2026-12-27T02:00:01Z'), true);
+  // A share of the limit is a number from 0 to 1.
+  const over = cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '1.2']);
+  assert.equal(over.status, 2, over.stderr); assert.match(over.stderr, /a number from 0 to 1/);
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '1']).status, 0);
+});
+test('dispatch caps: reconcile, the status and the Inbox agree on when a number is old; a retry never reuses an id no event can hold', () => {
+  const root = fixture(); at('2026-12-21T01:00:00Z');
+  // A fix may not store a correlation id that no event can hold; one stored before that check costs a retry its id, not its answer.
+  assert.equal(dispatchCli(root, 'duet', 'J9', 's9').code, 0);
+  const row = dispatchRows(root).find((r) => r.task_id === 'J9');
+  const fix = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', 'c'.repeat(9000), '--reason', 'a test']);
+  assert.notEqual(fix.status, 0); assert.match(fix.stderr, /--correlation-id must be 1 to 80/);
+  // The ledger redacts a row after its check: an id the redaction would change is refused, and a reason it lengthens is
+  // cut as stored, so check still accepts every row.
+  const phone = cli(root, ['usage', 'fix', '--row', row.row_id, '--correlation-id', '04' + '0'.repeat(8), '--reason', 'a test']);
+  assert.notEqual(phone.status, 0); assert.match(phone.stderr, /nothing the redaction would hide/);
+  assert.equal(cli(root, ['usage', 'fix', '--row', row.row_id, '--phase', 'build', '--reason', 'r'.repeat(291) + ' ' + fakeMail('ab', 'cd.ef')]).status, 0);
+  // The ledger checks a row as it will be stored: a cut that makes a new phone-shaped match, and a note the redaction
+  // lengthens past 300 characters, are refused rather than stored.
+  const cut = cli(root, ['usage', 'fix', '--row', row.row_id, '--phase', 'build', '--reason', fakeMail('ab', 'cd.ef') + ' ' + 'r'.repeat(272) + ' 04' + '0'.repeat(9)]);
+  assert.notEqual(cut.status, 0); assert.match(cut.stderr, /note longer than 300 characters/);
+  const note = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(291) + ' ' + fakeMail('ab', 'cd.ef')]);
+  assert.notEqual(note.status, 0); assert.match(note.stderr, /note longer than 300 characters/);
+  // A second pass can still change a row (a keyword before an e-mail marker becomes a secret), so the check sees the row
+  // after every pass: this note is 305 characters after one pass and 296 as stored.
+  const twice = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(278) + ' password: ' + fakeMail('a', 'b.cd')]);
+  assert.equal(twice.status, 0, twice.stderr);
+  const kept = usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note;
+  assert.equal(kept.length, 296); assert.ok(kept.endsWith(' [REDACTED:secret]'), kept.slice(-40));
+  // A note may need more passes than a fixed number: each pass here takes one keyword off. This one is 302 characters
+  // after four passes and 297 as stored, so only a check after the last pass that changes it accepts it.
+  const kw = ['p', 'wd'].join('') + ': ';
+  const many = cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', 'n'.repeat(279) + ' ' + kw.repeat(4) + fakeMail('a', 'b.cd')]);
+  assert.equal(many.status, 0, many.stderr);
+  assert.equal(usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note.length, 297);
+  // A fixed field needs a value, so an empty one or a flag given none is refused; a fixed task id must also pass the id rule.
+  for (const [args, why] of [[['--task-id', ''], /--task-id needs a value/], [['--task-id'], /--task-id needs a value/], [['--task-id', 'a b'], /--task-id must be 1 to 80/], [['--phase'], /--phase needs a value/], [['--timestamp', ''], /--timestamp needs a value/]]) {
+    const bad = cli(root, ['usage', 'fix', '--row', row.row_id, ...args, '--reason', 'a test']);
+    assert.notEqual(bad.status, 0, args.join(' ')); assert.match(bad.stderr, why, args.join(' '));
+  }
+  // The number of passes is fixed at 12 and counted here by the row, not timed: each keyword before the address takes one
+  // pass, and the first pass makes the address a marker, so 11 keywords settle in the 12th pass and 12 do not.
+  const stack = (n) => cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', kw.repeat(n) + fakeMail('a', 'b.cd')]);
+  const eleven = stack(11); assert.equal(eleven.status, 0, eleven.stderr);
+  assert.equal(usage.ledger(root).filter((r) => r.quota_meter === 'gemini_app_usage').pop().note, '[REDACTED:secret]');
+  const rowsBefore = usage.ledger(root).length; const refused = (r, why) => { assert.notEqual(r.status, 0); assert.match(r.stderr, why); assert.equal(usage.ledger(root).length, rowsBefore, 'nothing stored'); };
+  refused(stack(12), /its redaction does not settle \(still changing after pass 13\)/);
+  // With patterns that match their own marker: one that grows once and then settles is stored; one that never settles, and
+  // one where a shrinking part hides another part's growth, stop at the same fixed pass; one that multiplies stops earlier.
+  const pol = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8'));
+  const withPattern = (p, note) => {
+    writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify({ ...pol, redaction: { ...pol.redaction, patterns: [...pol.redaction.patterns, p] } }));
+    return cli(root, ['usage', 'reading', '--meter', 'gemini_app_usage', '--units', '2', '--note', note]);
+  };
+  const mail = fakeMail('a', 'b.cd');
+  const once = withPattern('REDACTED', 'see ' + mail); refused(once, /still changing after pass 13\)/);
+  refused(withPattern('REDACTED:secret', `${kw}abcdefgh ${kw.repeat(600)}${mail}`), /still changing after pass 13\)/);
+  refused(withPattern('E', 'see ' + mail), /ledger row refused: \d{5,} characters after redaction pass ([2-9]|1[0-2]) \(at most 20000\)/);
+  const chain = withPattern('email', `${mail} ${kw.repeat(4)}${mail}`); assert.equal(chain.status, 0, chain.stderr);
+  writeFileSync(join(root, 'ccx/policy.json'), JSON.stringify(pol));
+  // The size limit holds from the first pass on, also for a row that no later pass changes: 1,200 addresses grow to
+  // markers in one pass. Exactly 20,000 characters are stored and one more is refused.
+  assert.throws(() => usage.fixRow(row.row_id, { phase: `${mail} `.repeat(1200) }, 'a test', root), /characters after redaction pass 1 \(at most 20000\)/);
+  assert.equal(usage.ledger(root).length, rowsBefore + 1, 'only the chain was stored');
+  const sized = (n) => { usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', status: 'success', source: 'estimate', phase: 'n'.repeat(n) }, root); return readFileSync(join(root, usage.LEDGER), 'utf8').trim().split('\n').pop().length; };
+  const rest = sized(1) - 1; assert.equal(sized(20000 - rest), 20000);
+  assert.throws(() => sized(20001 - rest), /ledger row refused: 20001 characters after redaction pass 1 /);
+  // The dispatch id rule binds a fixed task id only on a dispatch row; an ordinary usage row keeps its own rule.
+  const plain = usage.record({ kind: 'usage', quota_meter: 'gemini_app_usage', provider: 'google', agent_id: 'gemini-app', task_id: 'team/job-1', status: 'success', source: 'estimate', units: 1 }, root);
+  const moved = cli(root, ['usage', 'fix', '--row', plain.row_id, '--task-id', 'team/job-2', '--reason', 'a test']);
+  assert.equal(moved.status, 0, moved.stderr);
+  const ledgerErrors = () => cli(root, ['check']).stdout.split('\n').filter((l) => l.includes('ledger u-')).join('\n');
+  assert.equal(ledgerErrors(), '', 'check accepts every stored row');
+  appendFileSync(join(root, 'Reference/Usage_Ledger.jsonl'), JSON.stringify({ row_id: 'u-oldfix', timestamp: '2026-12-21T01:01:00.000Z', recorded_at: '2026-12-21T01:01:00.000Z', kind: 'correction', corrects: row.row_id, fix: { correlation_id: 'c'.repeat(9000) }, quota_meter: 'claude_duet_usage', source: 'manual', estimated: false, correction: true, note: 'stored before fixes were checked' }) + '\n');
+  assert.match(ledgerErrors(), /ledger u-oldfix: fix\.correlation_id must be 1 to 80/, 'check names a stored fix that no event can hold');
+  assert.equal(dispatchRows(root).find((r) => r.task_id === 'J9').correlation_id.length, 9000, 'the old fix is in the view');
+  const again = dispatchCli(root, 'duet', 'J9', 's9');
+  assert.equal(again.code, 0, again.text); assert.equal(again.json.action, 'already-counted'); assert.equal(again.json.correlation_id, null);
+  assert.equal(dispatchRows(root).filter((r) => r.task_id === 'J9').length, 1, 'still counted once');
+  // A weekly number is not stale two days on, and the status, the Inbox list and reconcile all turn at exactly 7 days.
+  assert.equal(cli(root, ['usage', 'reading', '--meter', 'dots_separate_allowance', '--used', '0.4', '--source', 'dashboard']).status, 0);
+  const q = usage.quotas(root);
+  const views = (meter, iso) => {
+    const t = new Date(iso); const rows = usage.ledger(root);
+    return { status: usage.meterStatus(meter, rows, q, t).stale, due: usage.reconcileDue(rows, q, t).some((d) => d.meter === meter), reconcile: usage.reconcile(root, t).results.find((m) => m.meter === meter).stale };
+  };
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-23T01:00:00Z'), { status: false, due: false, reconcile: false });
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-28T00:59:59.999Z'), { status: false, due: false, reconcile: false });
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-28T01:00:00Z'), { status: true, due: true, reconcile: true });
+  // A fresh estimate keeps no old official number fresh, in reconcile too: on a weekly meter and on a 24-hour one.
+  at('2026-12-29T00:00:00Z'); usage.manualReading({ meter: 'dots_separate_allowance', used: 0.5, source: 'estimate' }, root);
+  assert.deepEqual(views('dots_separate_allowance', '2026-12-29T01:00:00Z'), { status: true, due: true, reconcile: true });
+  at('2026-12-27T00:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.3, source: 'dashboard' }, root);
+  at('2026-12-28T23:00:00Z'); usage.manualReading({ meter: 'claude_plan_limits', used: 0.4, source: 'estimate' }, root);
+  assert.deepEqual(views('claude_plan_limits', '2026-12-29T01:00:00Z'), { status: true, due: false, reconcile: true });
+  assert.deepEqual(views('claude_plan_limits', '2026-12-27T23:00:00Z'), { status: false, due: false, reconcile: false });
 });
