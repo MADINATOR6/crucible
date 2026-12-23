@@ -60,7 +60,7 @@ function solve(kind, text, rule) {
   const m = new RegExp('^' + READ[kind][0] + '$').exec(plain(text)); if (!m) throw Error(`cannot read "${plain(text)}"`);
   const q = READ[kind][1](m.slice(1)), p = q.p = places(rule); q.A = p === null ? q.E : near(q.E, p); q.right = str(q.A);
   const s = q.slips, dA = ends(q.A);
-  if (!s.hundred) { s.big = mul(q.E, N(10)); s.little = div(q.E, N(10)); }
+  for (const [k, x] of [['big', mul(q.E, N(10))], ['little', div(q.E, N(10))]]) if (kind !== 'conv' && !(s.hundred && same(s.hundred, x))) s[k] = x;   // ten times too much or too little always has a name
   if (p !== null && !same(q.E, q.A)) { s.cut = down(q.E, p); s.up = step1(s.cut, p); let d = p + 1; while (same(near(q.E, d), q.A)) d++; s.more = near(q.E, d); }
   if (dA) s.less = near(q.E, dA - 1).n ? near(q.E, dA - 1) : kind === 'tabs' ? N(1) : null;
   for (const k in s) if (!s[k] || s[k].n === 0n || same(s[k], q.A)) delete s[k];
@@ -195,6 +195,8 @@ const big = x => x.toLocaleString('en-AU'), J = (k, seed, x) => { const q = dose
     ['tabs', 5726, '0.25 mg. The tablets are 0.5 mg each', '0.125', ['Multiplied instead of divided | 0.25 mg × 0.5 mg | gives 0.125']],
     ['rate', 89, '50 mL runs in over 90 minutes', '38', ['90 minutes are not 1.3 hours | [50 mL|1.3 hours] | gives 38.461…, so 38 mL per hour']],
     ['liquid', 1, '1 g. The bottle says 250 mg in 5 mL', '5,000', ['The strength is missing | 1,000 mg × 5 mL | gives 5,000']],
+    ['liquid', 1, '1 g. The bottle says 250 mg in 5 mL', '200', ['The point is one place off | 20 × 10 | gives 200 mL']],
+    ['liquid', 1, '1 g. The bottle says 250 mg in 5 mL', '2', ['From g to mg is 1,000, not 100 | [100 mg|250 mg] × 5 mL | gives 2 mL']],
     ['liquid', 1, '1 g. The bottle says 250 mg in 5 mL', '50,000', ['Multiplied instead of divided | 1,000 mg × 50 mg per mL | gives 50,000']]];
   const off = []; for (const [k, seed, words, x, want] of CASES) { const r = J(k, seed, x); if (!(r.T.startsWith(words) || r.T.startsWith('The order is ' + words))) off.push(`${k} ${seed} is now "${r.T}"`); else if (r.j.right || JSON.stringify(r.cards) !== JSON.stringify(want)) off.push(`${r.T} typed ${x}: ${r.cards.join(' + ') || 'no slip'}`); }
   ok(`${CASES.length} cases from the stranger's list: rounded too early, both slips named, multiplied instead of divided`, !off.length, off);

@@ -447,7 +447,8 @@ function finish(q, kind, seed) {
   const { E, p } = q, A = q.A = rnd(E, p), dA = dec(A), off = cl(E * P(p)) % 1;
   if (!(A > 0) || (cl(E) !== A && Math.abs(off - .5) < .03)) return null;            // nobody should argue about a half
   const say = x => u(x, q.unit), one = p === 1 ? 'one decimal place' : p === 2 ? 'two decimal places' : 'a whole number';
-  if (!q.slips.some(s => s.id === 'hundred')) for (const [id, k, sign, word] of [['big', 10, '×', 'big'], ['little', .1, '÷', 'small']])
+  /* ten times too much or too little always has a name; where 100 instead of 1,000 gives the same number, that slip has it already */
+  if (kind !== 'conv') for (const [id, k, sign, word] of [['big', 10, '×', 'big'], ['little', .1, '÷', 'small']]) if (!q.slips.some(s => s.id === 'hundred' && s.x === cl(E * k)))
     q.slips.push({ id, fam: 'units', weak: 1, x: cl(E * k), t: 'The point is one place off', w: `The digits are right, but the number is ten times too ${word}.`, a: `${long(E)} ${hi(sign + ' 10')}`, b: hi(long(E)) });
   /* the rounding slips know their number only when it is typed, so their step is written then: a is filled in by judge */
   const R = (id, x, t, w, m, weak) => q.slips.push({ id, fam: 'round', x, t, w, m, weak, a: `${long(E)} to ${hi('@')}`, b: cl(E) === A ? hi(fmt(A)) : `${long(E)} to ${hi(fmt(A))}` });
@@ -655,7 +656,7 @@ function weakest(all) {
 function end() {
   const n = S.qs.length, all = S.a.map((_, k) => verdict(k)), good = all.filter(v => v.right).length, { count, done, list } = weakest(all), out = el('div', 'end'), h = el('h2', '', `${good} of ${n} right`); h.id = 'ending'; h.tabIndex = -1; out.append(h);
   const times = k => k === 1 ? 'once' : k === 2 ? 'twice' : k + ' times', top = list[0], tie = list.filter(f => count[f] === count[top]).length;
-  if (S.fam) out.append(el('p', 'why', sum(S.fam) ? done ? `${nameOf(S.fam)}: done.` : `${nameOf(S.fam)} stays on your list.` : `${nameOf(S.fam)}: the slip ${count[S.fam] ? `came back ${times(count[S.fam])}` : 'did not come back'}${done ? '. Done.' : ', and it stays on your list.'}`));
+  if (S.fam) out.append(el('p', 'why', sum(S.fam) ? done ? `${nameOf(S.fam)}: done.` : `${nameOf(S.fam)} stays on your list.` : `${nameOf(S.fam)}: ${count[S.fam] ? `the slip came back ${times(count[S.fam])}, and it stays on your list.` : done ? 'the slip did not come back. Done.' : `${good} of ${n} right is not enough to be sure, so it stays on your list.`}`));
   if (list.length) {
     out.append(el('div', 'most', el('p', '', S.fam ? top === S.fam ? 'Once more:' : 'Next on your list:' : list.length === 1 ? `Your one weak spot, ${times(count[top])}:` : tie > 1 ? `Weak spots: ${list.length}. Start with this one:` : `Came up most, ${times(count[top])}:`), el('strong', '', nameOf(top)), el('p', '', tipOf(top))),
       button('btn', 'Train this: five questions', () => begin(five(top, list))));
