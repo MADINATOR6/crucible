@@ -252,9 +252,15 @@ function longest(v) {
   for (let i = 1; i < v.length; i++) look(end(v[i - 1]), start(v[i]));
   const back = v.find(x => x.r === 'weekly'); if (back) look(end(v.at(-1)), start(back) + WEEK); return best;
 }
+// Single visits whose days lie in different weeks never stand together in one week. Then the stretch is measured between their real days; beside visits that come back, only the weeks without them can be named.
+const monday = day => { const d = noon(day); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+function between(l) {
+  let best = null; for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], m = Math.max(0, Math.round((noon(b.on) - noon(a.on)) / 864e5) * 1440 + start(b) % 1440 - end(a) % 1440); if (!best || m > best.m) best = { m, from: end(a), to: end(a) + m, days: [a.on, b.on] }; } return best;
+}
 function report() {
-  const v = [...week.values()].sort((a, b) => start(a) - start(b)), again = v.filter(x => x.r === 'weekly'), sum = l => l.reduce((a, b) => a + b.m, 0), gap = longest(v), later = again.length && again.length < v.length ? longest(again) : null;
-  return { v, total: sum(v), weekly: sum(again), once: v.length - again.length, gap, later: later && later.m > gap.m ? later : null };
+  const v = [...week.values()].sort((a, b) => start(a) - start(b)), again = v.filter(x => x.r === 'weekly'), sum = l => l.reduce((a, b) => a + b.m, 0), days = v.filter(x => x.r === 'once').map(onDay), apart = new Set(days.map(d => d && monday(d))).size > 1;
+  const dated = v.slice().sort((a, b) => onDay(a) < onDay(b) ? -1 : onDay(a) > onDay(b) ? 1 : start(a) % 1440 - start(b) % 1440), gap = !apart ? longest(v) : again.length || days.includes('') ? null : between(dated), later = again.length && again.length < v.length ? longest(again) : null;
+  return { v: apart && !again.length && !days.includes('') ? dated : v, total: sum(v), weekly: sum(again), once: v.length - again.length, apart, gap, later: later && later.m > (gap ? gap.m : -1) ? later : null };
 }
 const half = h => (h % 1 && h > 1 ? Math.floor(h) : h % 1 ? '' : h) + (h % 1 ? '½' : ''), hours = m => half(m / 60) + (m === 60 ? ' hour' : ' hours'), brief = m => half(m / 60) + ' h';
 function words(m) {                                                        // a length of time as a person would say it
@@ -262,7 +268,7 @@ function words(m) {                                                        // a 
   return !r ? days(n) : r <= 4 ? 'just over ' + days(n) : r < 10 ? 'more than ' + days(n) : r <= 14 ? `about ${n}½ days` : r < 18 ? `more than ${n}½ days` : 'nearly ' + days(n + 1);
 }
 const clock = min => { const h = Math.floor(min % 1440 / 60), m = min % 60; return h === 12 && !m ? 'noon' : (h % 12 || 12) + (m ? '.' + String(m).padStart(2, '0') : '') + (h < 12 ? ' am' : ' pm'); };
-const moment = min => SAMPLE.days[Math.floor(min % WEEK / 1440)] + ' ' + clock(min), place = (d, s) => SAMPLE.days[d] + ' ' + clock(SAMPLE.slots[s].minute), span = g => `${moment(g.from)} to ${moment(g.to)}`;
+const moment = min => SAMPLE.days[Math.floor(min % WEEK / 1440)] + ' ' + clock(min), place = (d, s) => SAMPLE.days[d] + ' ' + clock(SAMPLE.slots[s].minute), ends = (g, day = long) => g.days ? [day(noon(g.days[0])) + ', ' + clock(g.from), day(noon(g.days[1])) + ', ' + clock(g.to)] : [moment(g.from), moment(g.to)], span = g => ends(g).join(' to ');
 const visits = n => n + (n === 1 ? ' visit' : ' visits'), Big = t => t[0].toUpperCase() + t.slice(1);
 const pad2 = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, today = () => iso(new Date()), noon = v => new Date(v + 'T12:00');
 const firstDay = () => { const v = $('from').value; return v && v >= today() ? new Date(v + 'T12:00') : null; }, long = (d, y) => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: y });
@@ -270,18 +276,18 @@ const firstDay = () => { const v = $('from').value; return v && v >= today() ? n
 const over = (v, day) => { const n = new Date(); return day < today() || day === today() && start(v) % 1440 <= n.getHours() * 60 + n.getMinutes(); }, onDay = v => v.r === 'once' && v.on && v.on >= today() ? v.on : '';
 let asked = '';
 function dates(l) {
-  const f = firstDay(), html = l.filter(v => v.r === 'once').map(v => { const d = f || new Date(), days = []; d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (v.d + 8 - d.getDay()) % 7);
+  const f = firstDay(), html = l.filter(v => v.r === 'once').map(v => { const d = new Date(f || Date.now()), days = []; d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (v.d + 8 - d.getDay()) % 7);
     for (; days.length < 12; d.setDate(d.getDate() + 7)) if (!over(v, iso(d))) days.push(iso(d)); if (onDay(v) && !days.includes(v.on)) days.push(v.on), days.sort();
     return `<label class="when">${SAMPLE.kinds[v.k].name} comes once, at ${clock(start(v))}. Which ${SAMPLE.days[v.d]}? <select data-visit="${key(v.d, v.s)}"><option value="">Still open</option>${days.map(x => `<option value="${x}">${long(noon(x))}</option>`).join('')}</select></label>`; }).join('');
   if (html !== asked) { asked = html; $('dates').innerHTML = html; } for (const e of $('dates').querySelectorAll('select')) e.value = onDay(week.get(e.dataset.visit));
 }
 function compose(has, own, open) {
   const a = report(), n = has('visits') ? a.v.length : 0, f = firstDay(); sentence(a); dates(n ? a.v : []); $('fromNote').textContent = $('from').value && !f ? 'That day has passed. Please choose a later one.' : '';
-  return ['Hello ' + SAMPLE.business + ',', '', 'We are looking for everyday help at home. ' + (n ? 'This is the week we have in mind:' : 'We have not chosen any visits yet.'), '',
-    ...(n ? a.v.map(x => `${onDay(x) ? long(noon(x.on)) : SAMPLE.days[x.d]}, ${clock(start(x))}: ${SAMPLE.kinds[x.k].name}, ${hours(x.m)}, ${x.r === 'weekly' ? 'every week' : onDay(x) ? 'once' : 'once, date still open'}`) : []), '',
+  return ['Hello ' + SAMPLE.business + ',', '', 'We are looking for everyday help at home. ' + (n ? a.apart ? 'These are the visits we have in mind:' : 'This is the week we have in mind:' : 'We have not chosen any visits yet.'), '',
+    ...(n ? a.v.map(x => `${onDay(x) ? long(noon(x.on)) : SAMPLE.days[x.d]}, ${clock(start(x))}: ${SAMPLE.kinds[x.k].name}, ${hours(x.m)}, ${x.r === 'weekly' ? 'every week' : onDay(x) ? 'once' + (f && x.on < iso(f) ? ', before our first day of help' : '') : 'once, date still open'}`) : []), '',
     ...(f ? [`First day of help: ${long(f, 'numeric')}.`, ''] : []),
     ...(n === 1 ? [a.weekly ? `That is one visit a week, ${hours(a.total)}.` : `That is one visit, ${hours(a.total)}.`] : n ? [`That is ${n} visits and ${hours(a.total)}` + (!a.once ? ', every week.' : a.weekly ? `. ${Big(hours(a.weekly))} of it ${a.weekly === 60 ? 'comes' : 'come'} back every week.` : ', all once.')] : []),
-    ...(n > 1 ? [`The longest stretch without a visit: ${span(a.gap)}, ${words(a.gap.m)}.`] : []),
+    ...(n > 1 && a.gap ? [`The longest stretch without a visit: ${span(a.gap)}, ${words(a.gap.m)}.`] : []),
     ...(n && a.later ? [`In weeks without the visits marked "once": ${a.weekly && a.v.length - a.once === 1 ? `one visit a week, ${words(a.later.m)} apart` : span(a.later) + ', ' + words(a.later.m)}.`] : []), '',
     ...(own ? ['In our own words: ' + own, ''] : []), ...(open ? [open, ''] : []),
     (n ? 'Which of these times could you offer?' : 'Could you ring us, so that we can plan the week together?') + ' We would like to talk about personal needs with you directly.'].join('\n');
@@ -351,10 +357,10 @@ function render(fresh) {
     day.forEach((v, s) => { const b = $('p' + d + s), on = sel && sel[0] === d && sel[1] === s; b.classList.toggle('lit', !!v); b.classList.toggle('sel', !!on); b.style.touchAction = on && v ? 'none' : 'pan-y'; b.setAttribute('aria-pressed', !!on);
       b.setAttribute('aria-label', `${SAMPLE.days[d]} ${SAMPLE.slots[s].name}, ${clock(SAMPLE.slots[s].minute)}: ${v ? `${SAMPLE.kinds[v.k].name}, ${hours(v.m)}, ${v.r === 'weekly' ? 'every week' : 'once'}` : 'no visit'}`);
       const i = d * 3 + s, t = 1440 * d + SAMPLE.slots[s].minute + 30; let near = 1e9; for (const x of a.v) near = Math.min(near, ...[-WEEK, 0, WEEK].map(o => Math.max(0, start(x) + o - t, t - end(x) - o)));
-      lamp[i].set(v ? 1 : 0, SHOW); size[i].set(v ? v.m / 60 : 2, PRESS); cold[i].set(a.v.length < 2 || inside(t, a.gap) ? clamp(.76 + near / 6000, 0, 1) : clamp(near / 9000, 0, .3)); });
+      lamp[i].set(v ? 1 : 0, SHOW); size[i].set(v ? v.m / 60 : 2, PRESS); cold[i].set(a.v.length < 2 || inside(t, a.gap || a.later) ? clamp(.76 + near / 6000, 0, 1) : clamp(near / 9000, 0, .3)); });
     people(d, fresh && fresh[0] === d ? fresh[1] : -1);
   }
-  gapNow.set(a.gap ? a.gap.m : 0); glow.set(clamp(a.v.length / 12)); sentence(a);
+  gapNow.set((a.gap || a.later)?.m || 0); glow.set(clamp(a.v.length / 12)); sentence(a);
   SAMPLE.kinds.forEach((k, i) => $('k' + i).setAttribute('aria-pressed', armed === i));
   $('scene').classList.toggle('arming', armed !== null); $('undo').disabled = !past.length;
   $('sum').innerHTML = a.v.length ? `${visits(a.v.length)}, <br>${hours(a.total)}` : 'No visits <br>yet';
@@ -365,7 +371,8 @@ function render(fresh) {
 let said = '';
 function sentence(a = report()) {
   const n = a.v.length, m = a.gap && Math.abs(gapNow.x - a.gap.m) > 30 ? Math.max(0, Math.round(gapNow.x / 60) * 60) : a.gap?.m, solid = t => t.replace(/ /g, '\u00a0');
-  let html = n > 1 ? `<small>The longest stretch without a visit:</small> ${solid(moment(a.gap.from))} to ${solid(moment(a.gap.to))}, <b>${solid(words(m))}</b>.${a.later ? ` <small>In other weeks: <b>${solid(words(a.later.m))}</b>.</small>` : ''}`
+  let html = n > 1 && !a.gap ? a.later ? `<small>In weeks without the single visits nobody comes for</small> <b>${solid(words(a.later.m))}</b>.` : '<small>The longest stretch without a visit:</small> <b>choose the days of the single visits first.</b>'
+    : n > 1 ? `<small>The longest stretch without a visit:</small> ${ends(a.gap, d => d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '')).map(solid).join(' to ')}, <b>${solid(words(m))}</b>.${a.later ? ` <small>In other weeks: <b>${solid(words(a.later.m))}</b>.</small>` : ''}`
     : n ? `<small>${a.weekly ? 'One visit a week' : 'One visit'}, on ${moment(start(a.v[0]))}.</small> <b>Who else could come?</b>` : '<small>The whole week is open.</small> <b>Who comes first?</b>';
   if (!theirs()) html += ' <span class="eg">Example</span>';              // the page's own week; gone with the visitor's first visit, or when they keep it
   if (html !== said) { said = html; $('line').innerHTML = html; }

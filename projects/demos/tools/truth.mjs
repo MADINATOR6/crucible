@@ -7,7 +7,7 @@
 //   blank  for a page that starts as an empty form, without an example: words that stand in the untouched message (then `never` is [])
 //   more   faults somebody found by using the page, one case each: [{ what, steps, has: [words in the message], not: [words], says: [words above Send], shows: [words anywhere on the page], hides: [words], box: [selector, what the field shows] }]; with now: "2026-12-23T15:00" the clock is set after `steps`, and `then` follows
 //   Every page is also tried with a long note with a change after Copy, with a day typed key by key, with the mouse wheel over a number, with a tap that leaves a field, and, when it asks for a date, with a tab left open until that day is over.
-//   steps  ["tap", selector, how often] ["fill", selector, text, or "today" for the date of today] ["type", selector, text] (key by key, and the field stays open) ["choose", selector, value] ["at", selector, x, y] (parts of its size) ["key", selector, key] ["file", selector, name] (a small picture; no picture when the name says "broken") ["wait", ms]
+//   steps  ["tap", selector, how often] ["fill", selector, text, or "today" for the date of today] ["type", selector, text] (key by key, and the field stays open) ["choose", selector, value] ["at", selector, x, y] (parts of its size) ["key", selector, key] ["file", selector, name] (a small picture; no picture when the name says "broken") ["wait", ms] ["reload"]
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), home = process.env.CRUCIBLE_PLAYWRIGHT_DIR || path.join(process.env.USERPROFILE || process.env.HOME || '', 'mcp-stack', 'node_modules', 'playwright');
 const { chromium } = createRequire(import.meta.url)(fs.existsSync(home) ? home : 'playwright'), chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -25,7 +25,7 @@ async function open(name, seed, draft, desk) {
 }
 const iso = days => { const d = new Date(Date.now() + days * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };   // that day here, as a date field wants it
 const act = async (p, steps) => { for (const [how, s, a, b] of steps) {
-  if (how === 'wait') { await p.waitForTimeout(s); continue; } const e = p.locator(s).first();
+  if (how === 'wait') { await p.waitForTimeout(s); continue; } if (how === 'reload') { await p.reload(); await p.waitForTimeout(6500); continue; } const e = p.locator(s).first();
   if (how === 'tap') for (let i = 0; i < (a || 1); i++) { if (i) await p.waitForTimeout(90); await e.tap(); } else if (how === 'type') { await e.tap(); await p.keyboard.press('Control+A'); await p.keyboard.type(a, { delay: 50 }); }
   else if (how === 'fill') { await e.fill(a === 'today' ? iso(0) : a); await e.dispatchEvent('change'); } else if (how === 'choose') await e.selectOption(a); else if (how === 'key') await e.press(a);
   else if (how === 'file') await p.locator(s).setInputFiles({ name: a, mimeType: 'image/png', buffer: Buffer.from(/broken/.test(a) ? 'no picture' : 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGM4oOAARAAI5wJB0I4OwgAAAABJRU5ErkJggg==', /broken/.test(a) ? 'utf8' : 'base64') });
