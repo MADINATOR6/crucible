@@ -12,11 +12,14 @@ const { chromium } = createRequire(import.meta.url)(fs.existsSync(home) ? home :
 const WORDS = 'Gate code 12, please ring after six.', names = process.argv.slice(2).filter(a => !a.startsWith('--')), list = names.length ? names : fs.readdirSync(root).filter(n => fs.existsSync(path.join(root, n, 'truth.json')));
 const browser = await chromium.launch({ executablePath: fs.existsSync(chrome) ? chrome : undefined }); let bad = 0;
 
-async function open(name, seed) {
+async function open(name, seed, draft) {
   const c = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(20000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.addInitScript(() => { window.sent = []; Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.sent.push(d.text); } }); });
   if (seed) await p.addInitScript(([k, v]) => { if (!sessionStorage.length && !localStorage.length) { sessionStorage.setItem(k, v); localStorage.setItem(k, v); } }, seed);
-  await p.goto(pathToFileURL(path.join(root, name, 'index.html')).href, { timeout: 90000 }); await p.waitForTimeout(6500); return p;   // the opening has played: what it moved is not the customer's
+  // the opening may play with other numbers, and any resize writes the message anew: do that until the message changes, then keep still and see whether a wrong one stays
+  if (draft) await p.addInitScript(s => { let first = ''; const again = setInterval(() => { const e = document.querySelector(s); if (!e?.value) return; first ||= e.value; dispatchEvent(new Event('resize')); if (e.value !== first) clearInterval(again); }, 200); window.truthRests = () => clearInterval(again); }, draft);
+  await p.goto(pathToFileURL(path.join(root, name, 'index.html')).href, { timeout: 90000 }); await p.waitForTimeout(6500);   // the opening has played: what it moved is not the customer's
+  if (draft) [p.stands, p.right] = await p.evaluate(s => { truthRests(); const e = document.querySelector(s), stands = e.value; dispatchEvent(new Event('resize')); return [stands, e.value]; }, draft); return p;
 }
 const act = async (p, steps) => { for (const [how, s, a, b] of steps) {
   if (how === 'wait') { await p.waitForTimeout(s); continue; } const e = p.locator(s).first();
@@ -28,7 +31,7 @@ async function check(name) {
   const t = JSON.parse(fs.readFileSync(path.join(root, name, 'truth.json'), 'utf8')), out = [], ok = (good, what, more = '') => { if (!good) bad++; out.push(`${good ? 'ok   ' : 'WRONG'} ${name}: ${what}${good ? '' : `  <- ${JSON.stringify(more).slice(0, 700)}`}`); };
   const said = (text, words) => (words || []).filter(w => text.includes(w)), OPEN = /still open|not (yet )?(chosen|answered|specified)/i;
   try {
-    let p = await open(name); const example = await send(p);
+    let p = await open(name, null, t.draft); ok(p.stands === p.right, 'the opening show leaves nothing wrong in the message', [p.stands, p.right]); const example = await send(p);
     const unmarked = m => t.blank ? !m.includes(t.blank) : !/^Example only/m.test(m.split('\n').slice(0, 3).join('\n'));
     ok(!unmarked(example), t.blank ? 'an untouched form says that nothing is answered' : 'an untouched page says it is an example', example.slice(0, 160)); ok(said(example, t.never).length === t.never.length, 'truth.json: every word in `never` stands in the example', t.never.filter(w => !example.includes(w)));
     await act(p, t.one); const one = await send(p);
@@ -38,9 +41,12 @@ async function check(name) {
     ok(two.includes(t.fact2), 'a later answer is sent', [t.fact2, two]); ok(!said(two, t.gone).length, 'the old answer is gone', [said(two, t.gone), two]); ok(two.includes(WORDS), 'their own sentence is still there', two); ok(two.includes('Kim Test'), 'the name goes along', two.slice(0, 80));
     const kept = await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + location.href + document.cookie); ok(!/Kim Test|570 006/.test(kept), 'name and phone are stored nowhere', kept);
     const covered = await p.evaluate(async () => { const off = []; for (const e of document.querySelectorAll('button,select,textarea,a[href],input,[role=slider],[role=button]')) {
-      const box = /^(radio|checkbox)$/.test(e.type) ? e.closest('label') || e : e, s = getComputedStyle(box); if (e.disabled || s.visibility === 'hidden' || !box.getClientRects().length || box.closest('[inert],[aria-hidden=true]')) continue;
-      box.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise(r => requestAnimationFrame(r)); const r = box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width < 12 || r.height < 12 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
-      const hit = document.elementFromPoint(x, y); if (hit && !box.contains(hit) && !hit.contains(box) && !(hit.closest('label') && hit.closest('label').contains(e))) off.push(`${e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30)} lies under ${hit.id || hit.className || hit.tagName}`); } return off; });
+      const box = /^(radio|checkbox)$/.test(e.type) ? e.closest('label') || e : e, s = getComputedStyle(box); if (e.disabled || s.visibility === 'hidden' || s.pointerEvents === 'none' || !box.getClientRects().length || box.closest('[inert],[aria-hidden=true]')) continue;
+      // free where it stands, in the middle or at the top of the page (a picture that sticks while the text goes over it); a big slider at one of nine points
+      const spots = box.getAttribute('role') === 'slider' ? [.5, .2, .8] : [.5], look = () => { const r = box.getBoundingClientRect(); let last = 'out'; if (r.width < 12 || r.height < 12) return last; for (const a of spots) for (const b of spots) { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        const hit = document.elementFromPoint(x, y); if (!hit || box.contains(hit) || hit.contains(box) || hit.closest('label')?.contains(e)) return 'free'; last = hit; } return last; };
+      const seen = [look()]; for (const go of [() => box.scrollIntoView({ block: 'center', behavior: 'instant' }), () => scrollTo({ top: 0, behavior: 'instant' })]) { if (seen.includes('free')) break; go(); await new Promise(r => requestAnimationFrame(r)); seen.push(look()); }
+      const hit = seen.find(h => h.nodeType); if (hit && !seen.includes('free')) off.push(`${e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30)} lies under ${hit.id || hit.className || hit.tagName}`); } return off; });
     ok(!covered.length, 'every control can be reached by a finger', covered);
     await p.reload(); await p.waitForTimeout(6500); const back = await send(p), rest = x => x.replace(/^From:.*\n+/, '').trim(); ok(rest(back) === rest(two), 'a reload keeps answers and words', [rest(two), rest(back)]); ok(/are back|start again/i.test(await p.evaluate(() => document.body.innerText)), 'and says so');
     const key = await p.evaluate(() => Object.keys(sessionStorage)[0] || Object.keys(localStorage)[0]); ok(!p.errs.length, 'no script error', p.errs); await p.context().close();

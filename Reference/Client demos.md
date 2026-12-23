@@ -145,6 +145,7 @@ A private page on claude.ai runs in a frame that ignores downloads and printing:
 - A typed number the picture cannot show stays as typed in the message, and the page says so at the field.
 - What people type is never changed in silence: "bar fridge" does not become a bar stool, "150 boxes" not 99, a date typed at a desk is judged when the field is left and not at each key.
 - A chosen thing stays chosen: opening an own photo does not swap the size.
+- The message counts for itself. The opening show plays with other numbers; a message that borrows the picture's numbers keeps the wrong ones (a page said "coals 04:55", its message 06:55). Compare every number in the untouched message with the page.
 - Tap everything once at 320 x 568 and sideways. On one page a see-through layer ate every tap there and the page looked perfect.
 
 ### A film of the demo
