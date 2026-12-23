@@ -68,7 +68,7 @@ film({ seconds: 16, size: [1080, 1920], date: '2027-02-12T09:30:00',
     id('open').style.transform = `translateY(${-108 * ramp(t, 2.6, 3.05)}%)`;
     if (t >= 5.3) once(2, () => {});
     if (t >= 7.58) once(3, () => { for (const [k, v] of [['date', '2027-03-20'], ['allergy', 'yes'], ['which', 'nuts']]) { $('#' + k).value = v; $('#' + k).dispatchEvent(new app.win.Event('input', { bubbles: true })); } $('#draft').style.height = '297px'; $('#draft').scrollTop = 0;
-      const d = $('#date'); d.type = 'text'; d.value = ''; $('#allergy').value = 'no'; $('#allergyBox').hidden = true; });   // the message is written; now the answers come in one by one, the date as an Australian phone shows it
+      const d = $('#date'); d.type = 'text'; d.value = ''; $('#allergy').value = ''; $('#allergyBox').hidden = true; });   // the message is written; now the answers come in one by one, the date as an Australian phone shows it
     if (t >= 7.9) once(4, () => { $('#date').value = '20/03/2027'; });
     if (t >= 8.25) once(5, () => { $('#allergy').value = 'yes'; $('#allergyBox').hidden = false; });
     if (t >= 9.8) once(6, () => { const all = sent.split('\n'), line = a => all.find(l => l.startsWith(a)), gap = document.createElement('u'); gap.textContent = '…';
