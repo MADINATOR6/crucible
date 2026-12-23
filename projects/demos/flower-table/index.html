@@ -40,8 +40,16 @@ h1{text-wrap:balance;font-size:clamp(25px,7.8vw,46px);line-height:1.1;margin:8px
 .shape b{font-size:15px}
 .shape svg{width:27px;height:32px;flex:none}
 .shape[aria-pressed=true]{background:var(--stem)}
-#stand{padding:5px 8px 10px;color:#fff}
-#stand p{font-size:16px;font-weight:700;text-align:center;line-height:1.3;margin-bottom:1px}
+.shape[data-ex]{box-shadow:inset 0 0 0 3px var(--stem),0 2px 0 #161b4766}
+#stand{padding:3px 8px 10px;color:#fff}
+#slot,#mix{display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;line-height:1.2}
+#slot{height:44px;gap:4px}
+#mix{gap:0;white-space:nowrap}
+#mix span{padding:0 3px}
+.chip{height:44px;padding:0 9px;font-size:15px;font-weight:700;color:#fff;background:var(--slate) padding-box;border:5px solid #0000;border-width:5px 3px;border-radius:9px;white-space:nowrap}
+.chip:active{transform:scale(.96)}
+#keep{background-color:#fff;color:var(--ink);padding:0 12px;font-size:16px}
+.chip[aria-pressed=true]{background-color:var(--stem);color:var(--ink)}
 .steps{--b:92px;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#0000 calc(100% - 9px),#8fa3de 0 calc(100% - 7px),#2f4186 0) 0 0/100% var(--b)}
 .bucket{position:relative;height:var(--b);display:block;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
 .bucket canvas{position:absolute;left:50%;bottom:4px;width:88px;height:88px;margin-left:-44px;pointer-events:none}
@@ -50,6 +58,7 @@ h1{text-wrap:balance;font-size:clamp(25px,7.8vw,46px);line-height:1.1;margin:8px
 .bucket[aria-pressed=true]{transform:scale(1.07);z-index:1}
 .bucket[aria-pressed=true] .tag{background:var(--stem);color:var(--ink)}
 .bucket[aria-pressed=true]::after{content:"";position:absolute;right:calc(50% - 41px);top:26px;width:24px;height:24px;border-radius:50%;background:var(--stem) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.500 12.500l4 4 7-8.500' fill='none' stroke='%23161b47' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:0 1px 4px #0006}
+.bucket[data-ex] .tag{box-shadow:0 0 0 2px var(--stem)}
 .bucket:active,.shape:active{transform:scale(.96)}
 .fly{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 
@@ -92,7 +101,7 @@ select{appearance:none;padding-right:26px;background:#fff url("data:image/svg+xm
 .count{display:grid;grid-template-columns:46px 54px 46px;flex:none}
 .count input{text-align:center;padding:0 2px;border-radius:0;font-weight:700;border-inline-width:0;font-size:19px}
 .count input[aria-invalid=true]{border-inline-width:2.5px}
-.count button{height:48px;background:var(--ink);color:#fff;font-size:26px;line-height:1;font-weight:700}
+.count button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;height:48px;background:var(--ink);color:#fff;font-size:26px;line-height:1;font-weight:700}
 .count button:first-child{border-radius:6px 0 0 6px}
 .count button:last-child{border-radius:0 6px 6px 0}
 .count button:disabled{background:#8d91ab;cursor:default}
@@ -116,6 +125,10 @@ select{appearance:none;padding-right:26px;background:#fff url("data:image/svg+xm
 output{display:block}
 #fix{margin-top:12px;background:#fff;border:2.5px solid var(--wrong);border-radius:6px;padding:8px 12px;color:var(--wrong);font-weight:700;line-height:1.3}
 #fix .link{color:var(--ink);display:block}
+.row .hint{margin:0 0 6px}
+.sub .hint{margin-top:-2px}
+#nobody{margin-top:10px;font-size:16px;line-height:1.3}
+#nobody:not([hidden])+.go{margin-top:2px}
 .go{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:14px}
 #share,#copy{min-height:54px;font-weight:700;font-size:19px;padding:0 22px;transition:transform .12s}
 #share,#share[hidden]+#copy{background:var(--stem);clip-path:polygon(0 0,1% 14%,0 28%,1% 42%,0 56%,1% 70%,0 84%,1% 100%,99% 100%,100% 84%,99% 70%,100% 56%,99% 42%,100% 28%,99% 14%,100% 0);color:var(--ink);filter:saturate(1.15)}
@@ -127,11 +140,13 @@ output{display:block}
 #done{font-weight:700;margin-top:8px;min-height:24px}
 .fine{font-size:16px;line-height:1.4;margin-top:6px}
 footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-size:16px;line-height:1.4}
-#toast{position:fixed;z-index:6;left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;background:var(--slate);color:#fff;border-radius:6px;padding:4px 14px;display:flex;align-items:center;gap:12px;line-height:1.25;box-shadow:0 6px 20px #0006}
-#toast span{flex:1;padding:8px 0}
+/* the note with Undo lies where the strip lies, over the wall or the picture: never over a field, Send or Copy */
+#toast{position:fixed;z-index:6;left:0;right:0;top:0;height:66px;background:var(--slate);color:#fff;padding:0 14px;display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.2}
+#toast span{flex:1}
 #toast .link{color:var(--stem)}
 
-@media (max-width:349px){.name{font-size:14px}.bucket canvas{width:78px;height:78px;margin-left:-39px}.steps{--b:84px}.tag{letter-spacing:-.05em;padding-inline:3px}.shape{gap:4px}.shape svg{width:20px}.shape b{font-size:14px}.count{grid-template-columns:44px 46px 44px}}
+@media (max-width:379px){.chip{font-size:14px;padding:0 6px;border-width:5px 2px}#mix{font-size:14px}}
+@media (max-width:349px){.chip{padding:0 4px}#mix span{padding:0 1px}.name{font-size:14px}.bucket canvas{width:78px;height:78px;margin-left:-39px}.steps{--b:84px}.tag{letter-spacing:-.05em;padding-inline:3px}.shape{gap:4px}.shape svg{width:20px}.shape b{font-size:14px}.count{grid-template-columns:44px 46px 44px}}
 @media (min-width:380px){.tag{font-size:15px}}
 @media (min-width:620px){header{padding:16px 28px 0;text-align:center}.name{justify-content:center;gap:0 16px;font-size:16px}.lead{font-size:19px}.shapes{max-width:480px;margin:auto}.steps{grid-template-columns:repeat(8,1fr);max-width:860px;margin:auto}.steps{--b:112px}.bucket canvas{width:108px;height:108px;margin-left:-54px}#stand{padding-bottom:18px}}
 /* a desk: the stall stays, the paper runs beside it */
@@ -143,7 +158,7 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
   h1{font-size:clamp(32px,3.5vw,50px)}
   h2{padding-top:30px}
   #strip{display:none}
-  #toast{left:auto;right:28px;bottom:24px;width:400px}
+  #toast{right:calc(max(430px,37vw) + 1px);height:44px;padding:0 28px;justify-content:center}#toast span{flex:none}
 }
 @media (min-width:1000px) and (min-height:561px) and (max-width:1199px){.bucket canvas{width:92px;height:92px;margin-left:-46px}.steps{--b:96px}.tag{font-size:14px}}
 /* a phone held sideways: bowl on the left, buckets on the right */
@@ -154,8 +169,10 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
   #spot{grid-column:1;grid-row:1/4;min-height:0}
   #edge{grid-column:2;padding:4px 12px 4px 4px;display:flex;flex-direction:column-reverse}#say{margin:5px 0 0;color:var(--ink)}.shape{height:44px}.shapes{width:100%;max-width:none}
   #stand{grid-column:2;padding:2px 8px 6px 0;align-self:end}
-  .steps{grid-template-columns:repeat(4,1fr)}.steps{--b:88px}  .bucket canvas{width:84px;height:84px;margin-left:-42px}
-  #strip{height:50px}#strip canvas{width:74px;height:50px}
+  #slot,.chip{height:40px}
+  .steps{grid-template-columns:repeat(4,1fr)}.steps{--b:80px}  .bucket canvas{width:76px;height:76px;margin-left:-38px}
+  #strip,#toast{height:50px}#strip canvas{width:74px;height:50px}
+  #strip:not(.in)~#toast{right:54%}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -179,7 +196,7 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
     </div>
   </div>
   <div id="stand">
-    <p id="tip">Tap a bucket. Mix two or three.</p>
+    <div id="slot"><p id="tip">Tap a bucket, or</p><button class="chip" id="keep">Keep this look</button><div id="mix" role="group" aria-label="How the colours are mixed" hidden></div></div>
     <div class="steps" id="steps" role="group" aria-label="Colours"></div>
   </div>
 </section>
@@ -192,14 +209,14 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
 
   <fieldset class="q"><legend>When is the wedding?</legend>
     <div class="date"><select id="day" aria-label="Day"></select><select id="month" aria-label="Month"></select><select id="year" aria-label="Year"></select></div>
-    <p id="when" aria-live="polite"></p>
+    <p id="when" aria-live="polite"></p><p class="err" id="e-start"></p>
   </fieldset>
 
   <fieldset class="q"><legend>What are the flowers for?</legend>
-    <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-tables"><i></i>Tables</label><div class="count" id="c-tables"></div></div><p class="err" id="e-tables"></p><canvas id="room" aria-hidden="true"></canvas></div>
+    <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-tables"><i></i>Tables</label><div class="count" id="c-tables"></div></div><p class="err" id="e-tables"></p><p class="hint" id="h-tables" hidden>Type the number, or hold the plus.</p><canvas id="room" aria-hidden="true"></canvas></div>
     <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-bouquets"><i></i>Bouquets</label></div>
-      <div class="sub" id="s-bouquets"><div class="line"><span>Bridal</span><div class="count" id="c-bridal"></div></div><p class="err" id="e-bridal"></p><div class="line"><span>Bridesmaids</span><div class="count" id="c-maids"></div></div><p class="err" id="e-maids"></p></div></div>
-    <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-holes"><i></i>Buttonholes</label><div class="count" id="c-holes"></div></div><p class="err" id="e-holes"></p></div>
+      <div class="sub" id="s-bouquets"><div class="line"><span>Bridal</span><div class="count" id="c-bridal"></div></div><p class="err" id="e-bridal"></p><div class="line"><span>Bridesmaids</span><div class="count" id="c-maids"></div></div><p class="err" id="e-maids"></p><p class="hint" id="h-bouquets">They come into your message as soon as one is above 0.</p></div></div>
+    <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-holes"><i></i>Buttonholes</label><div class="count" id="c-holes"></div></div><p class="err" id="e-holes"></p><p class="hint" id="h-holes" hidden>Type the number, or hold the plus.</p></div>
     <div class="row"><div class="line"><label class="tick"><input type="checkbox" id="on-ceremony"><i></i>Ceremony</label></div>
       <div class="sub bits" id="s-ceremony"><label class="tick"><input type="checkbox" id="at-arch"><i></i>Arch</label><label class="tick"><input type="checkbox" id="at-aisle"><i></i>Aisle</label><label class="tick"><input type="checkbox" id="at-signing"><i></i>Signing table</label></div></div>
   </fieldset>
@@ -210,13 +227,14 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
     <p class="hint" id="budget-hint">A rough number helps the florist suggest what fits. Leave it empty if you do not know.</p></div>
 
   <div class="q"><label for="words">In your own words <small>(optional)</small></label>
-    <textarea id="words" rows="3" maxlength="800" placeholder="For example: roses like Nan’s, no lilies, dinner is outside"></textarea></div>
+    <textarea id="words" rows="4" maxlength="800" placeholder="For example: florists can get into the hall from 10 am, the ceremony is at 2 pm, no lilies"></textarea></div>
 
   <h2 id="out">Your message</h2>
   <p class="hint">Fill these in so the florist can ring you back.</p>
   <div class="who" role="group" aria-label="So the florist can answer you"><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb or venue of the wedding<input id="who-place" autocomplete="off" maxlength="80"></label></div>
   <div id="card"><span id="from"></span><output id="msg" aria-live="off"></output></div>
   <div id="fix" hidden><span id="fix-text"></span><button class="link" id="fix-go">Take me there</button></div>
+  <p id="nobody">No name or phone in it yet. <button class="link" id="nobody-go">Add them</button></p>
   <div class="go"><button id="share" hidden>Send to the florist</button><button id="copy">Copy</button></div>
   <p role="status" id="done"></p>
   <p class="fine" id="how"></p>
@@ -363,14 +381,14 @@ const SHAPES = {
     front: [['blade', 82, 176, 0]] },
 };
 const RAD = Math.PI / 180, back = t => t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
-/* which bucket each flower comes from: a new colour takes its fair part of the places, all others keep what they had */
-const share = (cols, i) => cols.reduce((c, k, j) => j && (i + j) % (j + 1) ? c : k, cols[0]);
+/* which bucket each flower comes from. Even: a new colour takes its fair part of the places, all others keep what they had. Mostly the first: every fifth place for each of the others */
+const share = (cols, i, mix) => mix === 'first' ? (i % 5 === 1 && cols[1]) || (i % 5 === 3 && cols[2]) || cols[0] : cols.reduce((c, k, j) => j && (i + j) % (j + 1) ? c : k, cols[0]);
 
-function arrangement(cols, shape) {   // the list of everything that stands in the bowl, back to front
+function arrangement(cols, shape, mix) {   // the list of everything that stands in the bowl, back to front
   const L = [], sh = SHAPES[shape || 'loose']; if (!cols.length && !shape) return L;
-  const [mx, my] = sh.mouth, put = (b, i, z) => { const col = b[4] ? share(cols, i) : ''; if (b[4] && !col) return; L.push({ z, key: ['b', shape || 'loose', z, i, col].join(), branch: b, col, x: mx + Math.sin(b[1] * RAD) * (z === 'front' ? 74 : 22), y: my + (z === 'front' ? 2 : 8), i }); };
+  const [mx, my] = sh.mouth, put = (b, i, z) => { const col = b[4] ? share(cols, i, mix) : ''; if (b[4] && !col) return; L.push({ z, key: ['b', shape || 'loose', z, i, col].join(), branch: b, col, x: mx + Math.sin(b[1] * RAD) * (z === 'front' ? 74 : 22), y: my + (z === 'front' ? 2 : 8), i }); };
   sh.back.forEach((b, i) => put(b, i, 'back'));
-  if (cols.length) sh.heads.forEach((h, i) => { const col = share(cols, i); L.push({ z: 'head', key: ['h', shape || 'loose', i, col].join(), head: h, col, x: h[1], y: h[2], i }); });
+  if (cols.length) sh.heads.forEach((h, i) => { const col = share(cols, i, mix); L.push({ z: 'head', key: ['h', shape || 'loose', i, col].join(), head: h, col, x: h[1], y: h[2], i }); });
   sh.front.forEach((b, i) => put(b, i, 'front'));
   return L;
 }
@@ -417,8 +435,8 @@ function drawBowl(c, u, now) {   // u = canvas pixels per unit; says whether any
   heads(it => it.y >= low); if (!moving) { pic.gone = []; pic.was = null; } return moving;
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-function arrange(cols, shape, wait = 0) {   // what was there stays, what is new jumps up
-  const now = performance.now(), old = new Map(pic.items.map(i => [i.key, i])), next = arrangement(cols, shape), still = calm.matches; let n = 0;
+function arrange(cols, shape, mix, wait = 0) {   // what was there stays, what is new jumps up
+  const now = performance.now(), old = new Map(pic.items.map(i => [i.key, i])), next = arrangement(cols, shape, mix), still = calm.matches; let n = 0;
   for (const it of next) { const o = old.get(it.key); if (o) { it.t0 = o.t0; old.delete(it.key); } else if (!still) it.t0 = now + wait + n++ * 26; }
   pic.gone = still ? [] : [...old.values()].map(i => Object.assign(i, { t1: now + wait * .7 })); pic.was = still ? null : { cols: pic.cols, shape: pic.shape }; pic.at = now + wait; pic.items = next; pic.cols = cols; pic.shape = shape || 'loose'; wake();
 }
@@ -465,7 +483,7 @@ function frame(now) {
   c.drawImage(layer, x, y, W, H); return moving;
 }
 function wake() { if (asleep) { asleep = false; requestAnimationFrame(tick); } }
-function tick(now) { asleep = true; if (frame(performance.now())) wake(); else small(); }
+function tick(now) { asleep = true; const moving = frame(performance.now()); if (moving) wake(); if (!moving || !tiny) small(); }
 
 /* the same bowl, small: in the strip and once for every table */
 let tiny = null;
@@ -501,15 +519,18 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const COUNT = { tables: [1, 60, 'Tables', 'on-tables'], bridal: [0, 4, 'Bridal bouquets', 'on-bouquets'], maids: [0, 20, 'Bridesmaids’ bouquets', 'on-bouquets'], holes: [1, 60, 'Buttonholes', 'on-holes'] };
 const now0 = new Date(), today = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate());
 const BLANK = () => ({ day: '', month: '', year: '', on: { tables: false, bouquets: false, holes: false, ceremony: false }, n: { tables: '', bridal: '', maids: '', holes: '' }, at: { arch: false, aisle: false, signing: false }, budget: '', words: '' });
+/* the bowl they find. It stays marked as the example, and out of their message, until they choose colours, a shape, or keep it as it is */
+const LOOK = () => ({ cols: ['pink', 'white'], shape: 'loose', mix: 'even', ex: { cols: true, shape: true } });
 function example() {   // a Saturday about nine months away, so the example never lies in the past
   const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 280); d.setDate(d.getDate() + (6 - d.getDay()));
-  return { kind: 'example', cols: ['pink', 'white'], shape: 'loose', ...BLANK(), day: String(d.getDate()), month: String(d.getMonth() + 1), year: String(d.getFullYear()), on: { tables: true, bouquets: true, holes: false, ceremony: false }, n: { tables: '8', bridal: '1', maids: '2', holes: '' }, budget: '3,000' };
+  return { kind: 'example', ...LOOK(), ...BLANK(), day: String(d.getDate()), month: String(d.getMonth() + 1), year: String(d.getFullYear()), on: { tables: true, bouquets: true, holes: false, ceremony: false }, n: { tables: '8', bridal: '1', maids: '2', holes: '' }, budget: '3,000' };
 }
+const mixes = s => !s.ex.cols && s.cols.length > 1 && s.cols.length < 4;   // two or three of their own colours
 const KEY = 'quarter-past-four-flowers';
 function restored() {   // only what still makes sense comes back
   try {
-    const o = JSON.parse(localStorage.getItem(KEY)); if (!o || typeof o !== 'object') return null; const s = { kind: 'own', cols: [], shape: '', ...BLANK() }, t = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
-    s.cols = (Array.isArray(o.cols) ? o.cols : []).filter((k, i, a) => Object.hasOwn(COLOURS, k) && a.indexOf(k) === i); s.shape = Object.hasOwn(SHAPES, o.shape) ? o.shape : ''; for (const g of ['on', 'at']) for (const k in s[g]) s[g][k] = o[g]?.[k] === true; for (const k in s.n) s.n[k] = t(o.n?.[k], 3);
+    const o = JSON.parse(localStorage.getItem(KEY)); if (!o || typeof o !== 'object') return null; const s = { kind: 'own', cols: [], shape: '', mix: 'even', ex: { cols: o.ex?.cols === true, shape: o.ex?.shape === true }, ...BLANK() }, t = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    s.cols = (Array.isArray(o.cols) ? o.cols : []).filter((k, i, a) => Object.hasOwn(COLOURS, k) && a.indexOf(k) === i); s.shape = Object.hasOwn(SHAPES, o.shape) ? o.shape : ''; for (const k of ['cols', 'shape']) if (s.ex[k]) s[k] = LOOK()[k]; if (o.mix === 'first' && mixes(s)) s.mix = 'first'; for (const g of ['on', 'at']) for (const k in s[g]) s[g][k] = o[g]?.[k] === true; for (const k in s.n) s.n[k] = t(o.n?.[k], 3);
     s.budget = t(o.budget, 24); s.words = t(o.words, 800); if (/^\d{4}$/.test(o.year)) s.year = o.year; if (o.month >= 1 && o.month <= 12) s.month = String(+o.month); if (o.day >= 1 && o.day <= 31) s.day = String(+o.day); tidyDate(s); return s;
   } catch { return null; }
 }
@@ -519,7 +540,7 @@ function tidyDate(s) {   // no day in the past, no 31 June, and a year nobody ch
   let y = +s.year, m = +s.month, d = +s.day; if (y && (y < today.getFullYear() || y > today.getFullYear() + 5)) y = 0; if (m && !y) y = today.getFullYear() + (d && d <= daysIn(m, today.getFullYear()) ? dayOver(d, m, today.getFullYear()) : monthOver(m, today.getFullYear()));
   if (m && y && monthOver(m, y)) m = 0; if (d && m && (d > daysIn(m, y) || dayOver(d, m, y))) d = 0; s.year = y ? String(y) : ''; s.month = m ? String(m) : ''; s.day = d ? String(d) : '';
 }
-let S = null, undo = null;
+let S = null, undo = null, undoBy = null, pressed = null;
 
 const whole = k => { const v = S.n[k].trim(); return /^\d{1,3}$/.test(v) && +v >= COUNT[k][0] && +v <= COUNT[k][1] ? +v : null; };   // null: empty or wrong
 function money(raw) {   // '' · {say} · {wrong}
@@ -532,21 +553,22 @@ function faults() {   // [field, sentence]
   const L = []; for (const k in COUNT) { const [lo, hi, name, on] = COUNT[k]; if (S.on[on.slice(3)] && S.n[k].trim() && whole(k) === null) L.push([k, `${name}: type a whole number from ${lo} to ${hi}, or leave it empty.` + (+S.n[k] > hi ? ' For more, tell the florist in your own words.' : '')]); }
   if (money(S.budget)?.wrong) L.push(['budget', 'Budget: type only the amount, like 2500 or 2000 to 3000, or leave it empty.']); return L;
 }
-const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1), colours = () => list(S.cols.map(k => COLOURS[k].say)), many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1), named = a => list(a.map(k => COLOURS[k].say)), colours = () => S.mix === 'first' ? `mostly ${named(S.cols.slice(0, 1))} with a little ${named(S.cols.slice(1))}` : named(S.cols), many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
 const date = () => { const d = +S.day, m = +S.month, y = +S.year; if (d && m) { const t = new Date(y, m - 1, d); return `${DAYS[t.getDay()]} ${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`; } return ''; };
 function wants() {   // one line for each thing that is ticked, nothing for the rest
   const L = [], bad = k => S.n[k].trim() && whole(k) === null ? '?' : null; if (S.on.tables) { const n = bad('tables') || whole('tables'); L.push(n ? `flowers for ${many(n, 'table', 'tables')}` : 'table flowers, we do not know yet for how many tables'); }
-  if (S.on.bouquets) { const b = bad('bridal') || whole('bridal'), m = bad('maids') || whole('maids'); if (b) L.push(many(b, 'bridal bouquet', 'bridal bouquets')); if (m) L.push(many(m, 'bridesmaid’s bouquet', 'bridesmaids’ bouquets')); if (!b && !m) L.push('bouquets, we do not know yet how many'); }
+  if (S.on.bouquets) { const b = bad('bridal') || whole('bridal'), m = bad('maids') || whole('maids'); if (b) L.push(many(b, 'bridal bouquet', 'bridal bouquets')); if (m) L.push(many(m, 'bridesmaid’s bouquet', 'bridesmaids’ bouquets')); }
   if (S.on.holes) { const n = bad('holes') || whole('holes'); L.push(n ? many(n, 'buttonhole', 'buttonholes') : 'buttonholes, we do not know yet how many'); }
   if (S.on.ceremony) { const a = [S.at.arch && 'an arch', S.at.aisle && 'the aisle', S.at.signing && 'the signing table'].filter(Boolean); L.push('flowers for the ceremony' + (a.length ? ': ' + list(a) : '')); } return L;
 }
+const HUES = /white|ivory|cream|champagne|beige|pink|blush|magenta|fuchsia|peach|apricot|coral|orange|terracotta|rust|copper|bronze|brown|yellow|mustard|\bgold|\bred\b|burgundy|\bwine\b|plum|berry|lilac|lavender|purple|violet|mauve|blue|navy|teal|turquoise|green|\bsage\b|black|grey|silver|pastel|neutral|colou?r/i, FORMS = /loose|airy|wild|natural|round|full|tight|compact|dome|modern|strict|clean|minimal|simple|shape|style|\btall\b|\blow\b/i;
 function message() {
-  const L = [], own = S.words.trim().replace(/\n{2,}/g, '\n'), d = date(), when = d ? ' on ' + d : S.month ? ` in ${MONTHS[S.month - 1]} ${S.year}` : S.year ? ' in ' + S.year : '', w = wants(), b = money(S.budget), col = colours(), sh = S.shape && SHAPES[S.shape].say, told = re => re.test(own);
+  const L = [], own = S.words.trim().replace(/\n{2,}/g, '\n'), d = date(), when = d ? ' on ' + d : S.month ? ` in ${MONTHS[S.month - 1]} ${S.year}` : S.year ? ' in ' + S.year : '', w = wants(), b = money(S.budget), all = S.kind === 'example', col = all || !S.ex.cols ? colours() : '', sh = S.shape && (all || !S.ex.shape) ? SHAPES[S.shape].say : '', told = re => re.test(own);
   if (S.kind === 'example') L.push('Example only: nobody has chosen this yet.', '');
   L.push(`Hi, we are getting married${when} and would love your help with the flowers.`, ''); if (w.length) L.push('We would like:', ...w.map(x => '- ' + x), '');
-  if (sh || col) L.push(sh && col ? `The look: ${sh}, in ${col}.` : sh ? `The look: ${sh}.` : `The colours: ${col}.`); if (b?.say) L.push(`Our budget is ${b.say} for all the flowers.`); if (own) L.push('In our own words: ' + own);
+  if (sh || col) L.push(sh && col ? `The look: ${sh}, ${S.mix === 'first' ? '' : 'in '}${col}.` : sh ? `The look: ${sh}.` : `The colours: ${col}.`); if (b?.say) L.push(`Our budget is ${b.say} for all the flowers.`); if (own) L.push('In our own words: ' + own);
   /* what is missing is named, but never against the couple's own words */
-  const open = [!d && !told(/\d|spring|summer|autumn|winter|date/i) && (when ? 'the exact day' : 'the date'), !w.length && !told(/table|bouquet|buttonhole|ceremony|arch|aisle/i) && 'what the flowers are for', !col && !own && 'the colours', !sh && !own && 'the shape', !b && !told(/\d|budget|dollar|\$/i) && 'the budget', S.kind === 'own' && !$('who-place').value.trim() && !told(/venue|church|chapel|hall|garden|beach|winery|farm|barn|park|home|hotel|\bat\b|\bin [A-Z]/) && 'the venue'].filter(Boolean); if (open.length) L.push(`Still open: ${list(open)}.`);
+  const noCol = !col && !told(HUES), noSh = !sh && !told(FORMS), open = [!d && !told(/\d|spring|summer|autumn|winter|date/i) && (when ? 'the exact day' : 'the date'), !w.length && !told(/table|bouquet|buttonhole|ceremony|arch|aisle/i) && 'what the flowers are for', noCol && noSh ? 'the look' : noCol ? 'the colours' : noSh && 'the shape', !b && !told(/\d|budget|dollar|\$/i) && 'the budget', S.kind === 'own' && !$('who-place').value.trim() && !told(/venue|church|chapel|hall|garden|beach|winery|farm|barn|park|home|hotel|\bat\b|\bin [A-Z]/) && 'the venue'].filter(Boolean); if (open.length) L.push(`Still open: ${list(open)}.`);
   if (L.at(-1)) L.push(''); L.push(d ? 'Are you free that day, and roughly what would this cost with delivery and set-up? Thank you!' : 'When are you free, and roughly what would this cost with delivery and set-up? Thank you!'); return L.join('\n');
 }
 /* who is asking goes in front only when it is filled in; it is never stored */
@@ -557,49 +579,71 @@ const steps = $('steps'), options = (el, first, L) => { el.innerHTML = `<option 
 steps.innerHTML = Object.entries(COLOURS).map(([k, v]) => `<button class="bucket" data-col="${k}" aria-pressed="false"><canvas></canvas><span class="tag">${v.name}</span></button>`).join('');
 for (const k in COUNT) $('c-' + k).innerHTML = `<button data-n="${k}" data-by="-1" aria-label="${COUNT[k][2]}: one fewer">−</button><input id="${k}" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="?" aria-label="${COUNT[k][2]}, how many" aria-describedby="e-${k}"><button data-n="${k}" data-by="1" aria-label="${COUNT[k][2]}: one more">+</button>`;
 const text = (el, t) => { if (el.textContent !== t) el.textContent = t; }, fill = (el, v) => { if (el.value !== v) el.value = v; };
+const mark = (b, on, ex) => { b.setAttribute('aria-pressed', on && !ex); b.toggleAttribute('data-ex', on && ex); };
 function render() {
-  const { kind, cols, shape } = S, y0 = today.getFullYear(), m = +S.month, y = +S.year, col = colours(), F = faults(), wrong = Object.fromEntries(F);
-  for (const b of steps.children) b.setAttribute('aria-pressed', cols.includes(b.dataset.col)); for (const b of document.querySelectorAll('.shape')) b.setAttribute('aria-pressed', b.dataset.shape === shape);
-  const look = shape || col ? [shape ? SHAPES[shape].word : '', col ? 'in ' + col : 'no colour yet'].filter(Boolean).join(', ') : 'the bowl is empty', cap = look[0].toUpperCase() + look.slice(1);
-  text($('say'), kind === 'example' ? 'Example: ' + look : cap); $('spot').setAttribute('aria-label', 'Drawing of the bowl: ' + look); const tb = S.on.tables && whole('tables'); $('strip').children[1].textContent = (kind === 'example' ? 'Example: ' + look : cap) + (tb ? ` · ${tb}\u00a0${tb === 1 ? 'table' : 'tables'}` : '');
+  const { kind, cols, shape, ex } = S, y0 = today.getFullYear(), m = +S.month, y = +S.year, col = colours(), F = faults(), wrong = Object.fromEntries(F);
+  for (const b of steps.children) mark(b, cols.includes(b.dataset.col), ex.cols); for (const b of document.querySelectorAll('.shape')) mark(b, b.dataset.shape === shape, ex.shape);
+  const first = S.mix === 'first', words = c => shape || col ? [shape ? SHAPES[shape].word : '', col ? (first ? '' : 'in ') + c : 'no colour yet'].filter(Boolean).join(', ') : 'the bowl is empty', look = words(col), up = t => t[0].toUpperCase() + t.slice(1);
+  const cap = ex.cols && ex.shape ? 'Example: ' + look : ex.cols ? (shape ? up(SHAPES[shape].word) : 'No shape yet') + '. Colours: still the example' : ex.shape ? (col ? 'Your colours' : 'No colour yet') + '. Shape: still the example' : up(words(first ? 'mostly ' + COLOURS[cols[0]].say : col));
+  text($('say'), cap); $('spot').setAttribute('aria-label', `Drawing of the bowl${ex.cols && ex.shape ? ', an example' : ''}: ${look}`); const tb = S.on.tables && whole('tables'); $('strip').children[1].textContent = cap + (tb ? ` · ${tb}\u00a0${tb === 1 ? 'table' : 'tables'}` : '');
+  /* one line above the buckets: keep what stands there, or how two or three colours are mixed. The names keep their places when one of them becomes the first */
+  const mixed = mixes(S), names = Object.keys(COLOURS).filter(k => cols.includes(k)), M = $('mix'); text($('tip'), ex.cols ? 'Tap a bucket, or' : 'Tap a bucket. Mix two or three.'); $('tip').hidden = mixed; $('keep').hidden = !ex.cols; text($('keep'), ex.shape ? 'Keep this look' : 'Keep these colours'); M.hidden = !mixed;
+  if (mixed && M.dataset.of !== names.join()) { M.dataset.of = names.join(); M.innerHTML = '<button class="chip" data-mix="">Even</button><span>or mostly</span>' + names.map(k => `<button class="chip" data-mix="${k}" aria-label="Mostly ${COLOURS[k].say}">${COLOURS[k].name}</button>`).join(''); }
+  if (mixed) for (const b of M.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.mix === (first ? cols[0] : ''));
   text($('mode'), kind === 'example' ? 'Filled in as an example. Change anything and it is yours.' : 'Leave empty what you do not know yet.'); text($('empty'), kind === 'example' ? 'Start with empty answers' : 'Empty my answers'); $('empty').hidden = kind === 'own' && JSON.stringify({ ...S, cols: 0, shape: 0 }) === JSON.stringify({ ...S, ...BLANK(), cols: 0, shape: 0 });
   options($('year'), 'Year', [...Array(5)].map((_, i) => [y0 + i, y0 + i, m && monthOver(m, y0 + i)])); options($('month'), 'Month', MONTHS.map((t, i) => [i + 1, t, y && monthOver(i + 1, y)])); options($('day'), 'Day', [...Array(daysIn(m, y))].map((_, i) => [i + 1, i + 1, m && y && dayOver(i + 1, m, y)])); for (const k of ['day', 'month', 'year']) $(k).value = S[k];
   text($('when'), date() || (S.day ? 'Now the month.' : S.month ? `${MONTHS[m - 1]} ${y}. The day can wait.` : 'Only a month is fine too.'));
   for (const k in S.on) { $('on-' + k).checked = S.on[k]; for (const e of [$('c-' + k), $('s-' + k)]) if (e) e.hidden = !S.on[k]; } for (const k in S.at) $('at-' + k).checked = S.at[k];
   for (const k in COUNT) { const e = $(k), n = whole(k); fill(e, S.n[k]); e.setAttribute('aria-invalid', !!wrong[k]); text($('e-' + k), wrong[k] || ''); e.previousSibling.disabled = !wrong[k] && (n === null || n <= COUNT[k][0]); e.nextSibling.disabled = n !== null && n >= COUNT[k][1]; }
+  for (const k of ['tables', 'holes']) $('h-' + k).hidden = !S.on[k] || !!S.n[k].trim(); $('h-bouquets').hidden = !!(wrong.bridal || wrong.maids || whole('bridal') || whole('maids'));
+  if (!nothing()) text($('e-start'), ''); $('nobody').hidden = !!($('who-name').value.trim() || $('who-phone').value.trim());
   fill($('budget'), S.budget); $('budget').setAttribute('aria-invalid', !!wrong.budget); text($('e-budget'), wrong.budget || ''); fill($('words'), S.words);
   $('msg').value = message(); text($('from'), who()); $('fix').hidden = !F.length; if (F.length) { text($('fix-text'), 'Before it goes out. ' + F[0][1]); $('fix-go').dataset.to = F[0][0]; } room();
 }
+/* an own page on which nothing at all has been chosen */
+const nothing = () => S.kind === 'own' && !(S.day || S.month || S.year || wants().length || S.budget.trim() || S.words.trim() || (S.cols.length && !S.ex.cols) || (S.shape && !S.ex.shape));
 const copyOf = s => JSON.parse(JSON.stringify(s));
 let toastEnd = 0; function toast(t) { const el = $('toast'); el.hidden = el.lastElementChild.hidden = false; text(el.firstElementChild, t); clearTimeout(toastEnd); toastEnd = setTimeout(() => { el.hidden = true; }, 9000); }
 /* the first choice of their own turns the example into their page: its answers go, the bowl stays as they see it */
 const desk = matchMedia('(min-width:1000px) and (min-height:561px)');
 function choose(change, below = true) {
-  endShow(); const old = copyOf(S), here = below && window.event?.target?.getBoundingClientRect ? window.event.target : null, top = here?.getBoundingClientRect().top; if (S.kind === 'example') { S = { ...S, ...BLANK(), kind: 'own' }; if (below || desk.matches) { undo = old; toast('This is yours now. The example’s other answers are gone.'); } } else if (undo) { undo = null; $('toast').lastElementChild.hidden = true; }
+  endShow(); const old = copyOf(S), by = pressed || window.event?.target, here = below && by?.getBoundingClientRect ? by : null, top = here?.getBoundingClientRect().top; if (S.kind === 'example') { S = { ...S, ...BLANK(), kind: 'own' }; if (below || desk.matches) { undo = old; undoBy = by; toast('This is yours now. The example’s other answers are gone.'); } } else if (undo && by !== undoBy) { undo = null; $('toast').lastElementChild.hidden = true; }
   change(S, old); text($('done'), ''); render(); keep(); if (here?.isConnected && old.kind === 'example') scrollBy(0, here.getBoundingClientRect().top - top);   // what they touch stays under the finger
 }
-const picture = (wait = 0) => arrange([...S.cols], S.shape, wait);
+const picture = (wait = 0) => arrange([...S.cols], S.shape, S.mix, wait);
 
-steps.addEventListener('click', e => { const k = e.target.closest('.bucket')?.dataset.col; if (!k) return; const add = !S.cols.includes(k); choose(s => { s.cols = add ? [...s.cols, k] : s.cols.filter(c => c !== k); }, false); picture(add && !calm.matches ? 380 : 0); if (add) fly(k, 3); });
-document.querySelector('.shapes').addEventListener('click', e => { const k = e.target.closest('.shape')?.dataset.shape; if (!k) return; choose(s => { s.shape = s.shape === k ? '' : k; }, false); picture(); });
+steps.addEventListener('click', e => { const k = e.target.closest('.bucket')?.dataset.col; if (!k) return; const add = S.ex.cols || !S.cols.includes(k);   // the example's colours go when the first own one comes
+  choose(s => { if (s.ex.cols) { s.ex.cols = false; s.cols = [k]; } else { if (s.cols[0] === k) s.mix = 'even'; s.cols = add ? [...s.cols, k] : s.cols.filter(c => c !== k); } if (!mixes(s)) s.mix = 'even'; }, false); picture(add && !calm.matches ? 380 : 0); if (add) fly(k, 3); });
+document.querySelector('.shapes').addEventListener('click', e => { const k = e.target.closest('.shape')?.dataset.shape; if (!k) return; choose(s => { s.shape = s.shape === k && !s.ex.shape ? '' : k; s.ex.shape = false; }, false); picture(); });
+$('keep').onclick = () => { choose(s => { s.ex = { cols: false, shape: false }; }, false); (mixes(S) ? $('mix').firstElementChild : steps.firstElementChild).focus({ preventScroll: true }); };
+$('mix').addEventListener('click', e => { const k = e.target.closest('button')?.dataset.mix; if (k === undefined) return; choose(s => { s.mix = k ? 'first' : 'even'; if (k) s.cols = [k, ...s.cols.filter(c => c !== k)]; }, false); picture(); });
 for (const k of ['day', 'month', 'year']) $(k).addEventListener('change', e => { const v = e.target.value; choose(s => { s[k] = v; tidyDate(s); }); });
-for (const k of ['tables', 'bouquets', 'holes', 'ceremony']) $('on-' + k).addEventListener('change', e => { const v = e.target.checked; choose(s => { s.on[k] = v; if (v && k === 'holes' && !s.n.holes) s.n.holes = '1'; if (v && k === 'bouquets' && !s.n.bridal && !s.n.maids) { s.n.bridal = '1'; s.n.maids = '0'; } }); });
+for (const k of ['tables', 'bouquets', 'holes', 'ceremony']) $('on-' + k).addEventListener('change', e => { const v = e.target.checked; choose(s => { if (v) together(s, k); else s.on[k] = false; }); });
+/* a tick alone names no number; the two bouquet counters start at nought */
+const group = k => k === 'tables' ? 'tables' : k === 'holes' ? 'holes' : 'bouquets', together = (s, g) => { s.on[g] = true; if (g === 'bouquets') for (const k of ['bridal', 'maids']) if (!s.n[k].trim()) s.n[k] = '0'; };
 for (const k of ['arch', 'aisle', 'signing']) $('at-' + k).addEventListener('change', e => { const v = e.target.checked; choose(s => { s.at[k] = v; s.on.ceremony = true; }); });
-const group = k => k === 'tables' ? 'tables' : k === 'holes' ? 'holes' : 'bouquets', together = (s, old, k) => { s.on[group(k)] = true; if (old.kind === 'example' && group(k) === 'bouquets') { s.n.bridal = old.n.bridal; s.n.maids = old.n.maids; } };
-for (const k in COUNT) { $(k).addEventListener('input', e => { const v = e.target.value; choose((s, old) => { together(s, old, k); s.n[k] = v; }); }); $(k).addEventListener('focus', e => e.target.select()); }
-document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.n, [lo, hi] = COUNT[k]; choose((s, old) => { together(s, old, k); const n = parseInt(old.n[k], 10); s.n[k] = String(clamp(isNaN(n) ? (lo || 1) : n + +b.dataset.by, lo, hi)); }); }));
+for (const k in COUNT) { $(k).addEventListener('input', e => { const v = e.target.value; choose(s => { together(s, group(k)); s.n[k] = v; }); }); $(k).addEventListener('focus', e => e.target.select()); }
+/* plus and minus: one tap is one, holding runs on, faster after ten */
+let run = 0, ran = false; const halt = () => clearTimeout(run); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, halt);
+const step = b => { const k = b.dataset.n, [lo, hi] = COUNT[k]; pressed = b; choose((s, old) => { together(s, group(k)); const n = parseInt(old.n[k], 10); s.n[k] = String(clamp((isNaN(n) ? 0 : n) + +b.dataset.by, lo, hi)); }); pressed = null; };
+document.querySelectorAll('[data-n]').forEach(b => {
+  b.addEventListener('pointerdown', e => { halt(); ran = false; if (e.button) return; let n = 0; const go = () => { if (b.disabled) return; ran = true; step(b); run = setTimeout(go, ++n < 10 ? 160 : 70); }; run = setTimeout(go, 450); }); b.addEventListener('pointerleave', halt); b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { if (ran && e.detail) { ran = false; return; } step(b); }); });
 $('budget').addEventListener('input', e => { const v = e.target.value; choose(s => { s.budget = v; }); }); $('budget').addEventListener('focus', e => { if (S.kind === 'example') e.target.select(); });
 $('budget').addEventListener('change', () => { const v = S.budget.trim(); if (/^\d{4,6}$/.test(v)) { S.budget = (+v).toLocaleString('en-AU'); render(); keep(); } });
 $('words').addEventListener('input', e => { const v = e.target.value; choose(s => { s.words = v; }); });
 for (const k of ['name', 'phone', 'place']) $('who-' + k).addEventListener('input', () => { text($('done'), ''); render(); });
-const cleared = () => { const old = copyOf(S); endShow(); S = { ...S, ...BLANK(), kind: 'own' }; undo = old; $('ask').hidden = true; render(); keep(); toast('Your answers are empty. The bowl is as it was.'); $('day').focus({ preventScroll: true }); };
+const cleared = () => { const old = copyOf(S); endShow(); S = { ...S, ...BLANK(), kind: 'own' }; undo = old; undoBy = null; $('ask').hidden = true; render(); keep(); toast('Your answers are empty. The bowl is as it was.'); $('day').focus({ preventScroll: true }); };
 $('empty').onclick = () => { if (S.kind === 'example') cleared(); else { $('ask').hidden = false; $('no').focus({ preventScroll: true }); } }; $('yes').onclick = cleared; $('no').onclick = () => { $('ask').hidden = true; $('empty').focus({ preventScroll: true }); };
 $('toast').lastElementChild.onclick = () => { if (undo) { S = undo; undo = null; picture(); render(); keep(); } $('toast').hidden = true; };
 $('strip').onclick = () => { $('stall').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); };
 
 /* ---------- it goes out from their own phone: Send opens the phone's share menu, else the messages app; Copy is always there ---------- */
-const goTo = k => { const e = $(k); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); }; $('fix-go').onclick = () => goTo($('fix-go').dataset.to);
-const stopped = () => { const F = faults(); if (F.length) goTo(F[0][0]); return F.length > 0; };
+const goTo = k => { const e = $(k); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); }; $('fix-go').onclick = () => goTo($('fix-go').dataset.to); $('nobody-go').onclick = () => goTo('who-name');
+const stopped = () => {
+  const F = faults(); if (F.length) { goTo(F[0][0]); return true; } if (!nothing()) return false;
+  text($('e-start'), 'Your message is still empty. Choose at least one thing: a date, what the flowers are for, or your colours.'); text($('done'), $('e-start').textContent); goTo('day'); return true;
+};
 async function copy() {
   let ok = false; const t = letter(); try { await navigator.clipboard.writeText(t); ok = true; } catch { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove(); if (!ok) getSelection().selectAllChildren($('card')); }
   text($('done'), ok ? 'Copied. Paste it into a message or an email to the florist.' : 'The message is marked. Use Copy on your device.');
@@ -613,8 +657,8 @@ $('card').addEventListener('copy', e => { if (getSelection().containsNode($('msg
 /* ---------- start: the bowl is finished; once, two flowers show where they come from ---------- */
 let show = 0; const FIRST = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'click'];
 function endShow() { if (show) { clearTimeout(show); show = 0; held.forEach(a => a.finish()); held = []; for (const it of pic.items) it.t0 = 0; wake(); } for (const n of FIRST) removeEventListener(n, endShow, true); }
-const back0 = restored(); S = back0 || example(); render(); pic.items = arrangement(S.cols, S.shape); pic.cols = [...S.cols]; pic.shape = S.shape || 'loose';
-if (back0) text($('mode'), 'Your choices from last time are back.');
+const back0 = restored(); S = back0 || example(); render(); pic.items = arrangement(S.cols, S.shape, S.mix); pic.cols = [...S.cols]; pic.shape = S.shape || 'loose';
+if (back0) text($('mode'), 'Your choices from last time are back, without name, phone and venue.');
 measure(); for (const b of steps.children) drawBucket(b.firstElementChild, b.dataset.col); let size0 = innerWidth + 'x' + stall.offsetHeight;
 addEventListener('resize', () => { const n = innerWidth + 'x' + stall.offsetHeight; if (n !== size0) { size0 = n; measure(); for (const b of steps.children) drawBucket(b.firstElementChild, b.dataset.col); } });
 document.fonts?.ready.then(() => { measure(); });
