@@ -134,25 +134,21 @@ A private page on claude.ai runs in a frame that ignores downloads and printing:
 
 **Send first, copy second.** On a phone the request leaves by one "Send" button that opens the phone's own share menu (`navigator.share`, else a text message with the words filled in); nothing goes anywhere until the customer presses send in their own app. Copy stays beside it for a desk and for frames that forbid sharing. Every test viewer of the films named copy, change app, paste as the weak spot. The pattern is in `projects/demos/fence-line/index.html` (look for `share`).
 
-**The message holds only what the customer chose.** On 23 December 2026 all twelve finished demos failed this, after every check and judge had passed them: a cake order nobody had touched said "ALLERGIES: none that I know of", 400 guests became 200, an old answer went out beside the new one, a reload wiped everything without a word. Load `projects/demos/lib/letter.js`; it does the first five:
+**The message holds only what the customer chose.** On 23 December 2026 all twelve finished demos failed this after every check and judge had passed them: a cake order nobody had touched said "ALLERGIES: none that I know of", 400 guests became 200, a reload wiped everything without a word. Load `projects/demos/lib/letter.js`.
 
-- An untouched page says "Example only". After the first own choice the examples leave the message and stand above Send as "Shown, but not chosen by you", with one button to keep them.
-- What nobody answered goes out as "Still open".
-- The page writes its lines, the customer's own words have their own box. So nothing goes stale and nothing gets deleted.
-- Allergies, health, safety and dates are never filled in by the page and never kept by a button.
-- A reload brings answers and words back and says so. Name, phone and suburb are stored nowhere.
-- One changed piece of a set (one tier, one stop) is one answer, not the whole set. A switch to another shop or place opens the answers that now mean something else.
-- A typed number the picture cannot show stays as typed in the message, and the page says so at the field.
-- What people type is never changed in silence: "bar fridge" does not become a bar stool, "150 boxes" not 99, a half typed date is named and never wiped.
-- A chosen thing stays chosen: opening an own photo does not swap the size.
-- The message counts for itself. The opening show plays with other numbers; a message that borrows the picture's numbers keeps the wrong ones (a page said "coals 04:55", its message 06:55). Compare every number in the untouched message with the page.
-- **What they did but did not finish is named or counted.** Typed and never pressed "Add", a colour picked and never painted, a length typed and closed by a tap beside the field: each one looked chosen to the customer and was missing from the message.
-- **A second change takes nothing back in silence.** Fewer guests cut the marked allergies from 8 to 6, and more guests did not bring them back; a change of guests swapped three chosen tiers for one. Keep the wish, say what does not fit, and give it back when it fits again. Undo brings the answers back too, not only the picture.
-- **A day passes while the page lies open.** `letter.js` judges the date fields again whenever the page comes back into view. A meal or a start that is already over today is the same fault.
-- **Two things close together stay two.** A tap near an old mark opens it, but a tap on the next door does not, and "New mark here" stands beside it.
-- Order is an answer: whoever moves one stop has chosen the whole order.
-- Every one of these stands as a case in the demo's `truth.json` under `more`; when you find a new fault, write its case first, see it fail, then repair.
-- Tap everything once at 320 x 568 and sideways. On one page a see-through layer ate every tap there and the page looked perfect.
+It does by itself: an untouched page says "Example only"; after the first own choice the examples leave the message and stand above Send as "Shown, but not chosen by you"; what nobody answered goes out as "Still open"; the customer's own words have their own box; a reload brings everything back and says so; a day that passes or stays half typed is named; name, phone and suburb are stored nowhere.
+
+Your page must do the rest:
+
+- **Never answer for them.** Allergies, health, safety and dates are not filled in by the page and not kept by a button.
+- **Never change what they typed.** "Bar fridge" is no bar stool, "chairs" are not armchairs, "150 boxes" not 99, "beds" without a number is a question. A number the picture cannot show stays in the message, and the page says so at the field.
+- **Name what they began and did not finish** (`notes` in `letter.js`): typed and never pressed "Add", a colour picked and never painted, a length typed and closed by a tap beside the field.
+- **A second change takes nothing back in silence.** Fewer guests cut the marked allergies from 8 to 6, and more guests did not bring them back. Keep the wish, say what does not fit, give it back when it fits again. Undo brings the answers back too, not only the picture.
+- **One piece of a set is one answer** (one tier, one stop), but whoever moves a stop has chosen the whole order. Another shop or place opens the answers that now mean something else. A second product goes beside the first one, not over it.
+- **Two things close together stay two:** a tap on the next door is a new mark, not the old one.
+- **The message counts for itself.** The opening show plays with other numbers; a page said "coals 04:55" and its message 06:55. A time that is already over today is no wish.
+
+Test it with `truth.mjs`. A new fault gets its case in the demo's `truth.json` under `more` first; see it fail, then repair. Tap everything once at 320 x 568 and sideways: on one page a see-through layer ate every tap there and the page looked perfect.
 
 ### A film of the demo
 
