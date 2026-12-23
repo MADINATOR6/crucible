@@ -240,6 +240,12 @@ try {
         $hook = Get-Content -LiteralPath (Join-Path $root '.agents\hooks.json') -Raw -Encoding utf8 | ConvertFrom-Json
         Assert ($hook.'team-lessons'.SessionStart[0].command -ceq 'node ./lessons-hook.mjs') 'The hook no longer starts the lessons script.'
     }
+    Check 'The finder for earlier work passes its own tests and reads this repository' {
+        $answer = & node (Join-Path $root 'scripts/find-work.mjs') --test
+        Assert ($LASTEXITCODE -eq 0) ($answer -join '; ')
+        $answer = & node (Join-Path $root 'scripts/find-work.mjs') showpiece
+        Assert ([bool](@($answer) -match 'skills/showpiece/SKILL\.md')) 'The finder no longer finds the showpiece guide.'
+    }
     Check 'Agent documentation symmetry' {
         $agents = [IO.File]::ReadAllText((Join-Path $root 'AGENTS.md'))
         $claude = [IO.File]::ReadAllText((Join-Path $root 'CLAUDE.md'))
