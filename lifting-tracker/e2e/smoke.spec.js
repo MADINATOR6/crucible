@@ -178,6 +178,144 @@ test('a restored backup brings back a set that was deleted after the export', as
   expect(errors).toEqual([]);
 });
 
+test('an exercise swap and a skipped session survive a reload', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.train-focus-lift')).toContainText('Low Bar Squat');
+  const title = await page.locator('.day-switch h1').textContent();
+
+  // Swap the current exercise for this session: the planned weight goes, the substitute's name shows.
+  await page.locator('.train-focus-more [data-swap]').click();
+  const sheet = page.locator('.sheet[role="dialog"]');
+  await expect(sheet).toContainText('Swap exercise');
+  await sheet.locator('[data-to="high_bar_squat"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.train-focus-lift')).toContainText('High Bar Squat');
+  await expect(page.locator('.train-swap-note')).toContainText('Instead of Low Bar Squat');
+  await expect(page.locator('.train-focus-prescription')).not.toContainText('kg');
+
+  await logCurrentSet(page, { weight: '120', reps: '5', rpe: '7' });
+  await page.reload();
+  // The swap and the set both reached storage: the next set is still the substitute, and the row names it.
+  await expect(page.locator('.train-focus-lift')).toContainText('High Bar Squat');
+  await openFullWorkout(page);
+  await expect(page.locator('.set-row.is-done').first()).toContainText(/5\s*×\s*120.*High Bar Squat/);
+
+  // Skip the rest: Train moves to the next session and stays there after a reload.
+  await page.locator('#skip-day').click();
+  await expect(page.locator('.day-switch h1')).not.toHaveText(title);
+  const moved = await page.locator('.day-switch h1').textContent();
+  await page.reload();
+  await expect(page.locator('.day-switch h1')).toHaveText(moved);
+
+  // The skipped day says so in the picker and can be reopened.
+  await page.locator('#pick').click();
+  await sheet.locator('.chip:has-text("skipped")').click();
+  await expect(page.locator('.day-switch h1')).toHaveText(title);
+  await page.locator('#unskip-day').click();
+  await expect(page.locator('#unskip-day')).toHaveCount(0);
+  await expect(page.locator('#skip-day')).toBeVisible();
+
+  // Training a skipped day reopens it without that button, in storage too, and later sets still save.
+  await page.locator('#skip-day').click();
+  await expect(page.locator('.day-switch h1')).toHaveText(moved);
+  await page.locator('#pick').click();
+  await sheet.locator('.chip:has-text("skipped")').click();
+  await logCurrentSet(page, { weight: '121', reps: '5', rpe: '7' });
+  await expect(page.locator('#unskip-day')).toHaveCount(0);
+  // Undo takes back both: the set and the reopening.
+  await page.locator('.toast button:has-text("Undo")').click();
+  await expect(page.locator('#unskip-day')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.day-switch h1')).toHaveText(moved);
+  await page.locator('#pick').click();
+  await sheet.locator('.chip:has-text("skipped")').click();
+  await logCurrentSet(page, { weight: '121', reps: '5', rpe: '7' });
+  await expect(page.locator('#unskip-day')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.day-switch h1')).toHaveText(title);
+  await logCurrentSet(page, { weight: '122', reps: '5', rpe: '7' });
+  expect((await storedSets(page)).map((s) => s[1]).sort()).toEqual([120, 121, 122]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, 'Train scrolls sideways').toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+/** What is really in IndexedDB: [exercise, weight, reps] of every logged set. */
+const storedSets = (page) => page.evaluate(async () => {
+  const { openStore } = await import('/src/store/db.js');
+  return (await (await openStore()).getAll('sets')).map((s) => [s.exerciseId, s.weight.value, s.reps]);
+});
+
+test('unsaved inputs are never saved under another exercise after a swap', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const sheet = page.locator('.sheet[role="dialog"]');
+  const lift = page.locator('.train-focus-lift');
+  const typeAndLosePage = async (weight) => {
+    await page.locator('[data-focus-log]').first().click();
+    await sheet.locator('#w').fill(weight);
+    await sheet.locator('#r').fill('5');
+    await expect.poll(() => page.evaluate(async () => {
+      const { openStore } = await import('/src/store/db.js');
+      const { w, r } = (await (await openStore()).get('meta', 'draft:set'))?.value?.value?.fields ?? {};
+      return `${w} x ${r}`;
+    }), { message: 'the draft never reached IndexedDB' }).toBe(`${weight} x 5`);
+    await page.reload();
+    await expect(page.locator('#resume-draft')).toBeVisible();
+  };
+  const swapTo = async (id, name) => {
+    await page.locator('.train-focus-more [data-swap]').click();
+    await sheet.locator(`[data-to="${id}"]`).first().click();
+    await expect(sheet).toBeHidden();
+    await expect(lift).toContainText(name);
+  };
+
+  // Typed for the low bar squat, then swapped: the numbers cannot come back as a high bar squat.
+  await expect(lift).toContainText('Low Bar Squat');
+  await typeAndLosePage('147.5');
+  await swapTo('high_bar_squat', 'High Bar Squat');
+  await expect(page.locator('#view')).toContainText('This draft no longer matches the programme or set.');
+  await expect(page.locator('#resume-draft')).toHaveCount(0);
+
+  // The other way round, and back again: they resume for the exercise they were typed for.
+  await typeAndLosePage('60');
+  await swapTo('low_bar_squat', 'Low Bar Squat');
+  await expect(page.locator('#resume-draft')).toHaveCount(0);
+  await swapTo('high_bar_squat', 'High Bar Squat');
+  await page.locator('#resume-draft').click();
+  await expect(sheet.locator('h2')).toHaveText('High Bar Squat');
+  await expect(sheet.locator('#w')).toHaveValue('60');
+  await sheet.locator('#save').click();
+  await expect(sheet).toBeHidden();
+  expect(await storedSets(page)).toEqual([['high_bar_squat', 60, 5]]);
+  expect(errors).toEqual([]);
+});
+
+test('a finished workbook set stays with its own exercise under an every-time swap', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const sheet = page.locator('.sheet[role="dialog"]');
+  await page.locator('.train-focus-more [data-swap]').click();
+  await sheet.locator('[data-scope="always"]').click();
+  await sheet.locator('[data-to="high_bar_squat"]').first().click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.train-focus-lift')).toContainText('High Bar Squat');
+
+  // Week 1 day 1 is history: the workbook says it was done, as low bar squats.
+  await page.locator('#pick').click();
+  await sheet.locator('[data-w="1"][data-d="1"]').click();
+  await expect(page.locator('.day-switch h1')).toHaveText('Week 1 · Day 1');
+  await openFullWorkout(page);
+  await page.locator('[data-set="0:0"]').click();
+  await expect(sheet.locator('h2')).toHaveText('Low Bar Squat');
+  await sheet.locator('#w').fill('140');
+  await sheet.locator('#save').click();
+  await expect(sheet).toBeHidden();
+  expect(await storedSets(page)).toEqual([['low_bar_squat', 140, 5]]);
+  expect(errors).toEqual([]);
+});
+
 test('an interrupted workout: unsaved inputs resume without logging, the rest timer keeps its deadline, Undo restores the old numbers', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
@@ -259,6 +397,72 @@ test('a training weekday chosen in Data is still chosen after a reload', async (
   await page.locator('details[data-keep-open="training-weekdays"] summary').click();
   await expect(page.locator('[data-day-weekday="3"]')).toHaveValue('6');
   expect(errors).toEqual([]);
+});
+
+test('a full list of own foods or meals says so, and keeps what was typed until there is room', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.train-focus-lift')).toBeVisible();
+  await page.evaluate(async () => {
+    const { openStore } = await import('/src/store/db.js');
+    const list = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+    await (await openStore()).updateMeta('settings', (current) => ({ ...(current || {}),
+      customFoods: list(50, (i) => ({ id: `f${i}`, name: `Food ${i}`, kcal: 100, protein: 1, fat: 1, carbs: 1 })),
+      meals: list(30, (i) => ({ id: `m${i}`, name: `Meal ${i}`, items: [{ food: 'F002593', amount: 100, unit: 'g' }] })) }));
+  });
+  await page.goto('/#progress');
+  await page.reload();
+  await page.locator('[aria-label="Progress section"] button', { hasText: 'Body' }).click();
+  await page.locator('details[data-keep-open="my-foods"] > summary').click();
+  const form = page.locator('#food-form');
+  const typed = { name: 'My 51st bar', kcal: '400', protein: '20', fat: '10', carbs: '40' };
+  const fields = async () => Object.fromEntries(await Promise.all(Object.keys(typed).map(async (k) => [k, await form.locator(`[name="${k}"]`).inputValue()])));
+
+  // A name of spaces is no name: it was dropped after "Food added".
+  for (const [k, v] of Object.entries({ ...typed, name: '   ' })) await form.locator(`[name="${k}"]`).fill(v);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Name the food first');
+
+  await form.locator('[name="name"]').fill(typed.name);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Your own foods are full (50)');
+  expect(await fields()).toEqual(typed);
+  await expect(page.locator('[data-del-custom]')).toHaveCount(50);
+
+  // Deleting one redraws the page; the form is still filled, with what was corrected since, so one tap adds the food.
+  typed.kcal = '450';
+  await form.locator('[name="kcal"]').fill(typed.kcal);
+  await page.locator('[data-del-custom="f0"]').click();
+  await expect(page.locator('[data-del-custom]')).toHaveCount(49);
+  expect(await fields()).toEqual(typed);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Food added');
+  await expect(page.locator('li', { hasText: typed.name })).toContainText('450 kcal');
+  expect((await fields()).name).toBe('');
+
+  // The same for the 31st meal.
+  await page.locator('details[data-keep-open="meal-builder"] > summary').click();
+  await page.locator('#meal-name').fill('My meal');
+  await page.locator('#meal-save').click();
+  await expect(page.locator('.toast')).toContainText('Saved meals are full (30)');
+  await page.locator('#meal-name').fill('My 31st meal');
+  await page.locator('[data-del-meal="m0"]').click();
+  await expect(page.locator('[data-del-meal]')).toHaveCount(29);
+  await expect(page.locator('#meal-name')).toHaveValue('My 31st meal');
+  await page.locator('#meal-save').click();
+  await expect(page.locator('.toast')).toContainText('Saved "My 31st meal"');
+  await expect(page.locator('#meal-name')).toHaveValue('');
+  // A name outlives the redraw for another row, but not the meal it was typed for.
+  await page.locator('#meal-name').fill('Plate');
+  await page.locator('#meal-add-row').click();
+  await expect(page.locator('#meal-name')).toHaveValue('Plate');
+  await page.locator('#meal-eat').click();
+  await expect(page.locator('.toast')).toContainText('Logged Plate');
+  await expect(page.locator('#meal-name')).toHaveValue('');
+  await page.reload();
+  await page.locator('[aria-label="Progress section"] button', { hasText: 'Body' }).click();
+  await expect(page.locator('[data-eat-meal]')).toHaveCount(30);
+  await expect(page.locator('[data-eat-meal]').last()).toContainText('My 31st meal');
+  await expect(page.locator('[data-del-custom]')).toHaveCount(50);
 });
 
 test('a restored backup brings back every kind of record, not just sets', async ({ page }) => {

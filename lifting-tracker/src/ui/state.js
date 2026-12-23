@@ -1,11 +1,12 @@
 // Application state: loads storage, owns settings/programme/logs, and derives set events, PRs and dates.
 import { openStore, requestPersistence, staleDataError, uuid } from '../store/db.js';
 import { buildBackup, validateBackup } from '../store/backup.js';
-import { isStrictDate, sanitizeProgramme, sanitizeSettings, sanitizeActivities, MAX_ACTIVITIES, sanitizeIntake, sanitizeFinishedDays, MAX_INTAKE } from '../store/programme-schema.js';
+import { isStrictDate, sanitizeProgramme, sanitizeSettings, overLimit, sanitizeActivities, MAX_ACTIVITIES, sanitizeIntake, sanitizeFinishedDays, MAX_INTAKE } from '../store/programme-schema.js';
 import { isUnit, toKg } from '../core/units.js';
 import { fromLoggedSet, fromProgrammeSets, sortEvents } from '../core/sets.js';
 import { detectPRs } from '../core/prs.js';
 import { nextSession, plannedValues } from '../core/session.js';
+import { resolveExercise, dayKey, entryKey } from '../core/swaps.js';
 import { buildAthleteModel } from '../core/athlete.js';
 import { mondayOf, addDays } from '../core/weeks.js';
 import { sessionCalories, weightOn, restingKcal, dayEnergy } from '../core/calories.js';
@@ -136,7 +137,10 @@ export async function createApp() {
     return enqueue(async () => {
     const next = await store.updateMeta('settings', (current) => {
       const latest = sanitizeSettings(current);
-      return sanitizeSettings({ ...latest, ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, mergeSetting(base[key], value, latest[key], key)])) });
+      const merged = Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, mergeSetting(base[key], value, latest[key], key)]));
+      const problem = overLimit(merged);
+      if (problem) throw new RangeError(problem);
+      return sanitizeSettings({ ...latest, ...merged });
     });
     app.settings = next;
     app.changed(); announce();
@@ -147,9 +151,10 @@ export async function createApp() {
     checkRevision(expectedRevision);
     const clean = sanitizeProgramme(programme);
     if (!clean) throw new Error('That is not a programme.');
-    await store.replaceProgramme(programmeSnapshot, clean.isExample ? null : clean, draftKeys);
+    const settings = await store.replaceProgramme(programmeSnapshot, clean.isExample ? null : clean, draftKeys,
+      { settings: (current) => swapsForNewPlan(sanitizeSettings(current), clean) });
     programmeSnapshot = JSON.stringify(clean.isExample ? null : clean);
-    app.programme = clean; app.usingExample = !!clean.isExample;
+    app.programme = clean; app.usingExample = !!clean.isExample; app.settings = settings;
     drafts.clear(); dataChanged();
   });
 
@@ -208,7 +213,7 @@ export async function createApp() {
     const ids = new Set(sessions.map((s) => s.id));
     const sets = app.sets.filter((s) => ids.has(s.sessionId) && s.plannedRef).map((s) => ({ ...s, plannedRef: null, updatedAt: now }));
     const settings = await store.replaceProgramme(programmeSnapshot, next, draftKeys, { sessions, sets, check: checkCurrent,
-      settings: (current) => sanitizeSettings({ ...sanitizeSettings(current), programmeStart: mondayOf(today), blockStarts: {},
+      settings: (current) => sanitizeSettings({ ...swapsForNewPlan(sanitizeSettings(current), next), programmeStart: mondayOf(today), blockStarts: {},
         dayWeekdays: Object.fromEntries((SPREAD[days] || []).map((weekday, i) => [i + 1, weekday])) }) });
     programmeSnapshot = JSON.stringify(next);
     app.programme = next; app.usingExample = false; app.settings = settings;
@@ -291,12 +296,112 @@ export async function createApp() {
     return m;
   }).get(refKey(ref)) || null;
 
+  // ---- session swaps: exercise substitutions and skipped days (stored in settings) ----
+  // A block's identity for swaps and skips: a generated block's timestamp, 'example' for example data, '' when
+  // imported. Records made against another identity are ignored, so they never follow a replaced block.
+  const genOf = (blockNumber, programme = app.programme) => programme?.blocks.find((b) => b.number === blockNumber)?.generated?.at
+    ?? (programme?.isExample ? 'example' : '');
+  const dayOf = (ref, programme = app.programme) => programme?.blocks.find((b) => b.number === ref?.blockNumber)
+    ?.weeks.find((w) => w.number === ref?.weekNumber)?.days.find((d) => d.number === ref?.dayNumber) ?? null;
+  const own = (table, key) => (Object.hasOwn(table || {}, key) ? table[key] : null);
+  app.plannedExerciseId = (entry) => entry.exerciseId || 'custom:' + entry.name;
+  /**
+   * The exercise a planned entry resolves to once swaps are applied: { plannedId, id, swapped, scope }. With a
+   * `setIndex` in `ref` it answers for that one set, and finished work is not renamed by a swap: a logged set keeps
+   * the exercise it was logged with, and a set the workbook marks completed was done as planned.
+   */
+  app.exerciseFor = (ref, entry) => {
+    const plannedId = app.plannedExerciseId(entry);
+    const logged = ref.setIndex == null ? null : app.loggedFor(ref);
+    if (logged || entry.sets[ref.setIndex]?.completed) {
+      const id = logged?.exerciseId ?? plannedId;
+      return { plannedId, id, swapped: id !== plannedId, scope: null };
+    }
+    return { plannedId, ...resolveExercise({ plannedId, session: own(app.settings.sessionSwaps, entryKey(ref)),
+      always: app.settings.exerciseSwaps, gen: genOf(ref.blockNumber), known: (id) => byId.has(id) }) };
+  };
+  // Drop records whose block, day or entry is gone or was replaced, so the lists cannot grow without bound.
+  const liveSessionSwaps = () => Object.fromEntries(Object.entries(app.settings.sessionSwaps).filter(([key, v]) => {
+    const [blockNumber, weekNumber, dayNumber, entryIndex] = key.split(':').map(Number);
+    const entry = dayOf({ blockNumber, weekNumber, dayNumber })?.entries[entryIndex];
+    return !!entry && v.gen === genOf(blockNumber) && v.from === app.plannedExerciseId(entry);
+  }));
+  const liveSkips = () => Object.fromEntries(Object.entries(app.settings.skippedDays).filter(([key, v]) => {
+    const [blockNumber, weekNumber, dayNumber] = key.split(':').map(Number);
+    return !!dayOf({ blockNumber, weekNumber, dayNumber }) && v.gen === genOf(blockNumber);
+  }));
+  /**
+   * The settings that go with a programme put in the place of the present one (an import, a starter). Imported blocks
+   * all have the same identity, so a session swap or a skip is kept only where its day plans the same exercises in
+   * both; importing the same workbook again keeps them all. Standing swaps are the athlete's preference and stay,
+   * except those made while trying out the example data.
+   */
+  const swapsForNewPlan = (settings, next) => {
+    const kept = (table) => Object.fromEntries(Object.entries(table).filter(([key, v]) => {
+      const [blockNumber, weekNumber, dayNumber] = key.split(':').map(Number);
+      const [before, after] = [app.programme, next].map((p) => v.gen === genOf(blockNumber, p)
+        && dayOf({ blockNumber, weekNumber, dayNumber }, p)?.entries.map(app.plannedExerciseId));
+      return !!before && !!after && sameValue(before, after);
+    }));
+    return { ...settings, sessionSwaps: kept(settings.sessionSwaps), skippedDays: kept(settings.skippedDays),
+      exerciseSwaps: app.usingExample && !next.isExample ? {} : settings.exerciseSwaps };
+  };
+  /**
+   * Swap a planned entry's exercise. `ref` names the entry ({ blockNumber, weekNumber, dayNumber, entryIndex });
+   * `toId` is a catalogue exercise, or the planned exercise itself to go back to the plan. `always` makes it a
+   * standing swap for every time that exercise is planned. Sets already logged keep the exercise they were
+   * logged with. Resolves to { undo }, which puts both swap lists back as they were.
+   */
+  app.swapExercise = async (ref, toId, { always = false } = {}) => {
+    const entry = dayOf(ref)?.entries[ref.entryIndex];
+    if (!entry) throw new RangeError('That exercise is no longer in the programme.');
+    const plannedId = app.plannedExerciseId(entry);
+    if (toId !== plannedId && !byId.has(toId)) throw new RangeError('Choose an exercise from the list.');
+    const before = { exerciseSwaps: structuredClone(app.settings.exerciseSwaps), sessionSwaps: structuredClone(app.settings.sessionSwaps) };
+    const exerciseSwaps = { ...before.exerciseSwaps }, sessionSwaps = liveSessionSwaps(), key = entryKey(ref);
+    if (always) {
+      if (!byId.has(plannedId)) throw new RangeError('Only catalogue exercises can be swapped every time. Swap this one for the session.');
+      if (toId === plannedId) delete exerciseSwaps[plannedId]; else exerciseSwaps[plannedId] = toId;
+      delete sessionSwaps[key];
+    } else if (toId === plannedId && !own(exerciseSwaps, plannedId)) delete sessionSwaps[key];
+    else sessionSwaps[key] = { from: plannedId, to: toId, gen: genOf(ref.blockNumber) };
+    await app.saveSettings({ exerciseSwaps, sessionSwaps });
+    return { undo: () => app.saveSettings(before) };
+  };
+  /** The skip record ({ on, gen }) for a programme day, or null. */
+  app.skippedDay = (ref) => {
+    const record = own(app.settings.skippedDays, dayKey(ref));
+    return record && record.gen === genOf(ref.blockNumber) ? record : null;
+  };
+  /** Close a day without finishing it: the next session moves on. Logged sets are untouched. */
+  app.skipDay = async (ref, on = todayIso()) => {
+    if (!dayOf(ref)) throw new RangeError('That day is no longer in the programme.');
+    if (!isStrictDate(on)) throw new RangeError('Choose a valid date.');
+    await app.saveSettings({ skippedDays: { ...liveSkips(), [dayKey(ref)]: { on, gen: genOf(ref.blockNumber) } } });
+  };
+  const skipsWithout = (ref) => {
+    const skippedDays = liveSkips();
+    delete skippedDays[dayKey(ref)];
+    return skippedDays;
+  };
+  app.unskipDay = async (ref) => { await app.saveSettings({ skippedDays: skipsWithout(ref) }); };
+
+  /** The programme day the newest logged set belongs to (by when it was first saved), or null. */
+  const lastLoggedDay = () => memo('lastLoggedDay', () => {
+    let newest = null;
+    for (const s of app.sets) {
+      const ref = s.plannedRef && sessionById().get(s.sessionId)?.programmeRef;
+      const at = String(s.createdAt ?? '');
+      if (ref && !(at < newest?.at)) newest = { ref, at };
+    }
+    return newest?.ref ?? null;
+  });
   app.nextSession = () => nextSession(app.programme, (ref) => {
     const set = app.programme.blocks.find((b) => b.number === ref.blockNumber)
       .weeks.find((w) => w.number === ref.weekNumber)
       .days.find((d) => d.number === ref.dayNumber).entries[ref.entryIndex].sets[ref.setIndex];
     return !!(set.completed || app.loggedFor(ref));
-  });
+  }, (ref) => !!app.skippedDay(ref), lastLoggedDay());
 
   /**
    * The programme every analysis reads (Progress, Coach, Muscles, the athlete model). With workbook history
@@ -331,6 +436,13 @@ export async function createApp() {
     for (const b of p.blocks) for (const w of b.weeks) for (const d of w.days) d.entries.forEach((e, ei) => e.sets.forEach((s, si) => {
       const log = app.loggedFor({ blockNumber: b.number, weekNumber: w.number, dayNumber: d.number, entryIndex: ei, setIndex: si });
       if (!log || log.isWarmup) return;
+      // A set done with a substitute exercise is done, but its numbers belong to the substitute: they must not read
+      // as a performance of the planned exercise. `swapped` carries them for fromProgrammeSets (core/sets.js), which
+      // credits the substitute. Neither field is ever stored: the programme sanitiser drops them.
+      if (log.exerciseId !== app.plannedExerciseId(e)) {
+        Object.assign(s, { completed: true, swappedTo: log.exerciseId, swapped: { reps: log.reps, load: { value: log.weight.value, unit: log.weight.unit }, rpe: log.rpe ?? null }, actualRpe: null, actualReps: null, actualLoad: null, actualDate: sessionById().get(log.sessionId)?.date ?? null });
+        return;
+      }
       s.completed = true; s.actualRpe = log.rpe ?? null; s.actualReps = log.reps; s.actualLoad = { value: log.weight.value, unit: log.weight.unit }; s.actualDate = sessionById().get(log.sessionId)?.date ?? null;
     }));
     return p;
@@ -458,6 +570,8 @@ export async function createApp() {
     const entry = day?.entries[plannedRef?.entryIndex];
     const planned = entry?.sets[plannedRef?.setIndex];
     if (!planned) throw new RangeError('Choose a valid planned set.');
+    // The planned weight belongs to the planned exercise, so a swapped entry is logged through the full form.
+    if (app.exerciseFor({ ...programmeRef, entryIndex: plannedRef.entryIndex }, entry).swapped) throw new RangeError('This exercise is swapped: open the set to log it.');
     const values = plannedValues(planned);
     if (!values) throw new RangeError('This set has no planned weight or reps: open it to log.');
     const today = todayIso();
@@ -472,6 +586,8 @@ export async function createApp() {
     return { set, undoToken, newPRs: app.prs().filter((x) => !before.has(prKey(x))) };
   });
 
+  /** The settings as part of a write to several stores; nothing when they do not change. */
+  const settingsRow = (settings) => (settings ? { meta: [{ key: 'settings', value: settings }] } : {});
   const logSet = async (input, { withUndo = false, expectedRevision } = {}) => {
     if (expectedRevision != null && expectedRevision !== app.dataRevision) throw new RangeError('Training data changed while saving. Reopen the set and try again.');
     const { date, programmeRef = null, plannedRef = null, exerciseId, weight, reps, rpe = null, isWarmup = false, note = '' } = input;
@@ -487,12 +603,17 @@ export async function createApp() {
     const existing = plannedRef && programmeRef ? app.loggedFor({ ...programmeRef, ...plannedRef }) : null;
     const inSession = app.sets.filter((s) => s.sessionId === session.id && s.id !== existing?.id).length;
     const rec = existing
-      ? { ...existing, sessionId: session.id, weight, reps, rpe, isWarmup, order: existing.sessionId === session.id ? existing.order : inSession, note, updatedAt: now }
+      ? { ...existing, sessionId: session.id, exerciseId, weight, reps, rpe, isWarmup, order: existing.sessionId === session.id ? existing.order : inSession, note, updatedAt: now }
       : { id: uuid(), sessionId: session.id, exerciseId, order: inSession, weight, reps, rpe, isWarmup, plannedRef: plannedRef ?? null, note, createdAt: now, updatedAt: now };
     const oldSessionId = existing && existing.sessionId !== session.id ? existing.sessionId : null;
     const orphaned = oldSessionId && !app.sets.some((s) => s.id !== rec.id && s.sessionId === oldSessionId) ? oldSessionId : null;
     const receipt = beforeChange(rec.id, [session.id, existing?.sessionId].filter(Boolean));
-    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {}, { sessions: [session], sets: [rec] }, checkCurrent); // one transaction
+    // Training a skipped day reopens it, or the next start would open another day. Correcting an older set does not.
+    const skip = !existing && programmeRef ? app.skippedDay(programmeRef) : null;
+    const settings = skip ? { ...app.settings, skippedDays: skipsWithout(programmeRef) } : null;
+    if (skip) receipt.skip = { [dayKey(programmeRef)]: skip };
+    await store.deleteAndPut(orphaned ? { sessions: [orphaned] } : {}, { sessions: [session], sets: [rec], ...settingsRow(settings) }, checkCurrent); // one transaction
+    if (settings) app.settings = settings;
     if (isNewSession) app.sessions.push(session);
     if (orphaned) app.sessions = app.sessions.filter((s) => s.id !== orphaned);
     const i = app.sets.findIndex((s) => s.id === rec.id);
@@ -526,8 +647,11 @@ export async function createApp() {
   app.undoSetChange = (token) => enqueue(async () => {
     if (!undo || undo.token !== token || undo.revision !== app.dataRevision) throw new RangeError('That change can no longer be undone.');
     const receipt = undo;
+    // The set had reopened a skipped day: close it again. If the day was skipped again since, that newer record stays.
+    const settings = receipt.skip ? sanitizeSettings({ ...app.settings, skippedDays: { ...receipt.skip, ...liveSkips() } }) : null;
     await store.deleteAndPut({ sets: [receipt.id], sessions: receipt.sessionIds },
-      { sets: receipt.set ? [receipt.set] : [], sessions: receipt.sessions.map((s) => s.record) }, checkCurrent);
+      { sets: receipt.set ? [receipt.set] : [], sessions: receipt.sessions.map((s) => s.record), ...settingsRow(settings) }, checkCurrent);
+    if (settings) app.settings = settings;
     app.sets = app.sets.filter((s) => s.id !== receipt.id);
     if (receipt.set) app.sets.splice(receipt.index, 0, receipt.set);
     app.sessions = app.sessions.filter((s) => !receipt.sessionIds.includes(s.id));
