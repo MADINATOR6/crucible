@@ -4,11 +4,20 @@ Your project home. The live board below is rebuilt from ccx every time a run sta
 
 ![[Status/Board]]
 
+## Suggestions from Dots and Duet
+What they send you through the team connector waits here. Nothing runs by itself. Good idea: **Ctrl+P → Crucible: New brief** and copy what you need into it. Then set its **Status** to `done`, and it leaves the list.
+
+![[Overview.base#Suggestions]]
+
+## Changed lately
+
+![[Overview.base#Changed lately]]
+
 ---
 
 ## Start a task
 1. **Ctrl+P → Crucible: New brief.** Type the outcome, pick the owner: Automatic, Gemini, Claude or Codex. A brief opens in `tasks/`.
-2. Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`).
+2. Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`). One page on how: [[Reference/Writing a brief]].
 3. **Launch:** the rocket icon in the left ribbon, or Ctrl+P → **Crucible: Launch this brief**. Only this starts work. Editing, saving or a second click never starts a second run of the same brief.
 
 Each brief ends with its own live **Status**: owner, input version, outputs (links to the real files), evidence, every run and the latest report. You can close Obsidian; the run keeps going and the Status note is waiting when you come back.
@@ -29,10 +38,14 @@ Each brief ends with its own live **Status**: owner, input version, outputs (lin
 | Claude | ambiguous projects, planning, architecture, tradeoffs, consequential reviews (`plan`, `architecture`), and writing code when you name it as owner | headless `claude -p` on your Claude plan; interactive Claude Code for planning sessions |
 | Automatic | ccx picks by the brief's `type:` | |
 
+ChatGPT Dots, Claude Duet, and the Gemini app with its Agent work in the cloud and take no briefs: [[Reference/Team map]] says what to give them.
+
 A brief's `owner:` wins over these defaults. Completion still follows ccx: `ccx verify`, a review by a different agent (normal class and up), then `ccx task done`. A routine-class brief needs no review round, except `implement`, `refactor` and `docs`: those are always reviewed.
 
 ## What leaves this computer
 The vault is local. Launching sends the brief and whatever the agent reads to that agent's provider (Google, OpenAI or Anthropic). `nursing-a2/` and the athlete workbook are never sent: ccx refuses them as task paths and Gemini ignores them (`.geminiignore`). Put only shareable material in a brief's Inputs.
+
+Notes and briefs in this vault go to a **public** GitHub repository when they are committed. Your own notes do not: a new note (Ctrl+N) lands in `My notes/`, which stays on this PC ([[My notes/Read me|what belongs there]]).
 
 ## Reference
 - [[Reference/Playbooks]]: every guide by kind of job (pages, 3D, film, selling, study, checking, teamwork). Start here when you want to know how we do something.

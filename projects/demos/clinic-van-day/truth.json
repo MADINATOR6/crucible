@@ -1,0 +1,6 @@
+{ "draft": "#draft", "own": "#own",
+  "one": [["tap", "#vans"], ["wait", 600]], "fact": "Vans: 2", "never": ["People: 80", "Core check", "morning and afternoon", "Sample plan", "Arrival times"], "still": "the number of people",
+  "two": [["tap", "#vans"], ["choose", "#pkg", "1"], ["tap", ".needs label:first-child"], ["wait", 600]], "fact2": "Check-up: Extended check", "gone": ["Vans: 2", "Core check"],
+  "more": [
+    {"what": "the same day twice is no second choice", "steps": [["fill", "#dateA", "2030-05-06"], ["fill", "#dateB", "2030-05-06"]], "has": ["Best date: Monday 6 May 2030"], "not": ["Second choice"], "shows": ["Both dates are the same day."]},
+    {"what": "a clinic day that is today is asked about", "now": "2026-12-23T15:00", "then": [["fill", "#dateA", "2026-12-23"]], "says": ["Your best date is today. Is that the day you mean?"]} ] }

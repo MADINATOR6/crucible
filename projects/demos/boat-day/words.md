@@ -43,19 +43,31 @@ To check first: the invented place names (names 1 to 5), the headline, and in Ko
 | date | Preferred date | 희망 날짜 | 希望日 |
 | pickup | Pick-up place | 픽업 장소 | お迎えの場所 |
 | pickupHint | Hotel or pier | 호텔 또는 선착장 | ホテルまたは桟橋 |
-| open | not decided yet | 미정 | 未定 |
-| text | Your request, you can edit it | 수정 가능한 문의문 | 編集できる問い合わせ文 |
-| copyHint | Read it, change what you like, then copy it into your chat. Nothing is sent from here. | 읽고 원하는 대로 고친 뒤 채팅에 붙여 넣으세요. 이 페이지에서 전송되는 것은 없습니다. | 読んで自由に直し、チャットに貼り付けてください。このページから送信されるものはありません。 |
+| text | Your request, written from your plan | 일정으로 작성된 문의문 | 予定から書かれた問い合わせ文 |
+| copyHint | Read it, add your own words, then send it. Nothing is sent until you press send in your own app. | 읽고 하고 싶은 말을 더한 뒤 보내세요. 본인 앱에서 전송을 누르기 전에는 아무것도 전송되지 않습니다. | 読んで、伝えたいことを書き足してから送ってください。ご自分のアプリで送信を押すまで、何も送信されません。 |
 | copy | Copy request | 문의문 복사 | 問い合わせ文をコピー |
 | copied | Copied. Paste it into your chat with the crew. | 복사했습니다. 선원과의 채팅에 붙여 넣으세요. | コピーしました。乗組員とのチャットに貼り付けてください。 |
 | selectCopy | The text is selected. Use your device’s Copy command. | 텍스트를 선택했습니다. 기기의 복사 기능을 사용하세요. | 文章を選択しました。端末のコピー機能をご利用ください。 |
-| changed | Your plan has changed. The words you typed are still here. | 일정이 바뀌었습니다. 직접 쓴 내용은 그대로 있습니다. | 予定が変わりました。入力した文章はそのまま残っています。 |
-| rebuild | Write it again from the plan | 일정대로 다시 작성 | 予定から書き直す |
-| built | Written again from the plan. | 일정대로 다시 작성했습니다. | 予定から書き直しました。 |
 | past | This date has passed. Please choose another one. | 지난 날짜입니다. 다른 날짜를 선택하세요. | 過ぎた日付です。別の日を選んでください。 |
 | draft | The Korean and Japanese texts are drafts. A native speaker still has to check them. | 한국어와 일본어 문장은 초안입니다. 원어민의 검토가 필요합니다. | 韓国語と日本語の文章は下書きです。母語話者による確認が必要です。 |
-| example | All stops, times and group sizes are examples. | 모든 정박지, 시간, 인원은 예시입니다. | 寄港地、時刻、人数はすべて架空の例です。 |
+| example | All islands and travel times here are examples. | 이곳의 섬과 이동 시간은 모두 예시입니다. | 島と移動時間はすべて架空の例です。 |
 | noPicture | The picture needs another browser. Everything else on this page works. | 그림을 보려면 다른 브라우저가 필요합니다. 나머지 기능은 모두 사용할 수 있습니다. | 絵を表示するには別のブラウザーが必要です。ほかの機能はすべて使えます。 |
+| mine | In your own words | 하고 싶은 말 | 伝えたいこと |
+| mineHint | Somebody who cannot swim, lunch on board, a birthday | 수영을 못하는 사람이 있어요, 배에서 점심, 생일 | 泳げない人がいる、船での昼食、誕生日 |
+| ownWords | In my own words | 하고 싶은 말 | 伝えたいこと |
+| wish | Stops I chose | 선택한 정박지 | 選んだ寄港地 |
+| still | Still open | 아직 정하지 않은 것 | まだ決めていないこと |
+| please2 | Please tell us what is possible. | 가능한 일정을 알려 주세요. | 可能な日程をお知らせください。 |
+| nobody | (the shared code writes: Example only: nobody has chosen this yet.) | 예시입니다. 아직 아무도 고르지 않은 내용입니다. | これは例です。まだ誰も選んでいません。 |
+| asks | the stops / the other stops / the leaving time / how many people / how many children / snorkel sets / fins / the date / the pick-up place | 정박지 / 나머지 정박지 / 출항 시간 / 인원 / 어린이 수 / 스노클 세트 / 오리발 / 희망 날짜 / 픽업 장소 | 寄港地 / ほかの寄港地 / 出港時刻 / 人数 / 子どもの人数 / シュノーケルセット / フィン / 希望日 / お迎えの場所 |
+| tell 0 | This is an example. Nothing in it is your choice yet. | 예시입니다. 아직 고르신 내용이 없습니다. | これは例です。まだ何も選ばれていません。 |
+| tell 1 | Keep what is shown | 보이는 대로 선택 | 表示のとおりに選ぶ |
+| tell 2 | Your answers from before are back. | 이전에 고른 내용을 다시 불러왔습니다. | 前に選んだ内容が戻りました。 |
+| tell 3 | Start again | 처음부터 다시 | 最初からやり直す |
+| tell 4 | Shown, but not chosen by you, so not in the message | 화면에 보이지만 고르지 않아서 문의문에 없는 것 | 表示されていますが、選んでいないので文章に入っていないもの |
+| tell 5 | Keep them | 이대로 선택 | このまま選ぶ |
+| tell 6 | You can still add | 더 알려 줄 수 있는 것 | ほかに書けること |
+| tell 7 | No name or phone in it yet. | 이름이나 전화번호가 아직 없습니다. | お名前も電話番号もまだ入っていません。 |
 | please | Please look at this boat day and tell us what is possible. | 이 일정을 검토하고 실제로 가능한지 알려 주세요. | この日程をご確認のうえ、実際に可能かどうかお知らせください。 |
 | hire | Hire gear | 대여 장비 | レンタル用品 |
 | noGear | none | 없음 | 希望なし |
@@ -65,7 +77,6 @@ To check first: the invented place names (names 1 to 5), the headline, and in Ko
 | leg | travel 25 min, stay 70 min | 이동 25분, 체류 70분 | 移動25分、滞在70分 |
 | way | Way back | 귀항 구간 | 帰港の行程 |
 | back | Back in port | 귀항 | 帰港 |
-| noStop | No stops chosen yet | 선택한 정박지 없음 | 寄港地は未選択です |
 | okText | Ends before 17:00. | 17:00 전에 끝납니다. | 17:00までに終わります。 |
 | lateText | Too long: 105 min past 17:00. Please suggest a shorter day. | 17:00보다 105분 깁니다. 더 짧은 일정을 제안해 주세요. | 17:00を105分過ぎます。短い日程をご提案ください。 |
 | english | English copy for the crew | 선원용 영문 사본 | 乗組員向け英語版 |

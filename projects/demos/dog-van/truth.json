@@ -1,0 +1,3 @@
+{ "draft": "#text", "own": "#own", "blank": "Size: not specified", "never": [],
+  "one": [["tap", "label:has(input[name=size][value='2'])"]], "fact": "Size: Large", "still": "Coat: not specified",
+  "two": [["tap", "label:has(input[name=size][value='3'])"]], "fact2": "Size: Giant", "gone": ["Large"] }

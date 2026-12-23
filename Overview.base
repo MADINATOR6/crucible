@@ -1,0 +1,48 @@
+# Two lists on Start Here. Obsidian's own Bases reads them from the notes; nobody has to keep them up to date.
+formulas:
+  note: 'file.asLink(if(title, title, file.basename))'
+properties:
+  formula.note:
+    displayName: "Note"
+  note.from:
+    displayName: "From"
+  note.received:
+    displayName: "Received"
+  note.status:
+    displayName: "Status"
+  file.folder:
+    displayName: "Folder"
+  file.mtime:
+    displayName: "Changed"
+views:
+  - type: table
+    name: "Suggestions"
+    filters:
+      and:
+        - 'crucible == "suggestion"'
+        - 'status != "done"'
+    order:
+      - formula.note
+      - from
+      - received
+      - status
+    sort:
+      - property: received
+        direction: DESC
+  - type: table
+    name: "Changed lately"
+    limit: 10
+    filters:
+      and:
+        - 'file.ext == "md"'
+        - or:
+            - 'file.inFolder("tasks")'
+            - 'file.inFolder("handoffs")'
+            - 'file.inFolder("Reference")'
+    order:
+      - formula.note
+      - file.folder
+      - file.mtime
+    sort:
+      - property: file.mtime
+        direction: DESC

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: a good week</title>
+<!-- A 16.2 second film for the owner of a home-help business. node projects/demos/tools/film.mjs projects/demos/good-week/film.html
+     0 a phone note full of "Not sure."  2.7 one window, one day  4.5 a helper goes in  6.8 the page writes the plan  8.3 the family presses Send  9.7 it lands on the owner's phone  12.9 end under the same evening sky -->
+<style>
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#1f4745;font-family:Nunito;color:#fff3da}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
+#lawn,#dusk,#day,.say,#gate,#land,#end,#pad{position:absolute;pointer-events:none}
+#lawn{left:0;right:0;height:720px;background:linear-gradient(#1f474500,#1f4745 26px)}
+#dusk{left:0;right:0;top:0;height:206px;background:linear-gradient(#1f3059 0,#2d4178 66%,#3b4a86 80%,#3b4a8600)}
+/* the lamp: everything round it goes dark */
+#day{border:4px solid #ffd257;border-radius:10px;box-shadow:0 0 16px #ffd257c0,0 0 0 900px var(--shade)}
+.say{left:24px;right:20px;top:56px;font-weight:900;font-size:41px;line-height:1.06;letter-spacing:-.02em;text-shadow:0 2px 12px #1f305980}.say b{color:#ffd257;font-weight:900}
+#pad{inset:0;transform-origin:20% 0;color:#1d2c46;background:repeating-linear-gradient(transparent 0 70px,#c5d2e6 70px 72px) 0 62px,#fdf8ec;box-shadow:0 0 40px #0a1830}
+#pad::before{content:"";position:absolute;left:0;right:0;top:0;height:44px;background:radial-gradient(circle at 50% 24px,#1f3059 0 8px,transparent 8.600px) 0 0/40.500px 44px,#e9dcc0}
+#pad h1{position:absolute;left:24px;right:20px;top:66px;font-weight:900;font-size:52px;line-height:72px;letter-spacing:-.03em;white-space:nowrap}
+.row{position:absolute;left:24px;right:20px;font-weight:900;font-size:36px;line-height:72px;letter-spacing:-.02em;white-space:nowrap}.row i{position:absolute;left:214px;font-weight:700;color:#2a5fa8}
+.cost{position:absolute;left:24px;top:517px;white-space:nowrap;font-weight:900;font-size:38px;line-height:1.1;padding:12px 20px 15px;border-radius:16px;letter-spacing:-.02em;background:#1d2c46;color:#ffd257}
+#gate{left:0;right:0;top:0;height:160px;background:linear-gradient(#1f4745 82%,#1f474500)}
+#land{inset:0;background:radial-gradient(circle at 12% 40%,#fff6df 0 1.200px,transparent 1.800px),radial-gradient(circle at 84% 25%,#fff6df 0 1.500px,transparent 2px),radial-gradient(circle at 90% 4%,#fff6df 0 1.200px,transparent 1.800px),linear-gradient(#1f3059,#454480 62%,#c18f9f 96%,#f3b987)}
+#card{position:absolute;left:14px;right:14px;top:166px;background:#fdf8ec;color:#1d2c46;border-radius:26px;padding:16px 40px 18px 20px;box-shadow:0 16px 40px #0a1830b0}
+#card h2{display:flex;align-items:center;gap:12px;font-weight:900;font-size:24px;line-height:1;margin-bottom:10px}#card h2 svg{width:40px;height:40px}#card h2 span{margin-left:auto;margin-right:-18px;font-weight:700;font-size:17px;color:#5c6a80}
+#card p{font-weight:800;font-size:26px;line-height:1.24;letter-spacing:-.012em}#card p+p{margin-top:7px}#card p span{padding:2px 7px 3px;margin:0 -7px;border-radius:7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}#card p.dots{font-size:20px;line-height:14px;color:#5c6a80}
+#end{inset:0}#end::before{content:"";position:absolute;left:0;right:0;top:0;height:291px;background:#1f3059}#end>*{position:absolute;left:24px;right:20px}
+#end h1{top:58px;white-space:nowrap;font-weight:900;font-size:45px;line-height:1.04;letter-spacing:-.025em}#end h1 b{color:#ffd257}#end p{top:172px;font-weight:700;font-size:25px;line-height:1.22}
+#end span{right:auto;top:250px;background:#ffd257;color:#1d2c46;font-weight:900;font-size:27px;line-height:1;padding:17px 17px 19px;border-radius:16px;box-shadow:0 5px #b7801a;letter-spacing:-.02em;white-space:nowrap}
+#end small{top:334px;font-weight:700;font-size:17px;line-height:1.25}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="lawn" data-from="2.5" data-to="7.1" data-way="cut"></div><div id="dusk" data-from="2.5" data-to="7.1" data-way="own"></div><div id="day" data-from="3" data-to="7" data-way="own"></div>
+<h1 class="say" style="font-size:36px;white-space:nowrap" data-from="2.9" data-to="4.5">Your web page:<br><b>one window, one day.</b></h1>
+<h1 class="say" data-from="4.55" data-to="6.8">The family puts a&nbsp;helper&nbsp;in.</h1>
+<div id="gate" data-from="7.1" data-to="9.7" data-way="own"></div><h1 class="say" data-from="6.85" data-to="8.25">The page writes the&nbsp;plan.</h1><h1 class="say" data-from="8.3" data-to="9.7">They send it from their own&nbsp;phone.</h1>
+<div id="land" data-from="9.7" data-to="12.9" data-way="cut"><h1 class="say">It lands on <b>your&nbsp;phone.</b></h1>
+  <div id="card"><h2><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2f5f55"/><circle cx="20" cy="15" r="6.500" fill="#fff3da"/><path d="M8 33c1-8 6-11 12-11s11 3 12 11a19 19 0 0 1-24 0Z" fill="#fff3da"/></svg>Customer<span>from your website</span></h2><div></div></div></div>
+<div id="end" data-from="12.9" data-way="cut"><h1>Ring back and<br><b>know their&nbsp;week.</b></h1><p>Your name, your kinds of&nbsp;help, your&nbsp;hours.</p><span>Reply and I’ll make yours.</span><small>Teacup Lane Home Help is an example, not&nbsp;a&nbsp;real&nbsp;business.</small></div>
+<div id="pad" data-from="0" data-to="3.2" data-way="own"><h1>“Mum needs<br>some help<br>at home.”</h1>
+  <p class="row" style="top:284px" data-from=".4" data-way="cut">Days? <i>Not sure.</i></p><p class="row" style="top:356px" data-from=".78" data-way="cut">Hours? <i>Not sure.</i></p><p class="row" style="top:428px" data-from="1.14" data-way="cut">What help? <i>Not sure.</i></p>
+  <p class="cost" data-from="1.42" data-way="cut">Call over. No plan.</p></div>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = s => document.querySelector(s);
+let ready = false, home = false, lines = null, from = 0;
+film({ seconds: 16.2, size: [1080, 1920], date: '2027-02-12T09:30:00',
+  hands: [
+    { from: 4.75, to: 5.8, at: () => app.point('#k0'), by: () => { const a = app.point('#k0'), b = app.point('#p52', .5, .8); return [b[0] - a[0], b[1] - a[1]]; } },
+    { from: 7.02, to: 7.14, at: () => app.point('.porch .go', .65, .9) },
+    { from: 9.1, to: 9.22, at: () => app.point('#share', .75, .8) }],
+  draw(t) {
+    if (!ready) { ready = true; $('header').style.visibility = $('.owner').style.visibility = 'hidden'; $('html').style.scrollBehavior = 'auto'; $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; app.run("L.mine('visits')"); app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: '.when,.mine,#rest{display:none!important}' })); }   // a number kept free for films
+    // each answer is written, not switched on
+    for (const e of document.querySelectorAll('.row i')) e.style.clipPath = `inset(0 ${100 - 100 * ramp(t, +e.parentNode.dataset.from + .06, +e.parentNode.dataset.from + .3)}% 0 -4px)`;
+    const fall = ramp(t, 2.68, 3.08); my('#pad').style.transform = `translateY(${fall * fall * 860}px) rotate(${fall * fall * 11}deg)`;
+    // one lamp: over the days in turn, then on the day that got a helper
+    if (t < 7) { app.zoom(1); my('#lawn').style.top = '692px'; my('#dusk').style.opacity = 0; const r = $(t < 4.4 ? '#w' + Math.min(6, Math.floor(Math.max(0, t - 3) / .19)) : '#w5').getBoundingClientRect(), [x, y] = app.point([r.left - 4, r.top - 4]);
+      Object.assign(my('#day').style, { left: x + 'px', top: y + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px', opacity: ramp(t, 3, 3.1) - ramp(t, 4.3, 4.45) + ramp(t, 5.95, 6.15) - ramp(t, 6.75, 6.9) }); my('#day').style.setProperty('--shade', 'rgba(16, 28, 66, .3)'); }
+    // the letter: first its beginning under the words, then down to the button that copies it
+    if (t >= 7.18 && t < 9.7) { from ||= app.win.scrollY; const y = e => $(e).getBoundingClientRect().top + app.win.scrollY; app.win.scrollTo(0, t < 8.2 ? lerp(from, y('#request') - 176, ramp(t, 7.18, 7.6)) : lerp(y('#request') - 176, y('#share') - 548, ramp(t, 8.2, 8.6))); }
+    my('#gate').style.opacity = ramp(t, 7.2, 7.4);
+    if (t >= 9.7 && t < 12.9) {
+      // word for word out of the page's own letter, at this moment; three dots where something is left out
+      if (!lines) { const all = app.run('letter()').split('\n'); lines = [['From', 10.15], ['Saturday', 10.65], ['That is', 11.15], ['The longest', 11.65]].map(([has, at]) => { const l = all.find(x => x.startsWith(has)); if (!l) throw new Error('no line ' + has); const p = document.createElement('p'), s = document.createElement('span'); s.textContent = l; p.append(s); my('#card div').append(p); return { s, at }; });
+        for (const put of [e => lines[0].s.parentNode.after(e), e => my('#card div').append(e)]) { const dots = document.createElement('p'); dots.className = 'dots'; dots.textContent = '…'; put(dots); } }
+      const k = 1 - Math.min(1, (t - 9.7) / .3), buzz = t > 10 && t < 10.35 ? Math.sin((t - 10) * 90) * 3 * (1 - (t - 10) / .35) : 0; my('#card').style.transform = `translate(${buzz}px, ${k ** 3 * 600}px)`;
+      for (const l of lines) l.s.style.background = `rgba(255, 210, 87, ${ramp(t, l.at, l.at + .25)})`; }
+    if (t >= 12.9) { if (!home) { home = true; app.win.scrollTo(0, 0); app.run('sel = armed = null; editing = false; render()'); } const z = 1 + (t - 12.9) * .012; app.zoom(z, [202, 145], 0, 290); }
+  } });
+</script></body></html>

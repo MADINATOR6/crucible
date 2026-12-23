@@ -81,7 +81,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 #lids button { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: center; text-align: left; min-height: 48px; font-size: 17px; line-height: 1.3 } #lids button:hover { text-decoration: underline; text-underline-offset: 4px }
 #lids i { width: 26px; height: 15px; border-radius: 7px 7px 2px 2px; background: var(--lid); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22) }
 .does { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center }
-.do { min-height: 48px; padding: 8px 20px 9px; background: var(--ink); color: #fff4dd; font-weight: 600; border-radius: 3px } .do:hover { background: #24426a }
+.do { min-height: 48px; padding: 8px 20px 9px; background: var(--ink); color: #fff4dd; font-weight: 600; border-radius: 3px } .do:hover { background: #24426a } .who { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 10px 16px; margin-top: 14px } .who input { display: block; margin-top: 2px; font-size: 17px } #share:not([hidden]) ~ #copy { background: #17324a1c; color: var(--ink); margin: 4px 0 }
 .go { min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #c98a4b; text-underline-offset: 5px } .go:hover { text-decoration-color: var(--ink) }
 
 /* quiet words on the ground */
@@ -109,15 +109,17 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 .back .line { display: grid; gap: 3px; padding-right: 100px } .back label, .label { font-weight: 600; font-size: 15px }
 .back input { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: 2px solid #a98e62; border-radius: 0; padding: 4px 2px }
 .count { display: flex; align-items: center; gap: 12px } .count button { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); font: 600 24px/1 Bricolage, sans-serif } .count button:hover { background: var(--ink); color: #fff4dd } .count output { font: 680 30px/1 Bricolage, sans-serif; min-width: 1.4em; text-align: center }
-.back textarea { width: 100%; min-height: 232px; resize: vertical; overflow: hidden; border: 0; padding: 0 2px; font-size: 17px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #cbb387 30px 31px, transparent 31px 32px) local }
+.back textarea { display: block; width: 100%; resize: none; overflow: hidden; border: 0; padding: 0 2px; font-size: 17px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #cbb387 30px 31px, transparent 31px 32px) local }
 .back .does { margin-top: 2px } .said { font-size: 15.5px; font-weight: 600; min-height: 1.5em }
-#clash { background: #ffd894; padding: 12px 14px; font-size: 16px } #clash button { margin-right: 18px }
+.back #own { margin-top: 4px; padding: 8px 12px; resize: vertical; overflow: auto; background: #fffaf0; border-bottom: 2px solid #a98e62; line-height: 1.4; font-weight: 400 } .back ::placeholder { color: #6b563a; opacity: 1 }
+#rest { font-size: 16px; line-height: 1.4; font-weight: 500 } #rest p + p { margin-top: 8px } #rest button { display: block; min-height: 46px; margin-top: 6px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 3px; font-weight: 600 }
 .sample { font-size: 15px; color: #57462f }
 .owner { max-width: 1040px; margin: clamp(44px, 6vw, 80px) auto 0; filter: drop-shadow(0 26px 30px rgba(6, 10, 16, .45)) drop-shadow(0 2px 3px rgba(6, 10, 16, .35)); transform: rotate(.5deg) }
 .host { background: radial-gradient(90% 120% at 100% 0, #e9cd9c, transparent 65%), linear-gradient(150deg, #dcbd8b, #d0ac74); color: #22190f; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 18px 52px; font-size: 18px; padding: 44px 48px 34px 84px } .host::before { left: 30px }
 #table .host h2 { font-size: clamp(26px, 2.8vw, 38px) } .host p + p { margin-top: 12px } .host footer { grid-column: 1 / -1; font-size: 15px; margin-top: 10px }
 
-@media (max-width: 760px) {
+/* a phone held sideways has no room for the card under the picture: from 640 pixels it takes the wide layout */
+@media (max-width: 639px), (max-width: 760px) and (max-aspect-ratio: 7/5) {
   #place { min-height: 640px }
   .name { top: 12px; font-size: 14px } #return { left: auto; right: 16px; bottom: auto; top: 23px; font-size: 15px; gap: 7px; color: var(--soft); text-shadow: none; transition: color .8s } #return svg { stroke: var(--under) } #return span { border-color: var(--under) } h1 { font-size: 18px }
   #ask { top: 62px; font-size: 38px } #word { min-width: 0 } [data-near] #ask { font-size: 21px; top: 12px; padding: 8px 14px 11px }
@@ -134,7 +136,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
   #place::after { height: 330px; background: linear-gradient(transparent, rgba(10, 18, 26, .72) 60%) }
   #table { padding: 52px 14px 32px } .postcard { grid-template-columns: minmax(0, 1fr); transform: none } .front { margin: 12px 12px 0; min-height: 0; aspect-ratio: 3 / 2 } .back { padding: 18px 16px } .stamp { width: 58px; height: 69px; right: 16px; top: 16px } .back .line { padding-right: 70px } .owner { transform: none } .host { grid-template-columns: minmax(0, 1fr); font-size: 17px; padding: 26px 20px 22px 48px } .host::before { left: 14px }
 }
-@media (max-height: 740px) and (min-width: 761px) { .key { height: 150px; width: 92px } #ask { top: 66px; font-size: clamp(32px, 4vw, 52px) } .key b { top: 76px; right: 10px; font-size: 14px } }
+@media (max-height: 740px) and (min-width: 761px), (min-width: 640px) and (max-width: 760px) and (min-aspect-ratio: 7/5) { .key { height: 150px; width: 92px } #ask { top: 66px; font-size: clamp(32px, 4vw, 52px) } .key b { top: 76px; right: 10px; font-size: 14px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important } }
 </style>
 </head>
@@ -170,12 +172,14 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
       <div class="back">
         <svg class="stamp" viewBox="0 0 74 88" aria-hidden="true"><path d="M3 3h68v82H3z" fill="#fffaf0" stroke="#d9c69c" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/><path d="M9 9h56v70H9z" fill="#2c5160"/><circle cx="49" cy="28" r="8" fill="#ffb650"/><path d="M9 56q14-6 28 0t28 0v23H9z" fill="#17324a"/><path d="M17 45q10-13 19-1 8-12 20-2-11-3-19 8-9-9-20-5z" fill="#fff4dd"/></svg>
         <div class="line"><label for="when">When</label><input id="when" type="text" autocomplete="off"></div>
-        <div><span class="label" id="many">How many of you</span><div class="count" role="group" aria-labelledby="many"><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-live="polite"></output><button type="button" id="more" aria-label="One guest more">+</button><span class="sample">Example answers. Change them.</span></div></div>
+        <div><span class="label" id="many">How many of you</span><div class="count" role="group" aria-labelledby="many"><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-live="polite"></output><button type="button" id="more" aria-label="One guest more">+</button><span class="sample" id="some">Example number. Change it.</span></div></div>
         <label for="request">Your message</label>
-        <textarea id="request" spellcheck="true"></textarea>
-        <div id="clash" role="alert" hidden>You changed the message yourself. Write it again with the new answers?<br><button type="button" class="go" id="again">Write it again</button><button type="button" class="go" id="mine">Keep my words</button></div>
-        <div class="does"><button type="button" class="do" id="copy">Copy the message</button><span class="said" id="copied" role="status"></span></div>
-        <p class="sample">This page sends nothing. Paste the message where you already write to us.</p>
+        <textarea id="request" readonly rows="5"></textarea>
+        <label>In your own words<textarea id="own" rows="3" maxlength="600" placeholder="A dog comes along, a cot for the baby, we would arrive late on Friday"></textarea></label>
+        <div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label></div>
+        <div id="rest" aria-live="polite"></div>
+        <div class="does"><button type="button" class="do" id="share" hidden>Send the message</button><button type="button" class="do" id="copy">Copy</button><span class="said" id="copied" role="status"></span></div>
+        <p class="sample">Nothing is sent until you press send in your own app.</p>
       </div>
     </div>
   </div>
@@ -192,12 +196,13 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 <script src="kit.js"></script>
 <script src="../lib/three.min.js"></script>
 <script src="../lib/stage.js"></script>
+<script src="../lib/letter.js"></script>
 <script src="light.js"></script>
 <script src="house.js"></script>
 <script>
 // Everything a real house would replace stands here. The name stands only here.
-const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a long weekend in autumn', guests: 4 };
-const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 760px)');
+const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a weekend in May', guests: 4 };
+const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 639px), (max-width: 760px) and (max-aspect-ratio: 7/5)');
 for (const e of document.querySelectorAll('[data-business]')) e.textContent = SAMPLE.business; document.querySelector('[data-place]').textContent = SAMPLE.place; document.title = SAMPLE.business + ' · how everything works';
 
 const STATES = [['arriving', 'Arriving'], ['staying', 'Staying'], ['leaving', 'Leaving']];
@@ -209,7 +214,7 @@ const ROOMS = {
 // box for the camera, turn, height, the point where the string is tied, where the paper tag hangs from it (desk), other words for it
 const THINGS = {
   door: { room: 'deck', name: 'front door', in: 'arriving leaving', how: { arriving: 'Your door code is in your private message. Type it in, then turn the handle.', leaving: 'Pull the door shut; it locks itself.' }, act: ['Open the door', 'Shut the door'], box: [[-4.3, .6, .1], [-3.6, 2.85, 1.5]], yaw: -1.02, pitch: .1, at: [-3.76, F1 + 1.16, .328], tag: [-120, 46], also: 'entry entrance key code lock get in outside handle' },
-  water: { room: 'bathroom', name: 'hot water', in: 'arriving', how: 'Lever left for hot, right for cold.', act: ['Turn it on', 'Turn it off'], box: [[3.4, F2 + .8, -2.05], [4.2, F2 + 2.1, -1.3]], yaw: -.5, pitch: .05, at: [4.12, F2 + 1.0, -1.68], tag: [96, -52], also: 'shower tap warm cold bath' },
+  water: { room: 'bathroom', name: 'hot water', call: 'shower', in: 'arriving', how: 'Lever left for hot, right for cold.', act: ['Turn it on', 'Turn it off'], box: [[3.4, F2 + .8, -2.05], [4.2, F2 + 2.1, -1.3]], yaw: -.5, pitch: .05, at: [4.12, F2 + 1.0, -1.68], tag: [96, -52], also: 'shower tap warm cold bath' },
   kettle: { room: 'kitchen', name: 'kettle', in: 'arriving', how: 'Fill it at the sink, put it back on its base and press the switch down. It turns itself off.', act: ['Switch it on', 'Switch it off'], box: [[3.45, F1 + .82, -1.4], [4.2, F1 + 1.5, -.7]], yaw: -.2, pitch: .16, at: [3.93, F1 + 1.13, -1.02], tag: [34, 38], also: 'tea coffee boil jug' },
   wifi: { room: 'living', name: 'Wi-Fi', in: 'arriving', how: 'The network name and password are in your private message, never on this page. The router is the white box beside the small lamp.', act: ['Show me the light', 'Thanks, found it'], box: [[.2, F1 + .42, -.95], [.85, F1 + 1.0, .05]], yaw: -.78, pitch: .2, at: [.56, F1 + .6, -.44], tag: [16, 52], also: 'internet wifi network password router online' },
   blind: { room: 'bedroom', name: 'blind', in: 'arriving', how: 'Pull the cord beside the window: one side lowers the blind, the other lifts it.', act: ['Lower it', 'Lift it'], box: [[.1, F2 + .55, -2.2], [1.6, F2 + 2.15, -1.7]], yaw: -.3, pitch: .06, at: [1.4, F2 + 1.3, -2.1], tag: [22, 24], also: 'curtain shade dark sleep window' },
@@ -228,7 +233,9 @@ const LIDS = [['Red lid', 'general rubbish.', '#a93226'], ['Yellow lid', 'recycl
 const capital = s => s[0].toUpperCase() + s.slice(1), ids = Object.keys(THINGS), forState = s => ids.filter(k => THINGS[k].in.includes(s)).sort((a, b) => ORDER[s].indexOf(a) - ORDER[s].indexOf(b));
 const ORDER = { arriving: ['door', 'lamp', 'water', 'kettle', 'wifi', 'blind', 'bedlamp'], staying: ['stove', 'tv', 'fan', 'shower', 'blankets'], leaving: ['dishes', 'towels', 'bins', 'window', 'door'] };
 
-let state = 'arriving', view = 'house', thing = null, room = null, on = {}, done = new Set(), timers = [], came = null;
+// the leaving list keeps its ticks over a reload, in this tab only
+function kept() { try { return JSON.parse(sessionStorage.getItem('demo-house-done')).filter(k => THINGS[k]); } catch { return []; } }
+let state = 'arriving', view = 'house', thing = null, room = null, on = {}, done = new Set(kept()), timers = [], came = null;
 const later = (ms, f) => { timers.push(setTimeout(f, calm.matches ? 0 : ms)); }, stopLater = () => { timers.forEach(clearTimeout); timers = []; };
 
 // ---- the picture
@@ -268,13 +275,14 @@ const SETS = {
   lamp: v => { go.lamp.set(v, PRESS); go.chain.x = 1; go.chain.set(0, PRESS); }, bedlamp: v => go.bedlamp.set(v, PRESS), stove: v => { go.knob.set(v, PRESS); v ? later(420, () => go.flame.set(1, PRESS)) : go.flame.set(0, PRESS); }, tv: v => go.tv.set(v, SHOW), fan: v => go.fan.set(v, [1.4, 1]),
   shower: v => { go.tap.set(v, PRESS); go.out.set(v, SHOW); }, blankets: v => go.chest.set(v, SHOW), dishes: v => { go.dish.set(v, SHOW); go.rack.set(v, SHOW); }, towels: v => go.towel.set(v, SHOW), bins: v => [0, 1, 2].forEach(k => v ? later(k * 170, () => lid(k, 1)) : lid(k, 0)), window: v => go.sash.set(v, SHOW) };
 const lid = (k, v) => { go['lid' + k].set(v, PRESS); lidOn[k] = v; }, lidOn = [0, 0, 0];
-function act(v) { stale = true; on[thing] = v; SETS[thing](v ? 1 : 0); button(); if (state === 'leaving' && THINGS[thing].in.includes('leaving')) finish(thing); }
-function button() { const [yes, no] = THINGS[thing].act; $('do').textContent = on[thing] ? no : yes; }
+function act(v) { stale = true; on[thing] = v; SETS[thing](v ? 1 : 0); button(); }
+const job = () => state === 'leaving' && THINGS[thing].in.includes('leaving');   // a leaving job: the button is its tick, and only the guest sets it. Pressing the thing itself still shows how it works
+function button() { const [yes, no] = THINGS[thing].act; $('do').textContent = job() ? done.has(thing) ? 'Take the tick off' : 'I’ve done this' : on[thing] ? no : yes; }
 // what a thing does by itself when the visitor gets there, so that one sees it work
 const SELF = { lamp: () => { act(false); later(1100, () => act(true)); }, bedlamp: () => { act(false); later(1100, () => act(true)); }, dishes: () => { act(true); later(1900, () => act(false)); }, window: () => act(false), door: () => state === 'leaving' ? act(false) : act(true) };
 const HOLDS = ['lamp', 'bedlamp', 'blind', 'towels', 'window'];   // stays as the visitor left it; everything else goes back when one walks away
 function tidy(all) { stopLater(); for (const k of ids) if (k in on && (all || !HOLDS.includes(k)) && on[k]) { on[k] = false; SETS[k](0); } if (all) { on = { lamp: true, bedlamp: true, window: state === 'leaving', door: state === 'leaving' }; go.lamp.set(1); go.bedlamp.set(1); go.blind.set(state === 'arriving' ? .3 : .16); go.sash.set(state === 'leaving' ? 1 : 0); go.door.set(state === 'leaving' ? 1 : 0); go.towel.set(0); } }
-function finish(id) { if (done.has(id)) return; done.add(id); count(); names(); }
+function finish(id) { done.has(id) ? done.delete(id) : done.add(id); try { sessionStorage.setItem('demo-house-done', JSON.stringify([...done])); } catch {} count(); names(); button(); }
 function count() { const all = forState('leaving'), n = all.filter(k => done.has(k)).length; $('left').innerHTML = state !== 'leaving' ? '' : n === all.length ? 'All done. Safe trip home. ' : n ? `${n} of ${all.length} done<span class="which">: ${all.filter(k => done.has(k)).map(k => THINGS[k].name).join(', ')}</span>. ` : `${all.length} things before you go. `; }
 
 function show1(id, { focus, self = true } = {}) {   // walk to a thing
@@ -305,16 +313,17 @@ $('keys').innerHTML = STATES.map(([id, name]) => `<button type="button" class="k
 $('rooms').replaceChildren(...Object.entries(ROOMS).map(([k, r]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.room = k; b.textContent = r[0]; b.setAttribute('aria-pressed', 'false'); return b; }));
 $('lids').innerHTML = LIDS.map(([a, b, c], k) => `<button type="button" data-lid="${k}"><i style="--lid:${c}"></i><span><strong>${a}:</strong> ${b}</span></button>`).join('');
 $('place').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const byKey = e.detail === 0; if (b.dataset.go) show1(b.dataset.go, { focus: byKey }); else if (b.dataset.room) enter(b.dataset.room); else if (b.dataset.lid) lid(+b.dataset.lid, lidOn[b.dataset.lid] ? 0 : 1); else if (b.dataset.state) { be(b.dataset.state); b.classList.remove('swing'); void b.offsetWidth; b.classList.add('swing'); } });
-$('do').addEventListener('click', () => { stopLater(); act(!on[thing]); }); $('back').addEventListener('click', e => home(e.detail === 0));
+$('do').addEventListener('click', () => { if (job()) return finish(thing); stopLater(); act(!on[thing]); }); $('back').addEventListener('click', e => home(e.detail === 0));
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('list').hidden) return shut(); if (e.key === 'Escape' && view !== 'house') home(true); });
 
 // ---- the sentence: type and it finds
 const word = $('word'), list = $('list'), ruler = document.createElement('canvas').getContext('2d'); let found = [], pickAt = -1;
 function fitWord() { if (document.fonts && !document.fonts.check('560 40px Bricolage')) return; ruler.font = '560 100px Bricolage, sans-serif'; word.style.width = (ruler.measureText(word.value || word.placeholder).width * .0099 + 1.22).toFixed(2) + 'em'; }   // in em: right at every size of the sentence
 const PLACES = Object.entries(ROOMS).map(([k, r]) => ({ room: k, name: r[0].toLowerCase(), also: { deck: 'outside veranda porch', living: 'lounge sofa sitting', kitchen: 'cook food', bedroom: 'bed sleep upstairs', bathroom: 'toilet bath loo upstairs' }[k] }));
-function search(q) { q = q.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\b(the|a|an|how|where|is|are|do|does|i|we|my|to|of|can|find|use|turn|open|work|works)\b/g, ' ').trim(); if (!q) return forState(state).map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0] }));
-  const words = q.split(/\s+/), rank = (name, also) => { const n = name.toLowerCase().replace(/[^a-z\s]/g, ''), own = n.split(' '), other = also.split(' '), each = words.map(w => own.some(x => x === w) ? 4 : own.some(x => x.startsWith(w)) ? 3 : other.some(x => x === w) ? 2 : w.length > 1 && other.some(x => x.startsWith(w)) ? 1 : 0); return each.every(Boolean) ? each.reduce((a, b) => a + b) + (n.startsWith(q) ? 2 : 0) : 0; };
-  return [...ids.map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0], r: rank(THINGS[k].name, THINGS[k].also) })), ...PLACES.map(p => ({ into: p.room, name: p.name, where: 'the whole room', r: rank(p.name, p.also) - .5 }))].filter(x => x.r > 0).sort((a, b) => b.r - a.r).slice(0, 6); }
+function search(q) { q = q.toLowerCase().replace(/\bwi[\s-]+fi\b/g, 'wifi').replace(/[^a-z\s]/g, '').replace(/\b(the|a|an|how|where|is|are|do|does|i|we|my|to|of|can|find|use|turn|open|work|works)\b/g, ' ').trim(); if (!q) return forState(state).map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0] }));
+  const words = q.split(/\s+/), slip = (a, b) => { if (a[0] !== b[0] || Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++; while (j < a.length - i && j < b.length - i && a.at(-1 - j) === b.at(-1 - j)) j++; const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j); return x.length < 2 && y.length < 2 || x.length === 2 && x[0] === y[1] && x[1] === y[0]; };   // one letter too many, too few or wrong, or two swapped
+  const rank = (name, also) => { const n = name.toLowerCase().replace(/[^a-z\s]/g, ''), own = n.split(' '), other = also.split(' '), each = words.map(w => own.some(x => x === w) ? 4 : own.some(x => x.startsWith(w) && (!loose || w.length > 3)) ? 3 : other.some(x => x === w) ? 2 : w.length > 1 && other.some(x => x.startsWith(w)) || [...own, ...other].some(x => slip(w, x)) ? 1 : 0); const all = each.every(Boolean); return all || loose && Math.max(...each) > 1 ? each.reduce((a, b) => a + b) + (n.startsWith(q) ? 2 : 0) : 0; };
+  const hits = () => [...ids.map(k => ({ go: k, name: THINGS[k].name, where: ROOMS[THINGS[k].room][0], r: rank(THINGS[k].name, THINGS[k].also + ' ' + ROOMS[THINGS[k].room][0].toLowerCase()) + (THINGS[k].call === q ? 9 : 0) })), ...PLACES.map(p => ({ into: p.room, name: p.name, where: 'the whole room', r: rank(p.name, p.also) - .5 }))].filter(x => x.r > 0).sort((a, b) => b.r - a.r).slice(0, 6); let loose = false; const whole = hits(); if (whole.length) return whole; loose = true; return hits(); }   // "no hot water", "how do I turn on the TV": when no thing goes with every word, the words that name one decide
 function open() { found = search(word.value); pickAt = word.value.trim() && found.length ? 0 : -1; list.innerHTML = found.length ? found.map((f, k) => `<li role="option" id="o${k}" data-k="${k}" aria-selected="${k === pickAt}">${capital(f.name)}<span>${f.where}</span></li>`).join('') : '<li class="none" role="option" aria-disabled="true" aria-selected="false">Nothing by that name in this house. Try bins, hot water or cooktop.</li>'; list.hidden = false; word.setAttribute('aria-expanded', true); mark(); }
 function shut() { list.hidden = true; word.setAttribute('aria-expanded', false); word.removeAttribute('aria-activedescendant'); }
 function mark() { [...list.children].forEach((l, k) => found.length && l.setAttribute('aria-selected', k === pickAt)); pickAt >= 0 ? word.setAttribute('aria-activedescendant', 'o' + pickAt) : word.removeAttribute('aria-activedescendant'); }
@@ -372,14 +381,23 @@ function snap() {   // one picture of the whole house as it stands, for the fron
   s.aim({ box: [[-4.6, .2, -2.2], [4.5, 6.4, 2.2]], yaw: -.42, pitch: .1, slot: { getBoundingClientRect: () => ({ left: r.left + sw * .05, top: r.top + sh * .1, width: sw * .9, height: sh * .84 }) } }); s.render(); pen.drawImage(canvas, 0, 0, wide, high, 0, 0, 960, 720); s.aim(old); s.render();
 }
 if (s) new IntersectionObserver(e => { tableSeen = e.at(-1).isIntersecting; if (tableSeen) wake(); }, { rootMargin: '-8px' }).observe($('table')); else snap();
-let guests = SAMPLE.guests, mine = false, typed = ''; $('when').value = SAMPLE.when;
-const letter = () => `Hello ${SAMPLE.business},\n\nWe loved the house and would like to stay again${$('when').value.trim() ? ': ' + $('when').value.trim() : ''}, ${guests} ${guests === 1 ? 'person' : 'people'}.\nIs it free, and what is the total price?\n\nThank you!`;
-function write(force) { $('guests').textContent = guests; $('less').disabled = guests < 2; if (mine && !force) { $('clash').hidden = false; return; } typed = $('request').value = letter(); mine = false; grow(); $('clash').hidden = true; $('copied').textContent = ''; }
-$('when').addEventListener('input', () => write()); $('less').addEventListener('click', () => { guests = Math.max(1, guests - 1); write(); }); $('more').addEventListener('click', () => { guests = Math.min(12, guests + 1); write(); });
-const grow = () => { const f = $('request'); f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }; addEventListener('resize', grow);
-$('request').addEventListener('input', () => { grow(); mine = $('request').value !== typed; if (!mine) $('clash').hidden = true; $('copied').textContent = ''; }); $('again').addEventListener('click', () => { write(true); $('request').focus(); }); $('mine').addEventListener('click', () => { $('clash').hidden = true; $('request').focus(); });
-$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; if (!f.value.trim()) { say('Write a line first.'); return f.focus(); } try { await navigator.clipboard.writeText(f.value); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
-write(true);
+let guests = SAMPLE.guests; const MOST = 12, more = () => guests > MOST, when = () => $('when').value.trim().replace(/[.\s]+$/, ''); $('when').placeholder = 'e.g. ' + SAMPLE.when;
+const L = Letter({ key: 'house-key', draft: $('request'), own: $('own'), rest: $('rest'), fields: ['when'],
+  parts: { when: { ask: 'the dates' }, guests: { ask: 'the number of guests', shown: () => guests } },
+  state: () => ({ guests }), restore: o => { if (!Number.isInteger(o.guests) || o.guests < 1 || o.guests > MOST + 1) throw 0; guests = o.guests; },
+  compose: (has, own, open) => {
+    const theirs = !L.fresh() && has('guests'), who = theirs && guests === 1 ? 'I' : 'We'; $('guests').textContent = more() ? MOST + '+' : guests; $('less').disabled = guests < 2; $('more').disabled = more(); $('some').textContent = !theirs ? 'Example number. Change it.' : more() ? 'Write how many in your own words.' : ''; $('copied').textContent = '';
+    return [`Hello ${SAMPLE.business},`, '', `${who} loved the house and would like to stay again${when() ? ': ' + when() : ''}${has('guests') ? `, ${more() ? `more than ${MOST}` : guests} ${guests === 1 ? 'person' : 'people'}` : ''}.`, '', ...own ? [own, ''] : [], ...open ? [open, ''] : [], `${when() ? 'Is the house free' : 'Which days are free'}, and what is the total price?`, '', 'Thank you!'].join('\n');
+  } });
+$('when').addEventListener('input', () => when() ? L.mine('when') : L.drop('when')); for (const [k, d] of [['less', -1], ['more', 1]]) $(k).addEventListener('click', () => { guests = clamp(guests + d, 1, MOST + 1); L.mine('guests'); });
+$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; try { await navigator.clipboard.writeText(signed()); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
+// Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
+const who = () => ['name', 'phone'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), signed = () => (who() ? `From: ${who()}\n\n` : '') + $('request').value;
+$('request').addEventListener('copy', e => { if ($('request').selectionEnd - $('request').selectionStart === $('request').value.length) { e.clipboardData.setData('text/plain', signed()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
+// Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
+const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the message' : 'Copy';
+$('share').onclick = () => { if (shares) navigator.share({ text: signed() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(signed()); } };
+const answered = L.load();
 try { root.style.setProperty('--wood', `url(${HOUSE.table()})`); } catch { }
 
 // ---- the first seconds: the page asks its own question once, walks there, and comes back
@@ -390,7 +408,7 @@ be('arriving'); aimAt(true); if (s) { for (const m of moods) m.x = m.to; go.othe
 if (s) loop(draw);
 // a slow machine flies slowly: go home only when the water has been seen running
 const wait = f => setTimeout(() => playing && f(), 250), back = () => fly < 1 || go.bath.x < .95 ? wait(back) : setTimeout(() => { if (playing) { home(); stopShow(); } }, 2800);
-if (s) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
+if (s && !answered) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
 </script>
 </body>
 </html>

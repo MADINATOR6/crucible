@@ -3,7 +3,7 @@
 Every guide this team has, sorted by the kind of job. Look here first when a job starts: choose with the table [From a project to its playbooks](#from-a-project-to-its-playbooks), read those, then build. Do not read them all.
 
 - **Claude** starts a playbook marked with a slash by typing it, for example `/showpiece`.
-- **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief.
+- **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief. **Claude Duet and the Gemini Agent** open this index by the link on the AI Team Desk and take the one guide that fits.
 - **In Obsidian** the names open on GitHub, because Obsidian does not show folders that start with a dot.
 - **Was this done before?** `node scripts/find-work.mjs <word> [word]` searches every task, report, guide, lesson and memory note. Without a word it lists all tasks by subject. Any AI can run it.
 - A playbook is a method, not a permission. Spending, publishing, sending and full access keep their own approval ([AGENTS](../AGENTS.md)).
@@ -83,6 +83,7 @@ The short names are the ones `--cards` and a skill's `/name` take. No row fits: 
 | [Creature motion](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/animate-2d/creature-motion.md) | How a long body moves in 2D | `.claude/skills/animate-2d/creature-motion.md` |
 | [Edit video](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/edit-video/SKILL.md) `/edit-video` | Films somebody recorded: talking head, screen, voice | `.claude/skills/edit-video/SKILL.md` |
 | [Beat edit](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/beat-edit/SKILL.md) `/beat-edit` | Cutting clips to music: car, sport, travel, hype | `.claude/skills/beat-edit/SKILL.md` |
+| [Client demos, section 6](Client%20demos.md#a-film-of-the-demo) | A smooth film of any web page of ours, with a real finger, on any computer: `projects/demos/tools/film.mjs` | `Reference/Client demos.md` |
 | [Video ad](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) `/video-ad` | An advert for a product, shop, service or event: promise, first two seconds, proof, one request | `.claude/skills/video-ad/SKILL.md` |
 
 ## 4. Selling
@@ -108,6 +109,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | --- | --- | --- |
 | [Showpiece, section 7](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) | A page: `node scripts/page-check.mjs <page>`, seven questions, a judge who did not build it | `.claude/skills/showpiece/SKILL.md` |
 | [Client demos, section 2](Client%20demos.md#2-check-the-facts-before-the-look) | Names, claims, numbers, sums, languages | `Reference/Client demos.md` |
+| [Client demos, section 5](Client%20demos.md#5-test-look-judge) | Letting another AI use a page like a customer: the order to paste, step 7 | `Reference/Client demos.md` |
 | [Fable judge](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/fable-judge/SKILL.md) `/fable-judge` | Whether a "done" report is true | `.claude/skills/fable-judge/SKILL.md` |
 | [Review checklist](Review%20checklist.md) | A reviewer who has seen nothing of the work | `Reference/Review checklist.md` |
 | [Rea](../EXTERNAL-TOOLS.md#rea-reverse-engineering) | How a finished program or app works when its source is not at hand. Only programs you own or may inspect, without running them first | `EXTERNAL-TOOLS.md`, Rea; when and how: `ccx/TOOL-RULES.md` |

@@ -22,7 +22,7 @@ button, select, label { touch-action: manipulation; }
 #scene { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 560px; width: 100%; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; background: linear-gradient(#d5dadb 0 45%, #b1b3b2 60%); }
 #scene:active { cursor: grabbing; } #scene.on { cursor: crosshair; } #scene.on:active { cursor: grabbing; }
 #scene:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 5px #fff; }
-#scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 #pins button { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; pointer-events: none; border-radius: 6px; font-size: 16px; color: transparent; }
 #name { position: absolute; left: 0; top: 0; padding: 5px 13px 6px; background: var(--teal); color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; border-radius: 2px; }
 #nopicture { position: absolute; left: 34px; right: 16px; top: 84px; max-width: 24em; font-size: 19px; font-weight: 600; }
@@ -68,8 +68,9 @@ h1 { display: inline-block; font-weight: 700; font-size: clamp(25px, 2.9vw, 40px
 @media (min-width: 821px) { #help { grid-column: 1; grid-row: 1 / span 3; align-self: end; position: sticky; bottom: 30px; margin-bottom: 30px; padding: 22px 28px 18px; } #help h2 { font-size: 20px; } .sheet legend { float: left; padding: 11px 16px 0 0; } #insurer { clear: both; } }
 .sheet { grid-column: 2; background: var(--paper); padding: 30px 34px 28px; box-shadow: 0 1px 3px #0005, 0 26px 40px -22px #0009; position: relative; } .sheet::before { content: ''; position: absolute; left: 34px; top: -14px; width: 132px; height: 30px; background: var(--tape); opacity: .94; rotate: -2deg; }
 h2 { font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; } .sheet p { margin-top: 8px; } .sheet fieldset { border: 0; padding: 0; margin-top: 18px; } .sheet legend { font-weight: 600; padding-bottom: 6px; }
-textarea { display: block; width: 100%; field-sizing: content; min-height: 200px; margin-top: 16px; padding: 12px 16px; border: 1.5px solid #6d8184; border-radius: 0; background: #fff; font-size: 15px; line-height: 1.45; resize: vertical; overflow: hidden; } #lead { font-size: 15px; }
-.fine { font-size: 14px; } .how { padding-left: 22px; margin-top: 6px; } #told { min-height: 24px; font-weight: 600; }
+textarea { display: block; width: 100%; field-sizing: content; min-height: 200px; margin-top: 16px; padding: 12px 16px; border: 1.5px solid #6d8184; border-radius: 0; background: #fff; font-size: 15px; line-height: 1.45; resize: vertical; overflow: hidden; } #text { min-height: 0; resize: none; } .own { display: block; margin-top: 14px; font-weight: 600; font-size: 15px; } #own { min-height: 96px; margin-top: 4px; overflow: auto; font: 500 16px/1.45 Sora, sans-serif; } #own::placeholder { color: #52676b; opacity: 1; }
+#rest { margin-top: 14px; font-size: 15px; } #rest p { margin-top: 4px; } #rest button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } #lead { font-size: 15px; }
+.who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; font-weight: 600; font-size: 15px; } .who .car { grid-column: 1 / -1; } .who input { display: block; width: 100%; height: 46px; margin-top: 4px; padding: 0 12px; border: 1.5px solid #6d8184; border-radius: 0; background: #fff; color: inherit; font: 500 16px Sora, sans-serif; } .fine { font-size: 14px; } .how { padding-left: 22px; margin-top: 6px; } #told { min-height: 24px; font-weight: 600; }
 #owner { grid-column: 2; padding: 34px 34px 30px; background: var(--teal); color: #fff; } #owner dl { margin-top: 14px; display: grid; gap: 12px; } #owner dt { font-weight: 600; color: var(--tape); } #owner dd { margin: 0; }
 footer { grid-column: 2; margin-bottom: 30px; padding: 12px 34px 13px; font-size: 14px; background: #c4c6c5; }
 #pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #pick select { min-height: 44px; flex: 1 1 200px; min-width: 0; padding: 0 10px; border: 1.5px solid #6d8184; background: #fff; border-radius: 0; }
@@ -89,6 +90,7 @@ footer { grid-column: 2; margin-bottom: 30px; padding: 12px 34px 13px; font-size
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 @media (forced-colors: active) { .tape, #edit h2 { border: 1px solid; } .tape::before { display: none; } }
+@media (max-width: 345px) { #views { gap: 3px; padding: 0 4px; margin-top: 6px; } #views .tape { padding: 4px 5px; font-size: 13px; min-width: 0; } #views small { font-size: 12px; } h1 { font-size: 18.5px; } }
 </style>
 </head>
 <body>
@@ -101,7 +103,7 @@ footer { grid-column: 2; margin-bottom: 30px; padding: 12px 34px 13px; font-size
     <form id="edit" hidden aria-labelledby="where"><h2 id="where" tabindex="-1"></h2>
       <fieldset><legend>What is it?</legend><div class="row" id="kinds"></div></fieldset>
       <fieldset><legend>How big is it?</legend><div class="row" id="sizes"></div></fieldset>
-      <div class="row"><button class="tape dark" type="submit">Done</button><button class="plain" type="button" id="move" aria-pressed="false">Move</button><button class="plain" type="button" id="remove">Remove</button></div></form>
+      <div class="row"><button class="tape dark" type="submit">Done</button><button class="plain" type="button" id="move" aria-pressed="false">Move</button><button class="plain" type="button" id="remove">Remove</button><button class="plain" type="button" id="another" hidden>New mark here</button></div></form>
     <div id="strip"><div id="count"><em id="flag">Example</em><b id="number">0</b><span id="numberSays">photos to take</span></div><ol id="photos" aria-label="Photos to take"></ol><div id="next"><a class="tape" href="#second">Your message</a></div></div>
     <p id="say" role="status"></p>
   </section>
@@ -109,10 +111,13 @@ footer { grid-column: 2; margin-bottom: 30px; padding: 12px 34px 13px; font-size
     <div class="sheet"><h2>Your message to the shop</h2><p id="lead"></p>
       <div id="pick"><label class="away" for="panel">Panel or part</label><select id="panel"></select><button class="tape" type="button" id="put">Mark this panel</button></div>
       <fieldset><legend>Is it going through insurance?</legend><div class="row"><label class="tape"><input type="radio" name="insured" value="yes">Yes</label><label class="tape"><input type="radio" name="insured" value="no">No</label></div><p class="fine" id="insurer" hidden>Your insurer may ask for more photos.</p></fieldset>
-      <label class="away" for="text">Your message, you can change it</label><textarea id="text" spellcheck="true"></textarea>
-      <div class="row" style="margin-top:14px"><button class="tape dark" type="button" id="copy">Copy the message</button><button class="plain" type="button" id="again" hidden>Replace it with a fresh message</button><button class="plain" type="button" id="clean">Start with a clean car</button></div>
+      <label class="away" for="text">Your message</label><textarea id="text" readonly></textarea>
+      <label class="own" for="own">In your own words<textarea id="own" maxlength="600" placeholder="When it happened, if the car still drives, a day you can bring it in"></textarea></label>
+      <div class="who" role="group" aria-label="So the shop can answer you"><label class="car">Car (make, model, year, colour)<input id="car" autocomplete="off" maxlength="80"></label><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label></div>
+      <div id="rest" aria-live="polite"></div>
+      <div class="row" style="margin-top:14px"><button class="tape dark" type="button" id="share" hidden>Send the message</button><button class="tape dark" type="button" id="copy">Copy the message</button><button class="plain" type="button" id="clean">Start with a clean car</button></div>
       <p id="told" role="status"></p>
-      <p class="fine">Nothing is sent from here and this page does not upload photos. Paste the message where you like to write, and add your photos there. Your marks stay in this browser only.</p>
+      <p class="fine">Nothing is sent until you press send in your own app, and this page does not upload photos. Add your photos to the message there. Your marks and your words are kept in this tab only, your name and phone nowhere.</p>
       <p class="fine"><strong>This is not a damage assessment and not a price.</strong></p></div>
     <div class="sheet" id="help"><h2>Photos that help</h2><ol class="how"><li>The whole car with the damage in view.</li><li>The panel and its neighbours, from the height of the damage and a little to the side.</li><li>Close up, with a coin or your hand beside it.</li></ol><p>You can cover the number plate.</p></div>
     <section id="owner" aria-label="For the owner of the shop"><h2>If this were your shop</h2><dl><div><dt>You receive</dt><dd>One message that names the panel, the kind of damage and its size, with photos you can use the first time.</dd></div><div><dt>You give</dt><dd>Your name, your colours, and the words you use for the panels.</dd></div><div><dt>It leaves to you</dt><dd>Looking at the car and naming the price. It never asks for a number plate, a licence or a claim number.</dd></div></dl></section>
@@ -123,6 +128,7 @@ footer { grid-column: 2; margin-bottom: 30px; padding: 12px 34px 13px; font-size
 <script src="../lib/three.min.js"></script>
 <script src="car.js"></script>
 <script src="paint.js"></script>
+<script src="../lib/letter.js"></script>
 <script src="page.js"></script>
 </body>
 </html>

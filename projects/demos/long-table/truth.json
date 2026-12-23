@@ -1,0 +1,7 @@
+{ "draft": "#draft", "own": "#own",
+  "one": [["tap", "#more"]], "fact": "25 guests", "never": ["one long table", "7:00 pm", "3 children", "in a high chair", "Vegetarian", "shared supper"], "still": "the evening",
+  "two": [["tap", "#less"], ["tap", "#n-child button:last-of-type"], ["tap", "#none"]], "fact2": "24 guests", "gone": ["25 guests", "not answered yet"],
+  "more": [
+    {"what": "a smaller table does not forget an allergy in silence", "steps": [["tap", "#n-allergy button:last-of-type", 8], ["tap", "#n-veg button:last-of-type", 3], ["tap", "#less", 18]], "has": ["6 guests"], "says": ["You marked more than 6 guests can be. 8 with an allergy, in the message 6"]},
+    {"what": "and when the guests come back, so do their needs", "steps": [["tap", "#n-allergy button:last-of-type", 8], ["tap", "#n-veg button:last-of-type", 3], ["tap", "#less", 18], ["tap", "#more", 18]], "has": ["24 guests", "Vegetarian 6", "Allergies: 8 guests"]},
+    {"what": "a look at the other restaurant does not take back the yes to the set menu", "steps": [["tap", "#more"], ["tap", "label:has([name=menu][value=yes])"], ["tap", "label:has([name=place][value=cebu])"], ["wait", 600], ["tap", "label:has([name=place][value=coast])"], ["wait", 600]], "has": ["Set menu: yes, the shared supper"]} ] }
