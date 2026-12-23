@@ -52,6 +52,8 @@ Fix round 5 (Codex's review 5, handoffs/GUARD-FIXES-1-review-5.md: 1 High, 1 Med
 2. `false; x=$(true)$(exit) || REAL`: once a substitution has changed the status, a bare `exit` after it counts as not known.
 3. `eval eval eval eval exit 0; REAL`: an `eval` nested deeper than the gate reads may end the list, so nothing after it counts.
 
+Fix round 6 (Codex's review 6, handoffs/GUARD-FIXES-1-review-6.md: 1 Medium, fixed): where bash and dash read a backtick in a here-document or a sum differently, the guard still checks both readings, and the gate counts neither as a check. The new case fails without the fix. 8,000 more random verify commands with this form: none counted that did not run; 2,500 more nestings: none missed.
+
 INTENT: the gate refuses some verify commands it passed (`! true && x`) and passes some it refused (`exit 0 | x`), and accepts "- Claude will run it"; it follows what bash does. A handoff that used to lose a file now stops.
 
 TWINS: `git grep` for `split('\0')` finds the handoff's and the gate's name lists (all through gitNames now), the guard's NUL cut, and gitNames itself. The policy file's patterns are read in one place, `patterns()`. The Colab job runner starts scripts too; it gets the hidden login in the Colab slice that follows.
@@ -86,4 +88,4 @@ Status: done
 Worker: claude-code-cloud
 Branch: claude/guard-fixes
 Commit: integrator
-Untested: fix round 5 by another maker (next owner: Codex). Codex itself worked five times with its login file hidden this way (its reviews).
+Untested: fix round 6 by another maker (next owner: Codex). Codex itself worked six times with its login file hidden this way (its reviews).

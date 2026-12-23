@@ -116,7 +116,7 @@ const braced = (items) => {
     if (typeof it === 'string') return [it];
     if (it[0] === '}' && open) { open--; return ['}']; }
     const at = it.findIndex((w) => !RESERVED.has(w) || w === '{'); if (it[at] !== '{') return [it];
-    open++; const rest = Object.assign(it.slice(at + 1), { subs: it.subs, stdin: it.stdin });
+    open++; const rest = Object.assign(it.slice(at + 1), { subs: it.subs, either: it.either, stdin: it.stdin });
     return [...(at ? [it.slice(0, at)] : []), '{', ...(rest.length || rest.subs || rest.stdin != null ? split(rest) : [])];
   };
   return items && items.flatMap(split);
@@ -148,6 +148,7 @@ function runList(list, depth, from = 0) { // from: the status before it, which a
     const set = (x) => { status = neg && !pipes ? turned(x) : x; };
     // What a command substitutes runs first. Whether that changes the status the command itself finds differs between shells.
     let got = 0, was = piped ? before : status; for (const s of it.subs || []) { const r = inner(s, was); if (!r || r.real) return r; got = r.status; if (got !== was) was = null; }
+    if (it.either) got = was = null; // shells differ in what runs there: it counts as no check
     const at = commandAt(it); if (at >= it.length) { if (!opens(items[k + 1])) set(got); continue; } // x=$(false) gives the status of what it substitutes
     const alone = !piped && !pipes && items[k + 1] !== '&'; // in the list's own shell, so an exit there ends it
     if (it[at].startsWith('((')) { set(null); continue; } // a sum: its status is not worked out, and dash reads two subshells

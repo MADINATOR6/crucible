@@ -101,19 +101,19 @@ export function shellList(s, text = false) { // text: s is expanded, not run (a 
         i = Math.min(stop + 1, s.length); if (line === end) done = true; else text += line + '\n';
       }
       to.stdin = (to.stdin ?? '') + text; if (!done) (to.sums ||= []).push(text); // its end word never comes: perhaps no here-document at all
-      if (!raw) (to.subs ||= []).push(...inText(text)); // $(...) runs in it unless its end word is quoted
+      if (!raw) inText(text, to); // $(...) runs in it unless its end word is quoted
     }
     docs = []; return i;
   };
   // The $(...) and `...` in text that sh expands but does not run.
-  const inText = (text) => shellList(text, true).flatMap((c) => c.subs || []);
+  const inText = (text, to) => { for (const c of shellList(text, true)) for (const k of ['subs', 'either']) if (c[k]) (to[k] ||= []).push(...c[k]); };
   // What stands between double quotes from i on (all: to the end, where a " is a character like any other), and the index after it.
-  // Outside quotes bash keeps the \ of a \" in backticks and dash drops it, so both readings are taken.
+  // Outside quotes bash keeps the \ of a \" in backticks and dash drops it, so both readings are listed, in .either: one of them runs.
   const expanded = (i, all) => {
     while (i < s.length && (all || s[i] !== '"')) {
       if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; }
       else if (s[i] === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w += s.slice(i, j); i = j; }
-      else if (s[i] === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$"])/g, '$1')); if (all) sub(s.slice(i + 1, e).replace(/\\([\\`$])/g, '$1')); w += s.slice(i, e + 1); i = e + 1; }
+      else if (s[i] === '`') { const e = backtick(i), [dash, bash] = [/\\([\\`$"])/g, /\\([\\`$])/g].map((x) => s.slice(i + 1, e).replace(x, '$1')); if (all && dash !== bash) (words.either ||= []).push(dash, bash); else sub(dash); w += s.slice(i, e + 1); i = e + 1; }
       else w += s[i++];
     }
     return i;
@@ -143,7 +143,7 @@ export function shellList(s, text = false) { // text: s is expanded, not run (a 
     if (c === '#' && w === null) { while (i < s.length && s[i] !== '\n') i++; continue; }
     if (c === '&' && s[i + 1] === '>') { word(); i++; continue; } // &> and &>> redirect both streams
     if (c === '[' && w !== null && !quoted && /^[A-Za-z_]\w*$/.test(w)) { // a[1 << 2]=x: a subscript, no here-document
-      const m = /^\[[^\]]*\](?=\+?=)/.exec(s.slice(i, i + 4096)); if (m) { for (const x of inText(m[0])) sub(x); (words.sums ||= []).push(m[0].slice(1, -1)); w += m[0]; i += m[0].length; continue; }
+      const m = /^\[[^\]]*\](?=\+?=)/.exec(s.slice(i, i + 4096)); if (m) { inText(m[0], words); (words.sums ||= []).push(m[0].slice(1, -1)); w += m[0]; i += m[0].length; continue; }
     }
     if (c === '<' || c === '>') {
       if (w !== null && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(w)) w = null; // the 2 of 2>, the {fd} of {fd}>
@@ -155,7 +155,7 @@ export function shellList(s, text = false) { // text: s is expanded, not run (a 
     }
     if (c === '(' && s[i + 1] === '(' && w === null) { // (( n = 1 << 2 )): a sum in bash, no here-document; in dash two subshells
       const [inner, j] = close(i + 1);
-      if (s[j] === ')') { for (const x of inText(inner)) sub(x); (words.sums ||= []).push(inner); w = `((${inner}))`; i = j + 1; word(); continue; }
+      if (s[j] === ')') { inText(inner, words); (words.sums ||= []).push(inner); w = `((${inner}))`; i = j + 1; word(); continue; }
     }
     if (c === '(') { if (w !== null) return null; open++; cmd('('); i++; continue; }
     if (c === ')') { if (open) { open--; cmd(')'); } else cmd(';'); i++; continue; }
@@ -314,8 +314,8 @@ export function fullAccess(argv) {
       // A word with spaces no shell runs (a prompt, a search term) counts for its flags only: "Review the integration;
       // agy should remain sandboxed." names agy and runs nothing.
       for (const w of ws) if (/\s/.test(w) && !read.has(w)) prose.push(w.split(/\s+/).filter(Boolean));
-      if (depth >= 8 && (scripts.length || ws.subs || ws.sums)) return 'a script nested too deep for the check to read';
-      for (const script of [...scripts, ...(ws.subs || [])]) {
+      if (depth >= 8 && (scripts.length || ws.subs || ws.either || ws.sums)) return 'a script nested too deep for the check to read';
+      for (const script of [...scripts, ...(ws.subs || []), ...(ws.either || [])]) {
         const inner = Array.isArray(script) ? [script] : shellList(script);
         if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
         // A script read from the input is not its own input again: what stands after its first command is read as its commands.
