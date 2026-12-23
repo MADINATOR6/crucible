@@ -308,6 +308,68 @@ try {
         Assert (Test-Path -LiteralPath $bak) 'no state.json.bak after four writes'
         $null = [System.Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($bak))
     }
+
+    # SCAN-1: .NET's \b counts a letter such as e-acute as a word character and its (?i) follows the culture, where Turkish
+    # lowercases I to a dotless i; the new patterns must catch a token glued to a letter and capital keys under tr-TR.
+    Case 'SCAN-1: Google tokens and quoted keys redact after a letter and under Turkish culture' {
+        . (Join-Path $PSScriptRoot 'ccx-core.ps1')
+        $e = [string][char]0xE9
+        Assert ((Protect-CcxText ($e + 'ya' + '29.' + ('a' * 24))) -ceq ($e + '[REDACTED]')) 'a token after a letter was missed'
+        # Codex's review 6: an earlier pattern takes a piece out of the token; what is left on both sides goes too.
+        foreach ($t in ('ya' + '29.'), ('1' + '//')) { foreach ($n in 5, 30) {
+            Assert ((Protect-CcxText ($t + ('a' * $n) + '-AKIA' + ('B' * 16) + '-tail')) -ceq '[REDACTED]') "a piece of a token stayed ($n)"
+        }
+            # Review 7: the piece may stand at the token's start; 20 characters make a token, 19 do not.
+            Assert ((Protect-CcxText ($t + 'AKIA' + ('B' * 16) + '-tail')) -ceq '[REDACTED]') 'the tail after a piece at the start stayed'
+            Assert ((Protect-CcxText ($t + ('a' * 20))) -ceq '[REDACTED]') '20 characters were missed'
+            Assert ((Protect-CcxText ($t + ('a' * 19))) -ceq ($t + ('a' * 19))) '19 characters were taken for a token'
+        }
+        # Packed data (base64) holds 1// by chance: with 64 of its characters and a + or / before it, it is no token.
+        $packed = ('Ab9/' * 16) + '+1' + '//' + ('D' * 30)
+        Assert ((Protect-CcxText $packed) -ceq $packed) 'packed data was taken for a token'
+        Assert ((Protect-CcxText $packed.Substring(1)) -ceq ($packed.Substring(1, 64) + '[REDACTED]')) 'a token after a short run was missed'
+        # Fix round 2 (Codex's review 2): .NET's \s lacks U+FEFF, which JavaScript's has, so the policy spells out the union of both;
+        # and the quoted key runs before the bare tokens, so the key goes with its token.
+        $k = '"pass' + 'word":'
+        Assert ((Protect-CcxText ($k + '=' + ('n' * 10))) -ceq '[REDACTED]') 'a value after := was missed'
+        Assert ((Protect-CcxText ($k + [string][char]0xFEFF + '"' + ('b' * 10) + '"')) -ceq '[REDACTED]') 'a value after U+FEFF was missed'
+        Assert ((Protect-CcxText ('"access_' + 'token' + '": "' + 'ya' + '29.' + ('a' * 30) + '"')) -ceq '[REDACTED]') 'the quoted key did not run before the token'
+        # Codex's review 4: a backtick inside a value is an ordinary character, and hides no escape after it.
+        $bt = [string][char]96
+        Assert ((Protect-CcxText ('{' + $k + '"abc' + $bt + 'defg"}')) -ceq '{[REDACTED]') 'a value with a backtick was missed'
+        Assert ((Protect-CcxText ('{' + $k + '"' + $bt + '\"' + ('b' * 10) + '"}')) -ceq '{[REDACTED]') 'a backtick hid the escape after it'
+        # Codex's review 10: a line that ends inside another field takes the line with that field's value along.
+        foreach ($gap in ":`n", "`n:", " `r`n`t: `r`n") {
+            Assert ((Protect-CcxText ('{' + $k + '"abcdefgh","client_' + 'secret"' + $gap + '"' + ('i' * 9) + "`"}`nnext")) -ceq "{[REDACTED]`nnext") 'a second value on the next line stayed'
+        }
+        # Codex's review 11: the file scan of the secrets stage reports a file that holds a quoted key and each bare token.
+        $scan = Join-Path ([IO.Path]::GetTempPath()) ('ccx-scan-' + [guid]::NewGuid().ToString('N')); $null = New-Item -ItemType Directory -Path $scan
+        try {
+            [IO.File]::WriteAllText((Join-Path $scan 'key.json'), '{' + $k + '"abcdefgh"}')
+            [IO.File]::WriteAllText((Join-Path $scan 'access.txt'), 'ya' + '29.' + ('a' * 24))
+            [IO.File]::WriteAllText((Join-Path $scan 'refresh.txt'), '1' + '//' + ('a' * 24))
+            [IO.File]::WriteAllText((Join-Path $scan 'clean.txt'), 'nothing here')
+            $hits = @(Test-CcxSecretsInPaths -Root $scan -Paths @('key.json', 'access.txt', 'refresh.txt', 'clean.txt') | ForEach-Object { "$($_.path):$($_.line)" })
+            Assert (($hits -join ' ') -ceq 'key.json:1 access.txt:1 refresh.txt:1') "the file scan reported: $($hits -join ' ')"
+        } finally { Remove-Item -LiteralPath $scan -Recurse -Force }
+        $compare = 'const a = "pass' + 'word" ===fieldName;'
+        Assert ((Protect-CcxText $compare) -ceq $compare) 'a strict comparison was taken for a secret'
+        $old = [Threading.Thread]::CurrentThread.CurrentCulture
+        try {
+            [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')
+            Assert ([Threading.Thread]::CurrentThread.CurrentCulture.Name -eq 'tr-TR') 'the culture did not change'
+            Assert ((Protect-CcxText ('"API_' + 'KEY": "' + ('a' * 12) + '"')) -ceq '[REDACTED]') 'capital key missed under tr-TR'
+            Assert (@(Find-CcxSecrets -Text ('"CLIENT_' + 'SECRET' + '": "' + ('b' * 12) + '"')).Count -eq 1) 'capital key not found under tr-TR'
+            # Codex's review 3: under en-AU a case-blind .NET match folded a dotted capital I into i, so a value shaped like
+            # [REDACTED:emaIl] with that letter passed as a marker. The keys are now spelled letter by letter with no
+            # case-blind flag, so only the exact markers pass, under every culture.
+            [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('en-AU')
+            $dotted = '"pass' + 'word": "[REDACTED:ema' + [string][char]0x130 + 'l]"'
+            Assert ((Protect-CcxText $dotted) -ceq '[REDACTED]') 'a culture-folded marker passed as a marker under en-AU'
+            $exact = '{"p' + 'wd": "[REDACTED:email]"}'
+            Assert ((Protect-CcxText $exact) -ceq $exact) 'the exact marker was changed'
+        } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $old }
+    }
 } finally {
     foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
     $full = [IO.Path]::GetFullPath($scratch)
