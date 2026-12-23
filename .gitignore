@@ -62,5 +62,12 @@ archive/instagram/output/
 !.obsidian/plugins/crucible/
 .obsidian/plugins/crucible/data.json
 /Status/
+# The user's own notes stay on the PC; Read me.md only keeps the folder in place for Obsidian
+/My notes/*
+!/My notes/Read me.md
+# What Obsidian makes by itself: a note without a name, a pasted picture, a daily note
+Untitled*
+Pasted image *
+/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9].md
 # Suggestions from outside agents (ChatGPT Dots, Claude Duet) via tools/crucible-mcp; reviewed in Obsidian, never committed
 Inbox/
