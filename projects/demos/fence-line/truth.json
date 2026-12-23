@@ -3,4 +3,6 @@
   "two": [["tap", "[data-v='Timber palings']"], ["tap", "[data-flip=old]"], ["tap", "#rock label:first-child"], ["wait", 600]], "fact2": "Fence: timber palings", "gone": ["steel", "1.8 m high"],
   "more": [
     {"what": "undo brings back the line they drew", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=straight]"], ["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=shut]"], ["tap", "#undo"]], "has": ["Line: 20.0 m"], "not": ["not measured yet"]},
-    {"what": "a length that was typed counts, also when a tap on the grass closes the field", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=straight]"], ["tap", "button:has-text('20.0')"], ["type", "#metres", "14"], ["at", "#yard", 0.5, 0.75]], "has": ["Line: 14.0 m"]} ] }
+    {"what": "a length that was typed counts, also when a tap on the grass closes the field", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=straight]"], ["tap", "button:has-text('20.0')"], ["type", "#metres", "14"], ["at", "#yard", 0.5, 0.75]], "has": ["Line: 14.0 m"]},
+    {"what": "a straight length that was typed counts, also when “Lay it” was not pressed", "steps": [["tap", "#draw"], ["type", "#metres", "42"], ["tap", "#peek"]], "has": ["Line: 42.0 m"]},
+    {"what": "a straight length still waiting in its field goes along when they press Send", "steps": [["tap", "#draw"], ["type", "#metres", "42"]], "has": ["Line: 42.0 m"]} ] }

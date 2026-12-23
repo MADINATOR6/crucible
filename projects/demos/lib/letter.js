@@ -25,16 +25,27 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
   function save() {
     try { fresh() ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, JSON.stringify({ set: [...set], own: own.value, state: state(), fields: fields.map(f => $(f).type === 'checkbox' ? $(f).checked : $(f).value) })); } catch {}
   }
-  function line(text, label, act) {
-    const p = document.createElement('p'); p.textContent = text + (label ? ' ' : '');
-    if (label) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = act; p.append(b); } rest.append(p);
+  // A tap that leaves a field makes the page write its lines between finger down and finger up. So lines that say the same stay as they are, and new ones wait for the end of a tap on them: else the first tap on "Keep them" is lost.
+  let lines = [], seen = '', held = false; const line = (text, label, act) => lines.push([text, label || '', act]);
+  function paint() {
+    const key = document.documentElement.lang + JSON.stringify(lines.map(l => l.slice(0, 2))), old = [...rest.querySelectorAll('button')], on = document.activeElement;
+    if (key === seen) { lines.filter(l => l[1]).forEach((l, i) => { old[i].onclick = l[2]; }); return; } if (held) return; seen = key;
+    rest.replaceChildren(...lines.map(([text, label, act]) => { const p = document.createElement('p'); p.textContent = text + (label ? ' ' : ''); if (label) { const i = old.findIndex(b => b.dataset.is === label), b = i < 0 ? document.createElement('button') : old.splice(i, 1)[0]; b.type = 'button'; b.dataset.is = b.textContent = label; b.onclick = act; p.append(b); } return p; }));
+    if (on !== document.activeElement && rest.contains(on)) on.focus({ preventScroll: true });
   }
+  const free = () => { if (held) { held = false; tell(); } };
+  rest.addEventListener('pointerdown', () => { held = true; }); document.addEventListener('click', free); addEventListener('pointercancel', free); addEventListener('pointerup', () => held && setTimeout(free, 500));
   // a day can pass while the page stays open or the tab comes back later: the page's own handler judges every date again
   const dates = () => [...document.querySelectorAll('input[type=date]')], today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const judge = () => { for (const e of dates()) { e.min = today(); if (e.value) for (const t of ['input', 'change']) e.dispatchEvent(new Event(t)); } write(); };
+  const judge = () => { for (const e of dates()) { if (e.min !== today()) e.min = today(); if (e.value) for (const t of ['input', 'change']) e.dispatchEvent(new Event(t)); } write(); };
   const bad = e => { const v = e.value, busy = document.activeElement === e; return v.length === 10 && v < today() && (v > '1000' || !busy) ? 'The day you picked has passed, so it is not in the message.' : !busy && (e.validity.badInput || v.length > 10) ? 'The date is only half typed, so it is not in the message.' : ''; };
+  // "Copied" must not outlive the message it was said about: an old copy may still say "no allergies"
+  let took = null, old = false; const now = () => [draft, ...['name', 'phone', 'place'].map(k => $('who-' + k))].map(e => e?.value).join('\n'), said = [...document.querySelectorAll('[role=status]')].find(e => $('copy')?.compareDocumentPosition(e) & 4);
+  for (const k of ['copy', 'share']) $(k)?.addEventListener('click', () => setTimeout(() => { took = now(); old = false; tell(); }));
   function tell() {   // what still belongs to the example, right above Send
-    rest.textContent = ''; const l = left(), keep = l.filter(shown), ask = l.filter(k => !shown(k)), take = () => { L.mine(...keep); rest.tabIndex = -1; rest.style.outline = 'none'; rest.focus({ preventScroll: true }); };
+    if (!loaded) return; lines = []; if (took !== null && !old && took !== now()) { old = true; if (said) said.textContent = ''; } if (old && took === now()) old = false;
+    if (old) line('The message has changed since you last pressed Copy or Send.');
+    const l = left(), keep = l.filter(shown), ask = l.filter(k => !shown(k)), take = () => { L.mine(...left().filter(shown)); rest.tabIndex = -1; rest.style.outline = 'none'; rest.focus({ preventScroll: true }); };
     if (back) line('Your answers from before are back.', 'Start again', () => { try { sessionStorage.removeItem(KEY); } catch {} own.value = ''; set.clear(); location.reload(); });
     for (const e of dates()) if (bad(e)) line(bad(e), 'Choose a day', () => { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); });
     for (const n of notes()) line(...n);
@@ -43,6 +54,7 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     if (fresh()) line('This is an example. Nothing in it is your choice yet.', keep.length && 'Keep what is shown', take);
     else { if (keep.length) line(`Shown, but not chosen by you, so not in the message: ${list(keep.map(k => `${parts[k].ask} (${shown(k)})`))}.`, keep.length > 1 ? 'Keep them' : 'Keep it', take); if (ask.length) line(`You can still add: ${list(ask.map(k => parts[k].ask))}.`); }
     if ($('who-name') && !$('who-name').value.trim() && !$('who-phone')?.value.trim()) line('No name or phone in it yet.');
+    paint();
   }
   function write() {
     if (!loaded) return; draft.value = ((fresh() ? 'Example only: nobody has chosen this yet.\n\n' : '') + compose(has, own.value.trim(), open())).replace(/\n{3,}/g, '\n\n').trim();

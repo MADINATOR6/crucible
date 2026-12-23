@@ -3,4 +3,5 @@
   "two": [["fill", "#list", "no dryer, 120 boxes, king bed"], ["tap", "#type button"], ["tap", "#trucks button:last-child"], ["tap", "[aria-label='Pick-up, stairs: 2 flights']"]], "fact2": "120 × Moving carton, 18 m³", "gone": ["Dryer", "0.65 m³", "By volume", "the truck size"],
   "more": [
     {"what": "typed furniture nobody added goes along", "steps": [["fill", "#list", "piano, 2 desks"]], "has": ["Typed, but not counted yet: piano, 2 desks"], "says": ["not in the truck yet: piano, 2 desks"]},
-    {"what": "chairs are dining chairs, and a plural is not one piece", "steps": [["fill", "#list", "dining table, 6 chairs, beds"], ["tap", "#type button"]], "has": ["6 × Dining chair", "beds (how many?)"], "not": ["Armchair", "Queen bed"]} ] }
+    {"what": "chairs are dining chairs, and a plural is not one piece", "steps": [["fill", "#list", "dining table, 6 chairs, beds"], ["tap", "#type button"]], "has": ["6 × Dining chair", "beds (how many?)"], "not": ["Armchair", "Queen bed"]},
+    {"what": "a misspelt piece can be taken out again", "steps": [["fill", "#list", "fridg, 2 trampolin, desk"], ["tap", "#type button"], ["fill", "#list", "remove trampolin"], ["tap", "#type button"], ["tap", "#rest button:has-text('Take it out')"]], "has": ["1 × Desk"], "not": ["fridg", "trampolin", "Not counted"]} ] }

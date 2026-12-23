@@ -53,6 +53,8 @@ function changed(byHand) { marks.forEach(stick); photoList(); byHand ? L.mine('t
 
 // THE PHOTOS: one of the whole car for each side that was hit, one of each panel, one close-up of each mark
 function sideOf(m) { const [x, y, z] = m.n; if (m.part === 2 || m.part === 15) return 'front'; if (m.part === 17) return 'rear'; if (y > .75) return m.p[2] > 0 ? 'right' : 'left'; return x > .74 ? 'front' : x < -.74 ? 'rear' : z > 0 ? 'right' : 'left'; }
+// no hole in the count when a mark goes: the later ones move up, and their ticked photos with them
+function renumber(gone) { for (const m of marks) if (m.id > gone) m.id--; next--; taken = new Set([...taken].flatMap(k => { const n = +(/^close (\d+)$/.exec(k)?.[1] || 0); return n === gone ? [] : [n > gone ? 'close ' + (n - 1) : k]; })); }
 function photosFor(list) {
   const out = [], seen = new Set(), once = (key, f) => { if (!seen.has(key)) { seen.add(key); out.push({ key, ...f() }); } };
   for (const m of list) { const s = sideOf(m); once('whole ' + s, () => ({ title: `The whole car, ${VIEWS[s][0].replace(/ \(.*/, '').toLowerCase()}`, hint: 'with the damage in view', marks: list.filter(x => sideOf(x) === s) })); }
@@ -76,8 +78,10 @@ const low = s => s[0].toLowerCase() + s.slice(1);
 const yours = () => marks.filter(m => !m.example), sure = (m, k) => m.example || !!m.said[k], and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const unsaid = k => yours().filter(m => !m.said[k]).map(m => m.id), which = k => `mark${unsaid(k).length > 1 ? 's' : ''} ${and(unsaid(k))} ${unsaid(k).length > 1 ? 'are' : 'is'}`;
 const tells = m => m.name + [sure(m, 'kind') && low(KINDS[m.kind]), sure(m, 'size') && low(SIZES[m.size])].filter(Boolean).map((t, i) => (i ? ', ' : ': ') + t).join('');   // only what was said about it
+let inList = false;   // a panel was chosen in the list and is not marked yet
 const L = Letter({
   key: 'dent-map', draft: $('text'), own: $('own'), rest: $('rest'), fields: ['car'],
+  notes: () => inList && !yours().some(m => m.name === $('panel').value) ? [[`“${$('panel').value}” is chosen in the list, but not marked.`, 'Mark it', () => $('put').click()]] : [],
   parts: {   // the marks know themselves what was said about them; `when` asks them, so these three are never set
     marks: { ask: 'where the damage is', when: () => !yours().length }, kind: { get ask() { return 'what ' + which('kind'); }, when: () => unsaid('kind').length > 0 }, size: { get ask() { return 'how big ' + which('size'); }, when: () => unsaid('size').length > 0 },
     car: { ask: 'the car (make, model, year, colour)' }, insured: { ask: 'whether it goes through insurance' }, touched: { ask: 'the marks', when: () => false },   // touched: the example is over, also when no mark is left
@@ -110,7 +114,7 @@ $('edit').addEventListener('change', e => { const m = chosen, r = e.target; if (
 $('edit').addEventListener('submit', e => { e.preventDefault(); const id = chosen?.id; choose(null); [...$('pins').children].find(b => +b.textContent.match(/\d+/)?.[0] === id)?.focus({ preventScroll: true }); });
 $('move').addEventListener('click', () => { moving = !moving; fill(); if (moving) say('Touch the new place, or use the arrow keys.'); wake(); });
 $('another').addEventListener('click', () => beside && add(beside));
-$('remove').addEventListener('click', () => { const m = chosen; if (!m) return; marks = marks.filter(x => x !== m); choose(null); say(`Mark ${m.id} is removed.`); changed(true); scene.focus({ preventScroll: true }); });
+$('remove').addEventListener('click', () => { const m = chosen; if (!m) return; marks = marks.filter(x => x !== m); renumber(m.id); choose(null); say(`Mark ${m.id} is removed.`); changed(true); scene.focus({ preventScroll: true }); });
 function place(m, hit) { if (!hit || !called(hit.part, hit.p)) return false; if (mine(m)) say('This mark is yours now. The other example is gone.'); Object.assign(m, { p: hit.p, n: facing(hit), part: hit.part, name: called(hit.part, hit.p) }); if (GLASS.has(m.part) && (m.kind === 1 || m.kind === 3)) { m.kind = 2; if (m.said.kind) { m.said.kind = false; say('This part does not dent. Is it a scratch or a crack?'); } } return true; }
 function nudge(m, dx, dy) { const [n, t, b] = frame(m), o = m.p.map((x, i) => x + n[i] * .5 + (t[i] * dx + b[i] * dy) * .03); if (place(m, find(o, n.map(x => -x)))) { face(m); fill(); changed(true); } }
 function frame(m, at = turn.x) { const n = vec(m.n), t = m.n[1] > .86 ? new THREE.Vector3(Math.cos(at), 0, Math.sin(at)) : new THREE.Vector3(0, 1, 0).cross(n).normalize(); t.addScaledVector(n, -t.dot(n)).normalize(); return [n, t, n.clone().cross(t)].map(v => v.toArray()); }
@@ -230,10 +234,11 @@ $('views').addEventListener('click', e => { const b = e.target.closest('button')
 
 // THE SHEET
 $('panel').append(...LIST.map(([n]) => new Option(n))); $('panel').value = 'Left front door';
-$('put').addEventListener('click', () => { const l = LIST.find(x => x[0] === $('panel').value), n = marks.filter(m => !m.example && m.name === l[0]).length; let hit = ready ? look(...l.slice(1)) : null; if (hit && n) hit = look(l[1], l[2] + [.12, -.12, .2, -.2][n % 4] * .8, l[3] + [.05, -.05][n % 2], l[4]) || hit; if (hit && called(hit.part, hit.p) !== l[0]) hit = look(...l.slice(1)); add(hit || stand(l), { name: l[0] }); scrollTo({ top: 0 }); $('where').focus({ preventScroll: true }); });
+$('panel').addEventListener('change', () => { inList = true; L.write(); });
+$('put').addEventListener('click', () => { inList = false; const l = LIST.find(x => x[0] === $('panel').value), n = marks.filter(m => !m.example && m.name === l[0]).length; let hit = ready ? look(...l.slice(1)) : null; if (hit && n) hit = look(l[1], l[2] + [.12, -.12, .2, -.2][n % 4] * .8, l[3] + [.05, -.05][n % 2], l[4]) || hit; if (hit && called(hit.part, hit.p) !== l[0]) hit = look(...l.slice(1)); add(hit || stand(l), { name: l[0] }); scrollTo({ top: 0 }); $('where').focus({ preventScroll: true }); });
 document.querySelectorAll('[name=insured]').forEach(r => r.addEventListener('change', () => { insured = r.value; $('insurer').hidden = insured !== 'yes'; L.mine('insured'); lead(); }));
 $('car').addEventListener('input', () => { L[$('car').value.trim() ? 'mine' : 'drop']('car'); lead(); });
-$('clean').addEventListener('click', () => { choose(null); marks = []; next = 1; taken.clear(); changed(true); $('told').textContent = $('own').value.trim() ? 'The car is clean. Your own words are still in the message.' : 'The car is clean.'; });
+$('clean').addEventListener('click', () => { inList = false; choose(null); marks = []; next = 1; taken.clear(); changed(true); $('told').textContent = $('own').value.trim() ? 'The car is clean. Your own words are still in the message.' : 'The car is clean.'; });
 const who = () => ['name', 'phone'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() && 'From: ' + who() + '\n\n') + $('text').value;   // name and phone go on top of the message and are stored nowhere
 $('text').addEventListener('copy', e => { if ($('text').selectionEnd - $('text').selectionStart === $('text').value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
 $('copy').addEventListener('click', async () => { const box = $('text'); if (!box.value.trim()) { $('told').textContent = 'There is nothing to copy yet. Mark the damage first.'; return; } let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch {} } $('told').textContent = ok ? 'Copied. Nothing was sent.' : 'This browser did not let the page copy. The text is marked: copy it by hand.'; });

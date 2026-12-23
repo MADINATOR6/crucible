@@ -585,9 +585,10 @@ function holdGate(b) {
 }
 // ---- the small slip beside the thing you touched
 // a length typed but not confirmed counts too: a tap on the grass or a peg takes the field away before it can tell
-function typed() { const f = $('metres'); if (sel?.kind === 'run' && +f?.value && +f.value !== +side(sel.i)) setRun(sel.i, +f.value); }
+let unlaid = false;   // a straight length is typed and "Lay it" not pressed yet
+function typed() { const f = $('metres'); if (unlaid) { unlaid = false; if (sel?.kind === 'draw' && +f?.value >= 1) $('ctx').querySelector('[data-do=straight]').click(); } else if (sel?.kind === 'run' && +f?.value && +f.value !== +side(sel.i)) setRun(sel.i, +f.value); }
 function pick(what) {
-  typed(); sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
+  if (unlaid) { typed(); if (what?.kind !== 'draw') what = null; } else typed(); sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
   const br = '<i class="br"></i>', done = '<button data-do="shut">Done</button>';
   if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${side(what.i)}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
     : what.kind === 'peg' ? `<span>Peg ${what.i + 1}</span><button data-do="-.5,0" aria-label="Left">←</button><button data-do="0,-.5" aria-label="Towards the lake">↑</button><button data-do="0,.5" aria-label="Towards you">↓</button><button data-do=".5,0" aria-label="Right">→</button>${br}<button data-do="out">Take out</button>${done}`
@@ -600,7 +601,7 @@ function park() { const c = $('ctx'), dock = $('dock'), wide = scene.clientWidth
 const tooBig = L => `The picture stops at ${SAMPLE.maxStraight} metres a side. Your docket says ${m1(L)} metres.`;
 function setRun(i, want) { want = Math.round(want * 10) / 10; if (!(want >= .5 && want < 1e4)) return say('A side starts at 0.5 metres.', true); const L = Math.min(want, SAMPLE.maxStraight), big = want > L; touched = true; const a = s.p[i], b = s.p[i + 1], k = L / q.runs[i], d = [(b[0] - a[0]) * (k - 1), (b[1] - a[1]) * (k - 1)], open = q.closed;
   change(() => { s.own[i] = big ? want : true; for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); mine(i, open ? s.p.length - 2 : i); const f = $('metres'); if (f && document.activeElement !== f) f.value = side(i); if (big) say(tooBig(want), true); else say(`Side ${i + 1} is ${side(i)} metres. The line is ${m1(q.total)} metres.`); }
-function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); mine(n - 1); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
+function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (unlaid) { unlaid = false; $('metres').value = 20; } if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); mine(n - 1); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
 $('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do, i = sel?.i;
   if (d === 'shut') { const back = sel.kind === 'draw' ? $('draw') : (sel.kind === 'run' ? el.run : el.peg)[i]; pick(null); back?.focus(); }
   else if (d === 'less' || d === 'more') setRun(i, +side(i) + (d === 'more' ? .5 : -.5));
@@ -609,8 +610,9 @@ $('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'
   else if (d === 'out') takeOut(i);
   else if (d === 'clear') { touched = true; change(() => { s.p = []; s.own = []; s.seg = 0; }); L.drop('spot'); mine(); say('The yard is clear. Tap the grass to set your first peg.', true); }
   else if (d === 'on') { const n = s.p.length, a = s.p[n - 1], z = s.p[n - 2]; if (!n) return plant([-6, 3]); const l = z ? len(z, a) : 1, v = z ? [(a[0] - z[0]) / l, (a[1] - z[1]) / l] : [1, 0]; let to = [a[0] + v[0] * 3, a[1] + v[1] * 3]; if (to[1] < LIMIT) to = [a[0] + 3, a[1]]; plant(to); }
-  else if (d === 'straight') { const want = Math.round(+$('metres').value * 10) / 10, M = Math.min(want, SAMPLE.maxStraight); if (!(want >= 1 && want < 1e4)) return say('Type 1 metre or more.', true); touched = true; change(() => { s.p = [[-M / 2, -6.5], [M / 2, -6.5]]; s.own = [want > M ? want : true]; s.seg = 0; s.pos = .5; }, true); L.drop('spot'); mine(); pick(null); say(want > M ? tooBig(want) : `One straight side of ${m1(q.total)} metres.`, true); }
+  else if (d === 'straight') { unlaid = false; const want = Math.round(+$('metres').value * 10) / 10, M = Math.min(want, SAMPLE.maxStraight); if (!(want >= 1 && want < 1e4)) return say('Type 1 metre or more.', true); touched = true; change(() => { s.p = [[-M / 2, -6.5], [M / 2, -6.5]]; s.own = [want > M ? want : true]; s.seg = 0; s.pos = .5; }, true); L.drop('spot'); mine(); pick(null); say(want > M ? tooBig(want) : `One straight side of ${m1(q.total)} metres.`, true); }
   else { const v = d.split(',').map(Number); nudge(i, v); } });
+$('ctx').addEventListener('input', e => { if (e.target.id === 'metres' && sel?.kind === 'draw') { unlaid = e.target.value !== ''; L.write(); } });
 $('ctx').addEventListener('change', e => { if (e.target.id === 'metres' && sel?.kind === 'run') setRun(sel.i, +e.target.value); });
 $('ctx').addEventListener('keydown', e => { if (e.key === 'Escape') pick(null); if (e.key === 'Enter' && e.target.id === 'metres' && sel?.kind === 'draw') $('ctx').querySelector('[data-do=straight]').click(); });
 // ---- the paling with the choices
@@ -624,7 +626,7 @@ const fell = () => W?.oldies.forEach((o, i) => setTimeout(() => o.x.set(s.old ? 
 let yaw0 = null; if (S) { drag(C, (e, dx) => { yaw0 ??= yaw.x; yaw.set(clamp(yaw0 - dx * .003, -.45, .25), HAND); }, e => { if (adding) { const a = onYard(e); if (a) plant(a); } else { const hit = S.pick(e, W.oldies.map(o => o.G)); if (hit) $('dock').querySelector('[data-flip=old]').click(); else if (S.pick(e, [W.leafs])) swing.set(swing.to < -1 ? 0 : -1.25, PRESS); else if (sel) pick(null); } }); C.addEventListener('lostpointercapture', () => { yaw0 = null; }); C.style.touchAction = 'pan-y'; }
 else C.addEventListener('click', e => { if (adding) plant(under(e)); });
 C.addEventListener('keydown', e => { const d = { ArrowLeft: -.12, ArrowRight: .12 }[e.key]; if (d) { e.preventDefault(); yaw.set(clamp(yaw.to + d, -.75, .12), PRESS); } });
-$('peek').onclick = () => $('docket').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+$('peek').onclick = () => { typed(); $('docket').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); };
 
 // ---- the docket: plain text, written from the yard and the answers
 const area = $('text');
@@ -648,7 +650,7 @@ $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).cat
 $('snaps').innerHTML = SNAPS.map(([say], i) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox" id="snap${i}"><span>${say}</span></div></label>`).join('');
 $('rules').textContent = `Example settings on this page: panels up to ${SAMPLE.spans['Timber palings']} m (timber) and ${SAMPLE.spans['Steel sheets']} m (steel), one gate of ${SAMPLE.gateWidth} m, heights ${SAMPLE.heights.join(' and ')} m.`;
 
-const L = Letter({ key: 'fence-line', draft: area, own: $('own'), rest: $('rest'), fields: SNAPS.map((_, i) => 'snap' + i),
+const L = Letter({ key: 'fence-line', draft: area, own: $('own'), rest: $('rest'), notes: () => unlaid && +$('metres')?.value >= 1 ? [[`${$('metres').value} metres is typed as one straight side, but not laid yet.`, 'Lay it', typed]] : [], fields: SNAPS.map((_, i) => 'snap' + i),
   parts: { line: { get ask() { return s.own.some(Boolean) ? 'the other sides' : 'the fence line'; }, shown: () => s.own.some(Boolean) ? list(q.runs.flatMap((_, i) => s.own[i] ? [] : [i])) : `${m1(q.total)} m in ${many(q.runs.length, 'side')}` }, bit: { ask: '', when: () => false },
     material: { ask: 'the material', shown: () => s.material.toLowerCase() }, height: { ask: 'the height', shown: () => s.height + ' m' }, slope: { ask: 'the slope of the ground', shown: () => s.slope.toLowerCase() }, gate: { ask: 'a gate', shown: () => s.gate ? 'one' : 'none' }, spot: { ask: 'where the gate goes', line: true, when: () => !!q.gate, shown: () => `side ${q.gate.i + 1}` },
     old: { ask: 'taking an old fence away', shown: () => s.old ? 'yes' : 'no' }, rock: { ask: 'rock in the ground' }, photos: { ask: 'your photos' } },
