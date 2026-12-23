@@ -64,6 +64,11 @@ Seven separate pictures teach seven lists. One registered model teaches connecti
 - Ask for what was seen, what was expected and a picture; no praise, no advice on code.
 - Turn each finding into a test that plays it again.
 - Do it again with somebody new after the repairs.
+- We did: the second one solved four of six tasks and found 15 more, such as "where do I give an injection" finding nothing and a leg that should swell but did not.
+- Run each new check once on the build that had the fault. One of ours could never fail; another measured against the wrong edge of the screen.
+- Time the start again after packing, with a link into the middle of the app. 729 checks were green while such a link took 14 seconds to show its first name: the drawing loop counted at most 0.05 s for each picture, so a slow computer saw everything in slow motion.
+- Open such a link twenty times in a row. Something that arrives early or late left the body see-through in 5 of 12 openings, and one run of the test saw nothing.
+- Freeze before the last full check. Every late repair costs another whole run; after the freeze repair only real faults and repeat the parts they touch, and say so in the report.
 
 ## 6. Small things that cost time
 

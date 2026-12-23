@@ -398,7 +398,8 @@ const fs = require('fs');
 const args = process.argv.slice(2);
 const mode = process.env.FAKE_MODE;
 const log = process.env.FAKE_LOG;
-if (log) fs.writeFileSync(log, JSON.stringify({pid: process.pid, args, cwd: process.cwd()}));
+let writing = null; try { writing = JSON.parse(fs.readFileSync(process.env.CCX_STATE_DIR + '/state.json', 'utf8').replace(/^\uFEFF/, '')).tasks.T1.writing; writing = Object.values(writing)[0]; } catch {}
+if (log) fs.writeFileSync(log, JSON.stringify({pid: process.pid, args, cwd: process.cwd(), writing}));
 const index = args.indexOf('--output-last-message');
 const report = index < 0 ? null : args[index + 1];
 const event = value => process.stdout.write(JSON.stringify(value) + '\n');
@@ -1373,6 +1374,40 @@ else {
       Assert ([bool](Read-CcxState).providerLimits.gemini) 'a stderr-only agy quota error lost its cooldown'
     } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
   }
+  Ccx-Case 'the reset time in Antigravity''s own words is recorded, not the default hour' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: Individual quota reached. Resets in 26h30m9s.`"}}`r`nexit /b 1`r`n")
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
+      Assert ($wait.TotalHours -gt 26 -and $wait.TotalHours -lt 27) "recorded a wait of $($wait.TotalHours) hours"
+      # The Claude models in Antigravity have a limit of their own: its reset must not switch Gemini off for days.
+      $state = Read-CcxState; $state.providerLimits = @{}; Write-CcxState $state
+      Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: Third-party quota reached. Resets in 109h14m47s.`"}}`r`nexit /b 1`r`n")
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
+      Assert ($wait.TotalHours -lt 2) "a third-party limit was recorded for $($wait.TotalHours) hours"
+      # Codex review of TAKEOVER-1: other words for the same limits, seconds only, and a number no clock can hold.
+      foreach ($case in @(
+          @('Assertion failed: expected quota reached', $null, $null), @('Individual quota reached. Resets in 26h30m9s.', 26, 27), @('RESOURCE_EXHAUSTED: Resets in 40s.', 0, 0.1), @('RESOURCE_EXHAUSTED: Please retry in 600ms.', 0, 2), @('Third-party quota reached. Resets in 109h14m47s.', 0, 2),
+          @('RESOURCE_EXHAUSTED: Third-party quota reached. Please retry in 109h14m47s.', 0, 2), @('RESOURCE_EXHAUSTED: Resets in 2147483648h.', 0, 2))) {
+        $state = Read-CcxState; $state.providerLimits = @{}; Write-CcxState $state
+        Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"$($case[0])`"}}`r`nexit /b 1`r`n")
+        $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+        $until = (Read-CcxState).providerLimits.gemini
+        if ($null -eq $case[1]) { Assert ($r.Code -ne 4 -and -not $until) "taken for a limit: $($case[0])"; continue }
+        Check-Code $r 4
+        Assert ([bool]$until) "no limit recorded for: $($case[0])"
+        $wait = [DateTime]::Parse($until).ToUniversalTime() - [DateTime]::UtcNow
+        Assert ($wait.TotalHours -gt $case[1] -and $wait.TotalHours -lt $case[2]) "recorded $($wait.TotalHours) hours for: $($case[0])"
+      }
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
   Ccx-Case 'Codex limit dispatches the class model through agy' {
     $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
     $expectedModel = $policy.classes.complex.geminiModel
@@ -1682,7 +1717,45 @@ else {
     Check-Code $r 0
     $task = (Read-CcxState).tasks.T1
     Assert ($task.dispatches -eq 2 -and $task.lastDispatch.n -eq 2) 'second attempt was not counted once'
+    Assert ((Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).writing -eq 'codex' -and (($task.writing, $before.writing | ConvertTo-Json -Compress) -replace '\s') -eq '[{},{}]') 'the mark of a write run is missing during the run or left behind after it'
     Assert ($task.lastDispatch.effort -eq 'high') 'second attempt did not get the one-step escalation of a real retry'
+  }
+  Ccx-Case 'the mark of a write run names who writes, and outlives a stop that failed' {
+    # A copy of the scripts, so that the owner can change in the middle of a dispatch and a stop can fail.
+    $copy = Join-Path $scratch 'mark-scripts'
+    [void][IO.Directory]::CreateDirectory($copy)
+    Copy-Item -Path (Join-Path $PSScriptRoot '*.ps1') -Destination $copy
+    $corePath = Join-Path $copy 'ccx-core.ps1'
+    $core = [IO.File]::ReadAllText($corePath, $utf8)
+    $launcher = Join-Path $copy 'codex-dispatch.ps1' # Run-Launcher reads this one.
+    $log = Join-Path $scratch 'mark.json'
+    Add-CcxTask 'T1' 'owned.txt' 'claude'
+    foreach ($after in 'codex','claude') { # claude to codex, then claude to codex and back
+      Write-Utf8File $corePath ($core + @"
+
+`$CcxRealRoute = `${function:Invoke-CcxRoute}
+function Invoke-CcxRoute {
+  param(`$TaskId, `$Type, `$IgnoreSessionPreference)
+  Invoke-CcxLocked { param(`$state) `$state.tasks.T1.owner = 'codex' } | Out-Null
+  & `$CcxRealRoute @PSBoundParameters
+  Invoke-CcxLocked { param(`$state) `$state.tasks.T1.owner = '$after' } | Out-Null
+}
+"@)
+      $state = Read-CcxState; $state.tasks.T1.owner = 'claude'; Write-CcxState $state
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready' 'fake' $false 25 $log
+      Assert ($r.Code -eq 7 -and $r.Stdout -match 'owner changed') "a run went on although the owner changed (claude, codex, $after): exit $($r.Code) $($r.Stdout)"
+      Assert (-not (Test-Path -LiteralPath $log) -and (Read-CcxState).tasks.T1.dispatches -eq 0) 'a refused run started or used an attempt'
+    }
+    if ($taskkillDenied) { throw 'SKIP: taskkill is denied here (Codex sandbox); run outside the sandbox' }
+    Write-Utf8File $corePath $core
+    $text = [IO.File]::ReadAllText($launcher, $utf8)
+    $check = 'if ($killProcess.ExitCode -ne 0 -or'
+    Assert $text.Contains($check) 'the stop check has moved; correct this test'
+    Write-Utf8File $launcher $text.Replace($check, 'if ($Child.WaitForExit(10000) -or')
+    $state = Read-CcxState; $state.tasks.T1.owner = 'codex'; Write-CcxState $state
+    Check-Code (Run-Launcher $repo ($common + @('-TaskId','T1','-TimeoutMinutes','0.05')) 'sleep') 5
+    $marks = @((Read-CcxState).tasks.T1.writing.PSObject.Properties | ForEach-Object { $_.Value })
+    Assert ($marks.Count -eq 1 -and $marks[0] -eq 'codex') 'a stop that failed took the mark away, although something may still write'
   }
   Ccx-Case 'research and verify run beside a held writer lock' {
     Add-CcxTask 'T1' 'owned.txt' 'claude'

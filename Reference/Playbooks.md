@@ -1,6 +1,6 @@
 # Playbooks
 
-Every guide this team has, sorted by the kind of job. Look here first when a job starts: find the category, read that one playbook, then build. Do not read them all.
+Every guide this team has, sorted by the kind of job. Look here first when a job starts: choose with the table [From a project to its playbooks](#from-a-project-to-its-playbooks), read those, then build. Do not read them all.
 
 - **Claude** starts a playbook marked with a slash by typing it, for example `/showpiece`.
 - **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief.
@@ -16,7 +16,40 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | Clients, prices, first messages | [4. Selling](#4-selling) |
 | Notes and questions from your course | [5. Study](#5-study) |
 | To know whether something is really finished, or how a finished program works inside | [6. Checking](#6-checking) |
-| To hand work to another AI | [7. Working as a team](#7-working-as-a-team) |
+| To hand work to another AI, or to go on when one hits its limit | [7. Working as a team](#7-working-as-a-team) |
+
+## From a project to its playbooks
+
+Before the plan, the brief or the first file, by whoever writes it:
+
+1. **Which:** one main playbook, the one for what the user or client holds in the end. Then at most two helpers, each for one named step. Three together is the limit: in [SkillsBench](https://arxiv.org/abs/2602.12670) (87 tasks) skills with at most three modules beat larger collections. That it holds for our guides too is our reading, not measured.
+2. **Why:** read "Pick it when" and "Not for". `node scripts/check-playbooks.mjs --cards` prints both for every playbook on one page, `--cards <name> <name>` the steps too.
+3. **Write it down** in the task file or brief: `Playbooks: video-ad (main: offer, script, openings), edit-video (cutting the talk). Not beat-edit: somebody speaks.`
+4. **How:** read the main one whole before you start, a helper when its step comes. Where two disagree the main one wins, but rules on law, privacy, money and rights always win.
+5. **Meant to earn money?** Add one line `Buyer:` from [Finding clients](Finding%20clients.md), section 4: who pays, the first step, the test price. Never a real name: this repository is public.
+6. **When again:** the job changes its kind, for example a page gets a film. Another AI takes the job over: it reads the same ones.
+7. **Afterwards:** say in the report what was wrong or missing in them. That is how they learn ([last section](#where-a-new-lesson-goes)).
+
+| The project | Main | Helpers, each at its step | Not this one, and why |
+| --- | --- | --- | --- |
+| A sample page to win a client | `client-demos`, read first: trade, offer, facts | `showpiece` for building and checking the page | `scroll-site`: an owner wants to try something, not watch |
+| A page, tool or invitation for guests or a paying client | `showpiece` | the picture part of `veo` if a photo is missing | `client-demos`: it is about winning somebody |
+| A page where scrolling plays one change | `scroll-site` | `higgsfield` for the clips | `showpiece`: people do not work with this page |
+| Anything about a home for sale or rent | the one for the page or film | `property-pages`, always and first; `client-demos` section 4 for a 3D walk in the browser | `blender`: it renders pictures, a visitor cannot walk in them |
+| An advert | `video-ad` | `edit-video` if somebody speaks, or `beat-edit` if it is cut to music; `higgsfield` for missing shots | those alone: they cut well and sell nothing |
+| A film from a recording | `edit-video` | none | `veo`: nothing new has to be made |
+| Clips cut to music, nothing sold | `beat-edit` | none | `video-ad`: there is no offer |
+| A made film: the same character or product in many shots | `higgsfield`, with the `playbook.md` beside it | `edit-video` for the cut | `veo`: it does not hold one exact character |
+| A few made shots of up to 8 seconds | `veo`, on the Google plan | none | `higgsfield`: it spends credits |
+| A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
+| A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
+| Single pictures | the picture part of `veo`, on the Google plan | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
+| Study notes | `nursing-notes` | none | anything that sends course text away |
+| A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
+| Finding a buyer for any kind above | `finding-clients`: section 4 for the kind, 3 and 5 for the way and the words | `client-demos` sections 1 and 2 for the trade and its facts | another demo, when nobody has been asked since the last one |
+| Several large parts at once | the one for each part | [Dots](Dots.md) for the brief | one collection of guides for all helpers |
+
+The short names are the ones `--cards` and a skill's `/name` take. No row fits: work without a playbook, and write one afterwards if the job will come back.
 
 ## 1. Pages and demos
 
@@ -55,12 +88,12 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 
 | Playbook | Use it for | Path |
 | --- | --- | --- |
+| [Finding clients](Finding%20clients.md) | A plan for every kind of project: who pays, where they are, the way to reach them, the words, test prices, when to stop | `Reference/Finding clients.md` |
 | [Client demos, sections 1, 2, 7 and 8](Client%20demos.md) | Choosing the trade, checking the facts, the first contact, work for a real client | `Reference/Client demos.md` |
 | [Income research](../handoffs/INCOME-1-report.md) | What sells online, at which price, with sources (December 2026) | `handoffs/INCOME-1-report.md` |
 | [Video ad, section 1](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/video-ad/SKILL.md) | The offer in five lines, before any film or page | `.claude/skills/video-ad/SKILL.md` |
-| Selling playbook | One pilot instead of ten apps: offers, test prices, when to stop | Private, in the user's Drive: `SELLING-PLAYBOOK.md` |
 
-Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's Drive.
+Real prospects, prices for a named client and messages to them never go into this repository, because it is public. They stay in the user's private page and Drive.
 
 ## 5. Study
 
@@ -85,6 +118,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | --- | --- | --- |
 | [Team map](Team%20map.md) | Which AI gets which job, and what each plan allows | `Reference/Team map.md` |
 | [Dots](Dots.md) | Giving ChatGPT Dots a big build | `Reference/Dots.md` |
+| [Takeover](Takeover.md) | An AI hits its usage limit: who goes on, what it reads first, what it may not do, and when the first one gets the job back | `Reference/Takeover.md` |
 | [Dots draft, team polish](Dots%20draft,%20team%20polish.md) | A big build where Dots makes the first version and the others improve it | `Reference/Dots draft, team polish.md` |
 | [Writing a brief](Writing%20a%20brief.md) | A task that an AI can finish in one run | `Reference/Writing a brief.md` |
 | [Handoff](../HANDOFF.md) | The contract when work changes hands | `HANDOFF.md` |
