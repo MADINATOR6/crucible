@@ -308,6 +308,7 @@ An unknown action counts as L4, so the gate fails closed.
    - Either in their own terminal: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ccx.ps1 approve -Id A-0003`, then typing the id.
    - Or, for L4 only, in chat. Claude then records `ccx approve -Id A-0003 -Chat -Quote "<the user's words>"`.
 3. An approval expires after `approvalTtlMinutes` and is single-use.
+4. A `task-accept` counts only for the task's files as they were when it was asked for. When one of them changes, before the yes or after it, `task done` refuses and the next `ccx gate` asks again under a new number (ACCEPT-1). Files in folders Git ignores are not seen.
 
 **Gated task types:** `media-generate` (policy `gates: ["paid-action"]`, `ledger: "media-out/higgsfield/"`) needs `task add -CreditCap` and one owned `media-out/higgsfield/<project>/` folder. With `-TaskId`, the launcher checks every approval a run needs before consuming any: paid-action for an implement dispatch of a gated type, plus codex-full-access with `-Sandbox danger-full-access`, each targeting the task id. A missing one exits 10 and is left pending, and the approved ones stay unused.
 
@@ -342,7 +343,7 @@ An unknown action counts as L4, so the gate fails closed.
   - a passing full verification whose fingerprint still matches;
   - a cross-model review, for normal work and above;
   - an independent verifier review, for complex work, high risk and above;
-  - a `task-accept` approval, for critical and exceptional work;
+  - a `task-accept` approval for the files as they are now, for critical and exceptional work;
   - for a type gated by `paid-action`: a paid-action approval for the task (approved or used) and the task's ledger rows within its `creditCap`.
 - **Launcher post-checks:** after every `-TaskId` implement dispatch, the launcher runs parse, json, secrets and scope. A violation turns exit 0 into 9.
 - **Baseline:** `ccx verify -Baseline` records a baseline (it never counts toward done).

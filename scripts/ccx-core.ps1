@@ -1194,6 +1194,22 @@ function Assert-CcxExactField {
     param([string]$Value, [string]$Name)
     if ((Protect-CcxText $Value) -cne $Value) { throw (New-CcxError "$Name exceeds the safe field limit or contains sensitive data." 2) }
 }
+function Get-CcxAcceptFingerprint {
+    # What a task-accept is about: the content of the task's files. Null for every other action and for an unknown task.
+    # ponytail: files in folders Git ignores (media-out/) are not in a fingerprint, here as in the verification; list
+    # them in Get-CcxFingerprint if a task that owns only such files ever needs a task-accept.
+    param($State, [string]$Action, [AllowNull()]$Target)
+    if ($Action -cne 'task-accept' -or -not $Target -or -not $State.tasks[$Target]) { return $null }
+    $task = $State.tasks[$Target]
+    Get-CcxFingerprint -Task $task -Root $(if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot })
+}
+function Test-CcxTaskAccepted {
+    # The user's acceptance counts for the files it was asked for, never for files changed since (user decision,
+    # 2026-12-23). One recorded before approvals kept a fingerprint has none and does not count.
+    param($State, $Task)
+    $now = Get-CcxAcceptFingerprint $State 'task-accept' $Task.id
+    [bool]@($State.approvals.Values | Where-Object { $_.action -ceq 'task-accept' -and $_.target -ceq $Task.id -and $_.status -in @('approved','used') -and $now -and $_.fingerprint -ceq $now }).Count
+}
 function Invoke-CcxGate {
     param([string]$Action, [AllowNull()]$Target, [string]$TaskId, [string]$Reason)
     if (-not $Action) { throw (New-CcxError 'Action is required.' 2) }
@@ -1209,8 +1225,13 @@ function Invoke-CcxGate {
             Add-CcxHistory @{at=Get-CcxNow; kind='gate'; action=$Action; target=$Target; taskId=$TaskId; reason=$Reason; level=$level}
             return @{code=0; level=$level; message="ALLOWED $level $Action"}
         }
+        $fingerprint = Get-CcxAcceptFingerprint $state $Action $Target
         foreach ($approval in $state.approvals.Values) {
-            if ($approval.action -ceq $Action -and [object]::Equals($approval.target,$Target) -and $approval.status -eq 'approved') {
+            if ($approval.action -cne $Action -or -not [object]::Equals($approval.target,$Target)) { continue }
+            # Asked for or given before the files changed: a new question with a number of its own, so that a yes to the
+            # old number cannot count for the new files.
+            if ($approval.status -in @('pending','approved') -and $approval.fingerprint -cne $fingerprint) { $approval.status = 'expired'; continue }
+            if ($approval.status -eq 'approved') {
                 $approval.status = 'used'
                 Add-CcxHistory @{at=Get-CcxNow; kind='approval-used'; id=$approval.id; action=$Action; target=$Target}
                 return @{code=0; level=$level; id=$approval.id; message="APPROVED $($approval.id)"}
@@ -1221,7 +1242,7 @@ function Invoke-CcxGate {
         else {
             $state.counters.approval++
             $id = 'A-{0:d4}' -f [int]$state.counters.approval
-            $approval = @{id=$id; action=$Action; level=$level; target=$Target; taskId=$TaskId; reason=$Reason; status='pending'; requested=Get-CcxNow; decided=$null; by=$null; provenance=$null; quote=$null; expires=$null}
+            $approval = @{id=$id; action=$Action; level=$level; target=$Target; taskId=$TaskId; reason=$Reason; status='pending'; requested=Get-CcxNow; decided=$null; by=$null; provenance=$null; quote=$null; expires=$null; fingerprint=$fingerprint}
             $state.approvals[$id] = $approval
         }
         $null = Add-CcxNotification -State $state -Level action -Text "Approval required: $Action $Target" -TaskId $TaskId -Key ('approval:' + $approval.id)
@@ -1617,21 +1638,20 @@ function Invoke-CcxCmdTask {
                 # its type and class (Codex review, AGY-LANES-2).
                 $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
                 if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
+                $accepted = Test-CcxTaskAccepted $state $task
                 foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {
                             # A human task-accept approval may stand in when the other model is unavailable (logged, quoted).
-                            $humanAccept = @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
-                            if (-not $humanAccept -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
+                            if (-not $accepted -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
                         }
                         'independent-verifier' {
                             # After takeovers every agent may be an author or barred; only then may the user's acceptance stand in.
                             $nobody = $authors.Count -and -not @($script:CcxOwners | Where-Object { $_ -notin $authors -and $_ -ne $task.owner -and -not ($_ -eq 'claude' -and $claudeWrote) -and -not (Get-CcxReviewBlock -Task $task -Agent $_) }).Count
-                            $accepted = $nobody -and @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
-                            if (-not $accepted -and -not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
+                            if (-not ($nobody -and $accepted) -and -not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }
                         }
                         'human-approval' {
-                            if (-not @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count) { $missing += $requirement }
+                            if (-not $accepted) { $missing += $requirement }
                         }
                         'deterministic' { } # Covered by full PASS verification above.
                         default { $missing += "unsupported verification requirement: $requirement" }
@@ -1654,7 +1674,10 @@ function Invoke-CcxCmdTask {
                     } catch { $missing += 'readable ledger' }
                     if ($total -gt $task.creditCap) { $missing += "ledger total $total exceeds credit cap $($task.creditCap)" }
                 }
-                if ($missing.Count) { throw (New-CcxError ('Task not done: ' + ($missing -join ', ')) 8) }
+                if ($missing.Count) {
+                    $stale = -not $accepted -and @($state.approvals.Values | Where-Object { $_.action -ceq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
+                    throw (New-CcxError ('Task not done: ' + ($missing -join ', ') + $(if ($stale) { ". The task-accept was given before the files changed: ask the user again (ccx gate -Action task-accept -Target $($task.id))" })) 8)
+                }
                 $task.status = 'done'
                 Write-CcxTelemetry @{at=Get-CcxNow; kind='task-done'; taskId=$task.id; type=$task.type; agent=$task.owner; effort=$task.lastDispatch.effort; accepted=$true; firstTry=($task.dispatches -le 1); tokens=$task.tokens}
             }
