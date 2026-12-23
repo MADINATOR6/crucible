@@ -1,7 +1,7 @@
 // Application state: loads storage, owns settings/programme/logs, and derives set events, PRs and dates.
 import { openStore, requestPersistence, staleDataError, uuid } from '../store/db.js';
 import { buildBackup, validateBackup } from '../store/backup.js';
-import { isStrictDate, sanitizeProgramme, sanitizeSettings, sanitizeActivities, MAX_ACTIVITIES, sanitizeIntake, sanitizeFinishedDays, MAX_INTAKE } from '../store/programme-schema.js';
+import { isStrictDate, sanitizeProgramme, sanitizeSettings, overLimit, sanitizeActivities, MAX_ACTIVITIES, sanitizeIntake, sanitizeFinishedDays, MAX_INTAKE } from '../store/programme-schema.js';
 import { isUnit, toKg } from '../core/units.js';
 import { fromLoggedSet, fromProgrammeSets, sortEvents } from '../core/sets.js';
 import { detectPRs } from '../core/prs.js';
@@ -137,7 +137,10 @@ export async function createApp() {
     return enqueue(async () => {
     const next = await store.updateMeta('settings', (current) => {
       const latest = sanitizeSettings(current);
-      return sanitizeSettings({ ...latest, ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, mergeSetting(base[key], value, latest[key], key)])) });
+      const merged = Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, mergeSetting(base[key], value, latest[key], key)]));
+      const problem = overLimit(merged);
+      if (problem) throw new RangeError(problem);
+      return sanitizeSettings({ ...latest, ...merged });
     });
     app.settings = next;
     app.changed(); announce();

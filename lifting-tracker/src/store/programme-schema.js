@@ -169,11 +169,21 @@ const nutr = (v, max) => (num(v) !== null && v >= 0 && v <= max ? v : null);
 const shortName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : null);
 const id100 = (v) => typeof v === 'string' && v && v.length <= 100;
 
+// The sanitisers cut what is over these limits; `overLimit` is asked before a save, so nothing is cut in silence.
+const MAX_CUSTOM_FOODS = 50, MAX_MEALS = 30, MAX_MEAL_ITEMS = 15, MAX_ITEM_AMOUNT = 5000;
+/** Why these own foods and saved meals cannot be stored whole, in words for the athlete, or null. */
+export function overLimit({ customFoods = [], meals = [] }) {
+  if (customFoods.length > MAX_CUSTOM_FOODS) return `Your own foods are full (${MAX_CUSTOM_FOODS}). Delete one you no longer use, then add this one.`;
+  if (meals.length > MAX_MEALS) return `Saved meals are full (${MAX_MEALS}). Delete one under "Add your own food", then save this one.`;
+  if (meals.some((m) => m.items.length > MAX_MEAL_ITEMS)) return `A meal holds up to ${MAX_MEAL_ITEMS} foods. Remove some, or save it as two meals.`;
+  if (meals.some((m) => m.items.some((it) => it.amount > MAX_ITEM_AMOUNT))) return `An amount can be up to ${MAX_ITEM_AMOUNT.toLocaleString('en-AU')}. Correct it, then save the meal.`;
+  return null;
+}
 /** Your own foods, per 100 g from a label: { id, name, kcal, protein, fat, carbs }. */
 function sanitizeCustomFoods(list) {
   if (!Array.isArray(list)) return [];
   const ids = new Set();
-  return list.slice(0, 50).filter((f) => isObj(f) && id100(f.id) && !ids.has(f.id) && ids.add(f.id) && shortName(f.name)
+  return list.slice(0, MAX_CUSTOM_FOODS).filter((f) => isObj(f) && id100(f.id) && !ids.has(f.id) && ids.add(f.id) && shortName(f.name)
     && nutr(f.kcal, 1000) !== null && nutr(f.protein, 100) !== null && nutr(f.fat, 100) !== null && nutr(f.carbs, 120) !== null)
     .map((f) => ({ id: f.id, name: shortName(f.name), kcal: f.kcal, protein: f.protein, fat: f.fat, carbs: f.carbs }));
 }
@@ -181,8 +191,8 @@ function sanitizeCustomFoods(list) {
 function sanitizeMeals(list) {
   if (!Array.isArray(list)) return [];
   const ids = new Set();
-  return list.slice(0, 30).filter((m) => isObj(m) && id100(m.id) && !ids.has(m.id) && ids.add(m.id) && shortName(m.name) && Array.isArray(m.items))
-    .map((m) => ({ id: m.id, name: shortName(m.name), items: m.items.slice(0, 15).filter((it) => isObj(it) && id100(it.food) && keyOf(UNITS, it.unit) && nutr(it.amount, 5000) > 0)
+  return list.slice(0, MAX_MEALS).filter((m) => isObj(m) && id100(m.id) && !ids.has(m.id) && ids.add(m.id) && shortName(m.name) && Array.isArray(m.items))
+    .map((m) => ({ id: m.id, name: shortName(m.name), items: m.items.slice(0, MAX_MEAL_ITEMS).filter((it) => isObj(it) && id100(it.food) && keyOf(UNITS, it.unit) && nutr(it.amount, MAX_ITEM_AMOUNT) > 0)
       .map((it) => ({ food: it.food, amount: it.amount, unit: it.unit })) }))
     .filter((m) => m.items.length);
 }

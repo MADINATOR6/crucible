@@ -390,6 +390,61 @@ test('a training weekday chosen in Data is still chosen after a reload', async (
   expect(errors).toEqual([]);
 });
 
+test('a full list of own foods or meals says so, and keeps what was typed until there is room', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.train-focus-lift')).toBeVisible();
+  await page.evaluate(async () => {
+    const { openStore } = await import('/src/store/db.js');
+    const list = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+    await (await openStore()).updateMeta('settings', (current) => ({ ...(current || {}),
+      customFoods: list(50, (i) => ({ id: `f${i}`, name: `Food ${i}`, kcal: 100, protein: 1, fat: 1, carbs: 1 })),
+      meals: list(30, (i) => ({ id: `m${i}`, name: `Meal ${i}`, items: [{ food: 'F002593', amount: 100, unit: 'g' }] })) }));
+  });
+  await page.goto('/#progress');
+  await page.reload();
+  await page.locator('[aria-label="Progress section"] button', { hasText: 'Body' }).click();
+  await page.locator('details[data-keep-open="my-foods"] > summary').click();
+  const form = page.locator('#food-form');
+  const typed = { name: 'My 51st bar', kcal: '400', protein: '20', fat: '10', carbs: '40' };
+  const fields = async () => Object.fromEntries(await Promise.all(Object.keys(typed).map(async (k) => [k, await form.locator(`[name="${k}"]`).inputValue()])));
+
+  // A name of spaces is no name: it was dropped after "Food added".
+  for (const [k, v] of Object.entries({ ...typed, name: '   ' })) await form.locator(`[name="${k}"]`).fill(v);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Name the food first');
+
+  await form.locator('[name="name"]').fill(typed.name);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Your own foods are full (50)');
+  expect(await fields()).toEqual(typed);
+  await expect(page.locator('[data-del-custom]')).toHaveCount(50);
+
+  // Deleting one redraws the page; the form is still filled, so one tap adds the food.
+  await page.locator('[data-del-custom="f0"]').click();
+  await expect(page.locator('[data-del-custom]')).toHaveCount(49);
+  expect(await fields()).toEqual(typed);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator('.toast')).toContainText('Food added');
+  await expect(page.locator('li', { hasText: typed.name })).toHaveCount(1);
+  expect((await fields()).name).toBe('');
+
+  // The same for the 31st meal.
+  await page.locator('details[data-keep-open="meal-builder"] > summary').click();
+  await page.locator('#meal-name').fill('My 31st meal');
+  await page.locator('#meal-save').click();
+  await expect(page.locator('.toast')).toContainText('Saved meals are full (30)');
+  await page.locator('[data-del-meal="m0"]').click();
+  await expect(page.locator('[data-del-meal]')).toHaveCount(29);
+  await expect(page.locator('#meal-name')).toHaveValue('My 31st meal');
+  await page.locator('#meal-save').click();
+  await expect(page.locator('.toast')).toContainText('Saved "My 31st meal"');
+  await page.reload();
+  await page.locator('[aria-label="Progress section"] button', { hasText: 'Body' }).click();
+  await expect(page.locator('[data-eat-meal]')).toHaveCount(30);
+  await expect(page.locator('[data-eat-meal]').last()).toContainText('My 31st meal');
+  await expect(page.locator('[data-del-custom]')).toHaveCount(50);
+});
+
 test('a restored backup brings back every kind of record, not just sets', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');

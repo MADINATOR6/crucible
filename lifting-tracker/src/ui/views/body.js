@@ -114,6 +114,8 @@ export function bodyView(app, ui) {
   const foodOptions = (sel) => `${FOOD_GROUPS.map((grp) => `<optgroup label="${esc(grp)}">${Object.entries(FOODS).filter(([, f]) => f.group === grp).map(([k, f]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</optgroup>`).join('')}${s.customFoods.length ? `<optgroup label="My foods">${s.customFoods.map((f) => `<option value="${esc(f.id)}"${f.id === sel ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</optgroup>` : ''}`;
   const unitOptions = (food, sel) => Object.keys(foods[food]?.units || { g: 1 }).map((u) => `<option value="${u}"${u === sel ? ' selected' : ''}>${UNITS[u].label}</option>`).join('');
   const totalText = (t) => `${kcal(t.kcal)} kcal · P ${g(t.protein)} g · F ${g(t.fat)} g · C ${g(t.carbs)} g`;
+  // A refused save (list full) leaves its form filled, also after the redraw when something is deleted to make room.
+  const typed = (k) => esc(b.typedFood?.[k] ?? '');
   const mealsCard = `
     <section class="card mt-4 meals-card">
       <div class="card-h"><h2>My meals</h2><span class="muted small">eaten ${dayWord}</span></div>
@@ -131,15 +133,15 @@ export function bodyView(app, ui) {
           <button type="button" class="btn ghost small" data-m-del="${i}" aria-label="Remove this food">×</button></div>`).join('')}</div>
         <button type="button" class="btn ghost small mt-2" id="meal-add-row">+ Add food</button>
         <p class="meal-total mt-2" id="meal-total" aria-live="polite">${totalText(mealTotal(draft, foods))}</p>
-        <div class="meal-actions"><label class="field"><span>Meal name</span><input id="meal-name" maxlength="60" placeholder="Chicken & rice"></label><button type="button" class="btn ghost" id="meal-save">Save meal</button><button type="button" class="btn primary" id="meal-eat">Eat ${b.date === today ? 'now' : 'that day'}</button></div>
+        <div class="meal-actions"><label class="field"><span>Meal name</span><input id="meal-name" maxlength="60" value="${esc(b.mealName ?? '')}" placeholder="Chicken & rice"></label><button type="button" class="btn ghost" id="meal-save">Save meal</button><button type="button" class="btn primary" id="meal-eat">Eat ${b.date === today ? 'now' : 'that day'}</button></div>
       </details>
       <details class="fold mt-2" data-keep-open="my-foods"><summary>Add your own food (from a label)</summary>
         <form id="food-form" class="details-grid mt-2">
-          <label class="field"><span>Name</span><input name="name" maxlength="60" required placeholder="Protein bar"></label>
-          <label class="field"><span>kcal per 100 g</span><input name="kcal" type="number" inputmode="decimal" min="0" max="1000" step="any" required></label>
-          <label class="field"><span>Protein g/100 g</span><input name="protein" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
-          <label class="field"><span>Fat g/100 g</span><input name="fat" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
-          <label class="field"><span>Carbs g/100 g</span><input name="carbs" type="number" inputmode="decimal" min="0" max="120" step="any" required></label>
+          <label class="field"><span>Name</span><input name="name" maxlength="60" required value="${typed('name')}" placeholder="Protein bar"></label>
+          <label class="field"><span>kcal per 100 g</span><input name="kcal" type="number" inputmode="decimal" min="0" max="1000" step="any" required value="${typed('kcal')}"></label>
+          <label class="field"><span>Protein g/100 g</span><input name="protein" type="number" inputmode="decimal" min="0" max="100" step="any" required value="${typed('protein')}"></label>
+          <label class="field"><span>Fat g/100 g</span><input name="fat" type="number" inputmode="decimal" min="0" max="100" step="any" required value="${typed('fat')}"></label>
+          <label class="field"><span>Carbs g/100 g</span><input name="carbs" type="number" inputmode="decimal" min="0" max="120" step="any" required value="${typed('carbs')}"></label>
           <button class="btn primary" type="submit">Add food</button>
         </form>
         ${s.meals.length || s.customFoods.length ? `<ul class="list mt-3">${s.meals.map((m) => `<li class="list-row"><span class="main">${esc(m.name)}<small>saved meal</small></span><button type="button" class="btn ghost small" data-del-meal="${esc(m.id)}" aria-label="Delete meal ${esc(m.name)}">×</button></li>`).join('')}${s.customFoods.map((f) => `<li class="list-row"><span class="main">${esc(f.name)}<small>${g(f.kcal)} kcal/100 g</small></span><button type="button" class="btn ghost small" data-del-custom="${esc(f.id)}" aria-label="Delete food ${esc(f.name)}">×</button></li>`).join('')}</ul>` : ''}
@@ -226,7 +228,9 @@ export function bodyView(app, ui) {
       const name = root.querySelector('#meal-name').value.trim();
       if (!name) { toast('Name the meal first, for example "Chicken & rice"'); root.querySelector('#meal-name').focus(); return; }
       if (!(mealTotal(draft, foods).kcal > 0)) { toast('Add a food with an amount first'); return; }
-      await app.saveSettings({ meals: [...s.meals, { id: uuid(), name, items: draft.map((it) => ({ ...it })) }] });
+      b.mealName = null;
+      try { await app.saveSettings({ meals: [...s.meals, { id: uuid(), name, items: draft.map((it) => ({ ...it })) }] }); }
+      catch (err) { b.mealName = name; throw err; }
       toast(`Saved "${name}". Tap it under My meals to log it.`);
     });
     root.querySelectorAll('[data-eat-meal]').forEach((btn) => btn.addEventListener('click', () => {
@@ -246,8 +250,11 @@ export function bodyView(app, ui) {
     }));
     root.querySelector('#food-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = new FormData(e.target), n = (k) => Number(f.get(k));
-      await app.saveSettings({ customFoods: [...s.customFoods, { id: uuid(), name: String(f.get('name')).trim(), kcal: n('kcal'), protein: n('protein'), fat: n('fat'), carbs: n('carbs') }] });
+      const f = new FormData(e.target), n = (k) => Number(f.get(k)), name = String(f.get('name')).trim();
+      if (!name) { toast('Name the food first, for example "Protein bar"'); return; }
+      b.typedFood = null;
+      try { await app.saveSettings({ customFoods: [...s.customFoods, { id: uuid(), name, kcal: n('kcal'), protein: n('protein'), fat: n('fat'), carbs: n('carbs') }] }); }
+      catch (err) { b.typedFood = Object.fromEntries(f); throw err; }
       toast('Food added. Pick it under Build a meal.');
     });
     root.querySelectorAll('[data-del-meal]').forEach((btn) => btn.addEventListener('click', () => app.saveSettings({ meals: s.meals.filter((m) => m.id !== btn.dataset.delMeal) })));
