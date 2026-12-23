@@ -129,7 +129,7 @@ Dots could not use Astra 6.3 that day: "The 'gpt-6.3-astra' model is not support
 | --- | --- |
 | Big jobs, or several parts that can be built side by side: apps, websites, Blender scenes, video edits | Dots (Astra 6.2, Ultra) |
 | One short check of a finished change, and the plan for something complex | Codex (Astra 6.3) |
-| A check of Claude's work while Codex is at its limit | Dots, or Gemini |
+| A check of Claude's work while Codex is at its limit | Gemini, else you. What Dots finds is a hint, not the review |
 | The brief for Dots, joining the parts, tests on the PC, checking what Dots built | Claude |
 | Research, second checks and everyday load | Gemini |
 

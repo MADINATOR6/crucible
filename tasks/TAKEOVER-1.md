@@ -16,7 +16,7 @@ Any AI that starts a project names its main playbook, its helpers and the reason
 
 - **The rule "ask the user before switching at a usage limit" is gone.** It was the user's own, and it stopped the job at night. Kept: paid work, risky changes, private files, publishing and merging still wait for the user.
 - **One main playbook, at most two helpers.** The table in `Reference/Playbooks.md` also names the guide that looks right and is wrong, because that is the usual mistake.
-- **An author never reviews, whoever owns the task now.** Before, `task review` refused only the present owner, so an AI that wrote half and handed the task on could approve it. ccx now compares the task's files at every change of owner. It sees that files changed, not who typed. A wrong hit costs one review by somebody else.
+- **An author never reviews, whoever owns the task now.** Before, `task review` refused only the present owner, so an AI that wrote half and handed the task on could approve it. ccx now compares the task's files, from `task add` on, at every change of owner, and refuses that agent as reviewer and as verifier. It sees that files changed, not who typed. A wrong hit costs one review by somebody else. When nobody else is free to verify, the user's `task-accept` stands in; without that, a complex task all three wrote could never be closed.
 - **No automatic owner switch in the launcher.** It could not be tested without the PC. Codex and headless Claude already have an automatic stand-in; for a task owned by Gemini the leading AI, or the user with one line in the brief, switches.
 
 ## Done When
@@ -31,8 +31,22 @@ Any AI that starts a project names its main playbook, its helpers and the reason
   With the old rules both waited 26 hours for Antigravity, both found no rule for Dots or for handing work back, and one allowed Codex to review a task it had half written.
 - [x] `node scripts/check-playbooks.mjs` (now also: every maker stands in the project table), its `--test`, `node scripts/find-work.mjs --test`, `node .agents/lessons-hook.mjs --check` and `node scripts/check-sources.mjs "Reference/Writing a brief.md"` pass.
 - [x] AGENTS.md stays under 24,000 bytes: 23,605, and 23,918 when merged with pull request 20.
-- [ ] Takeover cases for ccx pass on Linux in a merge with pull request 20, and fail with the old `scripts/ccx-core.ps1`.
-- [ ] Trial merges with the running branches: no conflict.
-- [ ] Checked by a fresh Claude helper.
+- [x] Takeover cases for ccx pass on Linux in a merge with pull request 20 (5 of 5), and fail with the old `scripts/ccx-core.ps1`. That branch's own Linux suite passes there too, 22 of 22.
+- [x] Trial merges: pull request 35 and the command centre without a conflict. Pull request 20 conflicts in one place in AGENTS.md: it adds a line below the `Caps` line changed here. Keep the new `Caps` line and the added line.
+- [x] Checked by a fresh Claude helper: 14 findings. 12 repaired, one of them only in the text (the router, below); two accepted: the deleted file (below) and the conflict with pull request 20. It counts as evidence, not as the review.
 - [ ] Review by Codex or the user of `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1` (Gemini may not, Claude wrote them).
 - [ ] `scripts\test-ccx.ps1`, `scripts\test-codex-dispatch.ps1` and `scripts\test-crucible.ps1` run on the PC.
+
+## What the check found
+
+It refuted the first version of the review rule: an AI that wrote before `task start` could still approve its own work, one could still act as verifier, and work in `media-out/` had no author. All three are repaired, and the first version fails the new cases. Also repaired: a long limit of the Claude models inside Antigravity would have switched off Gemini's own models for days.
+
+Accepted, with the reason:
+
+- Committing a deleted file counts as a change, so an innocent owner may be barred from one review. That is the safe side.
+- The router lets a stand-in begin a high-risk task (it did before). Reference/Takeover.md says to ask first; ccx does not enforce it. `task done` still needs the reviews and, for critical work, the user.
+- The present owner may record a verifier row on its own task. That exception is older and has its own test (`verifier exception`); this change leaves it alone.
+
+INTENT: no old test changed, except that the brief test now also looks for `playbooks:`.
+TWINS: searched every place that decides on a reviewer by the present owner alone (`$Task.owner -eq`, `$task.owner` in `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1`) - found 1 other site: the guard the launcher asks before a review by Antigravity (`Get-CcxReviewBlockCore`). Repaired too.
+Untested: the three Windows suites and a real run at a limit - next owner: Codex or the user, on the PC.

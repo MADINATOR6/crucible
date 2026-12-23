@@ -37,11 +37,11 @@ The first one in the list that is not at its own limit and may do the job (secti
 
 | Who stopped | At which job | Goes on | How |
 | --- | --- | --- | --- |
-| Codex | A plan, or work started through ccx | Antigravity, then Ollama's free model | ccx does it: give the same dispatch command again. A plan needs `ccx task start -Id <id>` first |
+| Codex | A plan, or work started through ccx | Antigravity, then Ollama's free model if Antigravity is out too | ccx does it: give the same dispatch command again, without `-Model` or `-Effort`. A plan needs `ccx task start -Id <id>` first. **Risky task: ask the user first, ccx does not stop you.** Where Gemini may not see the task (its own access) Claude goes on |
 | Codex | A review or a check | Antigravity, then Claude, then the user. Only one that wrote none of it | `codex-dispatch.ps1 -TaskId <id> -Role verify -Reviewer gemini`; Claude's helper `ccx-reviewer`; the user's `task-accept` |
-| Claude, started by a script | Its own task | Claude Opus inside Antigravity | ccx does it. A review or check waits |
+| Claude, started by a script | Its own task | Claude Opus inside Antigravity | ccx does it: launch again. A review or check waits |
 | Claude, in a chat | Leading, building, joining | Antigravity, then Codex. A large build: Dots | The user pastes the sentence in section 4 |
-| Antigravity | Code, documents | Claude, then Codex | `ccx task update -Id <id> -Owner claude`, or `owner:` in the brief, then launch |
+| Antigravity | Code, documents | Claude, then Codex | `ccx task update -Id <id> -Owner claude`, or `owner:` in the brief and launch |
 | Antigravity | Research or a first plan, from public sources | Gemini app, then Claude | Team map, Handing a job to the Gemini app |
 | Antigravity | Judging pictures or a film | A fresh Claude helper that built nothing of it | For a film `video-expert` |
 | Gemini app | Its job | Antigravity, then Claude | The same text |
@@ -51,19 +51,19 @@ The first one in the list that is not at its own limit and may do the job (secti
 ## 3. Taking over, in this order
 
 1. **Is it a limit?** Exit 4 with a limit message, or the app says so. `TRANSIENT PROVIDER FAILURE` is no limit: look at what the run left and start the same AI again. Exit 5 is a run that hung.
-2. **Is the job free?** No run is still working (`ccx status`) and no other session writes in that folder. Two AIs never work on the same files.
+2. **Is the job free?** `ccx task show -Id <id>`: when `lastDispatch` has no `endedAt`, a run is still working (`ccx status` does not show this). No other session writes in that folder. Two AIs never work on the same files.
 3. **Read four things:** the task file with its ticks, the last report or handoff note, `git status` with the log and the diff of the task's files, and the playbook the task names.
 4. **Run the checks of the ticked items again.** A tick is a claim. Keep what holds. Never start over, never reset or clean.
-5. **Change the owner** with the command in section 2, so that ccx and the board know. Where ccx does not run, write it into the task file.
+5. **Change the owner** with the command in section 2, in the folder where the work lies: ccx compares the files there. Was the task never started, then also `ccx task start -Id <id>`, or Antigravity may not review it. Where ccx does not run, write the change into the task file.
 6. **Tell the user in one line:** who stopped and until when, who goes on, who will check it.
-7. **Go on at the first open item:** same task file, same branch, same playbook, no second plan. The report says who wrote which part. A stand-in started by the launcher commits nothing, as always; one that leads the job in a chat commits on the task branch, never on `main`.
+7. **Go on at the first open item:** same task file, same branch, same playbook, no second plan. The report says who wrote which part. A stand-in started by the launcher commits nothing, as always; one that leads the job in a chat commits on the task branch, never on `main`. Codex's sandbox cannot commit: it names its files, and Claude or the user commits.
 
 ## 4. When only the user can switch
 
 A chat that stops cannot start another AI. The user opens the next one from section 2 in the same folder and pastes this, with the two names filled in:
 
 ```text
-Take over <task> from <AI>, it is at its limit. Read Reference/Takeover.md and tasks/<task>.md. Check what is already done, go on at the first open item, commit only on the task branch, and tell me who may check it.
+Take over <task> from <AI>, it is at its limit. Read Reference/Takeover.md and tasks/<task>.md. Check what is already done, go on at the first open item, commit only on the task branch (Codex: name the files instead), and tell me who may check it.
 ```
 
 Without a task file, name the branch or the folder instead. Dots cannot see the PC: it gets its usual brief ([Dots](Dots.md), section 4) and a pushed branch. The Gemini app never gets our files.
@@ -74,7 +74,7 @@ Without a task file, name the branch or the folder instead. Dots cannot see the 
 - **Risky changes** (list in AGENTS.md). The stand-in may read, plan and test. Changing something waits for the user's yes.
 - **Publishing, sending, merging to `main`, full access.** Each keeps its own yes. Merging stays with Claude or the user.
 - **Private files.** They never go to an AI that was not allowed to see them. The training workbook never goes to Codex, course text stays with the AI the user gave it to.
-- **The check.** Whoever wrote a part does not review it, whoever owns the task now. If Codex and Claude both wrote, Antigravity reviews; if all three did, the user. ccx refuses a review by an earlier owner when the task's files changed while it was the owner.
+- **The check.** Whoever wrote a part does not review it, whoever owns the task now. If Codex and Claude both wrote, Antigravity reviews; if all three did, the user. ccx refuses a review or a verifier row by an earlier owner when the task's files changed while it was the owner. It sees changed files, not who typed: if it is wrong, somebody else reviews.
 
 ## 6. When the first one is back
 

@@ -16,7 +16,7 @@ Each brief ends with its own live **Status**: owner, input version, outputs (lin
 ## Switch owner, answer, resume
 - **Switch owner:** change `owner:` in the brief and launch again. ccx records the handoff; the new agent reads the same brief, the previous report and the outputs.
 - **Answer a question:** if an agent is blocked, its question is in Status → Latest report. Write your answer under `## Answers` in the brief and launch again.
-- **An AI hits its limit:** Codex and headless Claude get a stand-in by themselves. For Gemini change `owner:` to `claude` and launch again. If a chat stops, open another AI in this folder and paste the sentence from [[Reference/Takeover]], section 4.
+- **An AI hits its limit:** launch the brief again. For Codex and Claude a stand-in then takes it; for Gemini first change `owner:` to `claude`. If a chat stops, open another AI in this folder and paste the sentence from [[Reference/Takeover]], section 4.
 - **Stale results:** when you edit a brief after a run, its Status says STALE and the board lists it under *Needs you* until you launch again.
 - **Stop:** Ctrl+P → **Crucible: Stop this brief's run**. Partial output stays in the run's capture.
 - **Approvals** (push, paid actions, full access) stay in a terminal. The board prints the exact command; Obsidian never approves.

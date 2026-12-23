@@ -33,14 +33,16 @@ Before the plan, the brief or the first file, by whoever writes it:
 | --- | --- | --- | --- |
 | A sample page to win a client | `client-demos`, read first: trade, offer, facts | `showpiece` for building and checking the page | `scroll-site`: an owner wants to try something, not watch |
 | A page, tool or invitation for guests or a paying client | `showpiece` | the picture part of `veo` if a photo is missing | `client-demos`: it is about winning somebody |
-| A page where scrolling plays one change | `scroll-site` | `higgsfield` or `veo` for the clips | `showpiece`: people do not work with this page |
+| A page where scrolling plays one change | `scroll-site` | `higgsfield` for the clips | `showpiece`: people do not work with this page |
 | Anything about a home for sale or rent | the one for the page or film | `property-pages`, always and first; `client-demos` section 4 for a 3D walk in the browser | `blender`: it renders pictures, a visitor cannot walk in them |
-| An advert | `video-ad` | `edit-video` if somebody speaks, or `beat-edit` if it is cut to music; `veo` or `higgsfield` for missing shots | those alone: they cut well and sell nothing |
+| An advert | `video-ad` | `edit-video` if somebody speaks, or `beat-edit` if it is cut to music; `higgsfield` for missing shots | those alone: they cut well and sell nothing |
 | A film from a recording | `edit-video` | none | `veo`: nothing new has to be made |
 | Clips cut to music, nothing sold | `beat-edit` | none | `video-ad`: there is no offer |
+| A made film: the same character or product in many shots | `higgsfield`, with the `playbook.md` beside it | `edit-video` for the cut | `veo`: it does not hold one exact character |
+| A few made shots of up to 8 seconds | `veo`, on the Google plan | none | `higgsfield`: it spends credits |
 | A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
 | A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
-| Single pictures or clips for something else | none, use the plan's own picture tool (section 3) | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
+| Single pictures | the picture part of `veo`, on the Google plan | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
 | Study notes | `nursing-notes` | none | anything that sends course text away |
 | A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
 | Several large parts at once | the one for each part | [Dots](Dots.md) for the brief | one collection of guides for all helpers |

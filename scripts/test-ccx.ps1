@@ -1072,14 +1072,15 @@ try {
   Case 'an earlier owner whose turn changed the files may not review after a takeover; one that changed nothing may' {
     foreach ($id in 'TK1','TK2') {
       Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0
-      Check-Code (Run-Cli @('task','start','-Id',$id)) 0
     }
+    Check-Code (Run-Cli @('task','start','-Id','TK2')) 0 # TK1 is never started, as in a chat.
     # TK1: Codex wrote, then hit its limit. TK2: Codex hit its limit before it wrote anything.
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'tk1')); [IO.File]::WriteAllText((Join-Path $repo 'tk1/a.txt'), 'half')
     foreach ($id in 'TK1','TK2') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
     $r = Run-Cli @('task','review','-Id','TK1','-Result','pass','-By','codex')
     Check-Code $r 2
     Assert ($r.Stdout -match 'files changed while codex owned it') 'the earlier author was not named'
+    Check-Code (Run-Cli @('task','review','-Id','TK1','-Result','pass','-By','codex','-Kind','verifier')) 2
     Check-Code (Run-Cli @('task','review','-Id','TK2','-Result','pass','-By','codex')) 0
     # Handing it back does not wash the mark off, and a row that slipped in does not close the task.
     [IO.File]::WriteAllText((Join-Path $repo 'tk1/a.txt'), 'whole')
@@ -1090,6 +1091,36 @@ try {
     $r = Run-Cli @('task','done','-Id','TK1')
     Check-Code $r 8
     Assert ($r.Stdout -match 'cross-model-review') 'an author''s review closed the task'
+    # The launcher asks the same guard, so it does not start a review by Antigravity that ccx would refuse afterwards.
+    [IO.File]::WriteAllText((Join-Path $repo 'tk1/a.txt'), 'more')
+    Check-Code (Run-Cli @('task','update','-Id','TK1','-Owner','claude')) 0
+    Assert ((Get-CcxGeminiReviewBlock (Get-TestTask 'TK1')) -match 'part of this task') 'Gemini could be sent to review what it wrote as an earlier owner'
+  }
+  Case 'work before the start and in a folder Git ignores has an author too; only when all three wrote may the user stand in for the verifier' {
+    Check-Code (Run-Cli @('task','add','-Id','TK4','-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','claude','-Owns','tk4/')) 0
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo 'tk4')); [IO.File]::WriteAllText((Join-Path $repo 'tk4/a.txt'), 'one')
+    Check-Code (Run-Cli @('task','start','-Id','TK4')) 0
+    Check-Code (Run-Cli @('task','update','-Id','TK4','-Owner','codex')) 0
+    Check-Code (Run-Cli @('task','review','-Id','TK4','-Result','pass','-By','claude')) 2
+    foreach ($id in 'TK5','TK6') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','docs','-Class','normal','-Risk','low','-Owner','codex','-Owns',"ignored/$($id.ToLowerInvariant())/")) 0 }
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo 'ignored/tk5')); [IO.File]::WriteAllText((Join-Path $repo 'ignored/tk5/film.txt'), 'film')
+    foreach ($id in 'TK5','TK6') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
+    Check-Code (Run-Cli @('task','review','-Id','TK5','-Result','pass','-By','codex')) 2
+    Check-Code (Run-Cli @('task','review','-Id','TK6','-Result','pass','-By','codex')) 0
+
+    Check-Code (Run-Cli @('task','add','-Id','TK8','-Title','Takeover','-Type','implement','-Class','complex','-Risk','low','-Owner','codex','-Owns','tk8/')) 0
+    Check-Code (Run-Cli @('task','start','-Id','TK8')) 0
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo 'tk8'))
+    foreach ($next in 'claude','gemini') { [IO.File]::WriteAllText((Join-Path $repo 'tk8/a.txt'), $next); Check-Code (Run-Cli @('task','update','-Id','TK8','-Owner',$next)) 0
+      if ($next -eq 'claude') {
+        $id = Pending-Id 'task-accept' 'TK8'
+        Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Approve synthetic task TK8')) 0
+        Set-Verification 'TK8'
+        $r = Run-Cli @('task','done','-Id','TK8'); Check-Code $r 8
+        Assert ($r.Stdout -match 'independent-verifier') 'the user stood in although Gemini was free to verify'
+      } }
+    Set-Verification 'TK8'
+    Check-Code (Run-Cli @('task','done','-Id','TK8')) 0
   }
   Case 'human task-accept stands in for an unavailable cross-model review' {
     Add-Task

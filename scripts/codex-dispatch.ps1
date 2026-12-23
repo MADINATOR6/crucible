@@ -830,9 +830,13 @@ $sawErrorEvent = $false
             if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
           }
           # Gemini says "Please retry in 15h22m7.08s", Antigravity "Resets in 26h30m9s": a time the reset parser accepts.
+          # Antigravity's Claude models have a weekly limit of their own ("Third-party quota reached"), but every agy
+          # limit is stored for the whole provider: their long reset would switch Gemini's own models off for days.
+          # ponytail: those keep the default hour; store them under a key of their own if the hourly retry bothers.
+          $words = if ($Model -like 'claude-*' -or ($limitMessages -join ' ') -match '(?i)third-party') { 'retry' } else { 'retry|resets' }
           if (-not $resetText) {
             foreach ($message in $limitMessages) {
-              if ($message -match '(?i)\b(?:retry|resets) in (?:(\d+)h)?(?:(\d+)m)?' -and ($Matches[1] -or $Matches[2])) {
+              if ($message -match "(?i)\b(?:$words) in (?:(\d+)h)?(?:(\d+)m)?" -and ($Matches[1] -or $Matches[2])) {
                 $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
               }
             }

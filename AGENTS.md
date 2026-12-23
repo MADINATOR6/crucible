@@ -109,7 +109,7 @@ After each commit to the base branch, Claude or the user runs `scripts\sync-mirr
 
 One per task. The mode decides who commits and pushes.
 
-- **Dispatch (default):** Codex plans and verifies, Claude saves the checked plan as the task file (default TASK.md), implements and commits. Codex never edits, stages or commits in this flow.
+- **Dispatch (default):** Codex plans and verifies, Claude saves the checked plan as the task file (default TASK.md), implements and commits. Codex never edits, stages or commits here; in a takeover it may edit.
 - **Parallel:** separate tasks at once, each in its own worktree on its own branch (`claude/<task>`, `codex/<task>`). Commit only there, never to the base branch; never edit TASK.md there or files another task owns. Hand off only committed work, with a note in `handoffs/`. Claude reviews and merges unless the user says otherwise.
 
 # Routing

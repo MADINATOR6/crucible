@@ -1384,6 +1384,13 @@ else {
       Check-Code $r 4
       $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
       Assert ($wait.TotalHours -gt 26 -and $wait.TotalHours -lt 27) "recorded a wait of $($wait.TotalHours) hours"
+      # The Claude models in Antigravity have a limit of their own: its reset must not switch Gemini off for days.
+      $state = Read-CcxState; $state.providerLimits = @{}; Write-CcxState $state
+      Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: Third-party quota reached. Resets in 109h14m47s.`"}}`r`nexit /b 1`r`n")
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
+      Assert ($wait.TotalHours -lt 2) "a third-party limit was recorded for $($wait.TotalHours) hours"
     } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
   }
   Ccx-Case 'Codex limit dispatches the class model through agy' {
