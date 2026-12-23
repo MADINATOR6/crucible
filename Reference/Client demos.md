@@ -108,7 +108,7 @@ Learned while building the twelve, so that nobody pays for it twice:
 
    > Test this page by using it: <link>. A customer puts together a request there and sends it to the business as a message. Find the faults that would really hurt the customer or the business when real people use it. At most 10, worst first. For each one: the exact steps from a fresh page, what the page did in its own words, who is hurt and how, one picture.
 
-   On 23 December 2026 one tester per page, on three pages that had passed every check, found 17 of the 18 serious faults we know of, and invented none. Repeat its steps before you repair.
+   On 23 December 2026 one tester per page, on three pages that had passed every check, found 17 of the 18 serious faults we know of, and invented none. The same evening four fresh testers used the twelve repaired pages, three each, after the automatic test had passed them all, and still found 17 different serious faults on nine of them, none invented. So the order is: checks, repair, then a tester who has not seen the page before, and again after a large repair. Repeat its steps before you repair.
 
 What the judge saw and the builders and their coordinator had not, on ten pages that had passed every check:
 
@@ -143,9 +143,15 @@ A private page on claude.ai runs in a frame that ignores downloads and printing:
 - A reload brings answers and words back and says so. Name, phone and suburb are stored nowhere.
 - One changed piece of a set (one tier, one stop) is one answer, not the whole set. A switch to another shop or place opens the answers that now mean something else.
 - A typed number the picture cannot show stays as typed in the message, and the page says so at the field.
-- What people type is never changed in silence: "bar fridge" does not become a bar stool, "150 boxes" not 99, a date typed at a desk is judged when the field is left and not at each key.
+- What people type is never changed in silence: "bar fridge" does not become a bar stool, "150 boxes" not 99, a half typed date is named and never wiped.
 - A chosen thing stays chosen: opening an own photo does not swap the size.
 - The message counts for itself. The opening show plays with other numbers; a message that borrows the picture's numbers keeps the wrong ones (a page said "coals 04:55", its message 06:55). Compare every number in the untouched message with the page.
+- **What they did but did not finish is named or counted.** Typed and never pressed "Add", a colour picked and never painted, a length typed and closed by a tap beside the field: each one looked chosen to the customer and was missing from the message.
+- **A second change takes nothing back in silence.** Fewer guests cut the marked allergies from 8 to 6, and more guests did not bring them back; a change of guests swapped three chosen tiers for one. Keep the wish, say what does not fit, and give it back when it fits again. Undo brings the answers back too, not only the picture.
+- **A day passes while the page lies open.** `letter.js` judges the date fields again whenever the page comes back into view. A meal or a start that is already over today is the same fault.
+- **Two things close together stay two.** A tap near an old mark opens it, but a tap on the next door does not, and "New mark here" stands beside it.
+- Order is an answer: whoever moves one stop has chosen the whole order.
+- Every one of these stands as a case in the demo's `truth.json` under `more`; when you find a new fault, write its case first, see it fail, then repair.
 - Tap everything once at 320 x 568 and sideways. On one page a see-through layer ate every tap there and the page looked perfect.
 
 ### A film of the demo
