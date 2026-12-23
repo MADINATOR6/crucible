@@ -56,7 +56,7 @@ def pack(prefix, folders):
 
 
 def unpack(folder, parts, target):
-    """Checks every part, then unpacks into a new folder and moves its top-level folders into `target`."""
+    """Checks every part, then unpacks into a new folder and moves what is in it into `target`."""
     whole = os.path.join(folder, 'joined.tar')
     with open(whole, 'wb') as out:
         for name, wanted in parts:
@@ -69,7 +69,9 @@ def unpack(folder, parts, target):
     shutil.rmtree(fresh, ignore_errors=True)
     os.makedirs(fresh)
     with tarfile.open(whole) as tar:
-        tar.extractall(fresh, filter='data')  # refuses links and paths that lead out of the folder
+        if not all(m.isfile() or m.isdir() for m in tar):
+            raise ValueError('the package holds something other than files and folders')  # a link could lead to a file outside it
+        tar.extractall(fresh, filter='data')  # refuses paths that lead out of the folder
     os.remove(whole)
     for name in os.listdir(fresh):
         there = os.path.join(target, name)

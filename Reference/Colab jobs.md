@@ -31,7 +31,7 @@ Any agent runs the commands. The owner says which file, and says yes to a cost.
 
 - No approval, an approval without a cap, or a job changed after the approval: nothing starts.
 - The cap or the balance used up, an accelerator without a measured price, Colab signed out, or the kill switch: nothing starts, and a kill (`node scripts/team-route.mjs kill stop`) also ends a running job.
-- A run that ended before it had stopped its session leaves `session.json` in the job's folder. The job then opens no other session until somebody has looked (`colab sessions`) and deleted that file.
+- A run that ended before it had stopped its session leaves `session.json` in the job's folder. The next run stops that session and counts all it could have used; when it cannot be sure of the stop, it opens no other.
 
 ## What may go in
 
