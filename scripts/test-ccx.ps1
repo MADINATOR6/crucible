@@ -1097,13 +1097,15 @@ try {
     Assert ((Get-CcxGeminiReviewBlock (Get-TestTask 'TK1')) -match 'part of this task') 'Gemini could be sent to review what it wrote as an earlier owner'
   }
   Case 'an owner whose run is still going at the handover is an author, whatever the files say yet (Codex review)' {
-    foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0 }
+    foreach ($id in 'TK9','TK10','TK11') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0 }
     Invoke-CcxLocked { param($state)
       $state.tasks.TK9.writing = @{ run1 = 'codex' } # A read-only check that started during the write run has replaced lastDispatch.
       $state.tasks.TK9.lastDispatch = @{ role='verify'; provider='openai'; startedAt=(Get-CcxNow) }
       $state.tasks.TK10.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow); endedAt=(Get-CcxNow); exit=4 }
+      $state.tasks.TK11.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow) } # Started by a version without marks.
     } | Out-Null
-    foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
+    foreach ($id in 'TK9','TK10','TK11') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
+    Assert (((Get-TestTask 'TK11').authors -join ',') -eq 'codex') 'a write run that started before there were marks was forgotten'
     Check-Code (Run-Cli @('task','review','-Id','TK9','-Result','pass','-By','codex')) 2
     Check-Code (Run-Cli @('task','update','-Id','TK9','-Owner','gemini')) 0
     Assert (((Get-TestTask 'TK9').authors -join ',') -eq 'codex') 'an owner in between counts for a run it did not start'

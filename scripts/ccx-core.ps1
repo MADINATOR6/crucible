@@ -1363,7 +1363,10 @@ function Add-CcxFormerAuthor {
         if (-not $unseen.Count) { $now = Get-CcxFingerprint -Task $Task -Root $root }
     } catch { }
     # A write run that is still going may write after the handover, when nobody looks again: whoever started it counts too.
-    $wrote = @($Task.writing.Values) + $(if (-not $now -or $now -ne $Task.ownerFingerprint) { $Task.owner })
+    # ponytail: the mark of a run whose launcher crashed or was killed stays, since its AI may live on; that costs the
+    # wrong hit named above. A run from before there were marks counts while its record has no end.
+    $running = $null -eq $Task.writing -and $Task.lastDispatch.role -eq 'implement' -and -not $Task.lastDispatch.endedAt
+    $wrote = @($Task.writing.Values) + $(if ($running -or -not $now -or $now -ne $Task.ownerFingerprint) { $Task.owner })
     $Task.authors = @(@($Task.authors) + $wrote | Where-Object { $_ } | Select-Object -Unique)
     $Task.ownerFingerprint = $now
 }

@@ -53,7 +53,9 @@ A second, narrow look at the repairs held, with four small points: one repaired 
 
 Repaired, each with a check that fails on the old code:
 
-- Whoever started a write run that is still going at the handover now counts as an author, also when it has not written anything yet, and also when a read-only check started meanwhile.
+- Whoever started a write run that is still going at the handover now counts as an author, also when it has not written anything yet, and also when a read-only check started meanwhile. Each write run has a mark of its own with the name of its owner.
+- A run whose owner changed between the start of the dispatch and its record, also there and back, is refused (exit 7). Without that, Codex could write under Claude's name and then review it.
+- The mark stays when a run could not be stopped for sure, because part of it may still write. A write run started by a version without marks counts too.
 - Antigravity's "Individual quota reached" and "Third-party quota reached" are limits also without the word RESOURCE_EXHAUSTED. A wait of seconds only is read, "600ms" is no longer 600 minutes, and a number too big for a clock keeps the default hour instead of stopping the bookkeeping.
 - The long reset time of a third-party limit in Antigravity is never taken over for Gemini's own models, whichever words it uses. They still wait the default hour.
 
@@ -62,7 +64,7 @@ For the user, because it changes what a yes is worth:
 - A `task-accept` still counts after the files changed again: for 120 minutes, or for good once `ccx gate` has used it. That is older than this task, but the new way past the verifier uses it too. Codex would tie the yes to the files as they were.
 - An agent can record the user's yes itself (`approve -Chat -Quote`). That is how chat approvals have always worked here; the quote stands in the record.
 
-Left as they are, already named in the comment of `Add-CcxFormerAuthor` or older than this task: work in a second checkout that the task does not know, single ignored files inside a normal folder, tasks handed over before this change, and the list of ignored files that is read without a time limit.
+Left as they are, already named in the comment of `Add-CcxFormerAuthor` or older than this task: a run whose launcher crashed or was killed keeps its mark, so its owner counts as an author even if it wrote nothing (one review by somebody else, or a task-accept); an approval for full access is used up when the owner changes in that same second; work in a second checkout that the task does not know, single ignored files inside a normal folder, tasks handed over before this change, and the list of ignored files that is read without a time limit.
 
 INTENT: no old test changed, except that the brief test now also looks for `playbooks:`.
 TWINS: searched every place that decides on a reviewer by the present owner alone (`$Task.owner -eq`, `$task.owner` in `scripts/ccx-core.ps1` and `scripts/codex-dispatch.ps1`) - found 1 other site: the guard the launcher asks before a review by Antigravity (`Get-CcxReviewBlockCore`). Repaired too.

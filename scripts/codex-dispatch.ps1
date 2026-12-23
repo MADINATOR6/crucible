@@ -37,7 +37,7 @@ $previousLocation = Get-Location
 $lockStream = $null
 $ownsLock = $false
 $process = $null
-$processStarted = $false
+$processStarted = $false; $processGone = $true # Gone: none was started yet, or it ended or was stopped for sure.
 $timedOut = $false
 $eventsStream = $null
 $stderrStream = $null
@@ -402,12 +402,13 @@ try {
     $dispatch = Invoke-CcxLocked {
       param($state)
       $task = Get-CcxTask -State $state -Id $TaskId
-      if ($Role -eq 'implement' -and $task.owner -ne $writer) { throw (New-CcxError "The owner changed from $writer to $($task.owner) meanwhile: dispatch again." 7) }
+      # The route read the owner in between, so it can also have changed there and back.
+      if ($Role -eq 'implement' -and ($task.owner -ne $writer -or $decision.agent -ne $writer)) { throw (New-CcxError "The owner changed meanwhile (it was $writer): dispatch again." 7) }
       if ($task.status -eq 'planned') { Start-CcxTaskInState -State $state -Task $task }
       elseif ($Role -eq 'implement') { Assert-CcxTaskOwnership -State $state -Task $task }
       if ($Role -eq 'implement') {
         $task.dispatches++
-        # The mark of this write run; Add-CcxFormerAuthor reads it. It goes when the process is surely gone (finally, below).
+        # The mark of this write run; Add-CcxFormerAuthor reads it. It goes when $processGone (finally, below).
         if (-not $task.writing) { $task.writing = @{} }
         $task.writing[$runKey] = $writer
       }
@@ -608,6 +609,7 @@ try {
   # Briefs are user inputs exempt from scope; snapshot them so a brief changed during this run is reported.
   $briefHashes = @{}
   foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $root 'tasks') -Recurse -Filter *.md -File -ErrorAction SilentlyContinue)) { $briefHashes['tasks/' + $file.FullName.Substring((Join-Path $root 'tasks').Length + 1).Replace('\', '/')] = (Get-FileHash -LiteralPath $file.FullName).Hash }
+  $processGone = $false
   [void]$process.Start()
   $processStarted = $true
   $process.StandardInput.Close()
@@ -636,6 +638,7 @@ try {
       }
     }
   }
+  $processGone = $true
   $code = $process.ExitCode
   # PS 5.1 would print the VoidTaskResult these return.
   [void]$eventsCopy.GetAwaiter().GetResult()
@@ -891,9 +894,9 @@ $sawErrorEvent = $false
   elseif ($code -ne 6) { $code = 1 }
 } finally {
   if ($processStarted -and -not $process.HasExited) {
-    try { Stop-CodexTree $process } catch { Write-Output $_.Exception.Message; $code = 1 }
+    try { Stop-CodexTree $process; $processGone = $true } catch { Write-Output $_.Exception.Message; $code = 1 }
   }
-  if ($dispatch -and $Role -eq 'implement' -and (-not $processStarted -or $process.HasExited)) {
+  if ($dispatch -and $Role -eq 'implement' -and $processGone) {
     try { Invoke-CcxLocked { param($state) $state.tasks[$TaskId].writing.Remove($runKey) } | Out-Null } catch { Write-Output "ccx bookkeeping failed: $(Protect-CcxText $_.Exception.Message)" }
   }
   if ($eventsStream) { $eventsStream.Dispose() }
