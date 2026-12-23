@@ -23,7 +23,7 @@ Crucible lets Claude, Codex, and Gemini work on the same repository without step
 ## What keeps it safe
 
 - **Only ccx accepts work.** `ccx` (Crucible's control plane, which tracks ownership, checks, and approvals) is the only authority that can mark a task done. An agent claiming "done" is never enough by itself.
-- **Another agent checks the work.** Before `ccx` accepts a task, a different agent reviews it. Every implementation, refactor or docs task gets one on every class, including routine work, because no agent's own test run counts as a check.
+- **Another agent checks the work.** From normal class up, a different agent reviews the task before `ccx` accepts it. Implementation, refactor and docs tasks are reviewed on every class, routine work included.
 - **You approve outward and paid actions.** Pushing to GitHub, publishing, spending money or Higgsfield credits, and full machine access require your explicit yes—in chat to Claude (who records it with `ccx approve -Chat`) or in a terminal (the board shows the command). Obsidian never approves.
 - **Clear boundaries and privacy.** Gemini never authors or approves changes to its own routing or access rules. Private files (`nursing-a2/` and your workbook) are excluded and never sent to any AI provider.
 

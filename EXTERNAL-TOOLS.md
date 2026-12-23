@@ -269,7 +269,7 @@ OmO's profile, manifest, hook files, doctor and CLI startup checks pass. A fresh
 
 ## Rea (reverse engineering)
 
-Source: [morluto/rea](https://github.com/morluto/rea), MIT. Added 2026-10-28. Both project MCP configurations launch the same Windows stdio command:
+Source: [morluto/rea](https://github.com/morluto/rea), MIT. Added 2026-10-28. In Codex it is configured but off since 2026-12-23, because every run started it; for one run: `codex.cmd -c mcp_servers.rea.enabled=true`. Both project MCP configurations hold the same Windows stdio command:
 
 ```powershell
 npx.cmd --yes --package=node@24.22.1 --package=rea-agents@6.8.0 -- rea mcp
