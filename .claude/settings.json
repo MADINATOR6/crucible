@@ -14,6 +14,7 @@
     "netsuite-finance-analyst@synced": false,
     "pdf-viewer@synced": false,
     "productivity@synced": false,
+    "superpowers@synced": false,
     "zoom-plugin@synced": false
   },
   "permissions": {
@@ -39,6 +40,19 @@
       "mcp__higgsfield__show_generation_by_ids",
       "mcp__higgsfield__show_medias",
       "mcp__higgsfield__show_result"
+    ],
+    "deny": [
+      "mcp__Asana__*",
+      "mcp__bioRxiv__*",
+      "mcp__ChEMBL__*",
+      "mcp__Clinical_Trials__*",
+      "mcp__Figma__*",
+      "mcp__Health_Data_Avatar_HDA__*",
+      "mcp__Higgsfield_AI__*",
+      "mcp__Linear__*",
+      "mcp__Notion__*",
+      "mcp__Slack__*",
+      "mcp__alphaXiv__*"
     ]
   }
 }
