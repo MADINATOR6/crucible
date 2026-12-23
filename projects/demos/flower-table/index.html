@@ -235,7 +235,7 @@ footer{margin-top:22px;padding-top:12px;border-top:1.5px solid #161b4733;font-si
   <div id="card"><span id="from"></span><output id="msg" aria-live="off"></output></div>
   <div id="fix" hidden><span id="fix-text"></span><button class="link" id="fix-go">Take me there</button></div>
   <p id="eg">This is an example. Nothing in it is your choice yet.</p>
-  <p id="nobody">No name or phone in it yet. <button class="link" id="nobody-go">Add them</button></p>
+  <p id="nobody"><span>No name or phone in it yet.</span> <button class="link" id="nobody-go">Add them</button></p>
   <div class="go"><button id="share" hidden>Send to the florist</button><button id="copy">Copy</button></div>
   <p role="status" id="done"></p>
   <p class="fine" id="how"></p>
@@ -604,7 +604,7 @@ function render() {
   for (const k in S.on) { $('on-' + k).checked = S.on[k]; for (const e of [$('c-' + k), $('s-' + k)]) if (e) e.hidden = !S.on[k]; } for (const k in S.at) $('at-' + k).checked = S.at[k];
   for (const k in COUNT) { const e = $(k), n = whole(k); fill(e, S.n[k]); e.setAttribute('aria-invalid', !!wrong[k]); text($('e-' + k), wrong[k] || ''); e.previousSibling.disabled = !wrong[k] && (n === null || n <= COUNT[k][0]); e.nextSibling.disabled = n !== null && n >= COUNT[k][1]; }
   for (const k of ['tables', 'holes']) $('h-' + k).hidden = !S.on[k] || !!S.n[k].trim(); $('h-bouquets').hidden = !!(wrong.bridal || wrong.maids || whole('bridal') || whole('maids'));
-  if (!nothing()) text($('e-start'), ''); $('eg').hidden = S.kind !== 'example'; $('nobody').hidden = !!($('who-name').value.trim() || $('who-phone').value.trim());
+  if (!nothing()) text($('e-start'), ''); $('eg').hidden = S.kind !== 'example'; { const named = !!$('who-name').value.trim(); $('nobody').hidden = !!$('who-phone').value.trim(); text($('nobody').firstChild, named ? 'No phone number in it yet.' : 'No name or phone in it yet.'); text($('nobody-go'), named ? 'Add it' : 'Add them'); }
   fill($('budget'), S.budget); $('budget').setAttribute('aria-invalid', !!wrong.budget); text($('e-budget'), wrong.budget || ''); fill($('words'), S.words);
   $('msg').value = message(); text($('from'), who()); $('fix').hidden = !F.length; if (F.length) { text($('fix-text'), 'Before it goes out. ' + F[0][1]); $('fix-go').dataset.to = F[0][0]; } room();
 }
@@ -647,7 +647,7 @@ $('toast').lastElementChild.onclick = () => { if (undo) { S = undo; undo = null;
 $('strip').onclick = () => { $('stall').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); };
 
 /* ---------- it goes out from their own phone: Send opens the phone's share menu, else the messages app; Copy is always there ---------- */
-const goTo = k => { const e = $(k); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); }; $('fix-go').onclick = () => goTo($('fix-go').dataset.to); $('nobody-go').onclick = () => goTo('who-name');
+const goTo = k => { const e = $(k); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); }; $('fix-go').onclick = () => goTo($('fix-go').dataset.to); $('nobody-go').onclick = () => goTo($('who-name').value.trim() ? 'who-phone' : 'who-name');
 const stopped = () => {
   const F = faults(); if (F.length) { goTo(F[0][0]); return true; } if (!nothing()) return false;
   text($('e-start'), 'Your message is still empty. Choose at least one thing: a date, what the flowers are for, or your colours.'); text($('done'), $('e-start').textContent); goTo('day'); return true;

@@ -1366,7 +1366,7 @@ const fields = ['name', 'phone', 'place'].map(k => $('who-' + k));
 const who = () => fields.map(f => f.value.trim()).filter(Boolean).join(', ');
 const letter = () => (who() ? `From: ${who()}\n\n` : '') + message();
 fields.forEach((field, i) => {
-  field.addEventListener('input', () => { $('copied').textContent = ''; $('nobody').hidden = !!(fields[0].value.trim() || fields[1].value.trim()); });
+  field.addEventListener('input', () => { $('copied').textContent = ''; $('nobody').hidden = !!fields[1].value.trim(); $('nobody').textContent = fields[0].value.trim() ? 'No phone number in it yet.' : 'No name or phone in it yet.'; });
   field.addEventListener('keydown', e => {   // the keyboard's own Next leads through the three
     if (e.key !== 'Enter') return;
     e.preventDefault();

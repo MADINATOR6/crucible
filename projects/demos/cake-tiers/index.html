@@ -49,7 +49,7 @@ h1{font-size:clamp(46px,min(6.1vw,10.6vh),92px);color:var(--rasp);line-height:.9
 .tabs{display:none}.grp{border:0;margin:0;padding:0;min-width:0}.grp>legend,.grp>.cap{display:block;padding:0;margin:0 0 6px;font-size:14px;font-weight:700;line-height:1.2}
 .step{display:flex;align-items:center;height:48px;background:var(--cream);color:var(--deep);border-radius:24px}
 .step button{width:46px;height:48px;border:0;background:none;font:400 26px/1 var(--fat);color:var(--rasp);border-radius:24px}.step button:active{scale:.9}
-.step input{width:56px;height:44px;border:0;background:none;text-align:center;font:400 25px/1 var(--fat);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}
+.step input{width:56px;height:44px;border:0;background:none;text-align:center;font:400 25px/1 var(--fat);appearance:textfield;-moz-appearance:textfield}.step input.long{font-size:19px}.step input::-webkit-inner-spin-button{appearance:none}
 .pick{display:flex;gap:4px}.pick label{position:relative;display:grid;place-items:center;min-width:48px;height:48px;cursor:pointer}
 .pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 .shape i{display:block;width:29px;height:29px;border:3px solid var(--butter);pointer-events:none;transition:background .2s}.shape label:first-of-type i{border-radius:50%}.shape label:last-of-type i{border-radius:6px}.shape input:checked+i{background:var(--butter)}
@@ -339,10 +339,10 @@ const tierName = (i, n) => n === 1 ? 'Tier' : i === 0 ? 'Bottom tier' : i === n 
 
 function refresh() {
   const fit = tierCounts(), note = state.n !== 'auto' && !wished() ? ` ${NUM[state.n]} ${state.n === '1' ? 'tier does' : 'tiers do'} not suit this number. Your wish stays in the message.` : '';
-  const p = now = plan(); if (document.activeElement !== $('guests') || +$('guests').value === p.g) $('guests').value = state.asked || p.g;
+  const p = now = plan(), box = $('guests'); if (document.activeElement !== box) box.value = state.asked || p.g; box.classList.toggle('long', box.value.length > 3);   // while somebody types, the box is theirs
   options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], wished() ? state.n : 'auto');
   pull.setAttribute('aria-valuenow', p.g); pull.setAttribute('aria-valuetext', `${p.g} guests, ${plural(p.n, 'tier')}`); $('icingName').textContent = state.icing;
-  $('verdict').textContent = `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. ${state.asked ? `This picture goes from ${SAMPLE.min} to ${SAMPLE.max}. Your message says ${plural(state.asked, 'guest')}.` : `A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.`}${note}`;
+  $('verdict').textContent = `${state.asked ? `The picture ${state.asked > SAMPLE.max ? `stops at ${SAMPLE.max}` : `starts at ${SAMPLE.min}`}. Your message says ${plural(state.asked, 'guest')}.` : `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.`}${note}`;
   for (const b of document.querySelectorAll('.price')) b.textContent = money(p.price);
   tags.forEach((t, i) => { const on = i < p.n; t.l.hidden = !on; t.w.style.display = on ? '' : 'none'; if (!on) return; options(t.s, p.v.flavours.map((f, k) => [k, f[0]]), state.flavours[nook(i, p.n)]); t.small.innerHTML = `${p.tins[i]} cm, <i>serves </i>up to ${p.caps[i]}`; t.s.setAttribute('aria-label', `Flavour: ${tierName(i, p.n)}, ${p.tins[i]} cm, serves up to ${p.caps[i]}`); });
   L.write(); if (three) dress(p); wake();
@@ -401,7 +401,7 @@ const REST = -.45, turn = (to, how = PRESS) => { if (three) { three.yaw.set(to, 
 
 // ------------------------------------------------------------------ the hand
 let held = false, table = null, used = false;
-const set = g => { g = clamp(Math.round(g), SAMPLE.min, SAMPLE.max); if (g === state.g) return; if (three && !calm.matches) three.sway.v = clamp(three.sway.v + (g > state.g ? 1.1 : -1.1), -3.2, 3.2); state.g = g; refresh(); }, mySet = g => { state.asked = 0; set(g); refresh(); L.mine('guests'); }, typed = g => { set(g); state.asked = g === state.g ? 0 : g; refresh(); L.mine('guests'); };   // set: the page by itself. mySet, typed: the customer
+const set = g => { g = clamp(Math.round(g), SAMPLE.min, SAMPLE.max); if (g === state.g) return; if (three && !calm.matches) three.sway.v = clamp(three.sway.v + (g > state.g ? 1.1 : -1.1), -3.2, 3.2); state.g = g; refresh(); }, mySet = g => { state.asked = 0; set(g); refresh(); $('guests').value = state.g; L.mine('guests'); }, typed = g => { state.asked = 0; set(g); state.asked = g === state.g ? 0 : g; refresh(); L.mine('guests'); };   // set: the page by itself. mySet, typed: the customer
 const useIt = () => { if (used) return; used = true; hint.classList.add('off'); };
 function grip(e) {   // where the topper would stand on this screen for every number of guests: so it stays under the finger
   held = true; if (!three) return; const rows = []; for (let g = SAMPLE.min; g <= SAMPLE.max; g++) { const p = plan(g); aim(wish(p)); rows.push(S.where(0, topOf(p), -.1).y); } aim(three.view.x); for (let i = 1; i < rows.length; i++) rows[i] = Math.min(rows[i], rows[i - 1]);

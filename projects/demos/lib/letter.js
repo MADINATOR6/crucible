@@ -39,6 +39,7 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
   const dates = () => [...document.querySelectorAll('input[type=date]')], today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const judge = () => { for (const e of dates()) { if (e.min !== today()) e.min = today(); if (e.value) for (const t of ['input', 'change']) e.dispatchEvent(new Event(t)); } write(); };
   const bad = e => { const v = e.value, busy = document.activeElement === e; return v.length === 10 && v < today() && (v > '1000' || !busy) ? 'The day you picked has passed, so it is not in the message.' : !busy && (e.validity.badInput || v.length > 10) ? 'The date is only half typed, so it is not in the message.' : ''; };
+  let day = today(); addEventListener('click', () => { if (loaded && today() !== day) { day = today(); judge(); } }, true);   // left in view overnight, nothing wakes the page: the first tap, also the one on Send, asks for the date before the button answers
   // "Copied" must not outlive the message it was said about: an old copy may still say "no allergies"
   let took = null, old = false; const now = () => [draft, ...['name', 'phone', 'place'].map(k => $('who-' + k))].map(e => e?.value).join('\n'), said = [...document.querySelectorAll('[role=status]')].find(e => $('copy')?.compareDocumentPosition(e) & 4);
   for (const k of ['copy', 'share']) $(k)?.addEventListener('click', () => setTimeout(() => { took = now(); old = false; tell(); }));
@@ -53,7 +54,8 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     if (own.value.length >= own.maxLength) line('The box for your own words is full. What comes after that is not in the message.');
     if (fresh()) line('This is an example. Nothing in it is your choice yet.', keep.length && 'Keep what is shown', take);
     else { if (keep.length) line(`Shown, but not chosen by you, so not in the message: ${list(keep.map(k => `${parts[k].ask} (${shown(k)})`))}.`, keep.length > 1 ? 'Keep them' : 'Keep it', take); if (ask.length) line(`You can still add: ${list(ask.map(k => parts[k].ask))}.`); }
-    if ($('who-name') && !$('who-name').value.trim() && !$('who-phone')?.value.trim()) line('No name or phone in it yet.');
+    const empty = k => $('who-' + k) && !$('who-' + k).value.trim(), phone = $('who-phone') ? empty('phone') : true;
+    if (empty('name') && phone) line('No name or phone in it yet.'); else if (empty('phone')) line('No phone number in it yet.');
     paint();
   }
   function write() {
