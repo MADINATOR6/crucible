@@ -37,7 +37,7 @@ $previousLocation = Get-Location
 $lockStream = $null
 $ownsLock = $false
 $process = $null
-$processStarted = $false
+$processStarted = $false; $processGone = $true # Gone: none was started yet, or it ended or was stopped for sure.
 $timedOut = $false
 $eventsStream = $null
 $stderrStream = $null
@@ -235,6 +235,7 @@ try {
       if ($Role -eq 'implement' -or $task.status -eq 'planned') { Assert-CcxTaskOwnership -State $state -Task $task }
       $task
     }
+    $writer = $task.owner; $runKey = Split-Path $base -Leaf
     if (-not $PSBoundParameters.ContainsKey('TaskFile') -and $task.taskFile) {
       $taskPath = if ([IO.Path]::IsPathRooted($task.taskFile)) { $task.taskFile } else { Join-Path $root $task.taskFile }
       $taskPath = [IO.Path]::GetFullPath($taskPath)
@@ -401,9 +402,16 @@ try {
     $dispatch = Invoke-CcxLocked {
       param($state)
       $task = Get-CcxTask -State $state -Id $TaskId
+      # The route read the owner in between, so it can also have changed there and back.
+      if ($Role -eq 'implement' -and ($task.owner -ne $writer -or $decision.agent -ne $writer)) { throw (New-CcxError "The owner changed meanwhile (it was $writer): dispatch again." 7) }
       if ($task.status -eq 'planned') { Start-CcxTaskInState -State $state -Task $task }
       elseif ($Role -eq 'implement') { Assert-CcxTaskOwnership -State $state -Task $task }
-      if ($Role -eq 'implement') { $task.dispatches++ }
+      if ($Role -eq 'implement') {
+        $task.dispatches++
+        # The mark of this write run; Add-CcxFormerAuthor reads it. It goes when $processGone (finally, below).
+        if (-not $task.writing) { $task.writing = @{} }
+        $task.writing[$runKey] = $writer
+      }
       $now = Get-CcxNow
       $ladder = @($policy.effortLadder)
       $task.status = 'active'; $task.updated = $now
@@ -601,6 +609,7 @@ try {
   # Briefs are user inputs exempt from scope; snapshot them so a brief changed during this run is reported.
   $briefHashes = @{}
   foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $root 'tasks') -Recurse -Filter *.md -File -ErrorAction SilentlyContinue)) { $briefHashes['tasks/' + $file.FullName.Substring((Join-Path $root 'tasks').Length + 1).Replace('\', '/')] = (Get-FileHash -LiteralPath $file.FullName).Hash }
+  $processGone = $false
   [void]$process.Start()
   $processStarted = $true
   $process.StandardInput.Close()
@@ -629,6 +638,7 @@ try {
       }
     }
   }
+  $processGone = $true
   $code = $process.ExitCode
   # PS 5.1 would print the VoidTaskResult these return.
   [void]$eventsCopy.GetAwaiter().GetResult()
@@ -723,7 +733,7 @@ $sawErrorEvent = $false
   }
   if ($hasUsage) { Write-Output "Codex tokens: input=$inputTokens (cached=$cachedTokens) output=$outputTokens" }
   else { Write-Output 'Codex tokens: unknown (no turn.completed event)' }
-  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted)'
+  $limitPattern = 'hit your usage limit|Quota exceeded|usage not included|usage limit reached|hit your limit|RESOURCE_EXHAUSTED|quota (?:exceeded|exhausted)|(?:Individual|Third-party) quota reached'
   # A quota message counts only when the run did not finish: a Codex run that exited 0 with a completed turn
   # recovered, and must not mark the provider unavailable (Codex self-study, CODEX-UPGRADE-1). Only Codex's own
   # turn.completed proves it: Claude and agy report usage on failed results too (Codex review). A billing spend cap
@@ -825,15 +835,21 @@ $sawErrorEvent = $false
         # Every run's input version, output and verdict, so a cross-agent task keeps its whole trail.
         $task.runs = @(@($task.runs | Where-Object { $_ }) + @($dispatch.Clone()) | Select-Object -Last 20)
         if ($limitMessages.Count -gt 0) {
+          # Gemini says "Please retry in 15h22m7.08s", Antigravity "Resets in 26h30m9s": a time the reset parser accepts.
+          # Antigravity's Claude models have a weekly limit of their own ("Third-party quota reached"), but every agy
+          # limit is stored for the whole provider: their long reset would switch Gemini's own models off for days.
+          # ponytail: those keep the default hour; store them under a key of their own if the hourly retry bothers.
           $resetText = ''
-          foreach ($message in $limitMessages) {
-            if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
-          }
-          # Gemini says "Please retry in 15h22m7.08s": turn it into a time the reset parser accepts.
-          if (-not $resetText) {
+          if (-not (($providerName -eq 'gemini' -and $Model -like 'claude-*') -or ($limitMessages -join ' ') -match '(?i)third-party')) {
             foreach ($message in $limitMessages) {
-              if ($message -match '(?i)retry in (?:(\d+)h)?(?:(\d+)m)?' -and ($Matches[1] -or $Matches[2])) {
-                $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
+              if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
+            }
+            # At most 9999 hours and never "600ms": anything else keeps the default hour instead of stopping the bookkeeping.
+            if (-not $resetText) {
+              foreach ($message in $limitMessages) {
+                if ($message -match '(?i)\b(?:retry|resets) in (?:(\d{1,4})h)?(?:(\d{1,5})m(?!s))?(?:(\d{1,6})(?:\.\d+)?s)?' -and ($Matches[1] -or $Matches[2] -or $Matches[3])) {
+                  $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).AddSeconds([int]$Matches[3]).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
+                }
               }
             }
           }
@@ -878,7 +894,10 @@ $sawErrorEvent = $false
   elseif ($code -ne 6) { $code = 1 }
 } finally {
   if ($processStarted -and -not $process.HasExited) {
-    try { Stop-CodexTree $process } catch { Write-Output $_.Exception.Message; $code = 1 }
+    try { Stop-CodexTree $process; $processGone = $true } catch { Write-Output $_.Exception.Message; $code = 1 }
+  }
+  if ($dispatch -and $Role -eq 'implement' -and $processGone) {
+    try { Invoke-CcxLocked { param($state) $state.tasks[$TaskId].writing.Remove($runKey) } | Out-Null } catch { Write-Output "ccx bookkeeping failed: $(Protect-CcxText $_.Exception.Message)" }
   }
   if ($eventsStream) { $eventsStream.Dispose() }
   if ($stderrStream) { $stderrStream.Dispose() }

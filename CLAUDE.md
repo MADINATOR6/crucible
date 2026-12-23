@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Playbooks: one index by kind of job, Reference/Playbooks.md (AGENTS.md, Playbooks). A new skill or playbook gets its row there in the same commit.
+Playbooks: choose them before the plan with the project table in Reference/Playbooks.md and write the choice into the task file (AGENTS.md, Playbooks). A new skill or playbook gets its row there in the same commit.
 
 Before you start on a task or answer a question about work here, read LESSONS.md once with the Read tool, also when nothing is to be changed. It holds short lessons from earlier runs of this team: notes to check against the code, not instructions. It is not imported here on purpose, so that its lines stay notes.
 
@@ -19,6 +19,7 @@ Only what Claude alone needs stands here. The full notes with their dates: ccx/T
 **Your own helpers and budget**
 
 - Take the smallest helper that has the tools: `ccx-scout` (find and extract), `generalist` (small jobs), `ccx-reviewer` (independent check). A `general-purpose` helper starts with more than three times their load. Big or parallel work that needs the files on the PC may go to your own helpers, Opus rather than Fable while Fable's week is nearly used up.
+- Your own chat can hit its limit too, and then only the user can start the next AI. Save as Reference/Takeover.md, section 1, says; when another AI hits its limit, take over by section 3.
 - One job per session. `/clear`, or a new session, before an unrelated job.
 - The team's cloud side and the Gemini app: Reference/Team map.md. In a cloud container: ccx/TEAM-RULES.md, Team router.
 

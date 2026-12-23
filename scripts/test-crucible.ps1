@@ -156,7 +156,7 @@ if (kind === 'agy') {
     $r = Crucible @('new', '-Title', 'Write a guide!', '-Owner', 'gemini')
     Assert ($r.Code -eq 0) $r.Out
     $text = [IO.File]::ReadAllText((Join-Path $repo 'tasks/WRITE-A-GUIDE.md'), $utf8)
-    Assert ($text -match 'owner: gemini' -and $text -match 'type: source-research' -and $text -match '!\[\[Status/WRITE-A-GUIDE\]\]') 'brief content wrong'
+    Assert ($text -match 'owner: gemini' -and $text -match 'type: source-research' -and $text -match '!\[\[Status/WRITE-A-GUIDE\]\]' -and $text -match '(?m)^playbooks: \[\]') 'brief content wrong'
     $again = Crucible @('new', '-Title', 'Write a guide!')
     Assert ($again.Out.Trim() -eq 'tasks/WRITE-A-GUIDE-2.md') "second brief did not get a new id: $($again.Out)"
   }

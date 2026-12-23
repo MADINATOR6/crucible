@@ -73,7 +73,7 @@ A harness session that writes to the repository runs in a task-owned worktree wi
 ## Learned rules
 
 - Retain the animation production workflow (Veo prompts, Gemini references, shot timing, lessons) and apply it proactively so future animations are high quality with minimal user input.
-- Track AI usage limits and make sure the collaboration workflow keeps working when any AI reaches its limit.
+- When any AI hits its usage limit, another takes the job over: Reference/Takeover.md. Save after every finished item: at the limit you cannot.
 
 # Windows
 
@@ -91,8 +91,8 @@ After each commit to the base branch, Claude or the user runs `scripts\sync-mirr
 - **Claude Code** checks the plan against the code, writes the task file, implements code tasks, runs checks, accepts, commits, pushes and syncs. In media tasks it produces and reviews; it generates only when the user says so for that job.
 - **Gemini** (Antigravity `agy`, on the Google AI Pro plan) leads its own lanes and every task whose owner is `gemini`; it is the first fallback while Codex is at its limit. The Gemini app has its own allowance: plans, versions, second opinions, long public documents.
 - **Dots** (ChatGPT's always-on agent) builds large jobs and jobs that split into parallel parts. Claude writes the brief ([Reference/Dots.md](Reference/Dots.md), Building jobs), the user hands it over, and that is the approval for its `dot/` branches and one draft PR, nothing more. Claude joins and tests, Claude or Gemini reviews, Codex gives one short check per finished change. Dots stays outside ccx: it never merges, publishes or approves, and no check or Done When item may depend on it.
-- **Owner wins:** a brief's `owner:` or `ccx task add -Owner` beats every default. `ccx task update -Owner <agent>` is a user handoff; at a usage limit ask the user before switching.
-- **Self-access rule:** no agent reviews, verifies or approves its own work or changes to its own access; ccx refuses it. Claude's: `.claude/`, `.mcp.json`. Codex's: `.codex/`, `scripts/codex.ps1`. Gemini's: `scripts/codex-dispatch.ps1`, `scripts/ccx-core.ps1`, `ccx/policy.json`, `GEMINI.md`, `.agents/`, `.gemini/`, `.agy/`, `.geminiignore`, `.claude/skills/` and Antigravity's other customization folders. So a change under `.claude/skills/` goes to Codex or the user. Any agent that did not write it may review shared wiring (the rest of `ccx/`, AGENTS.md, CLAUDE.md, HANDOFF.md, `scripts/crucible.ps1`).
+- **Owner wins:** a brief's `owner:` or `ccx task add -Owner` beats every default. `ccx task update -Owner <agent>` is a user handoff. At a usage limit the stand-in from Reference/Takeover.md goes on without asking and says so (user request, 2026-12-23); paid work, risky changes and private files wait for the user.
+- **Self-access rule:** no agent reviews, verifies or approves its own work, a task it wrote part of as an earlier owner, or changes to its own access; ccx refuses it. Claude's: `.claude/`, `.mcp.json`. Codex's: `.codex/`, `scripts/codex.ps1`. Gemini's: `scripts/codex-dispatch.ps1`, `scripts/ccx-core.ps1`, `ccx/policy.json`, `GEMINI.md`, `.agents/`, `.gemini/`, `.agy/`, `.geminiignore`, `.claude/skills/` and Antigravity's other customization folders. So a change under `.claude/skills/` goes to Codex or the user. Any agent that did not write it may review shared wiring (the rest of `ccx/`, AGENTS.md, CLAUDE.md, HANDOFF.md, `scripts/crucible.ps1`).
 - **Who gets which job:** [Reference/Team map.md](Reference/Team%20map.md). Read it before you hand out work; add a Measured line when a run shows how well an AI does something.
 - The user writes briefs, answers and owner switches in Obsidian. Agents never write `Status/`.
 - Any agent may do a trivial task directly. Never have two agents solve the same problem.
@@ -109,7 +109,7 @@ After each commit to the base branch, Claude or the user runs `scripts\sync-mirr
 
 One per task. The mode decides who commits and pushes.
 
-- **Dispatch (default):** Codex plans and verifies, Claude saves the checked plan as the task file (default TASK.md), implements and commits. Codex never edits, stages or commits in this flow.
+- **Dispatch (default):** Codex plans and verifies, Claude saves the checked plan as the task file (default TASK.md), implements and commits. Codex never edits, stages or commits here; in a takeover it may edit.
 - **Parallel:** separate tasks at once, each in its own worktree on its own branch (`claude/<task>`, `codex/<task>`). Commit only there, never to the base branch; never edit TASK.md there or files another task owns. Hand off only committed work, with a note in `handoffs/`. Claude reviews and merges unless the user says otherwise.
 
 # Routing
@@ -127,7 +127,7 @@ ccx serves all three agents. State: `ccx status` (unattended: `-Brief`); stack: 
 
 - **Task lifecycle:** register non-trivial work with `task add` (type, class, risk, owner, every file it owns, task file) → `codex-dispatch.ps1 -TaskId <id>` routes model and effort and enforces ownership, budget and retry caps → `verify -TaskId` → `task review` by another agent → `task done`, which refuses unverified or unreviewed work.
 - **Permission levels:** autonomous: L0 read, L1 project write, L2 local build, test or dispatch. Logged: L3 branch, worktree, local commit or merge, dependency, mirror sync. Approval: L4 push, PR, remote merge or delete, messages, publishing, paid actions, Codex full access. L5 production, credentials, security settings, force-push, history rewrite and irreversible migrations need the user at an interactive console. Run `ccx gate -Action <action>` before any L4 or L5 action. Broad machine access is never authorisation.
-- **Caps:** at most two review cycles and two architecture challenge rounds, then decide on evidence or ask the user. A route of `defer` means Codex is at its limit: do non-Codex work. `surface` means stop and ask.
+- **Caps:** at most two review cycles and two architecture challenge rounds, then decide on evidence or ask the user. A route of `defer` means no automatic stand-in is left: Reference/Takeover.md. `surface` means stop and ask.
 - **Cloud runs:** in a cloud container every Codex or agy run goes through `node scripts/team-route.mjs run`, and every slice through its gate; its records are evidence, ccx still approves done. Before the first one: TEAM-RULES, Team router. Cold start: `Reference/Setup.md`; limits: `Reference/Cloud device.md`.
 - Never put secrets in task specs, notes, state or telemetry. Paths in `privacy.excludePaths` are never read or scanned.
 
@@ -202,12 +202,12 @@ Log real friction in FRICTION.md: date, symptom, cost, fix proposal, count. Coun
 
 # Playbooks
 
-[Reference/Playbooks.md](Reference/Playbooks.md) lists every guide by kind of job (user request, 2026-12-23). When a job starts, take the one that fits and read only that. What a job taught goes where the index's last section says, inside your write allowlist, otherwise into your report; a new playbook gets a row there.
+Every project starts by choosing its playbooks. The table "From a project to its playbooks" in [Reference/Playbooks.md](Reference/Playbooks.md) names the main one, the helpers and the one that only looks right. Before the plan, write them into the task file or brief with the reason (`Playbooks:`): one main, at most two helpers, or none. Read the main one before you start, a helper at its step, no others. The report says what they lacked. What a job taught goes where the index's last section says if your write allowlist has it, else into the report; a new playbook gets a row there.
 
 # Unattended Sessions
 
 - MEMORY.md holds the state: read it first, update it at every task boundary and at least every 30 minutes. When stopping, write HANDOFF-REPORT.md: state, what MEMORY.md lacks, exact next steps. Stop after 4 hours of work, or when the queue is done or only blocked items remain.
-- **Launcher exit 4** is a usage limit: note the reset time if given, otherwise UNKNOWN, and do other work meanwhile. Exit 4 with `TRANSIENT PROVIDER FAILURE` uses no attempt and records no reset: review what the run left, then dispatch again.
+- **Launcher exit 4** is a usage limit: note the reset time if given, otherwise UNKNOWN, then Reference/Takeover.md. Exit 4 with `TRANSIENT PROVIDER FAILURE` uses no attempt and records no reset: review what the run left, then dispatch again.
 - **Exit 5, `STALLED:`** means a run was silent for 20 minutes and was stopped; its edits are kept for review. Never launch an agent bare with no time limit: ad-hoc runs outside ccx go through `scripts\agent-run.ps1 -Agent agy|codex|claude`. Give every shell command a time limit; stop and report one still running after 10 minutes.
 - When an implementer fails a task twice, stop and ask the user (Failure Handling). Usage-limit exits never count as failures. The rest: TEAM-RULES, Unattended sessions.
 
