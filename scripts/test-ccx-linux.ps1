@@ -324,6 +324,10 @@ try {
             Assert ((Protect-CcxText ($t + ('a' * 20))) -ceq '[REDACTED]') '20 characters were missed'
             Assert ((Protect-CcxText ($t + ('a' * 19))) -ceq ($t + ('a' * 19))) '19 characters were taken for a token'
         }
+        # Packed data (base64) holds 1// by chance: with 64 of its characters and a + or / before it, it is no token.
+        $packed = ('Ab9/' * 16) + '+1' + '//' + ('D' * 30)
+        Assert ((Protect-CcxText $packed) -ceq $packed) 'packed data was taken for a token'
+        Assert ((Protect-CcxText $packed.Substring(1)) -ceq ($packed.Substring(1, 64) + '[REDACTED]')) 'a token after a short run was missed'
         # Fix round 2 (Codex's review 2): .NET's \s lacks U+FEFF, which JavaScript's has, so the policy spells out the union of both;
         # and the quoted key runs before the bare tokens, so the key goes with its token.
         $k = '"pass' + 'word":'
@@ -334,6 +338,10 @@ try {
         $bt = [string][char]96
         Assert ((Protect-CcxText ('{' + $k + '"abc' + $bt + 'defg"}')) -ceq '{[REDACTED]') 'a value with a backtick was missed'
         Assert ((Protect-CcxText ('{' + $k + '"' + $bt + '\"' + ('b' * 10) + '"}')) -ceq '{[REDACTED]') 'a backtick hid the escape after it'
+        # Codex's review 10: a line that ends inside another field takes the line with that field's value along.
+        foreach ($gap in ":`n", "`n:", " `r`n`t: `r`n") {
+            Assert ((Protect-CcxText ('{' + $k + '"abcdefgh","client_' + 'secret"' + $gap + '"' + ('i' * 9) + "`"}`nnext")) -ceq "{[REDACTED]`nnext") 'a second value on the next line stayed'
+        }
         $compare = 'const a = "pass' + 'word" ===fieldName;'
         Assert ((Protect-CcxText $compare) -ceq $compare) 'a strict comparison was taken for a secret'
         $old = [Threading.Thread]::CurrentThread.CurrentCulture

@@ -121,6 +121,7 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
     ...[ya, rt].flatMap((t) => [5, 30].map((n) => [`${t}${'a'.repeat(n)}-AKIA${'B'.repeat(16)}-mid-AKIA${'C'.repeat(16)}-tail`, S])),
     // Codex's review 7: the piece may stand at the token's start; and a token is 20 characters long or more.
     ...[ya, rt].flatMap((t) => [[`${t}AKIA${'B'.repeat(16)}-tail`, S], [`${t}AKIA${'B'.repeat(16)}-AKIA${'C'.repeat(16)}-tail`, S], [t + 'a'.repeat(20), S]]),
+    ...['+', '/', `${'c'.repeat(63)}/`, `${'c'.repeat(64)}=`].map((p) => [p + rt + 'D'.repeat(30), p + S]), // no long run of packed data before it
     [`"${pw}":=${'n'.repeat(10)}`, S], // `:` with `=` after it is no comparison
     ['\u00e9' + ya + 'a0' + 'B'.repeat(30), '\u00e9' + S], // a letter glued in front, which .NET's \b counts as a word character
     [`"${pw}": ${'n'.repeat(10)}`, S], // an unquoted value runs to the next white space
@@ -140,9 +141,20 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   assert.equal(core.redactText(`${ya}${'a'.repeat(5)}-${phone.replace(' ', '')}-tail`, root), S, 'a phone-shaped piece inside a token');
   // The end of the line is a line break: the next line is untouched.
   assert.equal(core.redactText(`${q(pw, 'abcdefghij')}\nnext line`, root), `${S}\nnext line`);
+  // Codex's review 10: unless the line ends inside another field, whose value stands on a later line; that line goes too.
+  const v2 = 'i'.repeat(9);
+  for (const [text, want] of [
+    [`{"${pw}":"abcdefgh","${sec}":\n"${v2}"}\nnext`, `{${S}\nnext`], [`{"${pw}":"abcdefgh","${sec}"\n  : "${v2}"}\nnext`, `{${S}\nnext`],
+    [`{"${pw}":"abcdefgh","${sec}" \r\n\r\n\t:\r\n\r\n "${v2}"}\r\nnext`, `{${S}\r\nnext`], [`@{ '${pw}'='abcdefgh';'${sec}' = \n'${v2}' }\nnext`, `@{ ${S}\nnext`],
+    [`{"${pw}":"abcdefgh","${sec}":\n"${v2}","pwd":\n"${v2}"}\nnext`, `{${S}\nnext`], // one after the other
+    [`{"${pw}":{ "pwd" :\n"${v2}"}}\nnext`, `{${S}\nnext`], [`"${pw}": 'ab"pwd":\n"${v2}"\nnext`, `${S}\nnext`], // the colon is the eighth character
+    [`{"${pw}":"abcdefgh"\n,"name":"x"}`, `{${S}\n,"name":"x"}`], // a quote at the end of the line, with no value to follow
+  ]) assert.equal(core.redactText(text, root), want, JSON.stringify(want));
   const clean = [q(key('access', 'token'), ''), q(key('access', 'token'), 'short'), q(key('access', 'token'), S), q(key('access', 'token'), '[REDACTED]'),
     `{${q('pwd', '[REDACTED:email]')}}`, `tokens start with ${ya} and end`, q('tokens', 'v'.repeat(12)), `'${['p', 'wd'].join('')}': ${'u'.repeat(7)}`,
     q(key('access', 'token'), '[REDACTED:phone]'), `'${pw}': '' # a comment that runs on for a while`, `{"${pw}": "", "x": "a longer value"}`,
+    // Packed data (base64) holds 1// by chance, as projects/demos/dent-map/car.js does: 64 of its characters and + or / before it.
+    `${'Ab9/'.repeat(16)}+${rt}${'D'.repeat(30)}`, `${'x'.repeat(80)}/${rt}${'D'.repeat(30)}`,
     `"${pw}": [REDACTED:secret],`, `${ya}[REDACTED]`, `${rt}[REDACTED:secret]`, ya + 'a'.repeat(19), rt + 'a'.repeat(19),
     // Codex's review 4: a strict comparison, and an empty or short triple-quoted value before another field.
     `const a = "${pw}" ===fieldName;`, `const a = "${pw}" == fieldName;`, `{"${pw}": ${tq}${tq}, "x": "a longer value"}`, `{'${pw}': ${"'".repeat(6)}, 'x': 'a longer value'}`,
