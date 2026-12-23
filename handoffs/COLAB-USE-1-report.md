@@ -27,13 +27,20 @@ Fix round 1 (Codex's review 1, handoffs/COLAB-USE-1-review-1.md on the integrati
 9. An archive that holds a link is refused.
 10. The checkpoint and result folders must be two folders of their own in the job's folder.
 
-Fix round 2 (Codex's review 2, handoffs/COLAB-USE-1-review-2.md: five High, all fixed; each defect put back makes a test fail). Not checked again: the cap of two review cycles is used up.
+Fix round 2 (Codex's review 2, handoffs/COLAB-USE-1-review-2.md: five High, all fixed; each defect put back makes a test fail):
 
 1. Only a checkpoint this job fetched from Colab goes up again. A run on this computer no longer vouches for what lies in the folder, and neither does another job's list.
 2. The helper that packs and unpacks runs from the copy that was checked, not from the file in the repository.
 3. A dead run's session is counted from the moment it was asked for until it is certainly gone. A server count of no active sessions settles a start nobody saw answered only an hour later. The machine now ends itself within the time the cap buys.
 4. The note of an open session names its job; another job in the same folder neither settles nor removes it.
 5. The approval covers every line of the job's file, so also the number of tries.
+
+Fix round 3 (Codex's review 3, handoffs/COLAB-USE-1-review-3.md, on the owner's yes past the cap: 2 Medium, both fixed):
+
+1. The job's time limit and the machine's own release are moments on the clock, so the time spent on uploading and starting counts too; before, both counted from the job's start and could end that much later.
+2. A call that gets less than its usual time gets a whole number of milliseconds. Node refused a fraction, so with little left of the cap the session opened and the attempt failed.
+
+GUARD-FIXES-1's fix round 3 is joined in.
 
 INTENT: a job that ran partly on this computer stops before it opens a Colab session, until its checkpoint folder is moved away; before, that checkpoint went up. The off-switch test now checks both. An approval in the old form (without `maxUnits` and `spec`) no longer opens Colab. `maxAttempts` 0 is refused; it used to mean 4. High-memory jobs do not run on Colab until somebody has measured their price.
 

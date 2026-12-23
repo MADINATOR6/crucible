@@ -83,7 +83,8 @@ def unpack(folder, parts, target):
 
 
 def job(spec):
-    began = time.time()
+    # By the clock too: the upload and the start before this took time from the same allowance.
+    ends = min(time.time() + spec['deadline_seconds'], spec['deadline_at'])
     env = {k: v for k, v in os.environ.items() if not k.startswith('CRUCIBLE_VM_')}
     steps = [[sys.executable, os.path.join(VM, 'job.py')] + spec['argv']]
     if spec['packages']:
@@ -91,7 +92,7 @@ def job(spec):
     for step in steps:
         child = subprocess.Popen(step, cwd=VM, env=env, start_new_session=True)
         try:
-            code = child.wait(timeout=max(1, spec['deadline_seconds'] - (time.time() - began)))
+            code = child.wait(timeout=max(1, ends - time.time()))
         except subprocess.TimeoutExpired:
             os.killpg(child.pid, signal.SIGKILL)
             child.wait()
@@ -102,9 +103,9 @@ def job(spec):
     return 0
 
 
-def stay(spec, used):
-    """Seconds the machine waits after the job for its results to be fetched."""
-    return max(0, min(900, spec.get('release_seconds', 0) - used))
+def stay(spec, now):
+    """Seconds the machine waits after the job for its results to be fetched, never past the time the unit cap buys."""
+    return max(0, min(900, spec.get('release_at', 0) - now))
 
 
 def main(mode):
@@ -129,7 +130,7 @@ def main(mode):
             print('PART %s %s' % (name, digest))
         print('CRUCIBLE_STATE=packed')
     elif mode == 'job':
-        began, spec = time.time(), {}
+        spec = {}
         try:
             with open(os.path.join(VM, 'job.json'), encoding='utf-8') as handle:
                 spec = json.load(handle)
@@ -139,7 +140,7 @@ def main(mode):
             code = 71
         print('CRUCIBLE_EXIT=%d' % code, flush=True)
         if VM == '/content':
-            time.sleep(stay(spec, time.time() - began))
+            time.sleep(stay(spec, time.time()))
             from google.colab import runtime  # only on Colab
             runtime.unassign()
     else:

@@ -79,7 +79,7 @@ const spentOn = (id, root) => ledger(root).filter((r) => r.kind === 'usage' && r
 // The CLI repeats a start that timed out, 3 times by default (colab_cli/client.py, assign). A clear refusal at the end could
 // then hide a first start that is still under way, so here one `new` is one request.
 const colab = (args, { timeoutSec = 600 } = {}) => {
-  const r = spawnSync(COLAB, args, { encoding: 'utf8', timeout: timeoutSec * 1000, env: { ...process.env, COLAB_CLI_ASSIGN_RETRIES: '0' } });
+  const r = spawnSync(COLAB, args, { encoding: 'utf8', timeout: Math.max(1, Math.floor(timeoutSec * 1000)), env: { ...process.env, COLAB_CLI_ASSIGN_RETRIES: '0' } });
   return { ok: r.status === 0, code: r.status, out: (r.stdout || '') + (r.stderr || ''), error: r.error ? String(r.error.message) : null };
 };
 export function colabAvailable() {
@@ -224,7 +224,7 @@ async function colabAttempt(spec, root, { gpu, session, failAt, allowed, hash })
     const up = (file, name) => ask(['upload', '-s', session, file, `/content/${name}`], 300).ok;
     if (!up(driver, 'vm.py')) return lost('upload failed');
     for (const [name] of parts) if (!up(join(move, name), name)) return lost('upload failed');
-    writeFileSync(join(move, 'job.json'), JSON.stringify({ argv, packages: e ? [...e.packages, ...(e.gpuPackages || [])] : [], parts, deadline_seconds: Math.max(1, Math.floor(limit - spent())), release_seconds: Math.max(1, Math.floor(limit + RESERVE - spent())) }));
+    writeFileSync(join(move, 'job.json'), JSON.stringify({ argv, packages: e ? [...e.packages, ...(e.gpuPackages || [])] : [], parts, deadline_seconds: Math.max(1, Math.floor(limit - spent())), deadline_at: (t0 + limit * 1000) / 1000, release_at: (t0 + (limit + RESERVE) * 1000) / 1000 }));
     if (!up(join(move, 'job.json'), 'job.json')) return lost('upload failed');
     if (!/^CRUCIBLE_STATE=started\s*$/m.test(run('start', Object.entries(spec.env || {}).map(([k, v]) => `${k}=${process.env[v.slice(1)] || ''}`)).out)) return lost('the job did not start on the Colab machine');
     for (let silent = 0, saved = Date.now(); ;) {
