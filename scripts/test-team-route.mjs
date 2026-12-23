@@ -142,6 +142,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   // Codex's review 11: a text that runs on for millions of lines is redacted and scanned, not refused with a stack error.
   const long = `"${pw}":"abcdefgh",${':\n'.repeat(2e6)}`;
   assert.ok(core.redactText(long, root).startsWith(S)); assert.ok(guard.scanText(long, root).some((h) => h.kind === 'secret'));
+  // Codex's review 12: ordinary fields whose values stand on the next line do not use the limit up before a second secret.
+  const far = `{"${pw}":"abcdefgh"${',"note":\n"ordinary"'.repeat(20000)},"${sec}":\n"${'i'.repeat(9)}"}\nnext`;
+  assert.equal(core.redactText(far, root), `{${S}\nnext`);
   // The end of the line is a line break: the next line is untouched.
   assert.equal(core.redactText(`${q(pw, 'abcdefghij')}\nnext line`, root), `${S}\nnext line`);
   // Codex's review 10: unless the line ends inside another field, whose value stands on a later line; that line goes too.
