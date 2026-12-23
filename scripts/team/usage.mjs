@@ -482,6 +482,8 @@ export function preflight({ taskClass, priority = 'P1', estimatedCostUsd = 0 }, 
 const pct = (x) => (x == null ? 'unknown' : `${Math.round(x * 100)}%`);
 
 // ---- forecasts ------------------------------------------------------------------------------------------------------
+// Two readings closer than this say nothing about the next days: 1% in 27 seconds would read as 133% an hour.
+const FORECAST_MIN_SPAN = hours(1);
 export function forecast(meterId, rows, q, at = now()) {
   const s = meterStatus(meterId, rows, q, at);
   if (s.used == null) return { id: meterId, used: null, ratePerHour: null, note: 'no reading or limit: no forecast' };
@@ -492,7 +494,8 @@ export function forecast(meterId, rows, q, at = now()) {
   let pts = readings.map((r) => ({ t: obsTime(r), u: r.used_fraction })).sort((a, b) => a.t - b.t);
   for (let i = pts.length - 1; i > 0; i--) if (pts[i].u < pts[i - 1].u) { pts = pts.slice(i); break; }
   let rate = null;
-  if (pts.length >= 2 && pts[pts.length - 1].t > pts[0].t) rate = Math.max(0, (pts[pts.length - 1].u - pts[0].u) / ((pts[pts.length - 1].t - pts[0].t) / hours(1)));
+  const spanned = pts.length >= 2 && pts[pts.length - 1].t - pts[0].t >= FORECAST_MIN_SPAN;
+  if (spanned) rate = Math.max(0, (pts[pts.length - 1].u - pts[0].u) / ((pts[pts.length - 1].t - pts[0].t) / hours(1)));
   else if (meter.limit && meter.unit !== 'fraction') {
     const from = at.getTime() - days(7);
     const units = rows.filter((r) => r.quota_meter === meterId && r.kind === 'usage' && Date.parse(r.timestamp) >= from).reduce((x, r) => x + (r.units || 0), 0);
@@ -507,7 +510,7 @@ export function forecast(meterId, rows, q, at = now()) {
   const gate = thresholdsOf(meter, q).gate;
   let hoursToGate = null;
   if (rate && rate > 0 && s.used < gate) { hoursToGate = (gate - s.used) / rate; if (resetAt && at.getTime() + hours(hoursToGate) > resetAt) hoursToGate = null; }
-  return { id: meterId, used: s.used, ratePerHour: rate == null ? null : round(rate), at24h: project(24), at72h: project(72), at7d: project(168), hoursToGate: hoursToGate == null ? null : Math.round(hoursToGate * 10) / 10, resetsAt: s.resetsAt, basis: pts.length >= 2 ? `${pts.length} readings` : 'usage rows, last 7 days' };
+  return { id: meterId, used: s.used, ratePerHour: rate == null ? null : round(rate), at24h: project(24), at72h: project(72), at7d: project(168), hoursToGate: hoursToGate == null ? null : Math.round(hoursToGate * 10) / 10, resetsAt: s.resetsAt, basis: spanned ? `${pts.length} readings` : rate != null ? 'usage rows, last 7 days' : 'readings less than an hour apart: no forecast yet' };
 }
 
 // ---- alerts ---------------------------------------------------------------------------------------------------------

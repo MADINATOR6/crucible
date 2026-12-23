@@ -1,9 +1,9 @@
 // Operations: jobs as events, heartbeats, the watcher tick, the meta-watcher, the kill switch, branch hygiene, PR text.
-import { existsSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { scanText } from './guard.mjs';
 import { join } from 'node:path';
-import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, gitLine, correlationId, sha256, rid } from './core.mjs';
+import { ROOT, readEvents, writeEvent, killState, now, hours, days, tryGit, gitLine, gitNames, correlationId, sha256, rid } from './core.mjs';
 import { registry, policy, conflicts, staleness } from './route.mjs';
 import { usageAlerts, pollAgy, pollCodex, pollGithub, reconcile, ledger, quotas, ownerRejects } from './usage.mjs';
 import { reflect, integrity } from './learn.mjs';
@@ -157,6 +157,15 @@ export function meta(root = ROOT, at = now()) {
   return { ok: !silent, lastWatcher: last?.at || null, minutes: age == null ? null : Math.round(age) };
 }
 
+// Whether git gives a changed file back as it stands on the disk: what git stores of it, checked out again, is compared
+// with its bytes. A CRLF file under "text eol=lf" comes back with LF; one under autocrlf comes back as it was.
+function sameBytes(f, cwd) {
+  const st = lstatSync(join(cwd, f), { throwIfNoEntry: false }); if (!st?.isFile()) return true; // deleted, a link or a folder: no filter runs
+  const stored = tryGit(['hash-object', '-w', '--', f], cwd); if (!stored.ok) return false;
+  const back = tryGit(['cat-file', '--filters', `--path=${f}`, stored.out.trim()], cwd, { buffer: true });
+  return back.ok && back.out.equals(readFileSync(join(cwd, f)));
+}
+
 // ---- handoff: a rerouted job resumes from a checkpoint, never from scratch -------------------------------------------------
 // The failing worker's state is written down (branch, head, files touched, uncommitted work as a patch, open questions, the
 // last passing command); the receiving worker confirms it before the run hook lets it start. git runs in the job's own
@@ -177,15 +186,16 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
   // team/ holds the team's own state (events, approvals, handoffs, logs), never a job's work.
   const work = (p) => p && !p.startsWith('team/');
   // Names come NUL-separated, never quoted, so one git would quote (docs/café.md) goes back to git as it is.
-  const touched = mb ? raw(['diff', '--name-only', '-z', mb, 'HEAD']).split('\0').filter(work) : [];
-  const st = raw(['status', '--porcelain=v1', '-z', '--untracked-files=all']).split('\0'); const uncommitted = [];
+  const names = (args, env) => gitNames(raw(args, env, true));
+  const touched = mb ? names(['diff', '--name-only', '-z', mb, 'HEAD']).filter(work) : [];
+  const st = names(['status', '--porcelain=v1', '-z', '--untracked-files=all']); const uncommitted = [];
   for (let i = 0; i < st.length; i++) { if (st[i].length < 4) continue; uncommitted.push(st[i].slice(3)); if (/[RC]/.test(st[i].slice(0, 2))) uncommitted.push(st[++i]); } // a rename names its old path next
   let patch = null, patchSha256 = null;
   if (uncommitted.some(work)) {
     // New files go into a throwaway copy of the index as intent-to-add, so one git diff against HEAD holds every change
     // under the name git itself writes: a file named "-" is a file (git diff --no-index read it as stdin), and a path is
     // from the top of the checkout. The real index is never touched.
-    const untracked = raw(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(work);
+    const untracked = names(['ls-files', '--others', '--exclude-standard', '-z']).filter(work);
     const index = join(tmpdir(), `team-handoff-${rid(4)}.index`); const env = { GIT_INDEX_FILE: index };
     let diff = Buffer.alloc(0), listed = new Set();
     try {
@@ -193,10 +203,12 @@ export function handoffWrite({ job, to, worktree = null, base = null, questions 
       if (existsSync(real)) copyFileSync(real, index); else g(['read-tree', 'HEAD'], env);
       if (untracked.length) g(['--literal-pathspecs', 'add', '--intent-to-add', '--', ...untracked], env);
       diff = raw(['diff', '--binary', 'HEAD', '--', '.', ':(exclude)team/'], env, true); // bytes: a Latin-1 file stays Latin-1
-      listed = new Set(raw(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], env).split('\0'));
+      listed = new Set(names(['diff', '--name-only', '-z', 'HEAD', '--', '.', ':(exclude)team/'], env));
     } finally { rmSync(index, { force: true }); }
     const lost = untracked.filter((f) => !listed.has(f));
     if (lost.length) throw new Error(`git wrote no patch for ${lost.join(', ')}: commit it to the job branch, then write the handoff`);
+    const changed = uncommitted.filter(work).filter((f) => !sameBytes(f, cwd));
+    if (changed.length) throw new Error(`git would not give back the same bytes for ${changed.join(', ')} (its line ends or a filter in .gitattributes): commit it to the job branch, which stores it as git does, then write the handoff`);
     // ponytail: one patch file, capped at 5 MB; a larger or binary-heavy worktree is committed to its branch instead.
     if (diff.length > 5e6) throw new Error('the uncommitted work is over 5 MB: commit it to the job branch, then write the handoff');
     if (scanText(diff.toString('utf8'), root).length) throw new Error('the uncommitted diff holds a secret or private data: it is not written down; clean it first');

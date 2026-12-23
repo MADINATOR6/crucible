@@ -1491,3 +1491,63 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   assert.deepEqual(views('claude_plan_limits', '2026-12-29T01:00:00Z'), { status: true, due: false, reconcile: true });
   assert.deepEqual(views('claude_plan_limits', '2026-12-27T23:00:00Z'), { status: false, due: false, reconcile: false });
 });
+
+// ---- Codex's sixth check (handoffs/BATCH-REVIEW-6-review.md) and the defects found beside it ----------------------------
+test('full access: a shell\'s input, a case in $(...), env -S and a NUL hide nothing; a comment or $(...) is no flag', () => {
+  const sh1 = (s) => ['bash', '-c', s];
+  for (const c of [sh1("bash <<< 'agy -p review'"), sh1("bash <<< 'gemini -y -p x'"), "bash <<< 'agy -p review'", sh1("sh <<'EOF'\nagy -p x\nEOF"), sh1('sh -s <<-E\n\tagy -p x\n\tE\necho hi'), sh1('cat <<E\n$(agy -p x)\nE'), sh1("echo 'agy -p x' | bash"), sh1("printf 'gemini -y' | sudo sh -s"),
+    sh1('echo "$(case x in x) agy -p review;; esac)"'), sh1('echo "$(case x in (x) case y in y) agy -p r;; esac;; esac)"'), sh1('echo "$(echo ")" ; agy -p x)"'), sh1('echo "$(echo a # )\n agy -p x)"'), sh1('echo "$(echo case; agy -p x)" ok'), sh1('echo `echo \\`agy -p x\\``'), sh1('true &&\n agy -p x'),
+    ['env', '-S', 'agy\\_-p\\_review'], ['env', '-iS', 'agy -p', 'x'], ['env', '--split-string=gemini\\_-y'], ['env', '-S', '"agy" -p x \\c --sandbox'], ['env', '-S', 'agy -p x # --sandbox'],
+    sh1("codex exec $'--yolo\\0x' -"), sh1("codex exec $'--yo'$'lo\\u0000x' -"), sh1('agy -p $(echo --sandbox)')]) assert.ok(guard.fullAccess(c), JSON.stringify(c));
+  for (const c of [sh1('agy --sandbox -p review # never use --yolo here'), 'agy --sandbox -p review # never use --yolo here', sh1('agy -p $(echo review) --sandbox'), 'agy -p `cat brief` --sandbox', sh1("agy -p x --sandbox <<'E'\nplease run agy -p y\nE"), sh1("cat > f <<'E'\n$(agy -p x)\nE"),
+    ['env', '-S', 'agy\\_-p\\_x\\_--sandbox'], sh1("echo 'agy -p x' | grep agy"), sh1("wc -c <<< 'agy -p x'"), 'agy --sandbox -p x$((1+2))']) assert.equal(guard.fullAccess(c), null, JSON.stringify(c));
+});
+test('gate: whether a verify command checks anything is what bash would run', () => {
+  const root = mkdtempSync(join(tmpdir(), 'team-verify-')); writeFileSync(join(root, 'REAL'), `#!/bin/sh\n: > '${root}/ran'\n`, { mode: 0o755 });
+  for (const c of ['! true && REAL; true', 'true ||\n REAL', '! false && REAL', 'exit 0 | REAL', 'exit 0 & REAL', 'false && true | REAL', '! (true) && REAL', '! (false) && REAL', '! true | false && REAL', '! false | true && REAL', '! (exit 1) && REAL', '(! true) && REAL', '! (! true || (true | true)) &&\nREAL',
+    'true &&\n\n# c\nREAL', 'bash -c "! true" && REAL', '! bash -c "false" && REAL', 'bash <<< "true"', 'bash <<< "REAL"', 'bash <<E\ntrue\nE', 'true $(REAL)', 'exit 1 | true && REAL', '! ! true && REAL', '(false && false) | REAL', '(true; exit 3; REAL) || true', '(exit 1) || REAL']) {
+    rmSync(join(root, 'ran'), { force: true }); spawnSync('bash', ['-c', c], { cwd: root, env: { ...process.env, PATH: `${root}:${process.env.PATH}` } });
+    assert.equal(gate.checksNothing(c), !existsSync(join(root, 'ran')), JSON.stringify(c));
+  }
+});
+test('report contract: a word before a user is no next owner, an empty "Next owner:" names nobody, "- Claude will run it" does', () => {
+  const reg = route.registry(REPO);
+  for (const u of ['browser smoke (logged-in user). Next owner:', 'browser smoke (logged-in user)', 'smoke (the admin user)', 'smoke (as owner). Next owner: -', 'smoke - Claude skill loading', 'smoke - user will see a popup']) assert.equal(gate.namesNextOwner(u, reg), false, u);
+  for (const u of ['browser smoke - Claude will run it', 'x - the owner must run test-ccx.ps1', 'x - Codex to rerun', 'the PC suites (Windows only; the owner)', 'x (next owner Claude)', 'x (for the owner)']) assert.equal(gate.namesNextOwner(u, reg), true, u);
+});
+test('handoff: a name that is no UTF-8 and a file whose bytes git would change stop it, instead of losing work', { skip: process.platform !== 'linux' }, () => {
+  const root = fixture(); ops.addJob({ job: 'H-20', worker: 'antigravity-cli', owns: ['docs/'] }, root); const write = () => ops.handoffWrite({ job: 'H-20', to: 'claude-code-cloud' }, root);
+  // Two new files, named by the byte e9 and by ef bf bd, were both read as the second name, and the first was lost.
+  const odd = Buffer.concat([Buffer.from(root + '/'), Buffer.from([0xe9])]); writeFileSync(odd, 'one\n'); writeFileSync(join(root, '\ufffd'), 'two\n');
+  assert.throws(write, /not UTF-8/); rmSync(odd); assert.deepEqual(write().uncommitted, ['\ufffd']); rmSync(join(root, '\ufffd'));
+  // The gate's list of changed files comes from the same kind of names.
+  const base = sh(root, ['rev-parse', 'HEAD']); writeFileSync(odd, 'one\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'odd']); assert.throws(() => gate.changedFiles(base, 'HEAD', root), /not UTF-8/);
+  sh(root, ['reset', '-q', base]); rmSync(odd);
+  writeFileSync(join(root, '.gitattributes'), '*.txt text eol=lf\n*.win text eol=crlf\n'); sh(root, ['add', '.gitattributes']); sh(root, ['commit', '-q', '-m', 'attributes']);
+  writeFileSync(join(root, 'notes.txt'), Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a])); assert.throws(write, /same bytes for notes\.txt/);
+  // CRLF that git gives back as it was is no loss; nor is a plain LF file under the same rule.
+  writeFileSync(join(root, 'notes.txt'), 'plain\n'); writeFileSync(join(root, 'a.win'), 'crlf\r\n');
+  const h = write(); assert.deepEqual([...h.uncommitted].sort(), ['a.win', 'notes.txt']);
+  rmSync(join(root, 'a.win')); rmSync(join(root, 'notes.txt')); sh(root, ['apply', join(root, h.patch)]); assert.equal(readFileSync(join(root, 'a.win'), 'utf8'), 'crlf\r\n');
+});
+test('redaction: without the pattern list nothing is written or passed', () => {
+  for (const text of [null, '{', '{"redaction":{}}', '{"redaction":{"patterns":[]}}']) {
+    const root = fixture(); const f = join(root, 'ccx', 'policy.json'); if (text === null) rmSync(f); else writeFileSync(f, text);
+    for (const run of [() => core.redactText('x', root), () => guard.scanText('x', root), () => core.writeEvent({ type: 'note', job: 'N-1' }, root)]) assert.throws(run, /secret patterns .* cannot be read/, String(text));
+    assert.equal(core.readEvents(root).length, 0);
+  }
+});
+test('forecast: readings less than an hour apart draw no line; an hour apart they do', () => {
+  const root = fixture(); const m = 'shared_chatgpt_codex_allowance'; const q = usage.quotas(root); const last = () => usage.forecast(m, usage.ledger(root), q, at('2026-12-21T06:30:00Z'));
+  reading(root, m, [{ bucket: 'secondary-10080m', used: 0.30 }], '2026-12-21T05:00:00Z'); reading(root, m, [{ bucket: 'secondary-10080m', used: 0.31 }], '2026-12-21T05:00:27Z');
+  assert.equal(last().ratePerHour, null); assert.equal(last().hoursToGate, null); assert.match(last().basis, /less than an hour apart/);
+  reading(root, m, [{ bucket: 'secondary-10080m', used: 0.32 }], '2026-12-21T06:00:00Z'); assert.equal(last().ratePerHour, 0.02); assert.equal(last().basis, '3 readings');
+});
+test('run: an agent finds the Colab login empty, and a program that is not there still fails to start', { skip: process.platform !== 'linux' || spawnSync('unshare', ['--mount', 'true']).status !== 0 }, () => {
+  const root = fixture(); at('2026-12-21T05:00:00Z'); const home = mkdtempSync(join(tmpdir(), 'team-home-')); const file = join(home, 'python_keyring', 'keyring_pass.cfg'); mkdirSync(dirname(file)); writeFileSync(file, 'a login');
+  const run = (job, ...cmd) => cli(root, ['run', '--job', job, '--agent', 'claude-code-cloud', '--class', 'claude_session', '--', ...cmd], { XDG_DATA_HOME: home });
+  const seen = join(root, 'seen'); const r = run('CL-1', 'sh', '-c', `cat '${file}' > '${seen}'; exit 0`); assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readFileSync(seen, 'utf8'), ''); assert.equal(JSON.parse(r.stdout).colabLogin, 'hidden'); assert.equal(readFileSync(file, 'utf8'), 'a login', 'the file itself is untouched');
+  assert.notEqual(run('CL-2', 'no-such-program').status, 0); assert.equal(core.readEvents(root).filter((e) => e.type === 'result' && e.job === 'CL-2').pop().spawned, false);
+  rmSync(file); assert.equal(JSON.parse(run('CL-3', 'true').stdout).colabLogin, 'none here');
+});

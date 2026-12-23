@@ -7,7 +7,7 @@ import { readFileSync, existsSync, readdirSync, mkdirSync, createWriteStream, wr
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
-import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId, tryGit } from './team/core.mjs';
+import { ROOT, loadConfig, readEvents, writeEvent, killState, now, correlationId, tryGit, withoutColabLogin } from './team/core.mjs';
 
 const HELP = {
   check: 'validate the registry, quotas, policy, job specs, the ledger and the experience store',
@@ -437,7 +437,7 @@ async function runHook(o) {
   const tokens = parseTokens(result.stdout);
   u.recordRun({ timestamp: startedAt, task_class: taskClass, agent_id: agent, task_id: job, phase: o.phase || 'build', correlation_id: cor, model_or_effort: o.model || null, runtime_seconds: result.seconds, tokens_in: tokens?.in ?? null, tokens_out: tokens?.out ?? null, tokens_source: tokens ? 'api' : null, status: result.outcome === 'success' ? 'success' : 'fail', headroom: Object.fromEntries(meters.map((m) => [m, { before: before[m] ?? null, after: after[m] ?? null }])), note: tokens?.note || null });
   if (result.outcome !== 'reauth') writeEvent({ type: 'job', job, status: result.outcome === 'success' ? 'review' : 'failed', reason: result.outcome === 'success' ? null : `${result.outcome} (exit ${result.code})`, correlation_id: cor });
-  out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, headroom: { before, after } });
+  out({ job, correlation_id: cor, outcome: result.outcome, exit: result.code, seconds: result.seconds, tokens, log: result.log, colabLogin: result.colabLogin, headroom: { before, after } });
   return result.outcome === 'success' ? 0 : result.outcome === 'killed' ? 3 : result.outcome === 'stalled' ? 5 : result.outcome === 'owner-approval' ? 6 : result.outcome === 'handoff' ? 7 : ['limit', 'transient', 'reauth'].includes(result.outcome) ? 4 : result.code || 1;
 }
 function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin }) {
@@ -454,7 +454,8 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
     // ponytail: a process that leaves the group (setsid, a daemon), and on Windows one whose parent has already ended,
     // keeps running; upgrade: a cgroup or a container per run.
     const posix = process.platform !== 'win32';
-    const child = spawn(cmd[0], cmd.slice(1), { cwd, env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'], detached: posix, windowsHide: true });
+    const { cmd: run, hidden } = withoutColabLogin(cmd);
+    const child = spawn(run[0], run.slice(1), { cwd, env: { ...process.env, TEAM_CORRELATION_ID: cor, TEAM_JOB: job }, stdio: ['ignore', 'pipe', 'pipe'], detached: posix, windowsHide: true });
     child.on('spawn', () => { spawned = true; });
     const killTree = (sig) => { if (!child.pid) return; try { if (posix) process.kill(-child.pid, sig); else spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* the group is gone */ } };
     const alive = () => { try { process.kill(-child.pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -494,7 +495,7 @@ function spawnWatched(cmd, { job, cor, cwd = process.cwd(), timeoutMin, idleMin 
       else if (code !== 0 && /usage limit|rate limit|quota (?:exceeded|exhausted)|limit reached|\b429\b/i.test(tail)) outcome = 'limit';
       else if (code !== 0 && /\b(50[0234]|529)\b|overloaded|at capacity|temporarily unavailable|ECONNRESET|ETIMEDOUT/i.test(tail)) outcome = 'transient';
       const reset = tail.match(/(?:resets?|try again)\s+(?:at|in)\s+([0-9T:\-.Z ]{10,30})/i);
-      resolve({ code: code ?? 1, outcome, seconds, stdout, spawned, log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
+      resolve({ code: code ?? 1, outcome, seconds, stdout, spawned, colabLogin: hidden == null ? 'none here' : hidden ? 'hidden' : 'readable by this run', log: log.replace(ROOT + '/', ''), resetAt: reset ? reset[1].trim() : null });
     });
   });
 }
