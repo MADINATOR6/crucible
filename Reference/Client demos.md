@@ -103,6 +103,7 @@ Learned while building the twelve, so that nobody pays for it twice:
    - Does it take reading to see what one can do?
 4. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
 5. Take the judge's pictures after the opening show has ended, and three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
+6. `node projects/demos/tools/truth.mjs <name>` uses the page like a customer and reads what it sends. Its few lines of data stand in the demo's `truth.json`. Then send a tester through it who did not build it.
 
 What the judge saw and the builders and their coordinator had not, on ten pages that had passed every check:
 
@@ -127,6 +128,16 @@ Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the f
 A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 
 **Send first, copy second.** On a phone the request leaves by one "Send" button that opens the phone's own share menu (`navigator.share`, else a text message with the words filled in); nothing goes anywhere until the customer presses send in their own app. Copy stays beside it for a desk and for frames that forbid sharing. Every test viewer of the films named copy, change app, paste as the weak spot. The pattern is in `projects/demos/fence-line/index.html` (look for `share`).
+
+**The message holds only what the customer chose.** On 23 December 2026 all twelve finished demos failed this, after every check and judge had passed them: a cake order nobody had touched said "ALLERGIES: none that I know of", 400 guests became 200, an old answer went out beside the new one, a reload wiped everything without a word. Load `projects/demos/lib/letter.js`; it does the first five:
+
+- An untouched page says "Example only". After the first own choice the examples leave the message and stand above Send as "Shown, but not chosen by you", with one button to keep them.
+- What nobody answered goes out as "Still open".
+- The page writes its lines, the customer's own words have their own box. So nothing goes stale and nothing gets deleted.
+- Allergies, health, safety and dates are never filled in by the page and never kept by a button.
+- A reload brings answers and words back and says so. Name, phone and suburb are stored nowhere.
+- One changed piece of a set (one tier, one stop) is one answer, not the whole set. A switch to another shop or place opens the answers that now mean something else.
+- A typed number the picture cannot show stays as typed in the message, and the page says so at the field.
 
 ### A film of the demo
 

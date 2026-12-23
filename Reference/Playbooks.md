@@ -3,7 +3,7 @@
 Every guide this team has, sorted by the kind of job. Look here first when a job starts: find the category, read that one playbook, then build. Do not read them all.
 
 - **Claude** starts a playbook marked with a slash by typing it, for example `/showpiece`.
-- **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief.
+- **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief. **Claude Duet and the Gemini Agent** open this index by the link on the AI Team Desk and take the one guide that fits.
 - **In Obsidian** the names open on GitHub, because Obsidian does not show folders that start with a dot.
 - **Was this done before?** `node scripts/find-work.mjs <word> [word]` searches every task, report, guide, lesson and memory note. Without a word it lists all tasks by subject. Any AI can run it.
 - A playbook is a method, not a permission. Spending, publishing, sending and full access keep their own approval ([AGENTS](../AGENTS.md)).
