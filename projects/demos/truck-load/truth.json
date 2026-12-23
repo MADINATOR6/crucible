@@ -1,0 +1,3 @@
+{ "draft": "#draft", "own": "#own",
+  "one": [["tap", "[aria-label='Add one dryer']"]], "fact": "1 × Dryer, 0.65 m³", "never": ["Queen bed", "Moving carton", "Fridge", "Bicycle", "Truck: Small truck", "Pick-up:", "Tallboy"], "still": "the truck size",
+  "two": [["fill", "#list", "no dryer, 120 boxes, king bed"], ["tap", "#type button"], ["tap", "#trucks button:last-child"], ["tap", "[aria-label='Pick-up, stairs: 2 flights']"]], "fact2": "120 × Moving carton, 18 m³", "gone": ["Dryer", "0.65 m³", "By volume", "the truck size"] }

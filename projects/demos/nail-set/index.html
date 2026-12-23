@@ -49,11 +49,12 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 #card{max-width:1160px;margin:auto;background:#fbf9fc;border-radius:26px;overflow:hidden;box-shadow:0 1px 0 #fff inset,0 2px 3px #2b162026,0 26px 50px -14px #38244a59}
 figure{margin:0;position:relative;background:#c6bfce}#shot{width:100%;aspect-ratio:2.5;display:block}
 figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:flex-end;padding:16px 20px;font-size:15px}#saved{background:#fffc;padding:3px 11px;border-radius:14px}#save{background:#fff;color:var(--ink)}
-#form{padding:38px 44px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:56px;align-items:start}#words{grid-area:1/2/span 6/3}#form h2{margin-bottom:22px}h2{font:400 clamp(30px,3.4vw,42px)/1.08 Yeseva,serif;margin:0 0 18px;color:var(--cherry);text-wrap:balance}
+#form{padding:38px 44px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:56px;align-items:start}#words{grid-area:1/2/span 7/3}#form h2{margin-bottom:22px}h2{font:400 clamp(30px,3.4vw,42px)/1.08 Yeseva,serif;margin:0 0 18px;color:var(--cherry);text-wrap:balance}
 #when{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}label{display:block;font-weight:500}
 input,textarea{display:block;width:100%;margin-top:6px;border:0;border-bottom:2px solid var(--line);background:#f1edf4;border-radius:10px 10px 0 0;padding:10px 12px;min-height:48px}
-textarea{font-size:16px;line-height:1.5;resize:vertical;border-radius:10px;border:0;box-shadow:inset 0 0 0 1px #d3cadb}
-.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}#whenwords{margin:8px 0 16px;min-height:1.45em;color:var(--soft)}#newer{margin:10px 0 0;font-weight:500}.link{min-height:44px;text-decoration:underline;text-underline-offset:3px;color:var(--cherry);font-weight:600;text-align:left}
+textarea{font-size:16px;line-height:1.5;resize:none;border-radius:10px;border:0;box-shadow:inset 0 0 0 1px #d3cadb}#note{overflow:hidden}.mine{margin-top:18px}#own{background:#fff;box-shadow:inset 0 0 0 2px #a5667a}#own::placeholder{color:#6d5b68;opacity:1}
+#rest{margin-top:18px;font-size:16px}#rest p{margin:0}#rest p+p{margin-top:9px}#rest button{display:block;min-height:44px;margin-top:7px;padding:0 18px;border-radius:22px;background:#7b0d2a14;color:var(--cherry);font-weight:600}
+.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}#whenwords{margin:8px 0 16px;min-height:1.45em;color:var(--soft)}
 #send{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 14px}#share,#copy{min-height:52px;padding:0 26px;border-radius:26px;background:var(--cherry);color:#fff;font-weight:550;box-shadow:inset 0 2px 1px #ffffff55,inset 0 -8px 14px #38000f80,0 5px 12px #2b162040}#share:not([hidden])~#copy{background:#7b0d2a14;color:var(--cherry);box-shadow:none}#share:active,#copy:active{transform:scale(.97)}
 #copied{color:var(--soft);font-size:16px;flex:1;min-width:180px}#fine{margin:0;font-weight:500;max-width:30em}
 /* the owner's part: a poured pool of polish */
@@ -81,7 +82,7 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
 @media(max-width:759px){
   #stage{min-height:600px;max-height:900px}
   #mast{left:14px;right:14px;top:4px;height:56px}#slot{left:8px;right:8px;top:100px;bottom:332px}
-  #say{font-size:15px;top:60px;padding:0 52px}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
+  #say{font-size:15px;top:57px;left:46px;right:46px;padding:3px 6px;border-radius:14px;background:#d8cfe3e0}#pane{height:320px;padding:0 6px}#goods{height:180px}#bottles{flex:0 0 80px!important}#lip{height:90px}#cut{bottom:98px;justify-content:space-between;left:8px;right:8px}#cut p b{display:block}.tones{bottom:142px}
   .pill{padding:0 11px;font-size:15px}.w{display:none}.n{display:inline}
   #other{display:grid;place-items:center;position:absolute;top:172px;min-height:44px;padding:0 13px;border-radius:22px;background:#f6f2f8d9;font-weight:500;font-size:15px}#other.l{right:8px}#other.r{left:8px}
   #tag{font-size:14px;padding:6px 10px}
@@ -101,7 +102,7 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
   <canvas id="c" aria-hidden="true"></canvas>
   <h1 class="sr" id="name">Paint your nail set</h1>
   <div id="mast"></div><div id="slot"></div>
-  <p id="say">Pick a polish and paint a nail. The time grows with your set.</p>
+  <p id="say">This set is an example. Pick a polish and paint a nail.</p>
   <div id="nails" role="group" aria-label="Ten nails"></div>
   <div id="tag" aria-hidden="true"></div>
   <p class="sr" id="voice" role="status"></p>
@@ -120,10 +121,11 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
       <h2>Ask for a time</h2>
       <div id="when"><label>Day<input type="date" id="day"></label><label>Time<input type="time" id="hour" step="900"></label></div>
       <p id="whenwords" role="status">Leave both open if any time suits you.</p>
-      <div id="words"><label for="note">Your request. Change any word you like.</label>
-      <textarea id="note" spellcheck="false" rows="13"></textarea>
-      <p id="newer" hidden>Your set has changed since you edited this text. <button class="link" id="renew">Replace my text with the new set</button></p></div>
+      <div id="words"><label for="note">Your request. It holds only what you chose.</label>
+      <textarea id="note" readonly rows="8"></textarea>
+      <label class="mine" for="own">In your own words<textarea id="own" rows="3" maxlength="600" placeholder="An old set to take off, an allergy, a photo you like, your budget"></textarea></label></div>
       <div class="who" role="group" aria-label="So the salon can answer you"><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label></div>
+      <div id="rest" aria-live="polite"></div>
       <div id="send"><button id="share" hidden>Send the request</button><button id="copy">Copy</button><span id="copied" role="status">Then paste it into your message to the salon.</span></div>
       <p id="fine">This is a request. The salon confirms time, price and any allergy before booking. Nothing is sent until you press send in your own app.</p>
     </div>
@@ -139,7 +141,7 @@ footer p{margin:0}footer{background:#6d0a25;color:#f7e4e9;padding:0 max(32px,cal
   <footer><p>Example business, invented for this demo.</p><p>The minutes, colours and opening set are samples.</p></footer>
 </section>
 </main>
-<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script><script src="hand.js"></script>
+<script src="kit.js"></script><script src="../lib/three.min.js"></script><script src="../lib/stage.js"></script><script src="../lib/letter.js"></script><script src="hand.js"></script>
 <script>
 'use strict';
 // Everything the salon would replace. All minutes and the opening set are samples.
@@ -410,7 +412,8 @@ function spread(n, dt) { const f = n.film; let least = 1; const k = n.flow ? 1 -
   for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const o = j * GX + i, h = f[o]; const m = Math.max(i ? f[o - 1] : 0, i < GX - 1 ? f[o + 1] : 0, j ? f[o - GX] : 0, j < GZ - 1 ? f[o + GX] : 0); let v = h; if (m > h && (n.flow || h > .3)) v = h + (m - h) * k; if (v > .25) v = Math.min(1, v + lift * v); f[o] = v; if (v < least) least = v; } n.stale = true; return least; }
 const STROKES = [[0, .0, .34], [-.62, .30, .66], [.62, .62, .98]];   // the way it is done: once down the middle, then each side
 function auto(n, delay = 0, slow = 1) { n.path = { t: -delay, slow, at: -1 }; }
-function setNail(i, want, how = {}) { if (!how.quiet) { past.push(JSON.stringify(set)); if (past.length > 60) past.shift(); } set.nails[i] = want && { ...want }; const n = nails[i]; if (n) { dip(n, want); n.grow.set(want ? 1 : 0, [4.6, .8]); growing.add(n); } }
+function remember() { past.push(JSON.stringify({ ...set, mine: PARTS.filter(own) })); if (past.length > 60) past.shift(); }
+function setNail(i, want, how = {}) { if (!how.quiet) remember(); set.nails[i] = want && { ...want }; const n = nails[i]; if (n) { dip(n, want); n.grow.set(want ? 1 : 0, [4.6, .8]); growing.add(n); } }
 const paintWith = () => brush.polish === 'Bare' ? null : { ...brush };
 function placeOn(n, u, t, up = 0, out = tip.to) {   // a point on the nail, in the table's world
   const w = n.f.w, L = n.L, z = clamp(t, -.1, 1.05) * L, x = u * w * .86, y = -ARCH * w * (x / w) ** 2 - .03 * z * z + up; return out.set(x, y, z).applyMatrix4(n.mesh.matrix).applyMatrix4(n.h.group.matrixWorld); }
@@ -429,8 +432,9 @@ function finish() { if (lead?.begun) { nails[lead.i].flow = true; done(lead.i); 
 function strokeEnd(tap) { if (!lead) return; if (tap || !lead.begun) paintNail(lead.i); else finish(); lead = null; tip.press.set(0); wake(); }
 function paintNail(i) { setNail(i, paintWith()); if (nails[i]) { calm.matches ? settle(nails[i]) : auto(nails[i]); busy = nails[i]; } done(i); }
 let busy = null;
-function paintAll() { const w = paintWith(); past.push(JSON.stringify(set)); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); changed(); }
-function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p), was = set.nails; for (let i = 0; i < 10; i++) if (JSON.stringify(was[i]) !== JSON.stringify(o.nails[i])) { set.nails[i] = o.nails[i]; const n = nails[i]; if (n) { dip(n, o.nails[i]); n.grow.set(o.nails[i] ? 1 : 0, [4.6, .8]); growing.add(n); if (calm.matches) settle(n); else { n.film.fill(.45); n.flow = true; } } } set.shape = o.shape; set.length = o.length; cut(); last = null; say('Undone. ' + timeWords()); changed(); }
+function paintAll() { const w = paintWith(); remember(); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); L.mine(...NAILS); changed(); }
+function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p); put(o); L.drop(...PARTS.filter(k => !o.mine.includes(k))); L.mine(...o.mine); last = null; say('Undone. ' + timeWords()); changed(); }
+function put(o) { const was = set.nails; for (let i = 0; i < 10; i++) if (JSON.stringify(was[i]) !== JSON.stringify(o.nails[i])) { set.nails[i] = o.nails[i]; const n = nails[i]; if (n) { dip(n, o.nails[i]); n.grow.set(o.nails[i] ? 1 : 0, [4.6, .8]); growing.add(n); if (calm.matches) settle(n); else { n.film.fill(.45); n.flow = true; } } } set.shape = o.shape; set.length = o.length; cut(); }
 function cut() { SHAPES.forEach((x, i) => mix3[i].set(x === set.shape ? 1 : 0, PRESS)); free.set(FREE[set.length], PRESS); }
 
 function stepPaint(dt) {   // everything on the nails that moves by itself; answers true while something does
@@ -444,14 +448,15 @@ function stepPaint(dt) {   // everything on the nails that moves by itself; answ
 function trim(n) { const g = clamp(n.grow.x, 0, 1.1), own = [1 - g, 0, 0], a = mix3.map((m, i) => own[i] + m.x * g); n.L = shapePlate(n.mesh.geometry, n.f.w, n.f.L, a, mix(.09, free.x * Math.sqrt(n.f.w / .56), g)); n.m.u.uSize.value.x = n.L / n.f.w; }
 // WORDS AND CONTROLS. Real buttons lie exactly on the nails, bottles and tips, so a keyboard or a screen reader paints as well.
 const lookOf = n => !n ? 'natural nail' : `${n.polish}, ${n.finish.toLowerCase()}${n.art === 'Plain' ? '' : ', ' + ({ French: 'French tip', Pearls: 'pearls', Line: 'chrome line', Flower: 'flower' })[n.art]}`;
+const NAILS = Array.from({ length: 10 }, (_, i) => 'nail' + i), BRUSH = ['polish', 'art', 'finish'], PARTS = ['shape', 'length', 'nails', ...BRUSH, ...NAILS], own = k => !L.fresh() && L.has(k), yours = () => own('nails') ? 10 : NAILS.filter(own).length, whole = () => yours() === 10 && own('shape') && own('length');
 const timeWords = () => `Sample time ${hours(total())}.`, say = t => { $('voice').textContent = t; };
 const button = (box, label, html, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: html, onclick: act }); b.setAttribute('aria-label', label); b.title = label; box.append(b); return b; };
-INKS.forEach(p => button($('bottles'), p === 'Bare' ? 'Remover, back to the natural nail' : p + ' polish', `<i style="--t:${p === 'Bare' ? '#f4f1f8' : SAMPLE.polish[p]}"></i>`, () => { brush.polish = p; pick(); }).dataset.k = p);
-TIPS.forEach(o => { const v = o.art || o.finish; button($(o.art ? 'design' : 'finish'), o.art ? `Design: ${lookOf({ polish: '', finish: '', art: v }).replace(/^[, ]+/, '') || 'plain'}` : `Finish: ${v.toLowerCase()}`, `<span>${v}</span>`, () => { if (o.art) brush.art = v; else brush.finish = v; if (brush.polish === 'Bare') brush.polish = 'Cherry'; pick(); }).dataset.k = v; });
+INKS.forEach(p => button($('bottles'), p === 'Bare' ? 'Remover, back to the natural nail' : p + ' polish', `<i style="--t:${p === 'Bare' ? '#f4f1f8' : SAMPLE.polish[p]}"></i>`, () => { brush.polish = p; pick('polish'); }).dataset.k = p);
+TIPS.forEach(o => { const v = o.art || o.finish; button($(o.art ? 'design' : 'finish'), o.art ? `Design: ${lookOf({ polish: '', finish: '', art: v }).replace(/^[, ]+/, '') || 'plain'}` : `Finish: ${v.toLowerCase()}`, `<span>${v}</span>`, () => { if (o.art) brush.art = v; else brush.finish = v; if (brush.polish === 'Bare') brush.polish = 'Cherry'; pick(o.art ? 'art' : 'finish'); }).dataset.k = v; });
 const OUTLINE = { Round: 'M-9 12V-1C-9 -9 -5 -13 0 -13S9 -9 9 -1V12Q0 19 -9 12Z', Almond: 'M-9 12V1C-9 -7 -4 -16 0 -16S9 -7 9 1V12Q0 19 -9 12Z', Square: 'M-9 12L-8 -10Q-8 -13 -5 -13H5Q8 -13 8 -10L9 12Q0 19 -9 12Z' }, LONG = { Short: -3, Medium: -10, Long: -18 };
-for (const x of SHAPES) button($('shape'), `${x} shape for all ten`, `<svg viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { past.push(JSON.stringify(set)); set.shape = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.shape = x;
-for (const x of Object.keys(LONG)) button($('length'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { past.push(JSON.stringify(set)); set.length = x; cut(); say(`${x}. ${timeWords()}`); changed(); }).dataset.length = x;
-const tones = document.querySelector('.tones'); SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { SAMPLE.tone = i; if (s) uSkin.value.set(t), uBed.value.copy(bedOf(t)); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
+for (const x of SHAPES) button($('shape'), `${x} shape for all ten`, `<svg viewBox="-12 -18 24 36" aria-hidden="true"><path d="${OUTLINE[x]}"/></svg>`, () => { remember(); set.shape = x; cut(); say(`${x}. ${timeWords()}`); L.mine('shape'); changed(); }).dataset.shape = x;
+for (const x of Object.keys(LONG)) button($('length'), `${x === 'Short' ? 'Short, your own length' : x + ', with tips'}, for all ten`, `<svg viewBox="-12 -22 24 40" aria-hidden="true"><path d="M-8 12V${LONG[x] + 6}C-8 ${LONG[x] - 1} -4 ${LONG[x] - 3} 0 ${LONG[x] - 3}S8 ${LONG[x] - 1} 8 ${LONG[x] + 6}V12Q0 18 -8 12Z"/><path d="M-8 -1Q0 -7 8 -1" fill="none"/></svg>`, () => { remember(); set.length = x; cut(); say(`${x}. ${timeWords()}`); L.mine('length'); changed(); }).dataset.length = x;
+const tones = document.querySelector('.tones'); const tone = i => { SAMPLE.tone = i; if (s) uSkin.value.set(SAMPLE.tones[i]), uBed.value.copy(bedOf(SAMPLE.tones[i])); }; SAMPLE.tones.forEach((t, i) => button(tones, `Tone ${i + 1}`, `<i style="--t:${t}"></i>`, () => { tone(i); say(`Tone ${i + 1}, only for this picture.`); changed(); }));
 const bedOf = t => new THREE.Color(t).lerp(new THREE.Color('#f0a08f'), .42);
 for (let i = 0; i < 10; i++) { const b = button($('nails'), '', '', null); b.dataset.i = i; let from = null;
   b.addEventListener('pointerdown', e => { if (e.button || !s) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); strokeStart(i, e); hush(); });
@@ -466,16 +471,19 @@ let tagAt = -1, tagTimer = 0; function tagText(t, ms = 0) { $('tag').textContent
 const seen = () => example ? set.nails.map((n, i) => i === SAMPLE.set.nails.indexOf(null) ? { polish: 'Cherry', art: 'Plain', finish: 'Gloss' } : n) : set.nails;   // what the first seconds show; the set itself never changes
 function endExample() { if (!example) return; example = false; const n = nails[SAMPLE.set.nails.indexOf(null)]; dip(n, null); n.film.fill(.45); n.flow = true; n.grow.set(0, [4, .9]); busy = null; tip.press.set(0); changed(); }
 function hush() { if (touched) return; touched = true; endExample(); if ($('tag').textContent) tagText(''); changed(); }
-function done(i) { last = i; say(`${nameOf(i)}: ${lookOf(set.nails[i])}. ${timeWords()}`); tagAt = i; tagText(`${nameOf(i)}: ${lookOf(set.nails[i])}`, 2200); changed(); }
-function pick() { say('On the brush: ' + (brush.polish === 'Bare' ? 'remover' : lookOf(brush)) + '.'); changed(); wake(); }
+function done(i) { L.mine(NAILS[i]); last = i; say(`${nameOf(i)}: ${lookOf(set.nails[i])}. ${timeWords()}`); tagAt = i; tagText(`${nameOf(i)}: ${lookOf(set.nails[i])}`, 2200); changed(); }
+function pick(k) { say('On the brush: ' + (brush.polish === 'Bare' ? 'remover' : lookOf(brush)) + '.'); brush.polish === 'Bare' ? L.drop(...BRUSH) : L.mine(k); changed(); wake(); if (!yours() && brush.polish !== 'Bare') { tagAt = innerWidth < 760 && side.to < 0 ? 1 : 6; tagText('Tap a nail to paint it', 2600); } }
 $('all').onclick = () => { hush(); paintAll(); }; $('undo').onclick = () => { hush(); undo(); };
 
+function whose() { const n = yours();   // whose set it is: also right after "Keep"
+  $('sub').textContent = example ? 'Example' : whole() ? 'sample time, the salon sets its own' : L.fresh() || !n && !own('shape') && !own('length') ? 'sample time of this example' : 'sample time, still partly our example';
+  $('say').textContent = n === 10 ? 'All ten nails are yours. The time grows with your set.' : n ? `${n} of 10 nails ${n === 1 ? 'is' : 'are'} yours. The others are still our example.` : 'This set is an example. Pick a polish and paint a nail.'; }
 function changed() {   // the one place where picture, words, line and request follow the set
   const press = (box, on) => [...box.children].forEach(b => b.matches('button') && b.setAttribute('aria-pressed', !!on(b)));
   press($('bottles'), b => b.dataset.k === brush.polish); press($('design'), b => brush.polish !== 'Bare' && b.dataset.k === brush.art); press($('finish'), b => brush.polish !== 'Bare' && b.dataset.k === brush.finish); press($('shape'), b => b.dataset.shape === set.shape); press($('length'), b => b.dataset.length === set.length); [...tones.children].forEach((b, i) => b.setAttribute('aria-pressed', i === SAMPLE.tone));
   $('load').innerHTML = `On the brush: <b>${brush.polish === 'Bare' ? 'remover' : lookOf(brush)}</b>`; $('shapename').innerHTML = `<b>Shape:</b> ${set.shape.toLowerCase()}`; $('lengthname').innerHTML = `<b>Length:</b> ${set.length === 'Short' ? 'short, your own' : set.length.toLowerCase() + ', with tips'}`;
   $('undo').disabled = !past.length; [...$('nails').children].forEach((b, i) => { b.setAttribute('aria-label', `${nameOf(i)}: ${lookOf(set.nails[i])}. Paint it.`); if (!s) b.style.setProperty('--t', set.nails[i] ? SAMPLE.polish[set.nails[i].polish] : '#e8bfae'); });
-  $('sub').textContent = example ? 'Example' : 'sample time, the salon sets its own'; clock.set(total({ ...set, nails: seen() }), touched ? [7, .9] : SHOW); if (!s) $('time').textContent = hours(total());
+  whose(); clock.set(total({ ...set, nails: seen() }), touched ? [7, .9] : SHOW); if (!s) $('time').textContent = hours(total());
   if (s) { bottles.forEach(b => b.up.set(b.p === brush.polish ? 1 : 0, PRESS)); tips.forEach(t => { const on = t.o.art ? t.o.art === brush.art : t.o.finish === brush.finish; t.up.set(on && brush.polish !== 'Bare' ? 1 : 0, PRESS); wear(t.m, { polish: brush.polish === 'Bare' ? 'Pearl' : brush.polish, art: t.o.art || 'Plain', finish: t.o.finish || brush.finish }); });
     brush3D.ink.uInk.value.copy(inkOf(brush.polish)); brush3D.ink.uMet.value = brush.polish === 'Chrome' ? 1 : 0; dirty = true; wake(); }
   window.onSet?.();
@@ -521,21 +529,23 @@ if (s) {
   addEventListener('deviceorientation', e => { if (e.gamma == null || calm.matches) return; tilt0 ||= [e.gamma, e.beta]; const x = clamp((e.gamma - tilt0[0]) / 28, -1, 1), y = clamp((e.beta - tilt0[1]) / 34, -1, 1); if (Math.abs(x - light[0].to) + Math.abs(y - light[1].to) > .015) { light[0].set(x, HAND); light[1].set(y, HAND); } });
   loop(draw);
 } else { document.body.classList.add('flat'); }
-// THE REQUEST. Plain text; it follows the set until somebody edits it, then it is only replaced on request.
-let edited = false, written = '';
+// THE REQUEST. Plain text (../lib/letter.js): only what the customer set stands in it, and each nail counts for itself.
 const pad = n => String(n).padStart(2, '0'), isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function when(now = new Date()) {   // { words, wrong }: the day in words, never one that has passed
   const d = $('day').value, h = $('hour').value; $('day').min = isoDay(now); let words = '', wrong = '';
   if (d) { const [y, m, k] = d.split('-').map(Number), day = new Date(y, m - 1, k); if (d < isoDay(now)) wrong = 'That day has passed. Pick today or a later day.'; else words = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }).format(day).replace(',', '') + (y > now.getFullYear() + 1 ? ' ' + y : ''); }
   if (h) { const [a, b] = h.split(':').map(Number); if (d === isoDay(now) && a * 60 + b < now.getHours() * 60 + now.getMinutes()) wrong = 'That time has passed today. Pick a later one.'; words += (words ? ', ' : '') + `${a % 12 || 12}${b ? ':' + pad(b) : ''} ${a < 12 ? 'am' : 'pm'}`; }
   return { words: wrong ? '' : words, wrong }; }
-function requestText() {
-  const w = when().words, hand = k => { const by = new Map(); FINGER.forEach((f, i) => { const l = lookOf(set.nails[k * 5 + i]); by.set(l, [...by.get(l) || [], f]); }); return [...by].map(([l, f]) => { const who = f.length === 5 ? 'all five' : f.length > 1 ? f.slice(0, -1).join(', ') + ' and ' + f.at(-1) : f[0]; return `${who[0].toUpperCase() + who.slice(1)}: ${l}`; }).join('\n'); }, extra = total() - SAMPLE.base;
-  return `Hello ${SAMPLE.business},\nI would like this nail set.\n\nShape and length: ${set.shape.toLowerCase()}, ${set.length === 'Short' ? 'short, my own length' : set.length.toLowerCase() + ', with tips'}\n\nLeft hand\n${hand(0)}\n\nRight hand\n${hand(1)}\n\nSample time: ${hours(total())} (${SAMPLE.base} min for both hands${extra ? `, ${extra} min for length, shape and art` : ''}).\nI would like to come: ${w || 'please suggest a day and time'}.\n\nThis is a request. Please confirm time, price and any allergy before booking.`; }
-function grow() { const n = $('note'); n.style.height = 'auto'; n.style.height = n.scrollHeight + 4 + 'px'; }
-function write(force) { const t = requestText(); if (force || !edited) { $('note').value = t; grow(); edited = false; written = t; $('newer').hidden = true; } else $('newer').hidden = t === written; }
-addEventListener('resize', grow); $('note').oninput = () => { grow(); edited = $('note').value !== written; if (!edited) write(); }; $('renew').onclick = () => { write(true); $('note').focus(); };
-for (const e of [$('day'), $('hour')]) e.onchange = () => { const w = when(); $('whenwords').textContent = w.wrong || (w.words ? `You would like to come: ${w.words}.` : 'Leave both open if any time suits you.'); write(); };
+const longOf = () => set.length === 'Short' ? 'short, my own length' : set.length.toLowerCase() + ', with tips', join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0];
+function compose(has, words, open) { whose();
+  const w = when().words, nail = i => has(NAILS[i]) || has('nails'), all = NAILS.every((k, i) => nail(i)), some = NAILS.some((k, i) => nail(i)), shape = has('shape'), long = has('length'), full = all && shape && long, extra = total() - SAMPLE.base, picked = [has('polish') && `${brush.polish} polish`, has('art') && (lookOf({ polish: '', finish: '', art: brush.art }).replace(/^[, ]+/, '') || 'no design'), has('finish') && `${brush.finish.toLowerCase()} finish`].filter(Boolean), day = w && $('day').value, hour = w && $('hour').value;
+  const hand = k => { const by = new Map(); FINGER.forEach((f, i) => { if (nail(k * 5 + i)) { const l = lookOf(set.nails[k * 5 + i]); by.set(l, [...by.get(l) || [], f]); } }); return [...by].map(([l, f]) => { const who = f.length === 5 ? 'all five' : join(f); return `${who[0].toUpperCase() + who.slice(1)}: ${l}`; }).join('\n'); };
+  return [`Hello ${SAMPLE.business},`, full ? 'I would like this nail set.' : some || shape || long ? 'I would like a nail set. This much is decided:' : 'I would like to ask for a time.', '',
+    shape && long ? `Shape and length: ${set.shape.toLowerCase()}, ${longOf()}` : shape ? `Shape: ${set.shape.toLowerCase()}` : long ? `Length: ${longOf()}` : '', '', ...[0, 1].flatMap(k => hand(k) ? [`${k ? 'Right' : 'Left'} hand`, hand(k), ''] : []),
+    ...(!some && picked.length ? [`Picked, but not on a nail yet: ${join(picked)}`, ''] : []),
+    ...(full ? [`Sample time: ${hours(total())} (${SAMPLE.base} min for both hands${extra ? `, ${extra} min for length, shape and art` : ''}).`] : []), ...(w ? [`I would like to come: ${w}.`] : []), '', ...(words ? [`In my own words: ${words}`, ''] : []), ...(open ? [open, ''] : []),
+    `This is a request. Please ${day && hour ? 'confirm the time, the price' : `suggest a ${day ? 'time' : hour ? 'day' : 'day and time'}, and confirm the price`} and any allergy before booking.`].join('\n'); }
+for (const e of [$('day'), $('hour')]) e.onchange = () => { const w = when(); $('whenwords').textContent = w.wrong || (w.words ? `You would like to come: ${w.words}.` : 'Leave both open if any time suits you.'); for (const k of ['day', 'hour']) w.words && $(k).value ? L.mine(k) : L.drop(k); };
 const who = () => ['name', 'phone'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? 'From: ' + who() + '\n\n' : '') + $('note').value;   // what is typed there goes on top of the message and is stored nowhere
 $('note').addEventListener('copy', e => { if ($('note').selectionEnd - $('note').selectionStart === $('note').value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
 $('copy').onclick = async () => { const out = $('copied'); try { await navigator.clipboard.writeText(letter()); out.textContent = 'Copied. Paste it into your message to the salon.'; } catch { $('note').focus(); $('note').select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} out.textContent = ok ? 'Copied. Paste it into your message to the salon.' : 'Not copied: this browser said no. The text is selected, copy it with your keyboard or a long press.'; } };
@@ -543,19 +553,26 @@ $('copy').onclick = async () => { const out = $('copied'); try { await navigator
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the request' : 'Copy'; if (!$('share').hidden) $('copied').textContent = '';
 $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
 
+const L = Letter({ key: 'nail-set', draft: $('note'), own: $('own'), rest: $('rest'), fields: ['day', 'hour'], compose,
+  parts: { shape: { ask: 'the shape', shown: () => set.shape.toLowerCase() }, length: { ask: 'the length', shown: () => set.length === 'Short' ? 'short, your own' : set.length.toLowerCase() + ', with tips' }, ...Object.fromEntries(NAILS.map(k => [k, { ask: k, when: () => false }])),
+    nails: { get ask() { return yours() ? yours() === 9 ? 'the other nail' : `the other ${10 - yours()} nails` : 'the ten nails'; }, shown: () => 'as in the picture', when: () => yours() < 10 }, ...Object.fromEntries(BRUSH.map(k => [k, { ask: k, when: () => false }])), day: { ask: 'the day', line: true }, hour: { ask: 'the time', line: true } },   // each nail has its own part; `nails` stands for those nobody touched
+  state: () => ({ ...set, brush, tone: SAMPLE.tone }), restore: o => {
+    const look = n => SAMPLE.polish[n.polish] && n.art in SAMPLE.art && n.finish in SAMPLE.finish; if (!(o.shape in SAMPLE.shape) || !(o.length in SAMPLE.length) || !Array.isArray(o.nails) || o.nails.length !== 10 || !o.nails.every(n => n === null || look(n)) || !(o.brush.polish === 'Bare' || look(o.brush)) || !SAMPLE.tones[o.tone]) throw 0;
+    put(o); [...wetOnes].forEach(settle); Object.assign(brush, { polish: o.brush.polish, art: o.brush.art, finish: o.brush.finish }); tone(o.tone); } });
+
 // The picture: both hands without the shelf, drawn once in the size it is needed in.
 function picture(W, H, strip) {
   const c = $('c'), w = c.clientWidth, h = c.clientHeight, r = s.renderer.getPixelRatio(), out = Object.assign(document.createElement('canvas'), { width: W, height: H + strip }), x = out.getContext('2d'), P = brush3D.visible, cam = s.camera;
   brush3D.visible = false; s.renderer.setPixelRatio(1); s.renderer.setSize(W, H, false); const m = mast.visible; mast.visible = false; cam.clearViewOffset(); cam.aspect = W / H; const far = Math.max(30, 62 / cam.aspect); cam.position.set(0, far * Math.sin(1.32), -5.2 + far * Math.cos(1.32)); cam.lookAt(0, .6, -5.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   s.renderer.render(s.scene, cam); x.drawImage(c, 0, 0, W, H); brush3D.visible = P; mast.visible = m; s.size(w, h, r); aim(); dirty = true; s.render(); wake();
-  if (strip) { x.fillStyle = '#fbf9fc'; x.fillRect(0, H, W, strip); x.fillStyle = '#7b0d2a'; x.font = `${strip * .40}px Yeseva`; x.textBaseline = 'middle'; x.fillText(SAMPLE.business, strip * .45, H + strip * .52); x.fillStyle = '#2b1620'; x.textAlign = 'right'; x.font = `500 ${strip * .23}px Outfit`; x.fillText(`${set.shape}, ${set.length.toLowerCase()}. Sample time ${hours(total())}`, W - strip * .45, H + strip * .36); x.fillStyle = '#574452'; x.font = `400 ${strip * .20}px Outfit`; x.fillText('A set painted on this page. The salon confirms time and price.', W - strip * .45, H + strip * .68); }
+  if (strip) { x.fillStyle = '#fbf9fc'; x.fillRect(0, H, W, strip); x.fillStyle = '#7b0d2a'; x.font = `${strip * .40}px Yeseva`; x.textBaseline = 'middle'; x.fillText(SAMPLE.business, strip * .45, H + strip * .52); x.fillStyle = '#2b1620'; x.textAlign = 'right'; x.font = `500 ${strip * .23}px Outfit`; x.fillText(`${set.shape}, ${set.length.toLowerCase()}. Sample time ${hours(total())}`, W - strip * .45, H + strip * .36); x.fillStyle = '#574452'; x.font = `400 ${strip * .20}px Outfit`; x.fillText(whole() ? 'A set painted on this page. The salon confirms time and price.' : 'Not all of it is chosen yet: the rest is this page’s example.', W - strip * .45, H + strip * .68); }
   return out; }
 let seenCard = true, printed = '', printTimer = 0;
 function print() { if (!s || !seenCard) return; const key = JSON.stringify(set) + SAMPLE.tone; if (key === printed) return; clearTimeout(printTimer); printTimer = setTimeout(() => { if (wetOnes.size || nails.some(n => n.fresh)) return print(); printNow(key); }, 350); }
 function printNow(key) { const c = $('shot'), k = Math.min(2, devicePixelRatio || 1); if (!c.clientWidth) return; c.width = Math.round(c.clientWidth * k); c.height = Math.round(c.clientHeight * k); c.getContext('2d').drawImage(picture(c.width, c.height, 0), 0, 0); printed = key; }
 new IntersectionObserver(([e]) => { seenCard = e.isIntersecting; if (e.isIntersecting) print(); }, { rootMargin: '200px' }).observe($('shot'));
 $('save').onclick = () => { if (!s) return; picture(1600, 1000, 130).toBlob(b => { if (!b) { $('saved').textContent = 'The picture could not be made. Try again.'; return; } const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: 'nail-set.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('saved').textContent = 'Saved as nail-set.png on your device.'; }, 'image/png'); };
-window.onSet = () => { write(); print(); };
+window.onSet = () => { L.write(); print(); };
 
 // PHONE: one hand at a time, and one row of tools at a time
 function tab(t) { $('pane').dataset.tab = t; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t)); if (s) { placeShelf($('c').clientWidth, $('c').clientHeight); wake(); } }
@@ -567,8 +584,9 @@ document.title = $('name').textContent = `${SAMPLE.business}, ${SAMPLE.place}: p
 // THE FIRST FIVE SECONDS: the brush paints the waiting nail once, the time grows by it, and both go back to the true state.
 const WAIT = SAMPLE.set.nails.indexOf(null);
 for (const t of FIRST) addEventListener(t, () => hush(), { capture: true, once: true, passive: true });
+const returned = L.load(); if (returned) $('day').onchange();
 changed(); if (s) printNow(JSON.stringify(set) + SAMPLE.tone);
-if (s) show([1300, () => { example = true; const n = nails[WAIT], w = { polish: 'Cherry', art: 'Plain', finish: 'Gloss' }; dip(n, w); n.grow.set(1, [3.4, .85]); auto(n, 0, 1.35); busy = n; tagAt = WAIT; tagText('Example'); changed(); }], [4300, () => { endExample(); tagAt = WAIT; tagText('This nail is waiting. Paint it.'); }]);
+if (s && !returned) show([1300, () => { example = true; const n = nails[WAIT], w = { polish: 'Cherry', art: 'Plain', finish: 'Gloss' }; dip(n, w); n.grow.set(1, [3.4, .85]); auto(n, 0, 1.35); busy = n; tagAt = WAIT; tagText('Example'); changed(); }], [4300, () => { endExample(); tagAt = WAIT; tagText('This nail is waiting. Paint it.'); }]);
 window.READY = 1;
 </script>
 </body>

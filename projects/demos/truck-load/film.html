@@ -48,19 +48,19 @@ film({ seconds: 16.8, size: [1080, 1920], date: '2027-02-12T07:10:00',
     { from: 8.75, to: 8.87, at: () => chip(1, 2) },
     { from: 9.95, to: 10.07, at: () => app.point('#share', .8, .85) }],
   draw(t) {
-    if (!ready) { ready = true; $('html').style.scrollBehavior = 'auto'; for (const s of ['.name', '.yard .go', '.words', '.box .head', '#request h2']) $(s).style.visibility = 'hidden';
+    if (!ready) { ready = true; $('html').style.scrollBehavior = 'auto'; for (const s of ['.name', '.yard .go', '.words', '.box .head', '#request h2', '.paper', '.own', 'footer']) $(s).style.visibility = 'hidden'; $('#rest').style.display = 'none';
       // the page's own example without its sofa, and what the tapes say on top of it
-      app.run("example = false; state.load = SAMPLE.load.filter(x => x !== 'sofa').concat(['piano', 'wardrobe', 'bbq', 'dryer', 'sideboard']).map(id => fresh(index(id))); state.doors[0][2] = 2; document.querySelectorAll('.ask')[2].querySelectorAll('input')[2].checked = true; follow(); for (const [id, b] of scene.bodies) if (b.fly?.out) scene.bodies.delete(id)");   // the old load is gone at once, not carried out
-      Object.entries({ name: 'Kim', phone: '0491 570 006', place: 'Gosford', day: '2027-03-03' }).forEach(([k, v]) => { $('#who-' + k).value = v; }); }   // a number kept free for films
+      app.run("L.mine('load', 'd0park'); state.load = SAMPLE.load.filter(x => x !== 'sofa').concat(['piano', 'wardrobe', 'bbq', 'dryer', 'sideboard']).map(id => fresh(index(id))); state.doors[0][2] = 2; document.querySelectorAll('.ask')[2].querySelectorAll('input')[2].checked = true; follow(); for (const [id, b] of scene.bodies) if (b.fly?.out) scene.bodies.delete(id)");   // the old load is gone at once, not carried out
+      Object.entries({ name: 'Kim', phone: '0491 570 006', place: 'Gosford', to: 'Erina', day: '2027-03-03' }).forEach(([k, v]) => { $('#who-' + k).value = v; }); $('#who-day').dispatchEvent(new Event('input')); }   // a number kept free for films
     if (t < 3.3) { for (const e of document.querySelectorAll('.board>*')) { const at = +e.dataset.at || 0, k = Math.min(1, Math.max(0, (t - at) / .13)); e.style.visibility = (at ? k > 0 : true) && t >= 1.8 === (e.className === 'cost') ? 'visible' : 'hidden'; if (!at) continue; if (e.className === 'tape') e.style.translate = `${(k - 1) * 380}px 0`; else e.style.scale = 1.25 - .25 * k; }
       board.style.transform = `rotateX(${96 * ramp(t, 2.85, 3.2)}deg)`; }
     if (t < 7.9) app.zoom(1, [202, 360], 0, 116 * (1 - ramp(t, 2.85, 3.3)));   // under the lid the street stands lower
     else if (t < 9.3) app.win.scrollTo(0, $('#carry').getBoundingClientRect().top + app.win.scrollY - 150);
-    else if (t < 10.6) { const r = $('#share').getBoundingClientRect(); app.win.scrollTo(0, r.top + app.win.scrollY - lerp(620, 338, ramp(t, 9.3, 9.65))); }
+    else if (t < 10.6) { const r = $('#share').getBoundingClientRect(); app.win.scrollTo(0, r.top + app.win.scrollY - lerp(700, 470, ramp(t, 9.3, 9.65))); }
     if (t >= 10.6 && t < 13.5) {
       // word for word out of the page's own request, at this moment; three dots where something is left out
       if (!lines) { const all = app.run('letter()').split('\n'), put = (text, dots) => { const p = document.createElement('p'), i = document.createElement('i'); p.textContent = text.replaceAll(' m³', '\u00a0m³').replace('3 March', '3\u00a0March'); if (dots) p.className = 'dots'; else p.append(i); my('#sheet div').append(p); return i; };
-        lines = [['From:', 10.95], ['Moving day', 11.35], ['Upright piano', 11.75], ['Truck:', 12.15], ['Pick-up', 12.55]].map(([has, at]) => { const l = all.find(x => x.includes(has)); if (!l) throw new Error('no line ' + has); if (has === 'Upright piano') put('…', true); const i = put(has === 'Pick-up' ? l.split('; ').slice(0, 2).join('; ') + '; …' : l); if (has === 'Upright piano') put('…', true); return { i, at }; }); put('…', true); }
+        lines = [['From:', 10.95], ['Moving to', 11.25], ['Moving day', 11.55], ['Upright piano', 11.85], ['Truck:', 12.2], ['Pick-up', 12.55]].map(([has, at]) => { const l = all.find(x => x.includes(has)); if (!l) throw new Error('no line ' + has); if (has === 'Upright piano') put('…', true); const i = put(has === 'Pick-up' ? l.split('; ').slice(0, 2).join('; ') + '; …' : l); if (has === 'Upright piano') put('…', true); return { i, at }; }); put('…', true); }
       const k = 1 - Math.min(1, (t - 10.6) / .3); my('#sheet').style.transform = `translateY(${k ** 3 * 600}px)`;
       for (const l of lines) l.i.style.transform = `scaleY(${ramp(t, l.at, l.at + .2)})`; }
     if (t >= 13.5) { if (!home) { home = true; app.win.scrollTo(0, 0); } app.zoom(1.02 + (t - 13.5) * .012, [202, 275], 0, 268); my('#end').style.transform = `translateY(${(1 - Math.min(1, (t - 13.5) / .25)) ** 3 * -400}px)`; }
