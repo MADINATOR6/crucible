@@ -8,7 +8,7 @@ Every AI starts with less that does not concern it, reads guides that agree with
 
 ## Write allowlist
 
-`.claude/settings.json`, `.codex/config.toml`, `ccx/TOOL-RULES.md`, `ccx/TEAM-RULES.md`, `Start Here.md`, `Reference/Writing a brief.md`, `Reference/Three-agent team.md`, `Reference/Playbooks.md`, `MEMORY.md`, `MEMORY-ARCHIVE.md`, `EXTERNAL-TOOLS.md`, `ccx/ARCHITECTURE.md`, `scripts/find-work.mjs`, `scripts/test-external-tools.ps1`, `tasks/TIDY-1.md`
+`.claude/settings.json`, `.codex/config.toml`, `ccx/TOOL-RULES.md`, `ccx/TEAM-RULES.md`, `Start Here.md`, `Reference/Writing a brief.md`, `Reference/Three-agent team.md`, `Reference/Playbooks.md`, `MEMORY.md`, `MEMORY-ARCHIVE.md`, `EXTERNAL-TOOLS.md`, `ccx/ARCHITECTURE.md`, `scripts/find-work.mjs`, `scripts/test-external-tools.ps1`, `tasks/TIDY-1.md`, and the 14 deleted files in `handoffs/`
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Every AI starts with less that does not concern it, reads guides that agree with
 - **Nothing new installed:** six read-only audits found no recorded need without a tool.
 - **The finder reads the files each time.** A stored list would be out of date after the next task. File names stay as they are, because ccx and other notes point at them.
 - **MEMORY.md** went from 44,541 to about 2,000 bytes. "Read first every session" was mostly finished work of September to November.
-- **Not deleted, the user decides:** eight patches (`handoffs/*.diff`) and six notes (`handoffs/2026-09-25-*.md`), 120 KB. 557 of the 566 lines the patches add are in the history of the files they change; nine lines are not.
+- **Deleted on the user's yes (23 Dec 2026):** eight patches (`handoffs/*.diff`) and six notes (`handoffs/2026-09-25-*.md`), 120 KB. No code, setting or test names them. 557 of the 566 lines the patches add are in the history of the files they change; nine lines are not. Old UPGRADE reports still name them; to read one: `git show 4f1f07d:handoffs/UPGRADE-1.diff`.
 
 ## Done When
 
