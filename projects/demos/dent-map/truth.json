@@ -1,3 +1,5 @@
 { "draft": "#text", "own": "#own",
   "one": [["tap", "[data-view=front]"], ["wait", 2500], ["at", "#scene", 0.5, 0.24]], "fact": "1. Bonnet", "never": ["Left front door", "dent", "up to a hand", "whole car, left side", "with your hand"], "still": "what mark 1 is",
-  "two": [["tap", "#kinds label:nth-child(1)"], ["tap", "#sizes label:nth-child(1)"], ["choose", "#panel", "Rear bumper"], ["tap", "#put"], ["wait", 1500], ["tap", "#kinds label:nth-child(3)"]], "fact2": "1. Bonnet: scratch, coin or smaller\n2. Rear bumper: crack", "gone": ["what mark 1 is", "one mark"] }
+  "two": [["tap", "#kinds label:nth-child(1)"], ["tap", "#sizes label:nth-child(1)"], ["choose", "#panel", "Rear bumper"], ["tap", "#put"], ["wait", 1500], ["tap", "#kinds label:nth-child(3)"]], "fact2": "1. Bonnet: scratch, coin or smaller\n2. Rear bumper: crack", "gone": ["what mark 1 is", "one mark"],
+  "more": [
+    {"what": "a second damage on the panel beside the first is a mark of its own", "steps": [["tap", "text=Start with a clean car"], ["tap", "[data-view=left]"], ["wait", 3000], ["at", "#scene", 0.36, 0.277], ["tap", "#kinds label:nth-child(2)"], ["tap", "#edit [type=submit]"], ["wait", 3500], ["at", "#scene", 0.264, 0.266]], "has": ["1. Left front door: dent", "2. Left front guard"]} ] }

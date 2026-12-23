@@ -1,3 +1,6 @@
 { "draft": "#draft", "own": "#own",
   "one": [["tap", "#more"]], "fact": "Guests: 49", "never": ["Birthday", "Pink", "Pick-up", "raspberry", "round"], "still": "the icing colour",
-  "two": [["fill", "#guests", "400"], ["choose", ".tag select >> nth=0", "1"], ["choose", "#allergy", "yes"], ["fill", "#which", "nuts"]], "fact2": "Guests: 400", "gone": ["Guests: 49", "not answered", "raspberry"] }
+  "two": [["fill", "#guests", "400"], ["choose", ".tag select >> nth=0", "1"], ["choose", "#allergy", "yes"], ["fill", "#which", "nuts"]], "fact2": "Guests: 400", "gone": ["Guests: 49", "not answered", "raspberry"],
+  "more": [
+    {"what": "the tiers they chose are sent, also without a number of guests", "steps": [["tap", ".tabs [data-to=shape]"], ["choose", "#n", "3"]], "has": ["Cake: 3 tiers"]},
+    {"what": "fewer guests do not take the chosen tiers away in silence", "steps": [["fill", "#guests", "60"], ["tap", ".tabs [data-to=shape]"], ["choose", "#n", "3"], ["tap", ".tabs [data-to=size]"], ["fill", "#guests", "30"]], "has": ["Cake: 3 tiers", "For 30 guests the page shows 1 tier"], "says": ["You chose 3 tiers"]} ] }

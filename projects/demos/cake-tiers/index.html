@@ -84,6 +84,7 @@ footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px
  .grp>legend,.grp>.cap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.front[data-now=words] .sel{width:122px;padding-left:12px}.grow{flex:1}.txt{width:100%}.step{width:210px;justify-content:space-between}.step button{width:62px}.dol{gap:10px}
  .wide{display:grid;margin-top:10px;height:48px}.order .in,.three{grid-template-columns:minmax(0,1fr)}
 }
+@media(max-width:340px){.step{width:180px}.step button{width:52px}}
 @media(min-width:701px) and (max-height:480px){#hint{left:auto;right:100%;translate:-12px -50%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style></head>
@@ -155,9 +156,10 @@ function pickTins(n, g, shape = state.shape) {
   }
   return best;
 }
+const wished = (g = state.g) => { const b = state.n !== 'auto' && pickTins(+state.n, g); return !!b && b.sum <= 2 * g; };   // the tiers somebody chose stay their wish, also while they do not go with the number of guests
 const tierCounts = () => [1, 2, 3, 4, 5].filter(n => { const b = pickTins(n, state.g); return b && b.sum <= 2 * state.g; });   // enough for everyone, and not more than twice as much
 function plan(g = state.g) {
-  const v = SAMPLE.venues[state.venue], stops = SAMPLE.stops[state.shape], auto = state.n === 'auto', n = auto ? 1 + stops.findIndex(x => g <= x) : +state.n, { set, sum } = pickTins(n, g) || pickTins(1 + stops.findIndex(x => g <= x), g);
+  const v = SAMPLE.venues[state.venue], stops = SAMPLE.stops[state.shape], auto = !wished(g), n = auto ? 1 + stops.findIndex(x => g <= x) : +state.n, { set, sum } = pickTins(n, g) || pickTins(1 + stops.findIndex(x => g <= x), g);
   const low = auto && n > 1 ? stops[n - 2] : SAMPLE.min - 1, t = auto ? (g - low) / (stops[n - 1] - low) : (g - SAMPLE.min) / (SAMPLE.max - SAMPLE.min);
   return { g, v, n: set.length, tins: set, caps: set.map(d => SAMPLE.tins[state.shape][d]), sum, spare: sum - g, h: 1 + .2 * t, stick: .62 + (auto ? Math.max(.2, 1 - .2 * n) : .5) * t, flavours: set.map((_, i) => v.flavours[state.flavours[i]]),
     price: Math.max(v.least, g * v.guest) + ($('hand').value === 'delivery' ? v.delivery : 0) };   // by the guest, with a smallest order
@@ -335,9 +337,9 @@ const options = (sel, list, value) => { const key = list.join('|'); if (sel.data
 const tierName = (i, n) => n === 1 ? 'Tier' : i === 0 ? 'Bottom tier' : i === n - 1 ? 'Top tier' : n === 3 ? 'Middle tier' : `Tier ${i + 1}`;
 
 function refresh() {
-  const fit = tierCounts(); let note = ''; if (state.n !== 'auto' && !fit.includes(+state.n)) { note = ` ${NUM[state.n]} ${state.n === '1' ? 'tier does' : 'tiers do'} not suit this number, so the count decides again.`; state.n = 'auto'; }
+  const fit = tierCounts(), note = state.n !== 'auto' && !wished() ? ` ${NUM[state.n]} ${state.n === '1' ? 'tier does' : 'tiers do'} not suit this number. Your wish stays in the message.` : '';
   const p = now = plan(); if (document.activeElement !== $('guests') || +$('guests').value === p.g) $('guests').value = state.asked || p.g;
-  options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], state.n);
+  options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], wished() ? state.n : 'auto');
   pull.setAttribute('aria-valuenow', p.g); pull.setAttribute('aria-valuetext', `${p.g} guests, ${plural(p.n, 'tier')}`); $('icingName').textContent = state.icing;
   $('verdict').textContent = `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. ${state.asked ? `This picture goes from ${SAMPLE.min} to ${SAMPLE.max}. Your message says ${plural(state.asked, 'guest')}.` : `A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.`}${note}`;
   for (const b of document.querySelectorAll('.price')) b.textContent = money(p.price);
@@ -416,7 +418,7 @@ if (three) {
 $('less').onclick = () => { useIt(); mySet(state.g - 1); }; $('more').onclick = () => { useIt(); mySet(state.g + 1); };
 $('guests').addEventListener('input', e => { useIt(); const g = Math.round(+e.target.value); if (g >= SAMPLE.min && g < 1e4) typed(g); });   // more or fewer than the picture can show: the message keeps the number that was typed
 $('guests').addEventListener('change', e => { const g = Math.round(+e.target.value); if (g >= 1 && g < 1e4) typed(g); e.target.value = state.asked || state.g; });
-$('n').onchange = e => { state.n = e.target.value; refresh(); L.mine('shape'); };
+$('n').onchange = e => { state.n = e.target.value; refresh(); L[state.n === 'auto' ? 'drop' : 'mine']('tiers'); };
 $('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; if (state.words === (old?.[1] ?? '')) $('words').value = state.words = next[1]; refresh(); L.mine('occasion'); };   // the guest's own words stay
 $('words').addEventListener('input', e => { state.words = e.target.value; refresh(); L.mine('words'); }); $('words').addEventListener('focus', () => turn(0)); $('words').addEventListener('blur', () => turn(REST));
 document.querySelector('.front').addEventListener('change', e => { if (e.target.name === 'shape') { state.shape = e.target.value; refresh(); L.mine('shape'); } if (e.target.name === 'icing') { state.icing = e.target.value; refresh(); L.mine('icing'); } });
@@ -432,15 +434,17 @@ function compose(has, own, open) {
   const p = now, odd = /birthday/i.test(state.words) && !/birthday/i.test(state.occasion), al = $('allergy').value, which = $('which').value.trim().replace(/[.\s]+$/, ''), g = has('guests'), row = (k, s) => has(k) ? [s] : [];
   $('dateNote').textContent = $('date').value && !goodDay() ? 'That day has passed. Please choose a later one.' : ''; $('allergyBox').hidden = al !== 'yes';
   $('wordNote').textContent = odd ? 'The cake still says “birthday”.' : '';
-  const size = g && !state.asked && has('shape') ? [`Cake: ${state.shape.toLowerCase()}, ${plural(p.n, 'tier')}, serves up to ${p.sum}`] : row('shape', `Shape: ${state.shape.toLowerCase()}`), cake = [...size, ...p.tins.flatMap((d, i) => row('tier' + i, `${tierName(i, p.n)}: ${g && !state.asked && has('shape') ? `${d} cm, serves up to ${p.caps[i]}, ` : ''}${p.flavours[i][0]}`)), ...row('icing', `Icing colour: ${state.icing}`), ...row('words', `Words on the cake: ${state.words.trim() || 'none'}`)];
+  const sized = g && !state.asked, wish = !L.fresh() && has('tiers') ? +state.n : 0, off = wish && !wished(), n = off ? wish : p.n, round = has('shape') ? state.shape.toLowerCase() : '';
+  const size = sized && !off && (round || wish) ? [`Cake: ${[round, plural(p.n, 'tier'), `serves up to ${p.sum}`].filter(Boolean).join(', ')}`] : round || wish ? [wish ? `Cake: ${[round, plural(wish, 'tier')].filter(Boolean).join(', ')}` : `Shape: ${round}`, ...(sized && off ? [`For ${p.g} guests the page shows ${plural(p.n, 'tier')}. Please advise.`] : [])] : [];
+  const cake = [...size, ...Array.from({ length: n }, (_, i) => i).flatMap(i => row('tier' + i, `${tierName(i, n)}: ${sized && !off && round ? `${p.tins[i]} cm, serves up to ${p.caps[i]}, ` : ''}${p.v.flavours[state.flavours[i]][0]}`)), ...row('icing', `Icing colour: ${state.icing}`), ...row('words', `Words on the cake: ${state.words.trim() || 'none'}`)];
   return [`Cake enquiry for ${SAMPLE.business}, ${p.v.name}`, '', ...row('occasion', `Occasion: ${state.occasion}`), ...row('guests', `Guests: ${state.asked || p.g}`), ...(goodDay() ? [`Date: ${longDate(goodDay())}`] : []), ...row('hand', `Handover: ${p.v.hand[$('hand').value]}`), '', ...cake, '',
     al === 'yes' ? `ALLERGIES: YES${which ? ', ' + which : ''}. Please call me before you quote.` : al === 'no' ? 'ALLERGIES: none that I know of. Please check with me.' : 'ALLERGIES: not answered yet. Please ask me.', '',
     ...(own ? [`In my own words: ${own}`, ''] : []), ...(open ? [open, ''] : []),
     `${g && !state.asked && has('hand') ? `The page showed an example price of ${money(p.price)}. ` : ''}Please send me your price${goodDay() ? ' and tell me if the date is free' : ''}.`].join('\n');
 }
-const L = Letter({ key: 'cake-tiers', draft, own: $('own'), rest: $('rest'), fields: ['date', 'allergy', 'which'],
+const L = Letter({ key: 'cake-tiers', draft, own: $('own'), rest: $('rest'), fields: ['date', 'allergy', 'which'], notes: () => state.n !== 'auto' && !wished() ? [[`You chose ${plural(+state.n, 'tier')}. For ${now.g} guests the page shows ${plural(now.n, 'tier')}, so the message names both.`]] : [],
   parts: { occasion: { ask: 'the occasion', shown: () => state.occasion }, guests: { ask: 'the number of guests', shown: () => state.g }, date: { ask: 'the date' }, allergy: { ask: 'allergies', line: true }, hand: { ask: 'pick-up or delivery', shown: () => now.v.hand[$('hand').value] },
-    shape: { ask: 'the shape', shown: () => `${state.shape.toLowerCase()}, ${plural(now.n, 'tier')}` }, ...Object.fromEntries(tags.map((t, i) => ['tier' + i, { get ask() { return now.n === 1 ? 'the flavour' : `the ${tierName(i, now.n).toLowerCase()}’s flavour`; }, shown: () => now.flavours[i][0], when: () => i < now.n }])), icing: { ask: 'the icing colour', shown: () => state.icing }, words: { ask: 'the words on the cake', shown: () => state.words.trim() || 'none' } },
+    shape: { ask: 'the shape', shown: () => state.shape.toLowerCase() + (L.has('tiers') && !L.fresh() ? '' : `, ${plural(now.n, 'tier')}`) }, tiers: { ask: 'the number of tiers', when: () => false }, ...Object.fromEntries(tags.map((t, i) => ['tier' + i, { get ask() { return now.n === 1 ? 'the flavour' : `the ${tierName(i, now.n).toLowerCase()}’s flavour`; }, shown: () => now.flavours[i][0], when: () => i < now.n }])), icing: { ask: 'the icing colour', shown: () => state.icing }, words: { ask: 'the words on the cake', shown: () => state.words.trim() || 'none' } },
   state: () => ({ ...state, hand: $('hand').value }), restore: o => {
     const v = SAMPLE.venues[o.venue], int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi; if (!v || !int(o.g, SAMPLE.min, SAMPLE.max) || !SAMPLE.tins[o.shape] || !SAMPLE.icing[o.icing] || !/^(auto|[1-5])$/.test(o.n) || typeof o.words !== 'string' || !Array.isArray(o.flavours) || o.flavours.length !== 5 || !o.flavours.every(x => int(x, 0, 4)) || !v.hand[o.hand]) throw 0;
     Object.assign(state, { g: o.g, asked: int(o.asked, 0, 1e4) ? o.asked : 0, venue: o.venue, shape: o.shape, n: String(o.n), icing: o.icing, occasion: String(o.occasion), words: o.words.slice(0, 30), flavours: o.flavours }); $('words').value = state.words;

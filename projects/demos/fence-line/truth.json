@@ -1,3 +1,6 @@
 { "draft": "#text", "own": "#own",
   "one": [["tap", "[data-v='Steel sheets']"], ["wait", 600]], "fact": "Fence: steel sheets", "never": ["33.8", "1.8 m high", "timber", "Gate: one", "Ground: flat", "posts", "Old fence to take away"], "still": "the fence line",
-  "two": [["tap", "[data-v='Timber palings']"], ["tap", "[data-flip=old]"], ["tap", "#rock label:first-child"], ["wait", 600]], "fact2": "Fence: timber palings", "gone": ["steel", "1.8 m high"] }
+  "two": [["tap", "[data-v='Timber palings']"], ["tap", "[data-flip=old]"], ["tap", "#rock label:first-child"], ["wait", 600]], "fact2": "Fence: timber palings", "gone": ["steel", "1.8 m high"],
+  "more": [
+    {"what": "undo brings back the line they drew", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=straight]"], ["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=shut]"], ["tap", "#undo"]], "has": ["Line: 20.0 m"], "not": ["not measured yet"]},
+    {"what": "a length that was typed counts, also when a tap on the grass closes the field", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["tap", "[data-do=straight]"], ["tap", "button:has-text('20.0')"], ["type", "#metres", "14"], ["at", "#yard", 0.5, 0.75]], "has": ["Line: 14.0 m"]} ] }

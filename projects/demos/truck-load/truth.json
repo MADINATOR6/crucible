@@ -1,3 +1,6 @@
 { "draft": "#draft", "own": "#own",
   "one": [["tap", "[aria-label='Add one dryer']"]], "fact": "1 × Dryer, 0.65 m³", "never": ["Queen bed", "Moving carton", "Fridge", "Bicycle", "Truck: Small truck", "Pick-up:", "Tallboy"], "still": "the truck size",
-  "two": [["fill", "#list", "no dryer, 120 boxes, king bed"], ["tap", "#type button"], ["tap", "#trucks button:last-child"], ["tap", "[aria-label='Pick-up, stairs: 2 flights']"]], "fact2": "120 × Moving carton, 18 m³", "gone": ["Dryer", "0.65 m³", "By volume", "the truck size"] }
+  "two": [["fill", "#list", "no dryer, 120 boxes, king bed"], ["tap", "#type button"], ["tap", "#trucks button:last-child"], ["tap", "[aria-label='Pick-up, stairs: 2 flights']"]], "fact2": "120 × Moving carton, 18 m³", "gone": ["Dryer", "0.65 m³", "By volume", "the truck size"],
+  "more": [
+    {"what": "typed furniture nobody added goes along", "steps": [["fill", "#list", "piano, 2 desks"]], "has": ["Typed, but not counted yet: piano, 2 desks"], "says": ["not in the truck yet: piano, 2 desks"]},
+    {"what": "chairs are dining chairs, and a plural is not one piece", "steps": [["fill", "#list", "dining table, 6 chairs, beds"], ["tap", "#type button"]], "has": ["6 × Dining chair", "beds (how many?)"], "not": ["Armchair", "Queen bed"]} ] }

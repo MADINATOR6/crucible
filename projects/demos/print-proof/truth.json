@@ -1,3 +1,5 @@
 { "draft": "#req", "own": "#words",
   "one": [["tap", "#more"], ["tap", "[data-ft='5,3']"]], "fact": "Size: 5 × 3 ft", "never": ["6 × 4 ft", "Sample picture", "eyelets", "Quantity", "pixels"], "still": "the picture",
-  "two": [["tap", "[data-unit=cm]"], ["fill", "#wide", "500"], ["tap", "[data-file=camera]"], ["tap", "[data-edge=pockets]"], ["fill", "#qty", "1200"]], "fact2": "500 × 91 cm", "gone": ["5 × 3 ft", "366", "eyelets"] }
+  "two": [["tap", "[data-unit=cm]"], ["fill", "#wide", "500"], ["tap", "[data-file=camera]"], ["tap", "[data-edge=pockets]"], ["fill", "#qty", "1200"]], "fact2": "500 × 91 cm", "gone": ["5 × 3 ft", "366", "eyelets"],
+  "more": [
+    {"what": "a banner and shirts can go in one order, and none is lost in silence", "steps": [["tap", "#more"], ["tap", "[data-ft='8,4']"], ["tap", "[data-kind='shirt']"], ["fill", "[data-many='L']", "20"], ["tap", "#rest button"]], "has": ["Size: 8 × 4 ft", "L × 20 (20 in all)"], "says": ["both in this order"]} ] }

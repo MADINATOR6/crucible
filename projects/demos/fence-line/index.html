@@ -584,8 +584,10 @@ function holdGate(b) {
   b.addEventListener('keydown', e => { const d = { ArrowLeft: -.5, ArrowRight: .5 }[e.key]; if (!d) return; e.preventDefault(); touched = true; const L = q.runs[s.seg] - SAMPLE.gateWidth, at = s.pos * L + d; change(() => { if (at > L + .01 && s.seg < q.runs.length - 1 && fitsGate(s.seg + 1)) { s.seg++; s.pos = 0; } else if (at < -.01 && s.seg && fitsGate(s.seg - 1)) { s.seg--; s.pos = 1; } else s.pos = L > .01 ? clamp(at / L) : 0; }); L.mine('gate', 'spot'); label(); say(b.getAttribute('aria-label')); });
 }
 // ---- the small slip beside the thing you touched
+// a length typed but not confirmed counts too: a tap on the grass or a peg takes the field away before it can tell
+function typed() { const f = $('metres'); if (sel?.kind === 'run' && +f?.value && +f.value !== +side(sel.i)) setRun(sel.i, +f.value); }
 function pick(what) {
-  sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
+  typed(); sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
   const br = '<i class="br"></i>', done = '<button data-do="shut">Done</button>';
   if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${side(what.i)}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
     : what.kind === 'peg' ? `<span>Peg ${what.i + 1}</span><button data-do="-.5,0" aria-label="Left">←</button><button data-do="0,-.5" aria-label="Towards the lake">↑</button><button data-do="0,.5" aria-label="Towards you">↓</button><button data-do=".5,0" aria-label="Right">→</button>${br}<button data-do="out">Take out</button>${done}`
@@ -616,7 +618,7 @@ $('dock').addEventListener('click', e => { const b = e.target.closest('button');
   if (k) { const v = k === 'height' ? +b.dataset.v : b.dataset.v; if (s[k] === v) { L.mine(k); label(); return; } touched = true; change(() => { s[k] = v; }, k !== 'slope'); L.mine(k); label(); g.set(FALLS[s.slope], SHOW); if (k === 'slope') say(v === 'Flat' ? 'Flat ground.' : 'Sloping ground: the installer decides on site whether panels are stepped or raked.', v !== 'Flat'); else say(`${s.material}, ${s.height} metres high.`); }
   if (f) { touched = true; change(() => { s[f] = !s[f]; }); L.mine(f); label(); if (f === 'gate' && s.gate && !q.gate) { const i = q.runs.findIndex((L, i) => fitsGate(i)); if (i < 0) say('No side is long enough for the gate yet.', true); else { s.seg = i; s.pos = .5; follow(); } } if (f === 'old') { fell(); say(s.old ? 'The old fence goes.' : 'No old fence to take away.'); } }
   if (b.id === 'draw') { if (adding) pick(null); else { adding = true; pick({ kind: 'draw' }); } }
-  if (b.id === 'undo' && past.length) { const was = s, [old, m] = JSON.parse(past.pop()); s = old; L.drop(...KEYS); L.mine(...m); g.set(FALLS[s.slope], SHOW); if (!adding) { sel = null; $('ctx').hidden = true; } follow(was.material !== s.material || was.height !== s.height); fell(); frame(); say('Last change undone.'); } });
+  if (b.id === 'undo' && past.length) { const was = s, [old, m] = JSON.parse(past.pop()); s = old; q = quantities(s); L.drop(...KEYS); L.mine(...m); g.set(FALLS[s.slope], SHOW); if (!adding) { sel = null; $('ctx').hidden = true; } follow(was.material !== s.material || was.height !== s.height); fell(); frame(); say('Last change undone.'); } });
 const fell = () => W?.oldies.forEach((o, i) => setTimeout(() => o.x.set(s.old ? -1.52 : o.lean, s.old ? [4.2, .42] : SHOW), calm.matches ? 0 : i * 130));
 // ---- the grass: tap sets a peg, a sideways pull turns the view
 let yaw0 = null; if (S) { drag(C, (e, dx) => { yaw0 ??= yaw.x; yaw.set(clamp(yaw0 - dx * .003, -.45, .25), HAND); }, e => { if (adding) { const a = onYard(e); if (a) plant(a); } else { const hit = S.pick(e, W.oldies.map(o => o.G)); if (hit) $('dock').querySelector('[data-flip=old]').click(); else if (S.pick(e, [W.leafs])) swing.set(swing.to < -1 ? 0 : -1.25, PRESS); else if (sel) pick(null); } }); C.addEventListener('lostpointercapture', () => { yaw0 = null; }); C.style.touchAction = 'pan-y'; }
@@ -627,7 +629,7 @@ $('peek').onclick = () => $('docket').scrollIntoView({ behavior: calm.matches ? 
 // ---- the docket: plain text, written from the yard and the answers
 const area = $('text');
 // Who is asking stands in its own three fields, is stored nowhere and leads the message only when something was typed.
-const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + area.value;
+const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => { typed(); return (who() ? `From: ${who()}\n\n` : '') + area.value; };
 area.addEventListener('copy', e => { if (area.selectionEnd - area.selectionStart === area.value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole sheet copied by hand brings the name along
 const SNAPS = [['The whole line from one end', 'whole line'], ['Where the gate goes', 'gate spot'], ['The ground up close: slope, rock, roots', 'ground'], ['The way in for a ute', 'way in']];
 const rocks = [...document.querySelectorAll('[name=rock]')], rock = () => rocks.find(r => r.checked)?.value || '', list = l => l.map(i => `side ${i + 1} is ${side(i)} m`).join(', ');

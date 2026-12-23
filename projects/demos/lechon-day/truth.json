@@ -1,3 +1,5 @@
 { "draft": "#draft", "own": "#own",
   "one": [["tap", "#more"]], "fact": "Guests: 101", "never": ["11:00", "45 min", "How: whole", "pusô", "With: ", "We collect at", "coals 0"], "still": "the meal time",
-  "two": [["fill", "#guests", "900"], ["tap", "label:has([value=chopped])"]], "fact2": "Guests: 900", "gone": ["Guests: 101", "Guests: 150", " kg"] }
+  "two": [["fill", "#guests", "900"], ["tap", "label:has([value=chopped])"]], "fact2": "Guests: 900", "gone": ["Guests: 101", "Guests: 150", " kg"],
+  "more": [
+    {"what": "a meal that is already over today is not ordered", "steps": [["fill", "#date", "today"], ["fill", "#time", "00:01"]], "has": ["Still open"], "not": ["We eat at"], "says": ["already passed today"]} ] }

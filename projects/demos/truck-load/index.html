@@ -181,7 +181,7 @@ const tons = n => `${n} ${n === 1 ? 'piece' : 'pieces'}`, trip = n => `${count(n
 function compose(has, own, open) {
   const mine = has('load'), p = plan(mine ? state.load : []), truck = SAMPLE.trucks[state.truck], out = state.other, more = out.length ? ' for what is counted' : ''; label();
   const lines = P.flatMap((q, t) => { const n = mine ? amount(t) : 0; return n ? [`${n} × ${q.name}, ${q.guess ? 'about ' : ''}${fmt(n * q.litres)} m³${q.heavy ? ', heavy' : ''}${q.fragile ? ', fragile' : ''}`] : []; });
-  return ['MOVE REQUEST', `To: ${SAMPLE.business}, ${SAMPLE.place}`, '', ...(mine ? lines.length || out.length ? lines : ['No furniture added yet.'] : []), ...(mine && out.length ? ['Not counted, please ask me: ' + out.join(', ')] : []), '',
+  return ['MOVE REQUEST', `To: ${SAMPLE.business}, ${SAMPLE.place}`, '', ...(mine ? lines.length || out.length ? lines : ['No furniture added yet.'] : []), ...(mine && out.length ? ['Not counted, please ask me: ' + out.join(', ')] : []), ...($('list').value.trim() ? ['Typed, but not counted yet: ' + $('list').value.trim()] : []), '',
     ...(p.n ? [`Total: ${fmt(p.litres)} m³ in ${tons(state.load.length)}`] : []),
     ...(has('truck') ? [`Truck: ${truck.name}, ${fmt(p.cap)} m³${p.n ? `, ${trip(p.n)}${more}` : ''}`, ...(p.n > 1 && p.n < 7 ? p.trips.map((t, i) => `Trip ${i + 1}: ${fmt(t.used)} m³`) : [])] : p.n ? [`By volume${more}: ${SAMPLE.trucks.map((t, i) => `${low(t.name)} (${fmt(t.litres)} m³) ${trip(plan(state.load, i).n)}`).join(', ')}`] : []), '',
     ...SAMPLE.ends.flatMap((e, d) => doorWords(d, has) ? [`${e}: ${doorWords(d, has)}`] : []), '', ...(own ? [`In my own words: ${own}`, ''] : []), ...(open ? [open, ''] : []),
@@ -199,7 +199,8 @@ const OUT = 'The example is out. Only what you add counts now.';
 function putIn(act, from) { const eg = example(); change('load', () => { if (eg) state.load = []; act(); }, from); if (eg) say(OUT); }
 function takeOut(act) { const eg = example(); change(eg ? '' : 'load', act); if (!eg) return; if (!state.load.length) L.mine('load'); else say('Still our example.', 'Make this load mine', () => { L.mine('load'); say('This load is yours now.'); }); }
 const amount = t => state.load.reduce((n, p) => n + (p.t === t), 0);
-function fill(t, n) { let i = amount(t); for (; i < n; i++) state.load.push(fresh(t)); for (; i > n; i--) state.load.splice(state.load.findLastIndex(p => p.t === t), 1); }
+const HOW = ' (how many?)';
+function fill(t, n) { let i = amount(t); if (n > i) state.other = state.other.filter(o => !o.endsWith(HOW) || find(o.replace(HOW, '')) !== t); for (; i < n; i++) state.load.push(fresh(t)); for (; i > n; i--) state.load.splice(state.load.findLastIndex(p => p.t === t), 1); }
 function typed(t, n) { n = Math.max(0, Math.trunc(Number(n) || 0)); if (n > SAMPLE.most) { write(); return say(`This page counts up to ${SAMPLE.most.toLocaleString('en-AU')} of one piece. Write more in your own words below.`); } if (n) { if (example() || n !== amount(t)) putIn(() => fill(t, n)); } else if (amount(t)) takeOut(() => fill(t, 0)); else write(); }
 function follow(from) { scene?.sync(from); write(); }
 
@@ -228,21 +229,23 @@ const one = w => /ss(es)?$/.test(w) ? w.replace(/es$/, '') : w.replace(/shelves$
 const BOXES = /\b(box|boxes|cartons?)\s+(of|with|for)\b.*/, WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '), NAMES = { no: 0, without: 0, a: 1, an: 1, couple: 2, pair: 2, dozen: 12, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 }; WORDS.forEach((w, n) => { NAMES[w] = n; });
 function find(text) {
   const words = text.toLowerCase().replace(BOXES, '$1').replace(/\b(small|medium|large|big|heavy|full|moving|packing|packed|storage|book|cardboard)\s+(?=box|carton)/g, '').replace(/[^a-z0-9\s-]/g, '').split(/[\s-]+/).map(one).filter(w => w && !/^(of|the|my|our|for|old|new|size|sized|white|black|brown|grey|timber|wooden|leather)$/.test(w)); let best = -1;
+  if (words.join() === 'chair') return index('chair');   // plain chairs belong to the table
   if (words.length && !(words.length < 2 && /^(\d+|three|seat|seater|bar|dining|kitchen|glass|single|double|upright|moving|floor|garden|outdoor|machine|unit|cabinet|frame|arm)$/.test(words[0]))) sayings.forEach((s, i) => { if (words.every(w => s.has(w)) && (best < 0 || s.size < sayings[best].size)) best = i; }); return best;
 }
 function parse(text) {
   return text.split(/(?<!\d),|,(?!\d{3}(?!\d))|[;\n+&\/]|\band\b|\bplus\b/i).flatMap(s => BOXES.test(s.toLowerCase()) ? [s] : s.split(/\bwith\b/i)).flatMap(s => /^\s*\d/.test(s) ? s.split(/(?<=[a-z]{3})\s+(?=\d+\s+(?!seat)[a-z]{2})/i) : [s]).map(s => s.trim()).filter(Boolean).map(raw => {
-    let n = 1, m, s = raw.replace(/^(about|around|approx\.?|approximately|roughly|maybe|~)\s*(?=[\da-z])/i, '').replace(/^an?\s+(?=(couple|pair|dozen|hundred)\b)/i, ''); const num = x => +x.replace(/,/g, '');
+    let n = 1, m, many = false, s = raw.replace(/^(about|around|approx\.?|approximately|roughly|maybe|~)\s*(?=[\da-z])/i, '').replace(/^an?\s+(?=(couple|pair|dozen|hundred)\b)/i, ''); const num = x => +x.replace(/,/g, '');
     if ((m = /^(\d[\d,]*)(?!\s*-?\s*seat)\s*(?:[x×](?=[\s\d])\s*)?(.+)$/i.exec(s))) { n = num(m[1]); s = m[2]; } else if ((m = /^([a-z]+)\s+(?!seat)(.+)$/i.exec(s)) && Object.hasOwn(NAMES, m[1].toLowerCase())) { n = NAMES[m[1].toLowerCase()]; s = m[2]; } else if ((m = /^(.*?[a-z)])(?:\s+[x×]|\s*[:(])?\s*(\d[\d,]*)\)?$/i.exec(s))) { n = num(m[2]); s = m[1]; }
-    return { n, t: n > SAMPLE.most ? -1 : find(s), s, raw }; });
+    else { const w = s.toLowerCase().replace(BOXES, '$1').replace(/[^a-z\s-]/g, '').trim().split(/[\s-]+/).at(-1); many = one(w) !== w && !/\b(chest|set) of drawers$/i.test(s); }   // "beds" is not one bed
+    return { n, t: n > SAMPLE.most ? -1 : find(s), s, raw, many }; });
 }
 const bring = t => { const s = slots[t], r = $('row'); r.scrollTo({ left: s.offsetLeft - (r.clientWidth - s.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' }); };
 if (innerWidth <= 760) $('list').placeholder = '12 cartons, desk';
-$('list').oninput = () => { const t = parse($('list').value).at(-1)?.t ?? -1; slots.forEach((s, i) => s.classList.toggle('found', i === t)); if (t >= 0) bring(t); };
-$('type').onsubmit = e => { e.preventDefault(); const got = parse($('list').value), known = got.filter(g => g.t >= 0 && g.n), none = got.filter(g => !g.n), lost = got.filter(g => g.t < 0 && g.n).map(g => g.raw), eg = example(); slots.forEach(s => s.classList.remove('found')); if (!got.length) return;
-  const act = () => { for (const g of none) { if (g.t >= 0) fill(g.t, 0); state.other = state.other.filter(o => o.toLowerCase() !== g.s.toLowerCase()); } for (const g of known) fill(g.t, Math.min(SAMPLE.most, amount(g.t) + g.n)); state.other = [...new Set([...state.other, ...lost])]; };
-  if (known.length || lost.length) putIn(act); else takeOut(act); $('list').value = ''; const sum = known.map(g => `${g.n} × ${low(P[g.t].name)}`).join(', '), gone = none.filter(g => g.t >= 0).map(g => low(P[g.t].name));
-  if (known.length || lost.length || !eg) say([sum && `Added ${sum}.`, gone.length && `No ${gone.join(', no ')}.`, lost.length && `“${lost.join(', ')}” is not on the list: not counted, but asked in your request.`, eg && OUT].filter(Boolean).join(' ')); };
+$('list').oninput = () => { const t = parse($('list').value).at(-1)?.t ?? -1; slots.forEach((s, i) => s.classList.toggle('found', i === t)); if (t >= 0) bring(t); $('list').value.trim() ? L.mine('typed') : L.drop('typed'); };
+$('type').onsubmit = e => { e.preventDefault(); const got = parse($('list').value), known = got.filter(g => g.t >= 0 && g.n && !g.many), none = got.filter(g => !g.n), ask = got.filter(g => g.t >= 0 && g.many).map(g => g.raw), odd = got.filter(g => g.t < 0 && g.n).map(g => g.raw), lost = [...odd, ...ask.map(a => a + HOW)], eg = example(); slots.forEach(s => s.classList.remove('found')); if (!got.length) return;
+  const act = () => { for (const g of none) { if (g.t >= 0) fill(g.t, 0); state.other = state.other.filter(o => o.replace(HOW, '').toLowerCase() !== g.s.toLowerCase() && !(g.t >= 0 && o.endsWith(HOW) && find(o.replace(HOW, '')) === g.t)); } for (const g of known) fill(g.t, Math.min(SAMPLE.most, amount(g.t) + g.n)); state.other = [...new Set([...state.other, ...lost])]; };
+  if (known.length || lost.length) putIn(act); else takeOut(act); $('list').value = ''; L.drop('typed'); const sum = known.map(g => `${g.n} × ${low(P[g.t].name)}`).join(', '), gone = none.filter(g => g.t >= 0).map(g => low(P[g.t].name));
+  if (known.length || lost.length || !eg) say([sum && `Added ${sum}.`, gone.length && `No ${gone.join(', no ')}.`, ask.length && `How many? Type it with a number, such as “2 ${ask[0]}”. Until then “${ask.join(', ')}” goes along as a question.`, odd.length && `“${odd.join(', ')}” is not on the list: not counted, but asked in your request.`, eg && OUT].filter(Boolean).join(' ')); };
 
 // THE TWO DOORS, printed on cardboard. The red line is as long as the carry.
 const INK = 'fill="none" stroke="#14262a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
@@ -268,8 +271,9 @@ const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }, goodDay = () => { const d = $('who-day').value; return d >= today() ? d : ''; };
 const day = () => { const d = goodDay(); return d ? new Date(d + 'T12:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const letter = () => { const top = [who() && `From: ${who()}`, $('who-to').value.trim() && `Moving to: ${$('who-to').value.trim()}`, day() && `Moving day: ${day()}`].filter(Boolean).join('\n'); return (top ? top + '\n\n' : '') + $('draft').value; };
-const L = Letter({ key: 'truck-load', draft: $('draft'), own: $('own'), rest: $('rest'), fields: ['who-day'], compose,
-  parts: { load: { ask: 'the furniture', shown: () => `${tons(state.load.length)}, ${fmt(plan().litres)} m³` }, none: { ask: 'the furniture', line: true, when: () => own('load') && !state.load.length && !state.other.length }, truck: { ask: 'the truck size', shown: () => `${low(SAMPLE.trucks[state.truck].name)}, ${fmt(SAMPLE.trucks[state.truck].litres)} m³` },
+const L = Letter({ key: 'truck-load', draft: $('draft'), own: $('own'), rest: $('rest'), fields: ['who-day', 'list'], compose,
+  notes: () => $('list').value.trim() ? [[`Typed, but not in the truck yet: ${$('list').value.trim()}.`, 'Add it now', () => $('type').requestSubmit()]] : [],
+  parts: { typed: { ask: '', when: () => false }, load: { ask: 'the furniture', shown: () => `${tons(state.load.length)}, ${fmt(plan().litres)} m³` }, none: { ask: 'the furniture', line: true, when: () => own('load') && !state.load.length && !state.other.length }, truck: { ask: 'the truck size', shown: () => `${low(SAMPLE.trucks[state.truck].name)}, ${fmt(SAMPLE.trucks[state.truck].litres)} m³` },
     ...Object.fromEntries(SAMPLE.ends.flatMap((e, d) => { const keys = SAMPLE.access.map(a => `d${d}${a.key}`), left = () => SAMPLE.access.filter((a, i) => !own(keys[i])); return [...keys.map(k => [k, { ask: '', when: () => false }]), ['door' + d, { get ask() { return `the ${e.toLowerCase()} door${left().length < keys.length ? ` (${left().map(a => a.ask.toLowerCase()).join(', ')})` : ''}`; }, when: () => left().length }]]; })),   // each of the six answers counts for itself
     day: { ask: 'the moving day' }, from: { ask: 'the pick-up suburb', when: () => !$('who-place').value.trim() }, to: { ask: 'the drop-off suburb', when: () => !$('who-to').value.trim() } },
   state: () => ({ ...state, load: state.load.map(p => P[p.t].id) }), restore: o => {

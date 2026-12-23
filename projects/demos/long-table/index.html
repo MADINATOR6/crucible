@@ -49,6 +49,7 @@ footer{background:#141b2c;color:var(--soft);padding:0 34px 34px;font-size:15px}f
 @media(max-width:760px){#evening{min-height:600px;max-height:940px}#slot{inset:31% 12% max(24%,190px) 2%}header{padding:10px 16px;align-items:center}.name{font-size:17px;line-height:1.1;max-width:88px}.places{gap:16px}.places label{font-size:15px}.places small{font-size:13px}.say{inset:66px 14px auto}#fit{font-size:16px;margin:6px auto 0;max-width:235px}
 .edge{inset:auto 12px 12px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}.shapes{grid-column:1/-1;gap:4px}.shapes label{flex:1;min-width:0;padding:6px 2px 7px;font-size:14px;gap:2px}.shapes svg{width:40px;height:22px}.step{gap:8px}.step button{width:46px;height:46px}.step span{display:none}a.main{justify-content:center;padding:9px 10px;font-size:16px}
 #pull{width:66px;height:66px;margin:-33px 0 0 -33px;line-height:66px;font-size:27px}#pull u{font-size:14px;right:calc(100% + 18px)}#pass,#owner{padding-left:18px;padding-right:18px}footer{padding:0 18px 26px}.rail{margin:0 -18px}#tap{left:6px;bottom:calc(100% + 5px);flex-wrap:wrap;gap:2px 13px;font-size:14px}#tap b{flex-basis:100%}#tap .key{margin-right:5px}.asking #pull{visibility:hidden}#who{width:340px;padding:6px 12px 12px}#who h2{font-size:18px}#who .shut{top:6px}#who fieldset{margin-top:4px}.pill{padding:6px 11px;font-size:15px}.pill .key{margin-right:6px}.docket{padding:40px 20px 32px}.col{padding-top:30px}}
+@media(max-width:340px){.name{font-size:15px}.places{gap:12px}.places label{font-size:14px}.places small{display:none}#slot{bottom:236px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style></head><body>
 <main>
@@ -507,6 +508,8 @@ const money = n => new Intl.NumberFormat(place().locale, { style: 'currency', cu
 const NEEDS = { child: ['Children', g => g.kind > 0], high: ['of these in a high chair', g => g.kind === 2], veg: ['Vegetarian', g => g.food === 1], vegan: ['Vegan', g => g.food === 2], allergy: ['With an allergy', g => g.flag] }, count = k => party.slice(0, state.n).filter(NEEDS[k][1]).length;
 const order = () => [...Array(state.n).keys()].sort((a, b) => near(a) - near(b)), near = i => Math.abs(i - state.n * .7) + (i % 2 ? 0 : 6);   // the seats you see best from here
 const sure = k => !L.fresh() && L.has(k);   // the customer said so, it is not the example
+// what was last set or marked, also while fewer guests sit there than that: it comes back with the guests
+const want = {}, asked0 = (...k) => k.forEach(q => { want[q] = count(q); });
 function setNeed(k, to) {
   const l = order(), kids = () => count('child'); to = clamp(to, 0, k === 'child' ? state.n - 1 : state.n);   // at least one grown-up
   if (k === 'child') { while (kids() < to) party[l.find(i => !party[i].kind)].kind = 1; while (kids() > to) party[l.findLast(i => party[i].kind === 1) ?? l.findLast(i => party[i].kind)].kind = 0; }
@@ -517,7 +520,7 @@ function setNeed(k, to) {
 function setN(n, mine = true) {
   n = clamp(Math.round(n), SAMPLE.min, SAMPLE.max); if (n === state.n) return mine && L.mine('guests');
   for (let i = n; i < state.n; i++) { const from = party[i]; for (const k of ['kind', 'food', 'flag']) if (from[k]) { const to = party.slice(0, n).find((g, j) => !g[k] && j % 2) || party.slice(0, n).find(g => !g[k]); if (to) to[k] = from[k]; from[k] = 0; } }   // who leaves the table hands their needs on: the counts are the organiser's, not the chair's
-  state.n = n; if (count('child') >= n) setNeed('child', n - 1); if (mine) L.mine('guests'); draw();
+  state.n = n; if (count('child') >= n) setNeed('child', n - 1); for (const k of Object.keys(NEEDS)) if (count(k) < want[k]) setNeed(k, want[k]); if (mine) L.mine('guests'); draw();
 }
 
 // ---- WHERE EACH GUEST SITS (metres; the sea or the wall is at z = 0, the table grows towards you)
@@ -564,10 +567,12 @@ function compose(has, own, open) {   // a line stands here only when the custome
 const L = Letter({ key: 'long-table', draft: $('draft'), own: $('own'), rest: $('rest'),
   parts: { guests: { ask: 'the number of guests', shown: () => state.n }, shape: { ask: 'the seating', shown: () => SHAPES[state.a].toLowerCase() }, child: { ask: 'children', shown: () => count('child') || '' }, high: { ask: 'high chairs', shown: () => count('high') || '', when: () => count('child') > 0 },
     veg: { ask: 'vegetarians', shown: () => count('veg') || '' }, vegan: { ask: 'vegans', shown: () => count('vegan') || '' }, allergy: { ask: 'allergies', line: true }, date: { ask: 'the evening' }, time: { ask: 'the time', shown: () => state.time && clock12(state.time) }, other: { ask: 'a second evening', when: () => free('date') }, menu: { ask: 'the set menu', shown: () => ({ yes: `yes, the ${place().menu}`, no: 'no', ask: 'not sure yet' })[state.menu] } },
-  state: () => ({ ...state, who: party.map(g => [g.kind, g.food, g.flag]) }), restore: o => {
+  notes: () => { const less = Object.keys(NEEDS).filter(k => sure(k) && count(k) < want[k]), said = { child: 'children', high: 'high chairs', veg: 'vegetarian', vegan: 'vegan', allergy: 'with an allergy' }, early = L.has('time') && !L.fresh() && state.time && state.time < '10:00';
+    return [...less.length ? [[`You marked more than ${state.n} guests can be. ${less.map(k => `${want[k]} ${said[k]}, in the message ${count(k)}`).join('; ')}.`]] : [], ...early ? [[`The message says ${clock12(state.time)}. Is that the time you mean?`]] : []]; },
+  state: () => ({ ...state, want, who: party.map(g => [g.kind, g.food, g.flag]) }), restore: o => {
     const int = (x, hi, lo = 0) => Number.isInteger(x) && x >= lo && x <= hi, day = x => typeof x === 'string' && /^(\d{4}-\d\d-\d\d)?$/.test(x);
     if (!Object.hasOwn(SAMPLE.places, o.v) || !Object.hasOwn(SHAPES, o.a) || !int(o.n, SAMPLE.max, SAMPLE.min) || !/^(yes|no|ask)$/.test(o.menu) || !day(o.date) || !day(o.other) || typeof o.time !== 'string' || !/^(\d\d:\d\d)?$/.test(o.time) || !Array.isArray(o.who) || o.who.length !== party.length || !o.who.every(g => Array.isArray(g) && int(g[0], 2) && int(g[1], 2) && int(g[2], 1))) throw 0;
-    Object.assign(state, { v: o.v, a: o.a, n: o.n, menu: o.menu, date: o.date, other: o.other, time: o.time, none: o.none === true }); o.who.forEach(([kind, food, flag], i) => { party[i] = { kind, food, flag }; });
+    Object.assign(state, { v: o.v, a: o.a, n: o.n, menu: o.menu, date: o.date, other: o.other, time: o.time, none: o.none === true }); o.who.forEach(([kind, food, flag], i) => { party[i] = { kind, food, flag }; }); for (const k of Object.keys(NEEDS)) want[k] = int(o.want?.[k], SAMPLE.max) ? o.want[k] : count(k);
     for (const [k, v] of [['place', o.v], ['shape', o.a], ['menu', o.menu]]) document.querySelector(`[name=${k}][value=${v}]`).checked = true; for (const k of ['date', 'other', 'time']) $(k).value = state[k]; $('none').checked = state.none;
   }, compose });
 
@@ -594,8 +599,8 @@ $('name').textContent = SAMPLE.business; document.querySelectorAll('.places labe
 const key = k => NEED[k] ? `<i class="key ${k}" style="background:${NEED[k]}"></i>` : ''; document.querySelectorAll('#who [data-key]').forEach(l => l.insertAdjacentHTML('afterbegin', key(l.dataset.key)));
 $('tap').innerHTML = `<b>Tap a guest to mark</b> <span>${key('child')}child</span> <span>${key('veg')}vegetarian</span> <span>${key('vegan')}vegan</span> <span>${key('allergy')}allergy</span>`;
 $('need').innerHTML = Object.entries(NEEDS).map(([k, [t]]) => `<li id="n-${k}"><span${k === 'high' ? ' class="in"' : ''}>${key(k)}${t}</span><div><button type="button" aria-label="One fewer: ${t}">−</button><output aria-label="${t}"></output><button type="button" aria-label="One more: ${t}">+</button></div></li>`).join('');
-for (const k of Object.keys(NEEDS)) $('n-' + k).querySelectorAll('button').forEach((b, i) => b.onclick = () => { setNeed(k, count(k) + (i ? 1 : -1)); if (k === 'allergy') allergies(); else L.mine(k); draw(); });
-const allergies = () => { if (count('allergy')) state.none = false; $('none').checked = state.none; L[count('allergy') || state.none ? 'mine' : 'drop']('allergy'); }; $('none').onchange = e => { state.none = e.target.checked; if (state.none) setNeed('allergy', 0); allergies(); draw(); };
+for (const k of Object.keys(NEEDS)) $('n-' + k).querySelectorAll('button').forEach((b, i) => b.onclick = () => { setNeed(k, count(k) + (i ? 1 : -1)); asked0(...(k === 'child' || k === 'high' ? ['child', 'high'] : [k])); if (k === 'allergy') allergies(); else L.mine(k); draw(); });
+const allergies = () => { if (count('allergy')) state.none = false; $('none').checked = state.none; L[count('allergy') || state.none ? 'mine' : 'drop']('allergy'); }; $('none').onchange = e => { state.none = e.target.checked; if (state.none) setNeed('allergy', 0); asked0('allergy'); allergies(); draw(); };
 document.querySelectorAll('[name=place]').forEach(r => r.onchange = () => setPlace(r.value)); document.querySelectorAll('[name=shape]').forEach(r => r.onclick = () => myShape(r.value)); document.querySelectorAll('[name=menu]').forEach(r => r.onclick = () => { state.menu = r.value; draw(); L.mine('menu'); });   // a tap on what is already shown is a choice too
 $('less').onclick = () => setN(state.n - 1); $('more').onclick = () => setN(state.n + 1); $('range').min = SAMPLE.min; $('range').max = SAMPLE.max; $('range').oninput = e => setN(+e.target.value);
 for (const k of ['date', 'other']) $(k).min = today(); $('time').value = state.time;
@@ -629,13 +634,13 @@ function lay(i) { const b = $('evening'), w = who.offsetWidth, h = who.offsetHei
 function fill() { const g = party[whom]; who.querySelector(`[name=kind][value="${g.kind}"]`).checked = true; who.querySelector(`[name=food][value="${g.food}"]`).checked = true; who.querySelector('[name=flag]').checked = !!g.flag; }
 function open(i) { whom = i; fill(); who.hidden = false; tie.toggleAttribute('hidden', false); document.body.classList.add('asking'); lay(i); hold(); T.hop(i); }
 // the first guest the customer marks: the example's children, vegetarians and vegans go, only what the customer said stays
-who.addEventListener('change', e => { if (whom < 0) return; const g = party[whom], q = e.target, v = +q.value, on = q.checked ? 1 : 0, all = Object.keys(NEEDS); for (const k of ['high', 'veg', 'vegan']) if (!sure(k)) setNeed(k, 0); if (!sure('child')) setNeed('child', count('high')); const was = all.map(count);
+who.addEventListener('change', e => { if (whom < 0) return; const g = party[whom], q = e.target, v = +q.value, on = q.checked ? 1 : 0, all = Object.keys(NEEDS), were = all.map(count); for (const k of ['high', 'veg', 'vegan']) if (!sure(k)) setNeed(k, 0); if (!sure('child')) setNeed('child', count('high')); const was = all.map(count);
   if (q.name === 'kind' && v && !g.kind && count('child') >= state.n - 1) { fill(); $('whoT').textContent = 'One grown-up has to stay'; return draw(); }
-  if (q.name === 'kind') g.kind = v; if (q.name === 'food') g.food = v; if (q.name === 'flag') g.flag = on; fill(); $('whoT').textContent = 'This guest'; allergies(); const now = all.slice(0, 4), left = now.filter((k, i) => was[i] && !count(k)); L.mine(...now.filter((k, i) => count(k) > was[i] || k === 'child' && q.name === 'kind' && v)); if (left.length) L.drop(...left); draw(); T.hop(whom); });
+  if (q.name === 'kind') g.kind = v; if (q.name === 'food') g.food = v; if (q.name === 'flag') g.flag = on; fill(); $('whoT').textContent = 'This guest'; allergies(); const now = all.slice(0, 4), left = now.filter((k, i) => was[i] && !count(k)); L.mine(...now.filter((k, i) => count(k) > was[i] || k === 'child' && q.name === 'kind' && v)); if (left.length) L.drop(...left); asked0(...all.filter((k, i) => count(k) !== were[i])); draw(); T.hop(whom); });
 who.querySelector('.shut').onclick = () => { close(); $('pull').focus({ preventScroll: true }); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !who.hidden) { close(); $('pull').focus({ preventScroll: true }); } });
 function guestUnder(e) { const b = canvas.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; let best = -1, far = 1e9; T.guests.forEach((g, i) => { if (!g.on || g.p < .9) return; const a = s.where(g.head.x, g.head.y, g.head.z), c = s.where(g.head.x, g.head.y - .42, g.head.z), size = Math.max(15, Math.hypot(a.x - c.x, a.y - c.y)), d = Math.min(Math.hypot(a.x - X, (a.y - size * .55) - Y), Math.hypot(a.x - X, (a.y + c.y) / 2 - Y)) / size; if (d < .62 && d < far) { far = d; best = i; } }); return best; }
 
-const back = L.load(); if (back) days(true); else for (const [k, v] of Object.entries(SAMPLE.need)) setNeed(k, v);
+const back = L.load(); if (back) days(true); else { for (const [k, v] of Object.entries(SAMPLE.need)) setNeed(k, v); asked0(...Object.keys(NEEDS)); }
 if (T) {
   T.live = false; light(); lampsUp.x = lampsUp.to = 1; draw(); ends.x = ends.to; eye.x = eye.to; T.pull(ends.x); T.step(0, 0); T.live = true;
   let from = 0; drag(canvas, (e, dx) => { side.set(clamp(from + dx * .0035, -.42, .42), HAND); led2 = true; }, e => { const i = guestUnder(e); if (i >= 0) return open(i); const was = !who.hidden; close(); if (was) return; const p = s.ground(e, TOP); T.cheers(p ? clamp(p.x, -6, 6) : 0, p ? clamp(p.z, -2, 14) : 0); }); canvas.addEventListener('pointerdown', () => { from = side.x; }); let led2 = false;

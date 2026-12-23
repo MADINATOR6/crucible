@@ -118,7 +118,8 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 .host { background: radial-gradient(90% 120% at 100% 0, #e9cd9c, transparent 65%), linear-gradient(150deg, #dcbd8b, #d0ac74); color: #22190f; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 18px 52px; font-size: 18px; padding: 44px 48px 34px 84px } .host::before { left: 30px }
 #table .host h2 { font-size: clamp(26px, 2.8vw, 38px) } .host p + p { margin-top: 12px } .host footer { grid-column: 1 / -1; font-size: 15px; margin-top: 10px }
 
-@media (max-width: 760px) {
+/* a phone held sideways has no room for the card under the picture: from 640 pixels it takes the wide layout */
+@media (max-width: 639px), (max-width: 760px) and (max-aspect-ratio: 7/5) {
   #place { min-height: 640px }
   .name { top: 12px; font-size: 14px } #return { left: auto; right: 16px; bottom: auto; top: 23px; font-size: 15px; gap: 7px; color: var(--soft); text-shadow: none; transition: color .8s } #return svg { stroke: var(--under) } #return span { border-color: var(--under) } h1 { font-size: 18px }
   #ask { top: 62px; font-size: 38px } #word { min-width: 0 } [data-near] #ask { font-size: 21px; top: 12px; padding: 8px 14px 11px }
@@ -135,7 +136,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
   #place::after { height: 330px; background: linear-gradient(transparent, rgba(10, 18, 26, .72) 60%) }
   #table { padding: 52px 14px 32px } .postcard { grid-template-columns: minmax(0, 1fr); transform: none } .front { margin: 12px 12px 0; min-height: 0; aspect-ratio: 3 / 2 } .back { padding: 18px 16px } .stamp { width: 58px; height: 69px; right: 16px; top: 16px } .back .line { padding-right: 70px } .owner { transform: none } .host { grid-template-columns: minmax(0, 1fr); font-size: 17px; padding: 26px 20px 22px 48px } .host::before { left: 14px }
 }
-@media (max-height: 740px) and (min-width: 761px) { .key { height: 150px; width: 92px } #ask { top: 66px; font-size: clamp(32px, 4vw, 52px) } .key b { top: 76px; right: 10px; font-size: 14px } }
+@media (max-height: 740px) and (min-width: 761px), (min-width: 640px) and (max-width: 760px) and (min-aspect-ratio: 7/5) { .key { height: 150px; width: 92px } #ask { top: 66px; font-size: clamp(32px, 4vw, 52px) } .key b { top: 76px; right: 10px; font-size: 14px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important } }
 </style>
 </head>
@@ -201,7 +202,7 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 <script>
 // Everything a real house would replace stands here. The name stands only here.
 const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a weekend in May', guests: 4 };
-const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 760px)');
+const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 639px), (max-width: 760px) and (max-aspect-ratio: 7/5)');
 for (const e of document.querySelectorAll('[data-business]')) e.textContent = SAMPLE.business; document.querySelector('[data-place]').textContent = SAMPLE.place; document.title = SAMPLE.business + ' · how everything works';
 
 const STATES = [['arriving', 'Arriving'], ['staying', 'Staying'], ['leaving', 'Leaving']];
@@ -232,7 +233,9 @@ const LIDS = [['Red lid', 'general rubbish.', '#a93226'], ['Yellow lid', 'recycl
 const capital = s => s[0].toUpperCase() + s.slice(1), ids = Object.keys(THINGS), forState = s => ids.filter(k => THINGS[k].in.includes(s)).sort((a, b) => ORDER[s].indexOf(a) - ORDER[s].indexOf(b));
 const ORDER = { arriving: ['door', 'lamp', 'water', 'kettle', 'wifi', 'blind', 'bedlamp'], staying: ['stove', 'tv', 'fan', 'shower', 'blankets'], leaving: ['dishes', 'towels', 'bins', 'window', 'door'] };
 
-let state = 'arriving', view = 'house', thing = null, room = null, on = {}, done = new Set(), timers = [], came = null;
+// the leaving list keeps its ticks over a reload, in this tab only
+function kept() { try { return JSON.parse(sessionStorage.getItem('demo-house-done')).filter(k => THINGS[k]); } catch { return []; } }
+let state = 'arriving', view = 'house', thing = null, room = null, on = {}, done = new Set(kept()), timers = [], came = null;
 const later = (ms, f) => { timers.push(setTimeout(f, calm.matches ? 0 : ms)); }, stopLater = () => { timers.forEach(clearTimeout); timers = []; };
 
 // ---- the picture
@@ -278,7 +281,7 @@ function button() { const [yes, no] = THINGS[thing].act; $('do').textContent = o
 const SELF = { lamp: () => { act(false); later(1100, () => act(true)); }, bedlamp: () => { act(false); later(1100, () => act(true)); }, dishes: () => { act(true); later(1900, () => act(false)); }, window: () => act(false), door: () => state === 'leaving' ? act(false) : act(true) };
 const HOLDS = ['lamp', 'bedlamp', 'blind', 'towels', 'window'];   // stays as the visitor left it; everything else goes back when one walks away
 function tidy(all) { stopLater(); for (const k of ids) if (k in on && (all || !HOLDS.includes(k)) && on[k]) { on[k] = false; SETS[k](0); } if (all) { on = { lamp: true, bedlamp: true, window: state === 'leaving', door: state === 'leaving' }; go.lamp.set(1); go.bedlamp.set(1); go.blind.set(state === 'arriving' ? .3 : .16); go.sash.set(state === 'leaving' ? 1 : 0); go.door.set(state === 'leaving' ? 1 : 0); go.towel.set(0); } }
-function finish(id) { if (done.has(id)) return; done.add(id); count(); names(); }
+function finish(id) { if (done.has(id)) return; done.add(id); try { sessionStorage.setItem('demo-house-done', JSON.stringify([...done])); } catch {} count(); names(); }
 function count() { const all = forState('leaving'), n = all.filter(k => done.has(k)).length; $('left').innerHTML = state !== 'leaving' ? '' : n === all.length ? 'All done. Safe trip home. ' : n ? `${n} of ${all.length} done<span class="which">: ${all.filter(k => done.has(k)).map(k => THINGS[k].name).join(', ')}</span>. ` : `${all.length} things before you go. `; }
 
 function show1(id, { focus, self = true } = {}) {   // walk to a thing

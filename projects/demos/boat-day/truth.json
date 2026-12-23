@@ -1,3 +1,5 @@
 { "draft": "#request", "own": "#own",
   "one": [["tap", "#rope li.loose button"]], "fact": "Stops I chose: Kitewater Inlet", "never": ["Threadfin Reach", "Copper Islet", "Mosaic Cove", "Lantern Shoal", "People: 4", "2 × snorkel", "08:00"], "still": "the other stops",
-  "two": [["tap", "#rope li[data-id=\"5\"] button"], ["tap", "#menu [data-do=\"0\"]"], ["tap", "#people button:last-child"]], "fact2": "People: 5", "gone": ["Kitewater Inlet"] }
+  "two": [["tap", "#rope li[data-id=\"5\"] button"], ["tap", "#menu [data-do=\"0\"]"], ["tap", "#people button:last-child"]], "fact2": "People: 5", "gone": ["Kitewater Inlet"],
+  "more": [
+    {"what": "whoever changes the order of the stops sends the whole order", "steps": [["tap", "#rope li:nth-child(4) button"], ["tap", "#menu [data-do='-1']"]], "has": ["3. Lantern Shoal", "4. Mosaic Cove"]} ] }

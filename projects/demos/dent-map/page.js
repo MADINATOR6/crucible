@@ -30,7 +30,7 @@ const wideOf = m => WIDE[m.size] * (m.kind === 0 ? .78 : 1);
 const stand = ([name, from, a, b, s]) => ({ p: from === 's' ? [a, b, .8 * s] : from === 'f' ? [2, a, b] : from === 'r' ? [-1.9, a, b] : [a, 1.4, b], n: from === 's' ? [0, 0, s] : from === 'f' ? [1, 0, 0] : from === 'r' ? [-1, 0, 0] : [0, 1, 0], part: +Object.keys(PART).filter(k => name.toLowerCase().includes(PART[k].toLowerCase())).sort((x, y) => PART[y].length - PART[x].length)[0] });
 
 // THE MARKS: the one list that the tapes, the photos and the message are made from
-let marks = [], chosen = null, moving = false, next = 1, taken = new Set(), insured = '', ready = false, find = null;
+let marks = [], chosen = null, beside = null, moving = false, next = 1, taken = new Set(), insured = '', ready = false, find = null;
 const say = t => { $('say').textContent = t; $('say').classList.remove('gone'); clearTimeout(say.t); say.t = setTimeout(() => $('say').classList.add('gone'), 5200); };
 const examples = () => marks.length > 0 && marks.every(m => m.example), vec = a => new THREE.Vector3(...a);
 function look(from, a, b, s) { const [o, d] = from === 's' ? [[a, b, 3 * s], [0, 0, -s]] : from === 'f' ? [[3.5, a, b], [-1, 0, 0]] : from === 'r' ? [[-3.5, a, b], [1, 0, 0]] : [[a, 3, b], [0, -1, 0]]; return find?.(o, d); }
@@ -45,8 +45,9 @@ function add(hit, more) {
   if (marks.length >= MOST) return say('Twelve marks fit into one message. Remove one to add another.');
   choose(make(hit, more)); changed(true);
 }
+// beside: the place a finger touched when it opened an old mark close by. It may have meant a second damage, so the card offers one
 function choose(m, focus) {
-  chosen = m; moving = false; document.body.classList.toggle('editing', !!m); $('edit').hidden = !m; if (m) { face(m); fill(); if (focus) $('where').focus({ preventScroll: true }); } else near.set(0); wake();
+  chosen = m; beside = null; moving = false; document.body.classList.toggle('editing', !!m); $('edit').hidden = !m; if (m) { face(m); fill(); if (focus) $('where').focus({ preventScroll: true }); } else near.set(0); wake();
 }
 function changed(byHand) { marks.forEach(stick); photoList(); byHand ? L.mine('touched') : L.write(); lead(); pins(); wake(); }   // byHand: the customer did it, not the page
 
@@ -103,11 +104,12 @@ SIZES.forEach((t, i) => $('sizes').insertAdjacentHTML('beforeend', `<label class
 function fill() {
   const m = chosen, h = $('where'); h.innerHTML = ''; h.append(Object.assign(document.createElement('i'), { textContent: m.id }), m.name);
   for (const r of $('edit').elements) if (r.name === 'kind') { r.checked = !!m.said.kind && +r.value === m.kind; r.closest('label').hidden = GLASS.has(m.part) && (r.value === '1' || r.value === '3'); } else if (r.name === 'size') r.checked = !!m.said.size && +r.value === m.size;   // pressed is only what the customer said
-  $('move').setAttribute('aria-pressed', moving); $('move').textContent = moving ? 'Stop moving' : 'Move';
+  $('another').hidden = !beside; $('move').setAttribute('aria-pressed', moving); $('move').textContent = moving ? 'Stop moving' : 'Move';
 }
 $('edit').addEventListener('change', e => { const m = chosen, r = e.target; if (!m) return; if (mine(m)) say('This mark is yours now. The other example is gone.'); m[r.name] = +r.value; m.said[r.name] = true; if (r.name === 'kind') { m.come.x = 0; m.come.set(1, PRESS); } face(m); fill(); changed(true); });
 $('edit').addEventListener('submit', e => { e.preventDefault(); const id = chosen?.id; choose(null); [...$('pins').children].find(b => +b.textContent.match(/\d+/)?.[0] === id)?.focus({ preventScroll: true }); });
 $('move').addEventListener('click', () => { moving = !moving; fill(); if (moving) say('Touch the new place, or use the arrow keys.'); wake(); });
+$('another').addEventListener('click', () => beside && add(beside));
 $('remove').addEventListener('click', () => { const m = chosen; if (!m) return; marks = marks.filter(x => x !== m); choose(null); say(`Mark ${m.id} is removed.`); changed(true); scene.focus({ preventScroll: true }); });
 function place(m, hit) { if (!hit || !called(hit.part, hit.p)) return false; if (mine(m)) say('This mark is yours now. The other example is gone.'); Object.assign(m, { p: hit.p, n: facing(hit), part: hit.part, name: called(hit.part, hit.p) }); if (GLASS.has(m.part) && (m.kind === 1 || m.kind === 3)) { m.kind = 2; if (m.said.kind) { m.said.kind = false; say('This part does not dent. Is it a scratch or a crack?'); } } return true; }
 function nudge(m, dx, dy) { const [n, t, b] = frame(m), o = m.p.map((x, i) => x + n[i] * .5 + (t[i] * dx + b[i] * dy) * .03); if (place(m, find(o, n.map(x => -x)))) { face(m); fill(); changed(true); } }
@@ -196,7 +198,8 @@ const at = e => { const r = scene.getBoundingClientRect(); return [e.clientX - r
 function touch(x, y) { for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [11, 11], [-11, -11], [11, -11], [-11, 11]]) { const h = ray(x + a, y + b); if (h && called(h.part, h.p)) return h; } return null; }   // a finger on a gap means the panel beside it
 function ray(x, y) { if (!find) return null; const o = cam.position.clone(), d = new THREE.Vector3(x / W * 2 - 1, 1 - y / H * 2, .5).unproject(cam).sub(o).normalize(); o.applyAxisAngle(UP, -turn.x); d.applyAxisAngle(UP, -turn.x); return find(o.toArray(), d.toArray()); }
 const ppmNow = () => 1 / U.px.value;
-function markAt(x, y) { let best = null, far = 1e9; const L = tapeLong(U.px.value); for (const m of marks) { if (!seen(m)) continue; const r = RADIUS[m.size], c = centre(m, L), [tx, ty] = screen(c), [mx, my] = screen(m.p), d = Math.min(Math.hypot(tx - x, ty - y) - 6, Math.hypot(mx - x, my - y) - Math.min(30, r * ppmNow() * .8)); if (d < 24 && d < far) { far = d; best = m; } } return best; }
+// the name of the touched panel, if there is one: on another panel than the mark's only the tape and the damage itself count as the mark
+function markAt(x, y, name) { let best = null, far = 1e9; const L = tapeLong(U.px.value); for (const m of marks) { if (!seen(m)) continue; const r = RADIUS[m.size], c = centre(m, L), [tx, ty] = screen(c), [mx, my] = screen(m.p), d = Math.min(Math.hypot(tx - x, ty - y) - 6, Math.hypot(mx - x, my - y) - Math.min(30, r * ppmNow() * .8)); if (d < (name && name !== m.name ? 4 : 24) && d < far) { far = d; best = m; } } return best; }
 let tagAt = null;                                                      // while the page shows itself, the name stays at its panel
 function point(hit, x, y) {
   tagAt = null;
@@ -214,9 +217,9 @@ function hands() {
     if (!from.moved) { from.moved = true; glow.set(0, HAND_); } const k = chosen ? 1 / (ppmNow() * 1.6) : 1.15 / (boxes.slot.w / 4.2 * 1.35); turn.set(from.turn + dx * k, HAND); if (e.pointerType === 'mouse' && !chosen) tilt.set(clamp(from.tilt + dy * .004, .03, 1.15), HAND);
     const ms = Math.max(1, e.timeStamp - from.time); from.speed = mix(from.speed, (x - from.last) * k / ms, .4); from.last = x; from.time = e.timeStamp;
   }, e => {
-    const [x, y] = at(e), hit = touch(x, y), m = markAt(x, y); if (e.pointerType !== 'mouse') setTimeout(() => { $('name').style.opacity = 0; glow.set(0, HAND_); }, 900);
+    const [x, y] = at(e), hit = touch(x, y), m = markAt(x, y, hit && called(hit.part, hit.p)); if (e.pointerType !== 'mouse') setTimeout(() => { $('name').style.opacity = 0; glow.set(0, HAND_); }, 900);
     if (moving && chosen) { if (place(chosen, hit)) { moving = false; face(chosen); fill(); changed(true); } return; }
-    if (m && m !== chosen) return choose(m); if (hit && called(hit.part, hit.p)) return m ? null : add(hit); if (chosen) return choose(null); turn.set(turn.to + (x > boxes.slot.x ? -.8 : .8));
+    if (m && m !== chosen) { choose(m); beside = hit; return fill(); } if (hit && called(hit.part, hit.p)) return m ? null : add(hit); if (chosen) return choose(null); turn.set(turn.to + (x > boxes.slot.x ? -.8 : .8));
   });
   scene.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !down) { const [x, y] = at(e); point(e.target.closest('button') ? null : touch(x, y), x, y); } }); scene.addEventListener('pointerleave', () => point(null));
 }

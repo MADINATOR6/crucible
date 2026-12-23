@@ -432,7 +432,7 @@ function finish() { if (lead?.begun) { nails[lead.i].flow = true; done(lead.i); 
 function strokeEnd(tap) { if (!lead) return; if (tap || !lead.begun) paintNail(lead.i); else finish(); lead = null; tip.press.set(0); wake(); }
 function paintNail(i) { setNail(i, paintWith()); if (nails[i]) { calm.matches ? settle(nails[i]) : auto(nails[i]); busy = nails[i]; } done(i); }
 let busy = null;
-function paintAll() { const w = paintWith(); remember(); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); L.mine(...NAILS); changed(); }
+function paintAll() { const w = paintWith(); remember(); for (let i = 0; i < 10; i++) { setNail(i, w, { quiet: true }); if (nails[i]) calm.matches ? settle(nails[i]) : auto(nails[i], i * .07, .8); } busy = null; last = null; say(`${lookOf(w)} on all ten nails.`); L.drop(...BRUSH); L.mine(...NAILS); changed(); }
 function undo() { const p = past.pop(); if (!p) return; const o = JSON.parse(p); put(o); L.drop(...PARTS.filter(k => !o.mine.includes(k))); L.mine(...o.mine); last = null; say('Undone. ' + timeWords()); changed(); }
 function put(o) { const was = set.nails; for (let i = 0; i < 10; i++) if (JSON.stringify(was[i]) !== JSON.stringify(o.nails[i])) { set.nails[i] = o.nails[i]; const n = nails[i]; if (n) { dip(n, o.nails[i]); n.grow.set(o.nails[i] ? 1 : 0, [4.6, .8]); growing.add(n); if (calm.matches) settle(n); else { n.film.fill(.45); n.flow = true; } } } set.shape = o.shape; set.length = o.length; cut(); }
 function cut() { SHAPES.forEach((x, i) => mix3[i].set(x === set.shape ? 1 : 0, PRESS)); free.set(FREE[set.length], PRESS); }
@@ -471,7 +471,7 @@ let tagAt = -1, tagTimer = 0; function tagText(t, ms = 0) { $('tag').textContent
 const seen = () => example ? set.nails.map((n, i) => i === SAMPLE.set.nails.indexOf(null) ? { polish: 'Cherry', art: 'Plain', finish: 'Gloss' } : n) : set.nails;   // what the first seconds show; the set itself never changes
 function endExample() { if (!example) return; example = false; const n = nails[SAMPLE.set.nails.indexOf(null)]; dip(n, null); n.film.fill(.45); n.flow = true; n.grow.set(0, [4, .9]); busy = null; tip.press.set(0); changed(); }
 function hush() { if (touched) return; touched = true; endExample(); if ($('tag').textContent) tagText(''); changed(); }
-function done(i) { L.mine(NAILS[i]); last = i; say(`${nameOf(i)}: ${lookOf(set.nails[i])}. ${timeWords()}`); tagAt = i; tagText(`${nameOf(i)}: ${lookOf(set.nails[i])}`, 2200); changed(); }
+function done(i) { L.drop(...BRUSH); L.mine(NAILS[i]); last = i; say(`${nameOf(i)}: ${lookOf(set.nails[i])}. ${timeWords()}`); tagAt = i; tagText(`${nameOf(i)}: ${lookOf(set.nails[i])}`, 2200); changed(); }
 function pick(k) { say('On the brush: ' + (brush.polish === 'Bare' ? 'remover' : lookOf(brush)) + '.'); brush.polish === 'Bare' ? L.drop(...BRUSH) : L.mine(k); changed(); wake(); if (!yours() && brush.polish !== 'Bare') { tagAt = innerWidth < 760 && side.to < 0 ? 1 : 6; tagText('Tap a nail to paint it', 2600); } }
 $('all').onclick = () => { hush(); paintAll(); }; $('undo').onclick = () => { hush(); undo(); };
 
@@ -537,12 +537,14 @@ function when(now = new Date()) {   // { words, wrong }: the day in words, never
   if (h) { const [a, b] = h.split(':').map(Number); if (d === isoDay(now) && a * 60 + b < now.getHours() * 60 + now.getMinutes()) wrong = 'That time has passed today. Pick a later one.'; words += (words ? ', ' : '') + `${a % 12 || 12}${b ? ':' + pad(b) : ''} ${a < 12 ? 'am' : 'pm'}`; }
   return { words: wrong ? '' : words, wrong }; }
 const longOf = () => set.length === 'Short' ? 'short, my own length' : set.length.toLowerCase() + ', with tips', join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0];
+// on the brush, but on no nail yet: a colour, design or finish tapped after the last painting
+const waits = () => L.fresh() || brush.polish === 'Bare' || NAILS.some((k, i) => own(k) && lookOf(set.nails[i]) === lookOf(brush)) ? [] : [own('polish') && `${brush.polish} polish`, own('art') && (lookOf({ polish: '', finish: '', art: brush.art }).replace(/^[, ]+/, '') || 'no design'), own('finish') && `${brush.finish.toLowerCase()} finish`].filter(Boolean);
 function compose(has, words, open) { whose();
-  const w = when().words, nail = i => has(NAILS[i]) || has('nails'), all = NAILS.every((k, i) => nail(i)), some = NAILS.some((k, i) => nail(i)), shape = has('shape'), long = has('length'), full = all && shape && long, extra = total() - SAMPLE.base, picked = [has('polish') && `${brush.polish} polish`, has('art') && (lookOf({ polish: '', finish: '', art: brush.art }).replace(/^[, ]+/, '') || 'no design'), has('finish') && `${brush.finish.toLowerCase()} finish`].filter(Boolean), day = w && $('day').value, hour = w && $('hour').value;
+  const w = when().words, nail = i => has(NAILS[i]) || has('nails'), all = NAILS.every((k, i) => nail(i)), some = NAILS.some((k, i) => nail(i)), shape = has('shape'), long = has('length'), full = all && shape && long, extra = total() - SAMPLE.base, picked = waits(), day = w && $('day').value, hour = w && $('hour').value;
   const hand = k => { const by = new Map(); FINGER.forEach((f, i) => { if (nail(k * 5 + i)) { const l = lookOf(set.nails[k * 5 + i]); by.set(l, [...by.get(l) || [], f]); } }); return [...by].map(([l, f]) => { const who = f.length === 5 ? 'all five' : join(f); return `${who[0].toUpperCase() + who.slice(1)}: ${l}`; }).join('\n'); };
   return [`Hello ${SAMPLE.business},`, full ? 'I would like this nail set.' : some || shape || long ? 'I would like a nail set. This much is decided:' : 'I would like to ask for a time.', '',
     shape && long ? `Shape and length: ${set.shape.toLowerCase()}, ${longOf()}` : shape ? `Shape: ${set.shape.toLowerCase()}` : long ? `Length: ${longOf()}` : '', '', ...[0, 1].flatMap(k => hand(k) ? [`${k ? 'Right' : 'Left'} hand`, hand(k), ''] : []),
-    ...(!some && picked.length ? [`Picked, but not on a nail yet: ${join(picked)}`, ''] : []),
+    ...(picked.length ? [`Picked, but not on a nail yet: ${join(picked)}`, ''] : []),
     ...(full ? [`Sample time: ${hours(total())} (${SAMPLE.base} min for both hands${extra ? `, ${extra} min for length, shape and art` : ''}).`] : []), ...(w ? [`I would like to come: ${w}.`] : []), '', ...(words ? [`In my own words: ${words}`, ''] : []), ...(open ? [open, ''] : []),
     `This is a request. Please ${day && hour ? 'confirm the time, the price' : `suggest a ${day ? 'time' : hour ? 'day' : 'day and time'}, and confirm the price`} and any allergy before booking.`].join('\n'); }
 for (const e of [$('day'), $('hour')]) e.onchange = () => { const w = when(); $('whenwords').textContent = w.wrong || (w.words ? `You would like to come: ${w.words}.` : 'Leave both open if any time suits you.'); for (const k of ['day', 'hour']) w.words && $(k).value ? L.mine(k) : L.drop(k); };
@@ -553,7 +555,7 @@ $('copy').onclick = async () => { const out = $('copied'); try { await navigator
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the request' : 'Copy'; if (!$('share').hidden) $('copied').textContent = '';
 $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
 
-const L = Letter({ key: 'nail-set', draft: $('note'), own: $('own'), rest: $('rest'), fields: ['day', 'hour'], compose,
+const L = Letter({ key: 'nail-set', draft: $('note'), own: $('own'), rest: $('rest'), fields: ['day', 'hour'], compose, notes: () => waits().length ? [[`Picked, but not on a nail yet: ${join(waits())}. Paint a nail with it if you want it.`]] : [],
   parts: { shape: { ask: 'the shape', shown: () => set.shape.toLowerCase() }, length: { ask: 'the length', shown: () => set.length === 'Short' ? 'short, your own' : set.length.toLowerCase() + ', with tips' }, ...Object.fromEntries(NAILS.map(k => [k, { ask: k, when: () => false }])),
     nails: { get ask() { return yours() ? yours() === 9 ? 'the other nail' : `the other ${10 - yours()} nails` : 'the ten nails'; }, shown: () => 'as in the picture', when: () => yours() < 10 }, ...Object.fromEntries(BRUSH.map(k => [k, { ask: k, when: () => false }])), day: { ask: 'the day', line: true }, hour: { ask: 'the time', line: true } },   // each nail has its own part; `nails` stands for those nobody touched
   state: () => ({ ...set, brush, tone: SAMPLE.tone }), restore: o => {
