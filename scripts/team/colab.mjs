@@ -364,7 +364,7 @@ async function runLocked(spec, { root = ROOT, runtime = 'auto', simulateDisconne
     if (a.code === RESUME || a.dropped) {
       failAt = null; // the resume must not fail again on purpose: the simulated disconnect happens once
       writeEvent({ type: 'heartbeat', job: spec.id, phase: 'build', note: `attempt ${n} lost its runtime; resuming from the checkpoint` }, root);
-      await sleep(backoffMs[Math.min(n - 1, backoffMs.length - 1)]);
+      await sleep(Number(process.env.COLAB_BACKOFF_MS) || backoffMs[Math.min(n - 1, backoffMs.length - 1)]);
       continue;
     }
     result = `failed with exit ${a.code}${a.reason ? `: ${a.reason}` : ''}`; break;

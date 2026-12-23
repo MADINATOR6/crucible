@@ -15,7 +15,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 delete process.env.TEAM_EVENTS_DIR;
 // Nor may an inherited kill switch decide a test: a test that needs one sets it.
 delete process.env.TEAM_KILL;
-process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here'); process.env.COLAB_POLL_MS = '150';
+process.env.COLAB_CLI = join(tmpdir(), 'no-colab-cli-here'); process.env.COLAB_POLL_MS = '150'; process.env.COLAB_BACKOFF_MS = '50';
 // Stand-ins for the agent CLIs' sign-in check (signin.mjs): signed in unless a test says otherwise, so a test that runs
 // the hook never asks the machine's own codex, whose sign-in this suite must not depend on.
 const BIN = mkdtempSync(join(tmpdir(), 'team-bin-'));

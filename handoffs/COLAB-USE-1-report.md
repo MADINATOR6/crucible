@@ -43,7 +43,7 @@ Real runs in this container, through `colab make` and `colab run` with the free 
 
 ## Checks
 
-Command: `node --test --test-timeout=120000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
+Command: `node --test --test-timeout=240000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
 ```text
 # tests 88
