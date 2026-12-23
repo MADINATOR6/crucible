@@ -175,7 +175,7 @@ A class's `codexModel` overrides `models.codex.default`: routine and normal work
 
 ## 6. Claude ↔ Codex contract
 
-- **Default roles:** AGENTS.md, Roles. Another model reviews the author's work, and ccx enforces it: `task review -Kind review` refuses the task owner. Identical tasks never go to both.
+- **Default roles:** AGENTS.md, Roles. Another model reviews the author's work, and ccx enforces it: `task review -Kind review` refuses the task owner, and an earlier owner if the task's files changed during its turn. Identical tasks never go to both.
 - **Handoff:** a task spec (TASK.md, or `tasks/<ID>.md` for concurrent tasks) plus `ccx task add` with type, class, risk, owner, owns and taskFile. Claude then runs the launcher with `-TaskId`.
 - **Return:** Codex replies in HANDOFF.md's Report format. The launcher records the status line, tokens, exit code and post-checks in the task's `lastDispatch`, writes telemetry and queues a `dispatch-finished` event.
 - **Caps:**

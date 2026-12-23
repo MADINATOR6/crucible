@@ -1069,6 +1069,28 @@ try {
     Check-Code $r 8
     Assert ($r.Stdout -match 'ESCALATION CAP REACHED') 'escalation cap message missing'
   }
+  Case 'an earlier owner whose turn changed the files may not review after a takeover; one that changed nothing may' {
+    foreach ($id in 'TK1','TK2') {
+      Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0
+      Check-Code (Run-Cli @('task','start','-Id',$id)) 0
+    }
+    # TK1: Codex wrote, then hit its limit. TK2: Codex hit its limit before it wrote anything.
+    [void][IO.Directory]::CreateDirectory((Join-Path $repo 'tk1')); [IO.File]::WriteAllText((Join-Path $repo 'tk1/a.txt'), 'half')
+    foreach ($id in 'TK1','TK2') { Check-Code (Run-Cli @('task','update','-Id',$id,'-Owner','claude')) 0 }
+    $r = Run-Cli @('task','review','-Id','TK1','-Result','pass','-By','codex')
+    Check-Code $r 2
+    Assert ($r.Stdout -match 'files changed while codex owned it') 'the earlier author was not named'
+    Check-Code (Run-Cli @('task','review','-Id','TK2','-Result','pass','-By','codex')) 0
+    # Handing it back does not wash the mark off, and a row that slipped in does not close the task.
+    [IO.File]::WriteAllText((Join-Path $repo 'tk1/a.txt'), 'whole')
+    Check-Code (Run-Cli @('task','update','-Id','TK1','-Owner','gemini')) 0
+    Assert (((Get-TestTask 'TK1').authors -join ',') -eq 'codex,claude') 'the authors were not kept'
+    Invoke-CcxLocked { param($state) $state.tasks.TK1.reviews = @(@{ by='codex'; kind='review'; result='pass' }) } | Out-Null
+    Set-Verification 'TK1'
+    $r = Run-Cli @('task','done','-Id','TK1')
+    Check-Code $r 8
+    Assert ($r.Stdout -match 'cross-model-review') 'an author''s review closed the task'
+  }
   Case 'human task-accept stands in for an unavailable cross-model review' {
     Add-Task
     Set-Verification

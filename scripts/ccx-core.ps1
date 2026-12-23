@@ -1345,6 +1345,17 @@ function Clear-CcxReviewBaseOnRepoint($Task, [string]$Field, [string]$Value) {
     # (independent verifier).
     if ($Task.reviewBase -and $Value -cne [string]$Task[$Field]) { $Task.Remove('reviewBase') | Out-Null }
 }
+function Add-CcxFormerAuthor {
+    # At a change of owner: the one who leaves counts as an author when the task's files changed on its watch, and an
+    # author never reviews the task (Reference/Takeover.md). Work with no known starting point counts as changed.
+    # ponytail: it sees that files changed, not who typed; a wrong hit costs one review by somebody else or a task-accept.
+    param($Task)
+    if ($Task.started -eq $false) { return }
+    $now = $null
+    try { $now = Get-CcxFingerprint -Task $Task -Root $(if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }) } catch { }
+    if (-not $now -or $now -ne $Task.ownerFingerprint) { $Task.authors = @(@($Task.authors) + $Task.owner | Where-Object { $_ } | Select-Object -Unique) }
+    $Task.ownerFingerprint = $now
+}
 function Start-CcxTaskInState {
     # Shared task-start logic (CLI, launcher, worktree add): ownership check, baseline, active.
     param($State, $Task, [string]$Worktree, [string]$Branch)
@@ -1379,6 +1390,7 @@ function Start-CcxTaskInState {
     # merge-base), gets none and Gemini may not review it.
     $firstStart = $Task.ContainsKey('started') -and -not $Task.started -and $Task.status -eq 'planned'
     $Task.started = $true
+    if ($firstStart) { try { $Task.ownerFingerprint = Get-CcxFingerprint -Task $Task -Root $root } catch { } }
     if ($firstStart -and -not $Task.reviewBase -and $Task.addHead) {
         try {
             if (-not $Task.worktree) { $Task.reviewBase = [string]$Task.addHead }
@@ -1519,6 +1531,7 @@ function Invoke-CcxCmdTask {
                     if ($Parameters.Owner -notin $script:CcxOwners) { throw (New-CcxError 'Owner must be claude, codex or gemini.' 2) }
                     if ($task.status -in @('done','abandoned')) { throw (New-CcxError 'Terminal tasks cannot change owner.' 2) }
                     $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=('Owner ' + $task.owner + ' -> ' + $Parameters.Owner)})
+                    Add-CcxFormerAuthor $task
                     $task.owner = $Parameters.Owner
                     $task.attemptBase = [int]$task.dispatches
                 }
@@ -1528,6 +1541,7 @@ function Invoke-CcxCmdTask {
                 $kind = if ($Parameters.Kind) { $Parameters.Kind } else { 'review' }
                 if ($Parameters.Result -notin @('pass','changes') -or $Parameters.By -notin $script:CcxOwners -or $kind -notin @('review','verifier')) { throw (New-CcxError 'Invalid review result, reviewer or kind.' 2) }
                 if ($kind -eq 'review' -and $Parameters.By -eq $task.owner) { throw (New-CcxError 'author cannot review own work' 2) }
+                if ($kind -eq 'review' -and $Parameters.By -in @($task.authors)) { throw (New-CcxError "$($Parameters.By) cannot review this task: its files changed while $($Parameters.By) owned it. An agent that wrote none of it reviews, or the user accepts (Reference/Takeover.md)." 2) }
                 # A dispatched Claude model wrote this work: Claude may not review or verify it, whoever owns it now.
                 if ($Parameters.By -eq 'claude' -and (Test-CcxClaudeImplemented $task)) { throw (New-CcxError 'Claude may not review or verify this task: a dispatched Claude run implemented it. Use Codex or a task-accept approval.' 2) }
                 # No agent reviews or verifies changes to its own access (AGY-PARITY-1).
@@ -1554,6 +1568,7 @@ function Invoke-CcxCmdTask {
                 $task.modelEscalations = [int]$task.modelEscalations + 1
                 $task.attemptBase = [int]$task.dispatches
                 $previousOwner = $task.owner
+                if ($target -ne $previousOwner) { Add-CcxFormerAuthor $task }
                 $task.owner = $target
                 $task.checkpoints = @($task.checkpoints) + @(@{at=Get-CcxNow; note=('Escalated from ' + $previousOwner + ' to ' + $target + ': ' + $Parameters.Reason)})
             }
@@ -1591,7 +1606,7 @@ function Invoke-CcxCmdTask {
                         'cross-model-review' {
                             # A human task-accept approval may stand in when the other model is unavailable (logged, quoted).
                             $humanAccept = @($state.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
-                            if (-not $humanAccept -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner }).Count) { $missing += $requirement }
+                            if (-not $humanAccept -and -not @($validReviews | Where-Object { $_.kind -eq 'review' -and $_.result -eq 'pass' -and $_.by -ne $task.owner -and $_.by -notin @($task.authors) }).Count) { $missing += $requirement }
                         }
                         'independent-verifier' {
                             if (-not @($validReviews | Where-Object { $_.kind -eq 'verifier' -and $_.result -eq 'pass' }).Count) { $missing += $requirement }

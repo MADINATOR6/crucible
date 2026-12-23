@@ -829,10 +829,10 @@ $sawErrorEvent = $false
           foreach ($message in $limitMessages) {
             if ($message -match '(?i)try again at\s+([^\r\n]+)') { $resetText = $Matches[1].Trim().TrimEnd('.'); break }
           }
-          # Gemini says "Please retry in 15h22m7.08s": turn it into a time the reset parser accepts.
+          # Gemini says "Please retry in 15h22m7.08s", Antigravity "Resets in 26h30m9s": a time the reset parser accepts.
           if (-not $resetText) {
             foreach ($message in $limitMessages) {
-              if ($message -match '(?i)retry in (?:(\d+)h)?(?:(\d+)m)?' -and ($Matches[1] -or $Matches[2])) {
+              if ($message -match '(?i)\b(?:retry|resets) in (?:(\d+)h)?(?:(\d+)m)?' -and ($Matches[1] -or $Matches[2])) {
                 $resetText = [DateTime]::Now.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2] + 1).ToString('MMM d, yyyy h:mm tt', [Globalization.CultureInfo]::InvariantCulture); break
               }
             }

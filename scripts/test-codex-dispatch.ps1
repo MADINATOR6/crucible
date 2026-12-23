@@ -1373,6 +1373,19 @@ else {
       Assert ([bool](Read-CcxState).providerLimits.gemini) 'a stderr-only agy quota error lost its cooldown'
     } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
   }
+  Ccx-Case 'the reset time in Antigravity''s own words is recorded, not the default hour' {
+    $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
+    $policy.providers.gemini.command = 'agy.cmd'
+    Write-Utf8File $env:CCX_POLICY ($policy | ConvertTo-Json -Depth 40)
+    Write-Utf8File (Join-Path $fakeDir 'agy.cmd') ("@echo off`r`necho {`"status`":`"ERROR`",`"error`":{`"message`":`"RESOURCE_EXHAUSTED: Individual quota reached. Resets in 26h30m9s.`"}}`r`nexit /b 1`r`n")
+    try {
+      Add-CcxTask 'T1' 'owned.txt' 'gemini'
+      $r = Run-Launcher $repo ($common + @('-TaskId','T1')) 'ready'
+      Check-Code $r 4
+      $wait = [DateTime]::Parse((Read-CcxState).providerLimits.gemini).ToUniversalTime() - [DateTime]::UtcNow
+      Assert ($wait.TotalHours -gt 26 -and $wait.TotalHours -lt 27) "recorded a wait of $($wait.TotalHours) hours"
+    } finally { Remove-Item -LiteralPath (Join-Path $fakeDir 'agy.cmd') -Force }
+  }
   Ccx-Case 'Codex limit dispatches the class model through agy' {
     $policy = [IO.File]::ReadAllText($env:CCX_POLICY) | ConvertFrom-Json
     $expectedModel = $policy.classes.complex.geminiModel

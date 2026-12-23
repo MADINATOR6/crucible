@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-23 [claude] [limits] An AI at its limit stops in the middle of a sentence and hands over nothing. Tick, write the `Next:` line and commit after every finished item; the next AI starts from the files, not from the chat (source: Reference/Takeover.md)
 - 2026-12-22 [claude] [review] Test every guide against no guide: same brief, same AI, nameless judges. Swap the order for half of them: in two close pairs all eight took the second one, so only a win in both orders counts. Put in what the better one has, test again on a new job (source: the NOTES.md beside each guide)
 - 2026-12-22 [claude] [agents] A helper of the type general-purpose starts with 116,000 tokens of rules, plugins and tool names, ccx-scout with 32,000 and generalist with 35,000. Take the small types whenever their tools are enough (source: Reference/Team map.md, Measured)
 - 2026-12-22 [claude] [claude-ai] The connector answers "not found" for somebody else's public claude.ai page. The user presses "Make your own" in Explore and confirms; then `read_artifact` reads the copy whole. Check `list_artifacts` first: a reported copy may be missing (source: SHOWPIECE-5)
@@ -62,7 +63,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - 2026-12-20 [claude] [agents] A fresh `claude -p` loads AGENTS.md and CLAUDE.md only in a folder the user trusts: test team rules in .ccx-worktrees, not in a worktree under Temp (source: tasks/LESSONS-LOOP-1.md)
 - 2026-12-20 [claude] [agents] An agent that starts helpers must be told to wait until every helper has answered: when its turn ends first, the helpers stop and the run still reports success (source: Reference/Team map.md)
 - 2026-12-20 [claude] [antigravity] A hook command starts inside .agents, and a systemMessage step is an object, not a string: test a new hook with a secret word the agent can only know from it (source: .agents/lessons-hook.mjs)
-- 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs. Record a reset in ccx by hand, because the launcher cannot read its message "Resets in ..." (source: Reference/Team map.md; FRICTION.md)
+- 2026-12-20 [claude] [limits] `agy usage --json` gives Antigravity's remaining allowance and reset times without a window: ask it before handing out big jobs. The launcher reads its "Resets in ..." itself since TAKEOVER-1; a run outside ccx records nothing (source: Reference/Team map.md; FRICTION.md)
 - 2026-12-20 [claude] [video] Read the quote in Google Flow before every start: after switching from picture to video the panel stood at 15 seconds twice, 120 credits instead of 15 (source: Reference/Team map.md)
 - 2026-12-20 [claude] [video] Give AI clips the old film's sound times in the prompt ("at 1.7 seconds a lightning bolt"): the flash came within a tenth of a second and the old thunder could stay (source: Reference/Team map.md)
 - 2026-12-15 [claude] [agents] Never launch agy, Codex or Claude bare with no time limit: use scripts/agent-run.ps1 or the launcher, which stop a run silent for 20 minutes (source: STALL-GUARD-1)

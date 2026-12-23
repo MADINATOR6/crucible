@@ -3,6 +3,7 @@
 // The command centre reads these blocks, so a playbook is described in one place only.
 //   node scripts/check-playbooks.mjs          exit 1 and a list when a block is missing or broken
 //   node scripts/check-playbooks.mjs --json   the parsed blocks, as the command centre gets them
+//   node scripts/check-playbooks.mjs --cards  when to pick each one and when not, on one page; with names, their steps too
 //   node scripts/check-playbooks.mjs --test   the parser's own tests, no files read
 // The block: "## In short", then "- Name:", "- Type:", "- Makes:", "- Pick it when:", "- Not for:", "- Cost:",
 // then numbered steps "1. Who: what". Who is You, Claude, Codex, Antigravity, Any AI or Another AI, with
@@ -54,6 +55,17 @@ export function parsePlaybook(text, id) {
   return { ...out, faults };
 }
 
+// One page to choose from: the choice stays with the reader. With names, those playbooks in full; null when a name is unknown.
+export function cards(all, names = []) {
+  const want = names.map((n) => n.toLowerCase()), known = (n) => all.some((p) => p.id === n);
+  if (!want.every(known)) return null;
+  const label = Object.fromEntries(Object.entries(WHO).map(([k, v]) => [v, k]));
+  return all.filter((p) => !want.length || want.includes(p.id)).map((p) => [
+    `${p.id} (${p.type}): ${p.makes}`, `  Pick it when: ${p.pick}`, `  Not for: ${p.notFor}`,
+    ...(want.length ? [`  Cost: ${p.cost}`, ...p.steps.map((s, i) => `  ${i + 1}. ${label[s.who]}${s.ask ? ' (approve)' : s.spends ? ` (${s.spends})` : ''}: ${s.text}`)] : []),
+    `  Read: ${p.path || `.claude/skills/${p.id}/SKILL.md`}`].join('\n')).join('\n');
+}
+
 function selfTest() {
   const good = '# T\n\n## In short\n\n- Name: A\n- Type: video\n- Makes: B\n- Pick it when: C\n- Not for: D\n- Cost: Credits\n\n1. You (approve): The credits\n2. Codex (credits): Make\n3. Any AI: Check\n\n## Next\n1. Bob: not a step\n';
   const cases = [
@@ -73,7 +85,11 @@ function selfTest() {
     const got = parsePlaybook(text, 't').faults, ok = got.length === want.length && want.every((w, i) => got[i].includes(w));
     if (!ok) { bad++; console.log(`FAIL ${what}: ${JSON.stringify(got)}`); }
   }
-  console.log(`${cases.length - bad} of ${cases.length} parser tests passed`);
+  const two = [parsePlaybook(good, 'one'), { ...parsePlaybook(good.replace('- Name: A', '- Name: Z'), 'two'), path: 'Reference/Two.md' }];
+  const card = [['every playbook, without steps', cards(two), ['one (video): B', 'Pick it when: C', 'Not for: D', 'Read: .claude/skills/one/SKILL.md', 'Read: Reference/Two.md'], '1. You'],
+    ['the named one, with steps', cards(two, ['TWO']), ['two (video)', '1. You (approve): The credits', '2. Codex (credits): Make'], 'one (video)'], ['an unknown name', cards(two, ['one', 'three']) ?? 'refused', ['refused'], 'one (video)']];
+  for (const [what, got, has_, not] of card) if (!has_.every((t) => got.includes(t)) || got.includes(not)) { bad++; console.log(`FAIL cards, ${what}: ${got}`); }
+  console.log(`${cases.length + card.length - bad} of ${cases.length + card.length} parser tests passed`);
   return bad ? 1 : 0;
 }
 
@@ -84,6 +100,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const f of fs.readdirSync(ref).filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(ref, f), 'utf8');
     if (/^## In short\s*$/m.test(text) || text.includes(MARK)) all.push({ ...parsePlaybook(text, f.slice(0, -3).toLowerCase().replace(/[^a-z0-9]+/g, '-')), path: `Reference/${f}` });
+  }
+  if (process.argv.includes('--cards')) {
+    const names = process.argv.slice(process.argv.indexOf('--cards') + 1), page = cards(all, names);
+    console.log(page ?? `Unknown name in: ${names.join(' ')}. Known: ${all.map((p) => p.id).join(', ')}`);
+    process.exit(page === null ? 1 : 0);
   }
   if (process.argv.includes('--json')) { console.log(JSON.stringify(all, null, 1)); process.exit(0); }
   // The index names every guide: one that is gone, or one that nobody can find, shows here.

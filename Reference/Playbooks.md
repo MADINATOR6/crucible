@@ -1,6 +1,6 @@
 # Playbooks
 
-Every guide this team has, sorted by the kind of job. Look here first when a job starts: find the category, read that one playbook, then build. Do not read them all.
+Every guide this team has, sorted by the kind of job. Look here first when a job starts: choose with the table [From a project to its playbooks](#from-a-project-to-its-playbooks), read those, then build. Do not read them all.
 
 - **Claude** starts a playbook marked with a slash by typing it, for example `/showpiece`.
 - **Codex, Gemini and Antigravity** read the file by its path. **Dots** gets the file attached to its brief.
@@ -16,7 +16,35 @@ Every guide this team has, sorted by the kind of job. Look here first when a job
 | Clients, prices, first messages | [4. Selling](#4-selling) |
 | Notes and questions from your course | [5. Study](#5-study) |
 | To know whether something is really finished, or how a finished program works inside | [6. Checking](#6-checking) |
-| To hand work to another AI | [7. Working as a team](#7-working-as-a-team) |
+| To hand work to another AI, or to go on when one hits its limit | [7. Working as a team](#7-working-as-a-team) |
+
+## From a project to its playbooks
+
+Before the plan, the brief or the first file, by whoever writes it:
+
+1. **Which:** one main playbook, the one for what the user or client holds in the end. Then at most two helpers, each for one named step. Many guides help less than one short one (measured on other tasks: [SkillsBench](https://arxiv.org/abs/2602.12670)).
+2. **Why:** read "Pick it when" and "Not for". `node scripts/check-playbooks.mjs --cards` prints both for every playbook on one page, `--cards <name> <name>` the steps too.
+3. **Write it down** in the task file or brief: `Playbooks: video-ad (main: offer, script, openings), edit-video (cutting the talk). Not beat-edit: somebody speaks.`
+4. **How:** read the main one whole before you start, a helper when its step comes. Where two disagree the main one wins, but rules on law, privacy, money and rights always win.
+5. **When again:** the job changes its kind, for example a page gets a film. Another AI takes the job over: it reads the same ones.
+6. **Afterwards:** say in the report what was wrong or missing in them. That is how they learn ([last section](#where-a-new-lesson-goes)).
+
+| The project | Main | Helpers, each at its step | Not this one, and why |
+| --- | --- | --- | --- |
+| A sample page to win a client | Client demos | Showpiece for building and checking the page | Scroll site: an owner wants to try something, not watch |
+| A page, tool or invitation for guests or a paying client | Showpiece | Veo's picture part if a photo is missing | Client demos: it is about winning somebody |
+| A page where scrolling plays one change | Scroll site | Higgsfield or Veo for the clips | Showpiece: people do not work with this page |
+| Anything about a home for sale or rent | The one for the page or film | Property pages, always and first. Client demos section 4 for a 3D walk in the browser | Blender: it renders pictures, a visitor cannot walk in them |
+| An advert | Video ad | Edit video if somebody speaks, Beat edit if it is cut to music, Veo or Higgsfield for missing shots | Those alone: they cut well and sell nothing |
+| A film from a recording | Edit video | none | Veo: nothing new has to be made |
+| Clips cut to music, nothing sold | Beat edit | none | Video ad: there is no offer |
+| A drawn film | 2D animation | Creature motion for a long body, Veo for shots | Blender: it is 3D |
+| A 3D scene or a rendered picture | Blender | none | Generate: the camera must be exact |
+| Study notes | Nursing notes | none | Anything that sends course text away |
+| A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | The security guides, unless security is the job |
+| Several large parts at once | The one for each part | [Dots](Dots.md) for the brief | One guide collection for all helpers |
+
+No row fits: work without a playbook, and write one afterwards if the job will come back.
 
 ## 1. Pages and demos
 
@@ -84,6 +112,7 @@ Real prospects, prices for a named client and messages to them never go into thi
 | --- | --- | --- |
 | [Team map](Team%20map.md) | Which AI gets which job, and what each plan allows | `Reference/Team map.md` |
 | [Dots](Dots.md) | Giving ChatGPT Dots a big build | `Reference/Dots.md` |
+| [Takeover](Takeover.md) | An AI hits its usage limit: who goes on, what it reads first, what it may not do, and when the first one gets the job back | `Reference/Takeover.md` |
 | [Dots draft, team polish](Dots%20draft,%20team%20polish.md) | A big build where Dots makes the first version and the others improve it | `Reference/Dots draft, team polish.md` |
 | [Writing a brief](Writing%20a%20brief.md) | A task that an AI can finish in one run | `Reference/Writing a brief.md` |
 | [Handoff](../HANDOFF.md) | The contract when work changes hands | `HANDOFF.md` |

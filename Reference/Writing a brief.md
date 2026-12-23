@@ -20,6 +20,8 @@ Start with `Ctrl+P → Crucible: New brief`, which creates a file in `tasks/`.
 > "Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`)." — [Start Here.md](<../Start Here.md>)
 > "Every quoted source passage in the deliverable exists verbatim in the cited file." — [ccx/policy.json](../ccx/policy.json)
 
+* **playbooks**: One main guide and at most two helpers, from the table "From a project to its playbooks" in [Playbooks](Playbooks.md). Leave it empty and the agent chooses and says why.
+
 ## 2. Define the Work
 ### Outcome
 Describe the exact finished result in plain words: what file or change should exist when the run ends.
@@ -43,7 +45,7 @@ If the agent reports `BLOCKED`, look for its question under **Status → Latest 
 > "If something material is unverified, report UNKNOWN (what is uncertain), CHECKED (what was inspected) and NEEDED (what would resolve it)." — [AGENTS.md](../AGENTS.md)
 
 ### Switching Owner
-To hand off mid-task, change `owner:` and launch again; the next agent resumes from the brief, latest report, and outputs.
+To hand off mid-task, or when an agent hits its limit ([Takeover](Takeover.md)), change `owner:` and launch again; the next agent resumes from the brief, latest report, and outputs.
 
 ---
 *Suggestion: Keep each brief focused on one logical change to limit context and risk.*
