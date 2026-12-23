@@ -87,6 +87,8 @@ footer{background:var(--rasp);color:var(--butter);text-align:center;padding:20px
 @media(max-width:340px){.step{width:180px}.step button{width:52px}}
 @media(min-width:701px) and (max-height:480px){#hint{left:auto;right:100%;translate:-12px -50%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* many guests, many slices: the price stays readable above them */
+.next .cost{background:#f4dfb0e8;border-radius:12px;padding:6px 12px;margin-left:-4px}
 </style></head>
 <body>
 <main>
@@ -343,7 +345,7 @@ function refresh() {
   options($('n'), [['auto', 'As needed'], ...fit.map(n => [n, plural(n, 'tier')])], wished() ? state.n : 'auto');
   pull.setAttribute('aria-valuenow', p.g); pull.setAttribute('aria-valuetext', `${p.g} guests, ${plural(p.n, 'tier')}`); $('icingName').textContent = state.icing;
   $('verdict').textContent = `${state.asked ? `The picture ${state.asked > SAMPLE.max ? `stops at ${SAMPLE.max}` : `starts at ${SAMPLE.min}`}. Your message says ${plural(state.asked, 'guest')}.` : `${NUM[p.n]} ${p.n === 1 ? 'tier serves' : 'tiers serve'} up to ${p.sum}. A slice for all ${p.g} guests${p.spare ? `, and ${p.spare} to spare` : ''}.`}${note}`;
-  for (const b of document.querySelectorAll('.price')) b.textContent = money(p.price);
+  for (const b of document.querySelectorAll('.price')) b.textContent = state.asked ? 'ask us' : money(p.price);   // a price for 200 is no price for 1200
   tags.forEach((t, i) => { const on = i < p.n; t.l.hidden = !on; t.w.style.display = on ? '' : 'none'; if (!on) return; options(t.s, p.v.flavours.map((f, k) => [k, f[0]]), state.flavours[nook(i, p.n)]); t.small.innerHTML = `${p.tins[i]} cm, <i>serves </i>up to ${p.caps[i]}`; t.s.setAttribute('aria-label', `Flavour: ${tierName(i, p.n)}, ${p.tins[i]} cm, serves up to ${p.caps[i]}`); });
   L.write(); if (three) dress(p); wake();
 }
@@ -445,7 +447,7 @@ function compose(has, own, open) {
 }
 const at = (k, n = now.n) => k < 4 ? k < Math.max(1, n - 1) ? k : -1 : n > 1 ? n - 1 : -1;   // the tier that keeps its flavour in place k, -1: none
 const lost = () => { const n = L.has('tiers') && state.n !== 'auto' && !wished() ? Math.max(+state.n, now.n) : now.n, l = L.fresh() ? [] : state.flavours.filter((_, k) => L.has('tier' + k) && at(k, n) < 0).map(f => now.v.flavours[f][0]); return l.length ? [[`You chose ${l.join(' and ')} for a tier this cake does not have now, so it is not in the message.`]] : []; };
-const L = Letter({ key: 'cake-tiers', draft, own: $('own'), rest: $('rest'), fields: ['date', 'allergy', 'which'], notes: () => [...lost(), ...state.n !== 'auto' && !wished() ? [[`You chose ${plural(+state.n, 'tier')}. For ${now.g} guests the page shows ${plural(now.n, 'tier')}, so the message names both.`]] : []],
+const L = Letter({ key: 'cake-tiers', draft, own: $('own'), rest: $('rest'), fields: ['date', 'allergy', 'which'], place: () => $('hand').value === 'delivery' && L.has('hand') ? 'suburb or town' : '', notes: () => [...lost(), ...state.n !== 'auto' && !wished() ? [[`You chose ${plural(+state.n, 'tier')}. For ${now.g} guests the page shows ${plural(now.n, 'tier')}, so the message names both.`]] : []],
   parts: { occasion: { ask: 'the occasion', shown: () => state.occasion }, guests: { ask: 'the number of guests', shown: () => state.g }, date: { ask: 'the date' }, allergy: { ask: 'allergies', line: true }, hand: { ask: 'pick-up or delivery', shown: () => now.v.hand[$('hand').value] },
     shape: { ask: 'the shape', shown: () => state.shape.toLowerCase() + (L.has('tiers') && !L.fresh() ? '' : `, ${plural(now.n, 'tier')}`) }, tiers: { ask: 'the number of tiers', when: () => false }, ...Object.fromEntries(tags.map((t, i) => ['tier' + i, { get ask() { return now.n === 1 ? 'the flavour' : `${/^T.* \d/.test(tierName(at(i), now.n)) ? '' : 'the '}${tierName(at(i), now.n).toLowerCase()}’s flavour`; }, shown: () => now.flavours[at(i)][0], when: () => at(i) >= 0 }])), icing: { ask: 'the icing colour', shown: () => state.icing }, words: { ask: 'the words on the cake', shown: () => state.words.trim() || 'none' } },
   state: () => ({ ...state, hand: $('hand').value }), restore: o => {

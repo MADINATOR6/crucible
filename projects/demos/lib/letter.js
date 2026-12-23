@@ -9,13 +9,15 @@
                                                      // no `shown`: only the customer can answer it. line: the message has its own line for it, answered or not
      notes: () => [['Typed, but not added yet: piano.', 'Add it', () => add()]],   // optional: what the customer may believe is in the message and is not; stands above Send
      fields: ['date', 'which'],                      // ids of plain fields to keep over a reload. A date on the page that is over or half typed is named above Send
+     place: () => 'suburb',                          // optional: where to, when the business has to come or deliver; '' when it does not matter. Named above Send while #who-place is empty
+     head: () => [example, replaces, full],          // optional, for a page in another language: the three sentences this file puts into the message; {} is where the box ended
      state: () => state, restore: o => { ... },      // restore checks what it gets and throws when it is no good
      compose: (has, own, open) => 'the text' });     // has('icing'): may it stand there? own: their words. open: "Still open: ..." or ''
    L.load()          once, when the page can draw: brings the answers back and writes the message; true when something came back
    L.mine('icing')   in every handler where the customer sets an answer, never in one the page runs by itself
    L.drop('icing')   the answer is taken back        L.write()   after every other change of what the page shows
    L.fresh()         nobody has chosen anything yet: the whole example stands, and the message says so */
-window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null, restore = () => {}, notes = () => [], compose }) => {
+window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null, restore = () => {}, notes = () => [], place = () => '', head = () => [], compose }) => {
   const KEY = 'demo-letter-' + key, set = new Set(), $ = id => document.getElementById(id); let back = false, loaded = false, again = false;
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
   const fresh = () => !set.size && !own.value.trim(), has = k => fresh() || set.has(k);
@@ -48,21 +50,24 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     // a correction, or a second order? Only the customer knows
     if (old) line('The message has changed since you last pressed Copy or Send.', again || fresh() ? '' : 'Say it replaces the first', () => { again = true; write(); });
     const l = left(), keep = l.filter(shown), ask = l.filter(k => !shown(k)), take = () => { L.mine(...left().filter(shown)); rest.tabIndex = -1; rest.style.outline = 'none'; rest.focus({ preventScroll: true }); };
-    if (back) line('Your answers from before are back.', 'Start again', () => { try { sessionStorage.removeItem(KEY); } catch {} own.value = ''; set.clear(); location.reload(); });
+    if (back) line('Your answers from before are back, but no name or phone: those are never kept.', 'Start again', () => { try { sessionStorage.removeItem(KEY); } catch {} own.value = ''; set.clear(); location.reload(); });
     for (const e of dates()) if (bad(e)) line(bad(e), 'Choose a day', () => { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); });
     for (const n of notes()) line(...n);
+    if (odd && odd.v !== null && odd.v !== odd.e.value) odd = null;
+    if (odd) line(`A number box took only part of what you typed and now says: ${odd.e.value}.`, 'Look at it', () => { const { e } = odd; e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); });
     for (const e of boxes) if (e.value.length >= e.maxLength) line(`A box is full. What comes after “${e.value.slice(-12).trim()}” is not in the message.`);
     if (own.value.length >= own.maxLength) line('The box for your own words is full. What comes after that is not in the message.');
     if (fresh()) line('This is an example. Nothing in it is your choice yet.', keep.length && 'Keep what is shown', take);
     else { if (keep.length) line(`Shown, but not chosen by you, so not in the message: ${list(keep.map(k => `${parts[k].ask} (${shown(k)})`))}.`, keep.length > 1 ? 'Keep them' : 'Keep it', take); if (ask.length) line(`You can still add: ${list(ask.map(k => parts[k].ask))}.`); }
     const empty = k => $('who-' + k) && !$('who-' + k).value.trim(), phone = $('who-phone') ? empty('phone') : true;
     if (empty('name') && phone) line('No name or phone in it yet.'); else if (empty('phone')) line('No phone number in it yet.');
+    if (!fresh() && empty('place') && place()) line(`No ${place()} in it yet.`);
     paint();
   }
   // whoever reads the message must know when a box ran out of room: half a list of allergies looks like a whole one
-  const full = () => { const e = [...boxes.filter(e => !/^who-/.test(e.id)), own].find(e => e.value.length >= e.maxLength); return e ? `\n\nA box ran out of room after “${e.value.slice(-24).trim()}”, so something is missing here. Please ask me.` : ''; };
+  const full = () => { const e = [...boxes.filter(e => !/^who-/.test(e.id)), own].find(e => e.value.length >= e.maxLength); return e ? '\n\n' + (head()[2] || 'A box ran out of room after “{}”, so something is missing here. Please ask me.').replace('{}', () => e.value.slice(-24).trim()) : ''; };
   function write() {
-    if (!loaded) return; draft.value = ((fresh() ? 'Example only: nobody has chosen this yet.\n\n' : again ? 'This replaces my earlier message.\n\n' : '') + compose(has, own.value.trim(), open()) + full()).replace(/\n{3,}/g, '\n\n').trim();
+    if (!loaded) return; draft.value = ((fresh() ? (head()[0] || 'Example only: nobody has chosen this yet.') + '\n\n' : again ? (head()[1] || 'This replaces my earlier message.') + '\n\n' : '') + compose(has, own.value.trim(), open()) + full()).replace(/\n{3,}/g, '\n\n').trim();
     draft.style.height = 'auto'; draft.style.height = draft.scrollHeight + 4 + 'px'; tell(); save();
   }
   const L = {
@@ -79,6 +84,8 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
   // the number that already stands there, typed by hand, is a choice too, but the browser reports no change: then this does
   let digits = null; addEventListener('focusin', e => { digits = e.target.type === 'number' ? { e: e.target, v: e.target.value, typed: false } : null; }); addEventListener('input', e => { if (digits?.e === e.target) digits.typed = true; }, true); addEventListener('change', e => { if (digits?.e === e.target) digits = { e: e.target, v: e.target.value, typed: false }; }, true);
   const same = e => { const d = digits; if (d?.typed && d.e === e.target && d.v === d.e.value && d.v) d.e.dispatchEvent(new Event('change', { bubbles: true })); }; addEventListener('focusout', same); addEventListener('keydown', e => e.key === 'Enter' && same(e));
+  // "40-50" goes into a number box as 40 and "5 1/2" as 512, because the browser drops the rest without a word: then the page says so. A decimal comma is a point; a comma among whole numbers may be a thousand, so that one is left alone
+  let odd = null; addEventListener('beforeinput', e => { const n = e.target; if (n.type !== 'number' || !e.data) return; if (e.data === ',' && n.inputMode === 'decimal') { e.preventDefault(); document.execCommand('insertText', false, '.'); } else if (/[^\d.,\s]/.test(e.data)) odd = { e: n, v: null }; }, true); addEventListener('focusin', e => { if (e.target === odd?.e) { odd = null; write(); } }); addEventListener('focusout', e => { if (e.target === odd?.e) { odd.v = odd.e.value; write(); } });
   // Leaving a field makes the page write, and the button moves away under the finger: so the field is left first, and the page moves along with the button. What the end of the page does not let move is caught when the finger lifts.
   let press = null; for (const k of ['copy', 'share']) $(k)?.addEventListener('pointerdown', e => { const b = e.currentTarget, on = document.activeElement, top = b.getBoundingClientRect().top; press = e.button ? null : { b, x: e.clientX, y: e.clientY }; if (!on || on === b || !on.matches('input,select,textarea')) return; on.blur(); const by = b.getBoundingClientRect().top - top; if (by) scrollBy({ top: by, behavior: 'instant' }); });
   addEventListener('pointerup', e => { const p = press; press = null; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 12 && !p.b.contains(document.elementFromPoint(e.clientX, e.clientY))) p.b.click(); }, true);

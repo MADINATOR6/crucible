@@ -15,5 +15,8 @@
     {"what": "a narrow banner stands in the order while the field is still open", "steps": [["tap", "#more"], ["tap", "[data-unit=cm]"], ["type", "#wide", "60"], ["wait", 1200]], "has": ["Size: 60 × "]},
     {"what": "a very large size goes along as typed, not cut to fewer digits", "steps": [["tap", "#more"], ["tap", "[data-unit=cm]"], ["type", "#wide", "12345"], ["tap", "#words"]], "has": ["Size: 12345 × "]},
     {"what": "a corrected order can say that it replaces the first", "steps": [["tap", "#more"], ["tap", "[data-ft='8,4']"], ["tap", "#share"], ["tap", "[data-ft='3,2']"], ["tap", "#rest button:has-text('replaces')"]], "has": ["This replaces my earlier message.", "3 × 2 ft"]},
-    {"what": "but only when the customer says so: it may be a second order", "steps": [["tap", "#more"], ["tap", "[data-ft='8,4']"], ["tap", "#share"], ["tap", "[data-ft='3,2']"]], "not": ["replaces"]}
-] }
+    {"what": "but only when the customer says so: it may be a second order", "steps": [["tap", "#more"], ["tap", "[data-ft='8,4']"], ["tap", "#share"], ["tap", "[data-ft='3,2']"]], "not": ["replaces"]},
+    {"what": "a decimal comma stays a decimal", "steps": [["tap", "#more"], ["type", "#wide", "6,5"]], "has": ["Size: 6.5 × 4 ft"]},
+    {"what": "half a foot written as a fraction does not go out as 512 ft unseen", "steps": [["tap", "#more"], ["type", "#wide", "5 1/2"]], "says": ["A number box took only part of what you typed"]},
+    {"what": "a sample file does not push out the customer's own picture in silence", "steps": [["tap", "#more"], ["tap", "[data-ft='6,4']"], ["file", "#file", "mine.png"], ["wait", 1200], ["tap", "[data-file=original]"]], "says": ["Your own picture mine.png is no longer in this order."]},
+    {"what": "and comes back with one tap", "steps": [["tap", "#more"], ["tap", "[data-ft='6,4']"], ["file", "#file", "mine.png"], ["wait", 1200], ["tap", "[data-file=original]"], ["tap", "#rest button:has-text('Put it back')"]], "has": ["my picture mine.png (2 × 1 pixels)"]} ] }

@@ -436,7 +436,7 @@ for (let d = 0; d < 7; d++) for (let s = 0; s < 3; s++) { const b = $('p' + d + 
   b.addEventListener('keydown', e => { const row = wide.matches ? 12 : 6, go = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row }[e.key]; if (!go) return; e.preventDefault(); const i = d * 3 + s + go; if (i >= 0 && i < 21) $('p' + Math.floor(i / 3) + i % 3).focus(); }); }
 
 // ---------- the letter ----------
-const L = Letter({ key: 'good-week', draft: $('request'), own: $('own'), rest: $('rest'), fields: ['from'],
+const L = Letter({ key: 'good-week', place: () => 'suburb', draft: $('request'), own: $('own'), rest: $('rest'), fields: ['from'],
   parts: { visits: { ask: 'the visits', line: true, shown: () => report().v.map(x => `${SAMPLE.days[x.d]} ${SAMPLE.kinds[x.k].name}`).join(', ') }, from: { ask: 'the first day of help' } },
   notes: () => { const f = firstDay() && $('from').value, d = (new Date().getDay() + 6) % 7, name = v => SAMPLE.kinds[v.k].name, all = L.has('visits') ? report().v : [], open = all.filter(v => v.r === 'once' && !v.on);
     return [...open.length ? [[`${open.map(name).join(' and ')} ${open.length > 1 ? 'come' : 'comes'} once, and the day is still open.`, 'Choose the day', () => { const e = $('dates').querySelector(`[data-visit="${key(open[0].d, open[0].s)}"]`); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); }]] : [], ...all.flatMap(v => (v.r === 'once' ? v.on === today() : f === today() && v.d === d) && over(v, today()) ? [[`${place(v.d, v.s)} today has already passed.`]]

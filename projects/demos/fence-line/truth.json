@@ -13,4 +13,5 @@
     {"what": "their own line starts on free grass, not at the last peg of the example", "steps": [["tap", "#draw"], ["at", "#yard", 0.3, 0.7], ["at", "#yard", 0.7, 0.7], ["tap", "[data-do=shut]"]], "has": ["Line: "], "not": ["Line so far", "side 5", "the other sides"]},
     {"what": "looking at Draw mine and going back leaves the example as it was", "steps": [["tap", "#draw"], ["tap", "[data-do=shut]"]], "has": ["Example only"]},
     {"what": "a side that measures what the example shows counts once it is typed", "steps": [["tap", ".tape:has-text('5.8 m')"], ["type", "#metres", "5.8"], ["key", "#metres", "Enter"]], "has": ["side 4 is 5.8 m"], "not": ["Example only"]},
-    {"what": "the same without Enter, by going on to the message", "steps": [["tap", ".tape:has-text('5.8 m')"], ["type", "#metres", "5.8"], ["tap", "#own"]], "has": ["side 4 is 5.8 m"], "not": ["Example only"]} ] }
+    {"what": "the same without Enter, by going on to the message", "steps": [["tap", ".tape:has-text('5.8 m')"], ["type", "#metres", "5.8"], ["tap", "#own"]], "has": ["side 4 is 5.8 m"], "not": ["Example only"]},
+    {"what": "a request without a suburb is noticed", "steps": [["fill", "#who-name", "Margaret"], ["tap", "[data-set=height][data-v='1.5']"]], "says": ["No suburb in it yet."]} ] }
