@@ -16,7 +16,7 @@ const GROUPS = [
   ['Gemini and Antigravity', /^(GEMINI-|AGY-|TRIAL-AGY)/],
   ['Workflow upgrades', /^(UPGRADE-|FABLE-UP)/],
   ['Control plane (ccx), Codex and launcher', /^(CCX-|CRU-|CODEX-|CMCP-|ARCHIVE-|CLEANUP-|DOCTOR-|DISPATCH-|FAST-VERIFY|HARDEN-|TRIAGE-|WORKTREE-|TIDY-)/],
-  ['Team rules, guides and Obsidian', /^(AGENT-AUTHOR|CANDOUR-|GUIDE-|LESSONS-|OBS-|OBSIDIAN-|RULES-|WP-)/],
+  ['Team rules, guides and Obsidian', /^(AGENT-AUTHOR|CANDOUR-|GUIDE-|LESSONS-|OBS-|OBSIDIAN-|RULES-|TAKEOVER-|WP-)/],
   ['Other tools and research', /^(AI-PRO|INCOME-|EXT-TOOLS|external-tools|REA-|wf-test)/],
 ];
 const OTHER = 'No group yet (add its prefix in scripts/find-work.mjs)';

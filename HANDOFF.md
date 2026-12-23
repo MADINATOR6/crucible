@@ -108,7 +108,7 @@ Exit codes:
 - Codex's own code: 0 means the turn completed, never acceptance.
 - 1: refused, or a launcher failure. The message says why; if Codex ran, inspect the captures and the diff.
 - 3: no report.
-- 4: Codex usage limit. Do non-Codex work. `RESETS:` gives the time when Codex states one; with `-TaskId` it is recorded, and routing defers until then. Also 4: `TRANSIENT PROVIDER FAILURE` (capacity or a provider 5xx in the error that ended the run, with no completed turn, timeout or protected-file change): no attempt is used and no reset is recorded; review the files on disk, then dispatch again.
+- 4: the AI's usage limit (Codex, Antigravity or headless Claude). Another one goes on: Reference/Takeover.md. `RESETS:` gives the time when the AI states one; with `-TaskId` it is recorded, and routing defers until then. Also 4: `TRANSIENT PROVIDER FAILURE` (capacity or a provider 5xx in the error that ended the run, with no completed turn, timeout or protected-file change): no attempt is used and no reset is recorded; review the files on disk, then dispatch again.
 - 5: timeout. Codex's process tree was killed.
 - 6: another write dispatch is running.
 - 7: ownership or worktree conflict (`-TaskId`).
@@ -133,14 +133,14 @@ Stop after two review cycles: decide on evidence or ask the user. Before merging
 
 ```text
 Implement the task file named in the prompt. Claude owns planning, final review, commits, push and mirror sync.
-1. Confirm repo root. Read AGENTS.md and the task file, then only the source the task needs. Record HEAD and initial git status. Stop before editing if the task file is empty, has no write allowlist, or overlaps pre-existing work you cannot separate.
+1. Confirm repo root. Read AGENTS.md and the task file, the playbooks it names (if it names none, choose with the project table in Reference/Playbooks.md), then only the source the task needs. Record HEAD and initial git status. Stop before editing if the task file is empty, has no write allowlist, or overlaps pre-existing work you cannot separate.
 2. Make the smallest correct change inside the write allowlist. Before writing new code, use the first of these that fully meets the task, then finish the task: no new code, code already in the codebase, the standard library, a native platform feature, an existing project dependency, or one clear line. Never trim validation, error handling or security to save code. Do not create tests, fixtures or scratch files unless the task file authorises their paths.
 3. Do not stage, commit, change branches, create worktrees, push, deploy or sync OneDrive. Edit workflow files (AGENTS.md, CLAUDE.md, HANDOFF.md, MEMORY.md, FRICTION.md, .codex/, scripts/) only when the write allowlist names them; otherwise propose changes in the report.
 4. Respect the sandbox. Never broaden permissions or install tools to get around a restriction; report it.
 5. Ambiguous data rules, destructive behaviour, conflicting requirements or needed scope growth: stop that part, report UNKNOWN / CHECKED / NEEDED with a proposed resolution, and continue only independent work.
 6. Run Codex-owned checks from Done When. A check is PASS only with evidence from this run; static reading cannot prove runtime behaviour. Never weaken a test or check to make it pass. Follow the Judge checklist's forced lines: `INTENT:` before changing behaviour to satisfy a failing check, `TWINS:` after fixing a defect.
 7. Keep a failed check apart from a blocked one. FAIL means the check ran and the work is wrong. BLOCKED means the environment stopped it (sandbox denial, missing tool, provider or network error): name the exact command and the error, do not repair code for it and do not count it as a pass.
-8. If the task was started before (files already changed, outputs on disk, a previous report), inspect what exists first and continue from it. Never redo or overwrite finished work to get a clean run.
+8. If the task was started before (files already changed, outputs on disk, a previous report), inspect what exists first and continue from it. Never redo or overwrite finished work to get a clean run. If another AI started it, follow Reference/Takeover.md, section 3, and say in the report who wrote which part.
 9. Follow AGENTS.md Failure Handling and the task file's stop conditions; report failed checks, repair attempts and remaining blockers. Never blanket-revert pre-existing work.
 10. Reply with the Report format below. No file dumps, secrets or private data.
 ```
@@ -178,6 +178,7 @@ Intent / Twins: <INTENT and TWINS lines when the Judge checklist requires them, 
 Checks: <command or procedure - PASS|FAIL|NOT RUN|BLOCKED|UNKNOWN - evidence>
 Acceptance: <Done When item - status - next owner>
 Untested: <Done When items no check in this run covered - next owner, or none>
+Playbooks: <the ones used, and what was wrong or missing in them; or none>
 Lessons: <optional; one line per reusable lesson for LESSONS.md, omit when there is none>
 UNKNOWN / CHECKED / NEEDED: <or none>
 Out-of-scope findings: <or none>
@@ -193,7 +194,7 @@ A brief launched from Obsidian (`scripts/crucible.ps1 launch`, `Start Here.md`) 
 - Headless Gemini edits with file tools; its shell runs in Antigravity's sandbox (offline; a writable run may write the workspace and TEMP, so it runs the task's tests and builds and reports their results; a read-only run may not write, so it reports checks that must write as NOT RUN). It never asks to leave the sandbox; turbo (`-Sandbox danger-full-access`, approved per dispatch) drops the sandbox. Use the starting Git state supplied by the launcher and inspect existing owned outputs before editing. Crucible runs permitted follow-up checks after the agent returns.
 - `## Answers` holds the user's replies to an earlier BLOCKED report. Read the previous report (the brief's Status, Latest report) and the existing outputs first, and continue from them (step 8).
 - Research and synthesis quote their sources: one line per finding, `> "exact passage" — [file](relative/path)`; `node scripts/check-sources.mjs <file>` must pass. Wrap a path with spaces in angle brackets, `[Start Here](<../Start Here.md>)`, so Obsidian renders the link. Visual findings give the frame or timestamp; software claims give a command that reproduces them.
-- End the report with `Next owner: <gemini|codex|claude|user> - <what they do next>` when someone else should continue. The user switches owner in the brief and launches again; the next agent reads the same brief, report and outputs, so write nothing that only lives in the chat.
+- End the report with `Next owner: <gemini|codex|claude|user> - <what they do next>` when someone else should continue. The user switches owner in the brief and launches again (at a usage limit the stand-in does: Reference/Takeover.md); the next agent reads the same brief, report and outputs, so write nothing that only lives in the chat.
 - Status STALE means the brief changed after the run you are reading: the earlier report answered an older brief.
 
 ## Judge checklist (both agents)
