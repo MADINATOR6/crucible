@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: which pink?</title>
 <!-- A 16 second film for the owner of a flower shop. node projects/demos/tools/film.mjs projects/demos/flower-table/film.html
-     0 a bride writes "Pink-ish?", and four buckets are all pink-ish  2.8 the same buckets stand on the page: a tap, and the bowl fills  6.4 the tables are counted  8.4 the couple presses Send  9.9 it lands on the florist's phone  13 end beside their bowl -->
+     0 a bride writes "Pink-ish?", and four buckets are all pink-ish  2.8 the same buckets stand on the page: a tap, and the bowl fills  6.4 the tables are counted  8.4 the couple sends it from their own phone  9.9 it lands on the florist's phone  13 end beside their bowl -->
 <style>
 *{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#41569f;font-family:"Alegreya Sans",sans-serif;color:#161b47}
 iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
@@ -32,7 +32,7 @@ iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
 <div id="sky" data-from="2.7" data-to="6.6" data-way="own"></div><div id="rose" data-from="6.6" data-to="9.9" data-way="cut"></div>
 <h1 class="say" data-from="3" data-to="6.4">On your page, they tap the&nbsp;bucket.</h1>
 <h1 class="say" data-from="6.65" data-to="8.35">They count the tables and&nbsp;bouquets.</h1>
-<h1 class="say" data-from="8.4" data-to="9.9">They press Send.<br>You&nbsp;have&nbsp;it.</h1>
+<h1 class="say" data-from="8.4" data-to="9.9">They send it from their own&nbsp;phone.</h1>
 <div id="land" data-from="9.9" data-to="13" data-way="cut"><h1 class="say">It’s in your messages.</h1><div id="card"><h2><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#41569f"/><circle cx="20" cy="15" r="6.500" fill="#fff"/><path d="M8 33c1-8 6-11 12-11s11 3 12 11a19 19 0 0 1-24 0Z" fill="#fff"/></svg><b>Customer<span>from your own website</span></b></h2><div></div></div></div>
 <div id="end" data-from="13" data-way="cut"><h1>Know the pink <b>before you&nbsp;quote.</b></h1><p>Your flowers, your colours, your&nbsp;name.</p><span>Reply and I’ll make yours.</span><small>Quarter Past Four Flowers is an example, not&nbsp;a&nbsp;real&nbsp;business.</small></div>
 <div id="ask" data-from="0" data-to="3.1" data-way="own"><div id="note"><small>New message, 9:12 pm</small>“Wedding flowers? Something <b>pink-ish?”</b></div><h1 data-from="1.3">Which pink?</h1><i class="step" style="top:496px"></i><i class="step" style="top:690px"></i></div>
@@ -54,14 +54,14 @@ film({ seconds: 16, size: [1080, 1920], date: '2027-01-15T10:00:00',
   draw(t) {
     if (!ready) { ready = true; const css = '#toast,header{visibility:hidden!important}html{scroll-behavior:auto!important}'; app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: css }));
       for (const p of PAILS) { const c = $(`[data-col="${p.col}"] canvas`), to = p.d.firstChild; to.width = to.height = 516; app.win.__pail = to; app.run(`{ const own = document.createElement('canvas'); Object.defineProperty(own, 'clientWidth', { value: 172 }); drawBucket(own, '${p.col}'); const g = __pail.getContext('2d'); g.drawImage(own, 0, 0, 516, 516); }`); }
-      $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; }   // a number kept free for films
+      $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; app.run("choose(s => { s.ex.shape = false; }, false)"); }   // a number kept free for films
     for (const p of PAILS) { const k = Math.min(1, Math.max(0, (t - p.at) / .22)); p.d.style.opacity = k ? 1 : 0; p.d.style.transform = `translateY(${(1 - k) ** 2 * -46}px) scale(${1 + Math.sin(k * Math.PI) * .06})`; }
     const up = ramp(t, 2.72, 3.08); my('#ask').style.transform = `translateY(${-up * 740}px)`; my('#sky').style.opacity = 1;
     if (t < 6.6) app.zoom(1);
     else if (t < 9.9) {
       // the day and the money are answered too; the film does not show every field
-      if (!from) { from = 1; app.run("choose(s => { s.day = '2'; s.month = '10'; s.year = '2027'; s.on.bouquets = true; s.n.bridal = '1'; s.n.maids = '2'; s.n.tables = '8'; s.on.tables = true; s.budget = '3,000'; s.ex.shape = false; }, false)"); app.win.scrollTo(0, y('#tables') - 236); }
-      const a = y('#tables') - 236, b = y('#share') - 560; app.win.scrollTo(0, lerp(a, b, ramp(t, 8.3, 8.75))); }
+      if (!from) { from = 1; app.run("choose(s => { s.day = '2'; s.month = '10'; s.year = '2027'; s.on.bouquets = true; s.n.bridal = '1'; s.n.maids = '2'; s.n.tables = '8'; s.on.tables = true; s.budget = '3,000'; }, false)"); app.win.scrollTo(0, y('#tables') - 236); }
+      const a = y('#tables') - 236, b = y('#share') - 640; app.win.scrollTo(0, lerp(a, b, ramp(t, 8.3, 8.75))); }
     else if (t < 13) {
       // word for word out of the page's own letter, at this moment; three dots where something is left out
       if (!lines) { const all = app.run('letter()').split('\n'), box = my('#card div'), dots = () => box.append(Object.assign(document.createElement('p'), { className: 'dots', textContent: '…' }));

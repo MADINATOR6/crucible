@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: just a quick wash?</title>
 <!-- A 16.4 second film for the owner of a mobile dog grooming van. node projects/demos/tools/film.mjs projects/demos/dog-van/film.html
-     0 "Just a quick wash, please!" on the closed van doors  1.6 the doors open on a matted dog  3.2 the same doors open on the page: knots  5.7 nervous  7.2 a full clip, and the dog shows it  8.9 the owner of the dog presses Send  10.3 it is on the groomer's phone  13.4 end beside the clipped dog -->
+     0 "Just a quick wash, please!" on the closed van doors  1.6 the doors open on a matted dog  3.2 the same doors open on the page: knots  5.7 nervous  7.2 a full clip, and the dog shows it  8.9 the owner of the dog sends it from their own phone  10.3 it is on the groomer's phone  13.4 end beside the clipped dog, calm again -->
 <style>
 *{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#2b1a2a;font-family:Hanken,sans-serif;color:#25121f}
 iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
@@ -27,15 +27,15 @@ iframe{position:absolute;inset:0;width:405px;height:720px;border:0}
 </style></head><body>
 <iframe src="index.html"></iframe>
 <div id="lintel" data-from="8.9" data-to="10.3" data-way="own"></div>
-<h1 class="say" style="font-size:42px" data-from="1.85" data-to="3.2" data-way="own">Just a wash?</h1>
+<h1 class="say" style="font-size:37px" data-from="1.85" data-to="3.2" data-way="own">Just a wash?<br>Matted all&nbsp;over.</h1>
 <h1 class="say" data-from="3.55" data-to="5.65">Your page asks first. Knots?</h1>
 <h1 class="say" data-from="5.7" data-to="7.15">Nervous?<br>They say so.</h1>
-<h1 class="say" data-from="7.2" data-to="8.85">Full clip?<br>You both see&nbsp;it.</h1>
-<h1 class="say" style="color:#fff4e6" data-from="8.95" data-to="10.3">They press Send. You have&nbsp;it.</h1>
+<h1 class="say" data-from="7.2" data-to="8.85">Full clip? No&nbsp;surprise later.</h1>
+<h1 class="say" style="color:#fff4e6" data-from="8.95" data-to="10.3">They send it from their own&nbsp;phone.</h1>
 <div id="land" data-from="10.3" data-to="13.4" data-way="cut"><h1 class="say">It’s on your phone.</h1><div id="card"><h2><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2b1a2a"/><circle cx="20" cy="15" r="6.500" fill="#fff4e6"/><path d="M8 33c1-8 6-11 12-11s11 3 12 11a19 19 0 0 1-24 0Z" fill="#fff4e6"/></svg><b>Customer<span>from your own website</span></b></h2><div></div></div></div>
 <div id="end" data-from="13.4" data-way="cut"><h1>Know the knots <b>before you&nbsp;drive.</b></h1><p>Your name, your jobs, your weight&nbsp;classes.</p><span>Reply and I’ll make yours.</span><small>Puddlewhisk is an example, not&nbsp;a&nbsp;real&nbsp;business.</small></div>
 <div id="doors"><div class="door l"></div><div class="door r"></div></div>
-<div id="slip" data-from="0" data-to="2" data-way="own"><small>New message, 7:40 am</small>“Just a quick wash for Biscuit, please!”</div>
+<div id="slip" data-from="0" data-to="2" data-way="own"><small>To your grooming van, 7:40 am</small>“Just a quick wash for Biscuit, please!”</div>
 <script src="../tools/film.js"></script>
 <script>
 const app = page(document.querySelector('iframe')), $ = s => app.el(s), my = s => document.querySelector(s);
@@ -69,7 +69,7 @@ film({ seconds: 16.4, size: [1080, 1920], date: '2027-02-12T09:30:00',
         lines = [['From', 10.75, false], ['Size', 11.15, true], ['Breed', 11.5, false], ['Knots', 11.85, true], ['Handling', 12.2, false], ['Groom wanted', 12.55, false]].map(([has, at, gap]) => { const l = all.find(x => x.startsWith(has)); if (!l) throw new Error('no line ' + has); if (gap) dots(); const p = document.createElement('p'), s = document.createElement('span'); s.textContent = l; p.append(s); box.append(p); return { s, at }; }); dots(); }
       const k = 1 - Math.min(1, (t - 10.3) / .28), buzz = t > 10.55 && t < 10.9 ? Math.sin((t - 10.55) * 90) * 3 * (1 - (t - 10.55) / .35) : 0; my('#card').style.transform = `translate(${buzz}px, ${k ** 3 * 600}px)`;
       for (const l of lines) l.s.style.backgroundSize = `${100 * ramp(t, l.at, l.at + .28)}% 100%`; }
-    else { if (!home) { home = true; app.win.scrollTo(0, 0); } app.zoom(1.35 + (t - 13.4) * .012, [258, 446], -50, -82); }
+    else { if (!home) { home = true; app.win.scrollTo(0, 0); app.run('s = { ...s, mood: 0 }; render()'); } app.zoom(1.35 + (t - 13.4) * .012, [258, 446], -50, -82); }
     my('#lintel').style.opacity = 1;
   } });
 </script></body></html>

@@ -420,7 +420,7 @@ $('less').onclick = () => { useIt(); mySet(state.g - 1); }; $('more').onclick = 
 $('guests').addEventListener('input', e => { useIt(); const g = Math.round(+e.target.value); if (g >= SAMPLE.min && g < 1e4) typed(g); });   // more or fewer than the picture can show: the message keeps the number that was typed
 $('guests').addEventListener('change', e => { const g = Math.round(+e.target.value); if (g >= 1 && g < 1e4) typed(g); e.target.value = state.asked || state.g; });
 $('n').onchange = e => { state.n = e.target.value; refresh(); L[state.n === 'auto' ? 'drop' : 'mine']('tiers'); };
-$('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; if (state.words === (old?.[1] ?? '')) $('words').value = state.words = next[1]; refresh(); L.mine('occasion'); };   // the guest's own words stay
+$('occasion').onchange = e => { const old = occasions().find(o => o[0] === state.occasion), next = occasions().find(o => o[0] === e.target.value); state.occasion = next[0]; const changed = state.words === (old?.[1] ?? '') && state.words !== next[1]; if (changed) $('words').value = state.words = next[1]; refresh(); L.mine('occasion'); if (changed) L.drop('words'); };   // the guest's own words stay
 $('words').addEventListener('input', e => { state.words = e.target.value; refresh(); L.mine('words'); }); $('words').addEventListener('focus', () => turn(0)); $('words').addEventListener('blur', () => turn(REST));
 document.querySelector('.front').addEventListener('change', e => { if (e.target.name === 'shape') { state.shape = e.target.value; refresh(); L.mine('shape'); } if (e.target.name === 'icing') { state.icing = e.target.value; refresh(); L.mine('icing'); } });
 for (const r of document.querySelectorAll('.front input[type=radio]')) r.addEventListener('click', () => L.mine(r.name));   // tapping what is already shown is a choice too
@@ -462,7 +462,7 @@ $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).cat
 $('date').addEventListener('input', () => goodDay() ? L.mine('date') : L.drop('date')); $('which').addEventListener('input', () => L.write()); $('allergy').addEventListener('input', () => $('allergy').value ? L.mine('allergy') : L.drop('allergy'));
 $('hand').addEventListener('input', () => { refresh(); L.mine('hand'); }); $('date').min = today();
 function shop(venue, hand) {   // the two places: money, flavours, occasions, words for the handover, and the leaves outside the window
-  state.venue = venue; const v = SAMPLE.venues[venue], list = occasions(); if (!list.some(o => o[0] === state.occasion)) { const was = SAMPLE.occasions.concat(...Object.values(SAMPLE.venues).map(x => x.occasions)).find(o => o[0] === state.occasion); state.occasion = list[0][0]; if (state.words === (was?.[1] ?? '')) $('words').value = state.words = list[0][1]; L.drop('occasion'); }
+  state.venue = venue; const v = SAMPLE.venues[venue], list = occasions(); if (!list.some(o => o[0] === state.occasion)) { const was = SAMPLE.occasions.concat(...Object.values(SAMPLE.venues).map(x => x.occasions)).find(o => o[0] === state.occasion); state.occasion = list[0][0]; if (state.words === (was?.[1] ?? '')) { $('words').value = state.words = list[0][1]; L.drop('words'); } L.drop('occasion'); }
   options($('occasion'), list.map(o => [o[0], o[0]]), state.occasion); options($('hand'), [['pickup', v.hand.pickup], ['delivery', v.hand.delivery]], hand || $('hand').value || 'pickup'); three?.paintWall(venue); refresh();
 }
 // a picture of the cake to send along, taken from the scene as it stands
@@ -472,7 +472,10 @@ function photo() {
   p.drawImage(canvas, clamp(x - w / 2, 0, Math.max(0, W - w)) * r, (H - h) * r, w * r, h * r, 0, 0, 1200, ch); if (state.asked) { p.fillStyle = '#8d1440'; p.fillRect(0, ch - 92, 1200, 92); p.fillStyle = '#fff6e4'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = '600 40px Figtree, sans-serif'; p.fillText(`This picture shows ${state.g} guests. My message says ${state.asked}.`, 600, ch - 44, 1140); }
   $('photo').src = c.toDataURL('image/jpeg', .88); $('photo').alt = `Your cake: ${state.shape.toLowerCase()}, ${plural(now.n, 'tier')}, ${state.icing.toLowerCase()} icing, ${state.words.trim() ? 'with the words ' + state.words.trim() : 'without words'}`; }
 if (three) { new IntersectionObserver(([e]) => { if (e.isIntersecting) photo(); }).observe($('snap')); $('save').onclick = () => { photo(); Object.assign(document.createElement('a'), { href: $('photo').src, download: 'my-cake.jpg' }).click(); say('Picture saved. Send it with your message.'); }; } else $('snap').hidden = true;
-document.querySelector('.place').addEventListener('change', e => { L.drop(...tags.map((t, i) => 'tier' + i)); shop(e.target.value); });   // the other bakery has other flavours, so those are open again
+const been = {}; document.querySelector('.place').addEventListener('change', e => {   // the other bakery has other flavours, so those are open again; who comes back finds their own
+  const all = tags.map((t, i) => 'tier' + i), sure = k => !L.fresh() && L.has(k), own = k => sure(k) && state[{ occasion: 'occasion', words: 'words' }[k]]; been[state.venue] = { flavours: [...state.flavours], tiers: all.filter(sure), occasion: own('occasion'), words: own('words') };
+  const was = been[e.target.value]; if (was) state.flavours = [...was.flavours]; L.drop(...all); shop(e.target.value); if (!was) return; L.mine(...was.tiers);
+  if (was.occasion && !sure('occasion')) { $('occasion').value = was.occasion; $('occasion').onchange({ target: $('occasion') }); } if (was.words === state.words) L.mine('words'); });
 
 // ------------------------------------------------------------------ start
 if (three) {

@@ -16,14 +16,14 @@
    L.drop('icing')   the answer is taken back        L.write()   after every other change of what the page shows
    L.fresh()         nobody has chosen anything yet: the whole example stands, and the message says so */
 window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null, restore = () => {}, notes = () => [], compose }) => {
-  const KEY = 'demo-letter-' + key, set = new Set(), $ = id => document.getElementById(id); let back = false, loaded = false;
+  const KEY = 'demo-letter-' + key, set = new Set(), $ = id => document.getElementById(id); let back = false, loaded = false, again = false;
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
   const fresh = () => !set.size && !own.value.trim(), has = k => fresh() || set.has(k);
   const left = () => Object.keys(parts).filter(k => !set.has(k) && (!parts[k].when || parts[k].when())), shown = k => parts[k].shown ? String(parts[k].shown() ?? '') : '';
   const open = () => { const l = fresh() ? [] : left().filter(k => !parts[k].line); return l.length ? `Still open: ${list(l.map(k => parts[k].ask))}.` : ''; };
   const known = k => { if (!parts[k]) throw Error('letter.js: no part called ' + k); return k; };
   function save() {
-    try { fresh() ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, JSON.stringify({ set: [...set], own: own.value, state: state(), fields: fields.map(f => $(f).type === 'checkbox' ? $(f).checked : $(f).value) })); } catch {}
+    try { fresh() ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, JSON.stringify({ set: [...set], again, own: own.value, state: state(), fields: fields.map(f => $(f).type === 'checkbox' ? $(f).checked : $(f).value) })); } catch {}
   }
   // A tap that leaves a field makes the page write its lines between finger down and finger up. So lines that say the same stay as they are, and new ones wait for the end of a tap on them: else the first tap on "Keep them" is lost.
   let lines = [], seen = '', held = false; const line = (text, label, act) => lines.push([text, label || '', act]);
@@ -45,7 +45,8 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
   for (const k of ['copy', 'share']) $(k)?.addEventListener('click', () => setTimeout(() => { took = now(); old = false; tell(); }));
   function tell() {   // what still belongs to the example, right above Send
     if (!loaded) return; lines = []; if (took !== null && !old && took !== now()) { old = true; if (said) said.textContent = ''; } if (old && took === now()) old = false;
-    if (old) line('The message has changed since you last pressed Copy or Send.');
+    // a correction, or a second order? Only the customer knows
+    if (old) line('The message has changed since you last pressed Copy or Send.', again || fresh() ? '' : 'Say it replaces the first', () => { again = true; write(); });
     const l = left(), keep = l.filter(shown), ask = l.filter(k => !shown(k)), take = () => { L.mine(...left().filter(shown)); rest.tabIndex = -1; rest.style.outline = 'none'; rest.focus({ preventScroll: true }); };
     if (back) line('Your answers from before are back.', 'Start again', () => { try { sessionStorage.removeItem(KEY); } catch {} own.value = ''; set.clear(); location.reload(); });
     for (const e of dates()) if (bad(e)) line(bad(e), 'Choose a day', () => { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); });
@@ -58,8 +59,10 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     if (empty('name') && phone) line('No name or phone in it yet.'); else if (empty('phone')) line('No phone number in it yet.');
     paint();
   }
+  // whoever reads the message must know when a box ran out of room: half a list of allergies looks like a whole one
+  const full = () => { const e = [...boxes.filter(e => !/^who-/.test(e.id)), own].find(e => e.value.length >= e.maxLength); return e ? `\n\nA box ran out of room after “${e.value.slice(-24).trim()}”, so something is missing here. Please ask me.` : ''; };
   function write() {
-    if (!loaded) return; draft.value = ((fresh() ? 'Example only: nobody has chosen this yet.\n\n' : '') + compose(has, own.value.trim(), open())).replace(/\n{3,}/g, '\n\n').trim();
+    if (!loaded) return; draft.value = ((fresh() ? 'Example only: nobody has chosen this yet.\n\n' : again ? 'This replaces my earlier message.\n\n' : '') + compose(has, own.value.trim(), open()) + full()).replace(/\n{3,}/g, '\n\n').trim();
     draft.style.height = 'auto'; draft.style.height = draft.scrollHeight + 4 + 'px'; tell(); save();
   }
   const L = {
@@ -67,12 +70,18 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     load() {
       try {
         const o = JSON.parse(sessionStorage.getItem(KEY));
-        if (o) { if (!Array.isArray(o.set) || typeof o.own !== 'string' || !Array.isArray(o.fields)) throw 0; restore(o.state); o.set.filter(k => parts[k]).forEach(k => set.add(k)); own.value = o.own; fields.forEach((f, i) => { const e = $(f), v = o.fields[i]; if (e.type === 'checkbox') e.checked = v === true; else if (typeof v === 'string') { e.value = v; if (e.tagName === 'SELECT' && e.selectedIndex < 0) e.selectedIndex = 0; } }); back = !fresh(); }
+        if (o) { if (!Array.isArray(o.set) || typeof o.own !== 'string' || !Array.isArray(o.fields)) throw 0; restore(o.state); o.set.filter(k => parts[k]).forEach(k => set.add(k)); own.value = o.own; again = o.again === true; fields.forEach((f, i) => { const e = $(f), v = o.fields[i]; if (e.type === 'checkbox') e.checked = v === true; else if (typeof v === 'string') { e.value = v; if (e.tagName === 'SELECT' && e.selectedIndex < 0) e.selectedIndex = 0; } }); back = !fresh(); }
       } catch { set.clear(); own.value = ''; try { sessionStorage.removeItem(KEY); } catch {} }
       loaded = true; for (const e of dates()) e.addEventListener('blur', write); back ? judge() : write(); return back;
     } };
   // no box cuts a name or an allergy short in silence: there is room, and a full box says so
-  const boxes = [...document.querySelectorAll('input[maxlength]')]; for (const e of boxes) { e.maxLength = Math.max(e.maxLength, 120); e.addEventListener('input', () => tell()); }
+  const boxes = [...document.querySelectorAll('input[maxlength]')]; for (const e of boxes) { if (e.maxLength < 120) e.maxLength = 400; e.addEventListener('input', () => write()); }   // a page that asks for 120 or more has its reason, a picture for example
+  // the number that already stands there, typed by hand, is a choice too, but the browser reports no change: then this does
+  let digits = null; addEventListener('focusin', e => { digits = e.target.type === 'number' ? { e: e.target, v: e.target.value, typed: false } : null; }); addEventListener('input', e => { if (digits?.e === e.target) digits.typed = true; }, true); addEventListener('change', e => { if (digits?.e === e.target) digits = { e: e.target, v: e.target.value, typed: false }; }, true);
+  const same = e => { const d = digits; if (d?.typed && d.e === e.target && d.v === d.e.value && d.v) d.e.dispatchEvent(new Event('change', { bubbles: true })); }; addEventListener('focusout', same); addEventListener('keydown', e => e.key === 'Enter' && same(e));
+  // Leaving a field makes the page write, and the button moves away under the finger: so the field is left first, and the page moves along with the button. What the end of the page does not let move is caught when the finger lifts.
+  let press = null; for (const k of ['copy', 'share']) $(k)?.addEventListener('pointerdown', e => { const b = e.currentTarget, on = document.activeElement, top = b.getBoundingClientRect().top; press = e.button ? null : { b, x: e.clientX, y: e.clientY }; if (!on || on === b || !on.matches('input,select,textarea')) return; on.blur(); const by = b.getBoundingClientRect().top - top; if (by) scrollBy({ top: by, behavior: 'instant' }); });
+  addEventListener('pointerup', e => { const p = press; press = null; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 12 && !p.b.contains(document.elementFromPoint(e.clientX, e.clientY))) p.b.click(); }, true);
   // a number that was just typed keeps the cursor: the mouse wheel over it would count it down instead of scrolling the page
   addEventListener('wheel', e => { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { capture: true, passive: true });
   own.maxLength = 2000; draft.readOnly = true; draft.spellcheck = false; own.addEventListener('input', write); addEventListener('resize', () => loaded && write()); addEventListener('pageshow', e => e.persisted && loaded && judge()); document.addEventListener('visibilitychange', () => !document.hidden && loaded && judge());

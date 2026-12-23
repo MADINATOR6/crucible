@@ -11,4 +11,6 @@
     {"what": "no gate, no photo of where it goes", "steps": [["tap", "#snap0"], ["tap", "#snap1"], ["tap", "[data-flip=gate]"]], "has": ["Gate: none", "Photos I have: whole line"], "not": ["gate spot"]},
     {"what": "every tap on the grass sets a peg, also under the hint and where a label comes up under the finger", "steps": [["tap", "#draw"], ["tap", "[data-do=clear]"], ["at", "#yard", 0.137, 0.754], ["at", "#yard", 0.137, 0.385], ["at", "#yard", 0.8, 0.4], ["at", "#yard", 0.8, 0.8]], "has": ["in 3 sides"]},
     {"what": "their own line starts on free grass, not at the last peg of the example", "steps": [["tap", "#draw"], ["at", "#yard", 0.3, 0.7], ["at", "#yard", 0.7, 0.7], ["tap", "[data-do=shut]"]], "has": ["Line: "], "not": ["Line so far", "side 5", "the other sides"]},
-    {"what": "looking at Draw mine and going back leaves the example as it was", "steps": [["tap", "#draw"], ["tap", "[data-do=shut]"]], "has": ["Example only"]} ] }
+    {"what": "looking at Draw mine and going back leaves the example as it was", "steps": [["tap", "#draw"], ["tap", "[data-do=shut]"]], "has": ["Example only"]},
+    {"what": "a side that measures what the example shows counts once it is typed", "steps": [["tap", ".tape:has-text('5.8 m')"], ["type", "#metres", "5.8"], ["key", "#metres", "Enter"]], "has": ["side 4 is 5.8 m"], "not": ["Example only"]},
+    {"what": "the same without Enter, by going on to the message", "steps": [["tap", ".tape:has-text('5.8 m')"], ["type", "#metres", "5.8"], ["tap", "#own"]], "has": ["side 4 is 5.8 m"], "not": ["Example only"]} ] }
