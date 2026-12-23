@@ -36,15 +36,16 @@ export function canonical(value) {
   return JSON.stringify(value === undefined ? null : value);
 }
 
-let secretPatterns = null;
+const secretPatterns = new Map();
 function patterns(root = ROOT) {
-  if (!secretPatterns) {
-    let list = [];
-    try { list = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8')).redaction.patterns; } catch { list = []; }
+  if (!secretPatterns.has(root)) {
+    // Without the list nothing would be hidden or found, so what needs it stops instead.
+    let list; try { list = JSON.parse(readFileSync(join(root, 'ccx/policy.json'), 'utf8')).redaction.patterns; } catch { list = null; }
+    if (!Array.isArray(list) || !list.length) throw new Error('the secret patterns in ccx/policy.json cannot be read: nothing is written or passed without them');
     // ccx's patterns are .NET regexes: a leading (?i) is .NET's case-insensitive switch, which JavaScript spells as a flag.
-    secretPatterns = list.map((p) => (p.startsWith('(?i)') ? new RegExp(p.slice(4), 'gi') : new RegExp(p, 'g')));
+    secretPatterns.set(root, list.map((p) => (p.startsWith('(?i)') ? new RegExp(p.slice(4), 'gi') : new RegExp(p, 'g'))));
   }
-  return secretPatterns;
+  return secretPatterns.get(root);
 }
 // Fresh copies without the g flag, for .test(), which would otherwise carry lastIndex from one call to the next.
 export const secretRegexes = (root = ROOT) => patterns(root).map((re) => new RegExp(re.source, re.flags.replace('g', '')));
@@ -155,11 +156,43 @@ export function killState(root = ROOT, policy = null) {
 // opts.env adds variables for this one git call (GIT_INDEX_FILE for a throwaway index); opts.buffer returns the bytes
 // as git wrote them (a patch of a file that is not UTF-8 stays byte for byte).
 export function git(args, cwd = ROOT, opts = {}) {
+  // A program that git's settings or environment name for diffs (GIT_EXTERNAL_DIFF, diff.external, textconv) could leave
+  // changes out, so git makes every diff itself.
+  const d = args.findIndex((a) => !a.startsWith('-')); if (args[d] === 'diff') args = [...args.slice(0, d + 1), '--no-ext-diff', '--no-textconv', ...args.slice(d + 1)];
   return execFileSync('git', args, { cwd, encoding: opts.buffer ? 'buffer' : 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'pipe'], maxBuffer: 64 * 1024 * 1024, env: opts.env ? { ...process.env, ...opts.env } : process.env });
 }
 export function tryGit(args, cwd = ROOT, opts = {}) {
   try { return { ok: true, out: git(args, cwd, { ...opts, quiet: true }) }; } catch (e) { return { ok: false, out: String(e.stdout || ''), code: e.status }; }
 }
+// Names git lists with -z, from its bytes. A name that is no UTF-8 cannot be told from another such name, nor handed back
+// to git, so it stops the caller.
+export function gitNames(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes).split('\0'); } catch { throw new Error('a file name here is not UTF-8: rename that file (`git status` shows it with a backslash and numbers), then try again'); }
+}
+// The Colab CLI's login is one file that every program of this user can read (keyrings.alt; Re-auth.md). An agent and a
+// job never need it, so they start with an empty file in its place: a bind mount in a mount namespace of their own, which
+// ends with them. When that cannot be set up, the program is not started. The starter says "ok" on file descriptor 3 just
+// before the program takes its place, and the error when the program cannot start; readStart reads that. hidden is null
+// when there is no login here, and then cmd is the command as it was.
+// ponytail: it takes away the easy read, not the power: a program that runs as root with no sandbox can undo the mount.
+// Upgrade: a user account per agent.
+export const colabLogin = () => join(process.env.XDG_DATA_HOME || join(process.env.HOME || '/nonexistent', '.local', 'share'), 'python_keyring', 'keyring_pass.cfg');
+const STARTER = `import os, subprocess, sys
+os.set_inheritable(3, False)
+try:
+    subprocess.run(["mount", "--bind", "/dev/null", sys.argv[1]], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    assert os.path.getsize(sys.argv[1]) == 0
+    os.write(3, b"ok")
+    os.execvp(sys.argv[2], sys.argv[2:])
+except BaseException as e:
+    os.write(3, ("error: " + (getattr(e, "strerror", None) or "the Colab login could not be hidden")).encode())
+    os._exit(127)`;
+export function withoutColabLogin(cmd) {
+  const file = colabLogin(); if (process.platform !== 'linux' || !existsSync(file)) return { cmd, hidden: null };
+  return { cmd: ['unshare', '--mount', 'python3', '-I', '-c', STARTER, file, ...cmd], hidden: true };
+}
+// What the starter said: whether the login was hidden, and why the program did not start (null when it did).
+export const readStart = (said) => ({ hidden: said.startsWith('ok'), error: said === 'ok' ? null : /error: (.*)/s.exec(said)?.[1] || 'the Colab login could not be hidden' });
 // One caller at a time for a read-then-write on a shared file (the Dots slot rows): an atomic mkdir of
 // team/locks/<name>, held only while fn runs. A caller waits up to waitMs, then fails rather than write unlocked.
 // ponytail: a lock left by a crashed caller is never taken over (removing it safely needs the holder's pid and a host

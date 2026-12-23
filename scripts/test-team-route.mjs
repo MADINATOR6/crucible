@@ -1596,3 +1596,82 @@ test('dispatch caps: reconcile, the status and the Inbox agree on when a number 
   assert.deepEqual(views('claude_plan_limits', '2026-12-29T01:00:00Z'), { status: true, due: false, reconcile: true });
   assert.deepEqual(views('claude_plan_limits', '2026-12-27T23:00:00Z'), { status: false, due: false, reconcile: false });
 });
+
+// ---- Codex's sixth check (handoffs/BATCH-REVIEW-6-review.md) and the defects found beside it ----------------------------
+test('full access: a shell\'s input, a case in $(...), env -S and a NUL hide nothing; a comment or $(...) is no flag', () => {
+  const sh1 = (s) => ['bash', '-c', s];
+  for (const c of [sh1("bash <<< 'agy -p review'"), sh1("bash <<< 'gemini -y -p x'"), "bash <<< 'agy -p review'", sh1("sh <<'EOF'\nagy -p x\nEOF"), sh1('sh -s <<-E\n\tagy -p x\n\tE\necho hi'), sh1('cat <<E\n$(agy -p x)\nE'), sh1("echo 'agy -p x' | bash"), sh1("printf 'gemini -y' | sudo sh -s"),
+    sh1('echo "$(case x in x) agy -p review;; esac)"'), sh1('echo "$(case x in (x) case y in y) agy -p r;; esac;; esac)"'), sh1('echo "$(echo ")" ; agy -p x)"'), sh1('echo "$(echo a # )\n agy -p x)"'), sh1('echo "$(echo case; agy -p x)" ok'), sh1('echo `echo \\`agy -p x\\``'), sh1('true &&\n agy -p x'),
+    ['env', '-S', 'agy\\_-p\\_review'], ['env', '-iS', 'agy -p', 'x'], ['env', '--split-string=gemini\\_-y'], ['env', '-S', '"agy" -p x \\c --sandbox'], ['env', '-S', 'agy -p x # --sandbox'],
+    sh1("codex exec $'--yolo\\0x' -"), sh1("codex exec $'--yolo\\400x' -"), // a NUL three ways
+    '(( n = 1 << 2 ))\nagy -p review', 'a[1<<2]=3\nagy -p review', 'a[1 << 2]=3\nagy -p review', 'echo a[ ; agy -p x; b]=', 'a[1+($(agy -p x))]=3', 'a[`agy -p x`]=3', "dash -c '((dash -c \"((agy -p x))\"))'", Array(9).fill(0).reduce((s) => `$(${s})`, 'agy -p x'), Array(12).fill(0).reduce((s) => `$(${s})`, 'date'), 'a[1+($(agy -p "see --sandbox later"))]=3', 'cat <<E\n$(agy -p "see --sandbox later")\nE', 'cat <<E\n`agy -p "say \\" --sandbox \\" later"`\nE', 'a[1+(`agy -p "say \\" --sandbox \\" later"`)]=3', "printf '%b' 'agy -p review\\c --sandbox' | bash", "echo -e 'agy -p review\\c --sandbox' | bash", "echo 'agy -p review\\c --sandbox' | dash", "echo 'agy -p review' | dash -c '((sh))'", '(( n = $(agy -p x) ))', sh1('((agy -p review))'), "printf '%.3s -p x' agyfoo | bash", "printf '%.*s -p x' 3 agyfoo | bash", "printf '%b' 'agy\\x20-p x' | bash", "printf '%s\\n' 'agy -p review' | bash", "printf 'a%s -p x' gy | bash", "echo -n 'agy -p review' | bash", "echo 'agy -p x' | bash -c 'bash -s'", "env -S 'bash -s' <<< 'agy -p review'", "cat <<'E' | bash\nagy -p x\nE", "bash -c 'bash' <<< 'agy -p x'", sh1("codex exec $'--yo'$'lo\\u0000x' -"), sh1('agy -p $(echo --sandbox)')]) assert.ok(guard.fullAccess(c), JSON.stringify(c));
+  for (const c of [sh1('agy --sandbox -p review # never use --yolo here'), 'agy --sandbox -p review # never use --yolo here', sh1('agy -p $(echo review) --sandbox'), 'agy -p `cat brief` --sandbox', sh1("agy -p x --sandbox <<'E'\nplease run agy -p y\nE"), sh1("cat > f <<'E'\n$(agy -p x)\nE"),
+    ['env', '-S', 'agy\\_-p\\_x\\_--sandbox'], sh1("echo 'agy -p x' | grep agy"), "echo 'agy -p x' | bash -c 'wc -c'", '(( n = 1 << 2 )); echo done', 'a[1+($(date +%s))]=3', "bash <<< 'bash <<< date'", "bash <<'E'\nbash <<< 'agy --sandbox -p x'\nE", 'a[$(agy --sandbox -p "a b")]=3', 'cat <<E\na "quoted" $(date "+%s") word\nE', "printf '%b' 'agy --sandbox -p x\\c and more' | bash", "echo 'date' | dash -c '((sh))'", '(( n = (1 + 2) * 3 )); a[1 << 2]=3; echo done', sh1("wc -c <<< 'agy -p x'"), 'agy --sandbox -p x$((1+2))']) assert.equal(guard.fullAccess(c), null, JSON.stringify(c));
+});
+test('gate: whether a verify command checks anything is what bash would run', () => {
+  const root = mkdtempSync(join(tmpdir(), 'team-verify-')); writeFileSync(join(root, 'REAL'), `#!/bin/sh\n: > '${root}/ran'\n`, { mode: 0o755 });
+  for (const c of ['! true && REAL; true', 'true ||\n REAL', '! false && REAL', 'exit 0 | REAL', 'exit 0 & REAL', 'false && true | REAL', '! (true) && REAL', '! (false) && REAL', '! true | false && REAL', '! false | true && REAL', '! (exit 1) && REAL', '(! true) && REAL', '! (! true || (true | true)) &&\nREAL',
+    'true &&\n\n# c\nREAL', 'bash -c "! true" && REAL', '! bash -c "false" && REAL', 'bash <<< "true"', 'bash <<< "REAL"', 'bash <<E\ntrue\nE', 'true $(REAL)', 'exit 1 | true && REAL', '! ! true && REAL', '(false && false) | REAL', '(true; exit 3; REAL) || true', '(exit 1) || REAL',
+    'false | exit || REAL', 'false | exit && REAL', '(exit 3); true | exit && REAL', 'echo true | bash', 'cat <<E | bash\ntrue\nE', 'false | (exit || false && true) && REAL', 'echo REAL | bash', "printf '%s\\n' REAL | bash", 'echo false | bash || REAL', '(( n = 1 << 2 ))\nREAL', '((true); true) && REAL',
+    'false && { true; REAL; }', 'true || { true; { true; }; REAL; }', 'false && { true; } || REAL', 'true && { false; } || REAL', '{ exit 0; }; REAL', '((1)) && { true; exit 0; }; REAL',
+    '(false; eval exit; false) && REAL; true', '(false; eval exit) || REAL', 'false | eval exit && REAL', 'x=$(false) && REAL', 'x=$(false) || REAL', 'x=1 && REAL', "false; eval '' || REAL; true", 'false; x=$(exit) && REAL', 'false; x=$(true)$(exit) || REAL', 'false; (eval exit "$(true)") || REAL', 'eval eval eval eval exit 0; REAL', 'true; true <<E\n`false \\" \\"`$( (exit) && REAL )\nE', "dash -c 'cat <<E\n`echo \\\" ; REAL ; echo \\\"`\nE\n'", '(exit 256) || REAL', '((1)) && exit 0; REAL', "eval 'exit 0'; REAL", "eval 'true'; REAL", "eval 'exit 0' | true; REAL", 'exec true; REAL', 'exec REAL', '(exec true; REAL); true', "((1)) && eval 'exit 0'; REAL", '((1)) && exec true; REAL', '((0)) && x=1 && REAL || true', "bash -c 'bash -c \"bash -c \\\"bash -c true\\\"\"'", '((0)); REAL', "printf '%b' 'true\\c; REAL' | bash", "echo -e 'true\\c; REAL' | bash"]) {
+    rmSync(join(root, 'ran'), { force: true }); spawnSync('bash', ['-c', c], { cwd: root, env: { ...process.env, PATH: `${root}:${process.env.PATH}` } });
+    assert.equal(gate.checksNothing(c), !existsSync(join(root, 'ran')), JSON.stringify(c));
+  }
+  // A sum's status is not worked out: what hangs on it never counts as run.
+  for (const c of ['((false)) && REAL; true', '((0)) && REAL', '((1)) || REAL', '((1)) && REAL', '! ((1)) && REAL', '((0)) && exit 0; REAL', '((1)) || (exit 0) && REAL', 'false; (exit $x) || REAL']) assert.equal(gate.checksNothing(c), true, c);
+});
+test('report contract: a word before a user is no next owner, an empty "Next owner:" names nobody, "- Claude will run it" does', () => {
+  const reg = route.registry(REPO);
+  for (const u of ['browser smoke (logged-in user). Next owner:', 'browser smoke (logged-in user)', 'smoke (the admin user)', 'smoke (as owner). Next owner: -', 'browser smoke (role: user). Next owner: none', 'smoke - Claude. Next owner: nobody', 'smoke - Claude skill loading', 'smoke - user will see a popup']) assert.equal(gate.namesNextOwner(u, reg), false, u);
+  for (const u of ['browser smoke - Claude will run it', 'x - the owner must run test-ccx.ps1', 'x - Codex to rerun', 'the PC suites (Windows only; the owner)', 'x (next owner Claude)', 'x (for the owner)']) assert.equal(gate.namesNextOwner(u, reg), true, u);
+});
+test('handoff: a name that is no UTF-8 and a file whose bytes git would change stop it, instead of losing work', { skip: process.platform !== 'linux' }, () => {
+  const root = fixture(); ops.addJob({ job: 'H-20', worker: 'antigravity-cli', owns: ['docs/'] }, root); const write = () => ops.handoffWrite({ job: 'H-20', to: 'claude-code-cloud' }, root);
+  // Two new files, named by the byte e9 and by ef bf bd, were both read as the second name, and the first was lost.
+  const odd = Buffer.concat([Buffer.from(root + '/'), Buffer.from([0xe9])]); writeFileSync(odd, 'one\n'); writeFileSync(join(root, '\ufffd'), 'two\n');
+  assert.throws(write, /not UTF-8/); rmSync(odd); assert.deepEqual(write().uncommitted, ['\ufffd']); rmSync(join(root, '\ufffd'));
+  // The gate's list of changed files comes from the same kind of names.
+  const base = sh(root, ['rev-parse', 'HEAD']); writeFileSync(odd, 'one\n'); sh(root, ['add', '-A']); sh(root, ['commit', '-q', '-m', 'odd']); assert.throws(() => gate.changedFiles(base, 'HEAD', root), /not UTF-8/);
+  sh(root, ['reset', '-q', base]); rmSync(odd);
+  writeFileSync(join(root, '.gitattributes'), '*.txt text eol=lf\n*.win text eol=crlf\n'); sh(root, ['add', '.gitattributes']); sh(root, ['commit', '-q', '-m', 'attributes']);
+  writeFileSync(join(root, 'notes.txt'), Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a])); assert.throws(write, /same bytes for notes\.txt/);
+  // Neither a file it refuses nor one that holds a secret leaves a copy in git's own store.
+  const stored = () => sh(root, ['count-objects']); const had = stored(); assert.throws(write, /same bytes/); writeFileSync(join(root, 'key.txt'), `password = "${'k'.repeat(12)}"\n`); assert.throws(write, /holds a secret/); assert.equal(stored(), had); rmSync(join(root, 'key.txt'));
+  // CRLF that git gives back as it was is no loss; nor is a plain LF file under the same rule.
+  writeFileSync(join(root, 'notes.txt'), 'plain\n'); writeFileSync(join(root, 'a.win'), 'crlf\r\n');
+  process.env.GIT_EXTERNAL_DIFF = 'true'; let h; try { h = write(); } finally { delete process.env.GIT_EXTERNAL_DIFF; } // git makes the patch itself
+  assert.deepEqual([...h.uncommitted].sort(), ['a.win', 'notes.txt']);
+  rmSync(join(root, 'a.win')); rmSync(join(root, 'notes.txt')); sh(root, ['apply', join(root, h.patch)]); assert.equal(readFileSync(join(root, 'a.win'), 'utf8'), 'crlf\r\n');
+});
+test('redaction: without the pattern list nothing is written or passed', () => {
+  for (const text of [null, '{', '{"redaction":{}}', '{"redaction":{"patterns":[]}}']) {
+    const root = fixture(); const f = join(root, 'ccx', 'policy.json'); if (text === null) rmSync(f); else writeFileSync(f, text);
+    for (const run of [() => core.redactText('x', root), () => guard.scanText('x', root), () => core.writeEvent({ type: 'note', job: 'N-1' }, root)]) assert.throws(run, /secret patterns .* cannot be read/, String(text));
+    assert.equal(core.readEvents(root).length, 0);
+  }
+});
+test('forecast: readings less than an hour apart draw no line; an hour apart they do', () => {
+  const root = fixture(); const m = 'shared_chatgpt_codex_allowance'; const q = usage.quotas(root); const last = () => usage.forecast(m, usage.ledger(root), q, at('2026-12-21T06:30:00Z'));
+  reading(root, m, [{ bucket: 'secondary-10080m', used: 0.30 }], '2026-12-21T05:00:00Z'); reading(root, m, [{ bucket: 'secondary-10080m', used: 0.31 }], '2026-12-21T05:00:27Z');
+  assert.equal(last().ratePerHour, null); assert.equal(last().hoursToGate, null); assert.match(last().basis, /less than an hour apart/);
+  reading(root, m, [{ bucket: 'secondary-10080m', used: 0.32 }], '2026-12-21T06:00:00Z'); assert.equal(last().ratePerHour, 0.02); assert.equal(last().basis, '3 readings');
+});
+test('run: an agent finds the Colab login empty, and a program that is not there still fails to start', { skip: process.platform !== 'linux' || spawnSync('unshare', ['--mount', 'true']).status !== 0 }, () => {
+  const root = fixture(); at('2026-12-21T05:00:00Z'); const home = mkdtempSync(join(tmpdir(), 'team-home-')); const file = join(home, 'python_keyring', 'keyring_pass.cfg'); mkdirSync(dirname(file)); writeFileSync(file, 'a login');
+  const run = (job, ...cmd) => cli(root, ['run', '--job', job, '--agent', 'claude-code-cloud', '--class', 'claude_session', '--', ...cmd], { XDG_DATA_HOME: home });
+  const seen = join(root, 'seen'); const r = run('CL-1', 'sh', '-c', `cat '${file}' > '${seen}'; exit 0`); assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readFileSync(seen, 'utf8'), ''); assert.equal(JSON.parse(r.stdout).colabLogin, 'hidden'); assert.equal(readFileSync(file, 'utf8'), 'a login', 'the file itself is untouched');
+  const event = (job) => core.readEvents(root).filter((e) => e.type === 'result' && e.job === job).pop();
+  assert.equal(event('CL-1').colabLogin, 'hidden'); assert.equal(event('CL-1').spawned, true);
+  // A program that is not there, one whose interpreter is missing, and one in the job's own folder.
+  const there = mkdtempSync(join(tmpdir(), 'team-cwd-')); writeFileSync(join(there, 'broken'), '#!/no/such/interpreter\n', { mode: 0o755 }); writeFileSync(join(there, 'worker'), `#!/bin/sh\ncat '${file}' > '${seen}2'\n`, { mode: 0o755 });
+  const inThere = (job, cmd) => cli(root, ['run', '--job', job, '--agent', 'claude-code-cloud', '--class', 'claude_session', '--cwd', there, '--', cmd], { XDG_DATA_HOME: home });
+  assert.notEqual(run('CL-2', 'no-such-program').status, 0); assert.notEqual(inThere('CL-4', './broken').status, 0); for (const j of ['CL-2', 'CL-4']) assert.equal(event(j).spawned, false, j);
+  assert.equal(inThere('CL-5', './worker').status, 0); assert.equal(readFileSync(seen + '2', 'utf8'), '');
+  // The login cannot be hidden: the program does not start.
+  const bin = mkdtempSync(join(tmpdir(), 'team-bin-')); writeFileSync(join(bin, 'mount'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const no = cli(root, ['run', '--job', 'CL-6', '--agent', 'claude-code-cloud', '--class', 'claude_session', '--', 'sh', '-c', `: > '${seen}3'`], { XDG_DATA_HOME: home, PATH: `${bin}:${process.env.PATH}` });
+  assert.notEqual(no.status, 0); assert.equal(existsSync(seen + '3'), false); assert.equal(event('CL-6').spawned, false); assert.equal(event('CL-6').colabLogin, 'could not be hidden');
+  rmSync(file); assert.equal(JSON.parse(run('CL-3', 'true').stdout).colabLogin, 'none here');
+});
