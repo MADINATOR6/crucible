@@ -6,9 +6,10 @@ start:  joins and checks the uploaded parts, unpacks them and starts mode job, d
         prints nothing for 30 seconds, so nothing long runs inside it.
 poll:   prints CRUCIBLE_STATE=running, or CRUCIBLE_EXIT=<code> once the job has ended, and the job's last lines.
 fetch:  packs the folder named by CRUCIBLE_VM_WHAT (ckpt or out) into parts and prints one PART line for each.
-job:    installs the pinned packages, runs the job within its deadline and prints its exit code. Then it waits
-        15 minutes for the results to be fetched and asks Colab to end this runtime, so that a machine whose caller is
-        gone does not go on using units (best effort; colab.mjs always stops the session itself).
+job:    installs the pinned packages, runs the job within its deadline and prints its exit code. Then it waits for the
+        results to be fetched, at most 15 minutes and never past the time the unit cap buys, and asks Colab to end this
+        runtime, so that a machine whose caller is gone does not go on using units (best effort; colab.mjs always stops
+        the session itself, and counts all the time until it is certain that it ended).
 """
 import hashlib
 import json
@@ -81,10 +82,8 @@ def unpack(folder, parts, target):
     os.rmdir(fresh)
 
 
-def job():
+def job(spec):
     began = time.time()
-    with open(os.path.join(VM, 'job.json'), encoding='utf-8') as handle:
-        spec = json.load(handle)
     env = {k: v for k, v in os.environ.items() if not k.startswith('CRUCIBLE_VM_')}
     steps = [[sys.executable, os.path.join(VM, 'job.py')] + spec['argv']]
     if spec['packages']:
@@ -101,6 +100,11 @@ def job():
         if code:
             return code if step is steps[-1] else 70
     return 0
+
+
+def stay(spec, used):
+    """Seconds the machine waits after the job for its results to be fetched."""
+    return max(0, min(900, spec.get('release_seconds', 0) - used))
 
 
 def main(mode):
@@ -125,14 +129,17 @@ def main(mode):
             print('PART %s %s' % (name, digest))
         print('CRUCIBLE_STATE=packed')
     elif mode == 'job':
+        began, spec = time.time(), {}
         try:
-            code = job()
+            with open(os.path.join(VM, 'job.json'), encoding='utf-8') as handle:
+                spec = json.load(handle)
+            code = job(spec)
         except Exception as exc:  # the caller waits for the code, so every failure must still print one
             print('job error: %r' % exc, flush=True)
             code = 71
         print('CRUCIBLE_EXIT=%d' % code, flush=True)
         if VM == '/content':
-            time.sleep(900)
+            time.sleep(stay(spec, time.time() - began))
             from google.colab import runtime  # only on Colab
             runtime.unassign()
     else:

@@ -63,14 +63,13 @@ function inputErrors(spec, root) {
   if (spec.compute !== 'cpu' && bytes > MAX_UPLOAD) errors.push('inputs: more than 500 MB for Colab');
   return errors;
 }
-// What the owner approves: the script and the code that carries it, its settings, its files and its packages. Any change to
+// What the owner approves: every line of the job's file, the script and the code that carries it, its files and its packages. Any change to
 // one of them needs a new approval.
 // copies: the very bytes and menu entry a session will use, where the files here may have changed since.
 export function jobHash(spec, root = ROOT, copies = null) {
   const of = (rel) => (copies ? sha256(copies[rel]) : existsSync(join(root, rel)) ? sha256(readFileSync(join(root, rel))) : null);
   const e = copies ? copies.entry : entryOf(spec, root);
-  return sha256(JSON.stringify([spec.id, spec.compute, spec.script, of(spec.script), of(HELPER), spec.args || [], (spec.inputs || []).map((i) => [i.path, i.sha256]), e ? [e.packages, e.gpuPackages || []] : [],
-    spec.checkpointDir, spec.outDir, spec.checkpointEvery, minutesOf(spec), spec.accelerators || null, Object.entries(spec.env || {})])).slice(0, 32);
+  return sha256(JSON.stringify([Object.entries(spec).sort(([a], [b]) => (a < b ? -1 : 1)), of(spec.script), of(HELPER), e ? [e.packages, e.gpuPackages || []] : []])).slice(0, 32);
 }
 // Units an hour on this accelerator as measured, or null: an accelerator nobody measured is not used, because a cap in
 // units would then say nothing about time. High memory costs more and was never measured either.
@@ -137,7 +136,7 @@ async function localAttempt(spec, root, { failAt, timeoutSec }) {
   const env = { ...plainEnv(), LANG: 'C.UTF-8', ...Object.fromEntries(Object.entries(spec.env || {}).map(([k, v]) => [k, process.env[v.slice(1)] || ''])) };
   // The kill switch last, just before Python starts: an attempt is a new run, drain included.
   const no = off(); if (no) return no;
-  const r = await watched([py.python, ...args], { cwd: root, env, timeoutSec, root }); noteSaved(spec, root);
+  const r = await watched([py.python, ...args], { cwd: root, env, timeoutSec, root });
   return r.notStarted ? { code: null, prepFailed: true, reason: `the job could not start (${r.notStarted})`, accelerator } : { ...r, ...(r.code === 124 ? { reason: `not done within ${Math.round(timeoutSec / 60)} minutes; the checkpoint is kept` } : {}), accelerator };
 }
 // Stops a session and says whether that is certain: `stop` exits 0 only once the server let the session go. Otherwise (it
@@ -157,11 +156,12 @@ function closeSession(session, started = true) {
 // started (`new` asks once, see `colab` above). A timeout, a 502 to 504 or any other failure leaves that open.
 const REFUSED = /^\[colab\] (?:Allocation refused \(precondition failed\)|Backend rejected accelerator )/m;
 const cost = (seconds, price) => Math.ceil(seconds * price / 0.36) / 10000;
-// The files a job's checkpoint folder holds, and what it held when the job last wrote it.
+// The files a job's checkpoint folder holds, and those this job fetched from Colab. Only these go up again: a file a run
+// here left, another job's, or one laid beside them is not known to be the job's own.
 const filesIn = (dir) => (existsSync(dir) ? readdirSync(dir).filter((n) => !n.includes('.part') && lstatSync(join(dir, n)).isFile()) : []);
 const savedFile = (spec, root) => join(root, `${spec.checkpointDir}.sha256.json`);
-const savedList = (spec, root) => (existsSync(savedFile(spec, root)) ? JSON.parse(readFileSync(savedFile(spec, root), 'utf8')) : {});
-const noteSaved = (spec, root) => { const dir = join(root, spec.checkpointDir); writeFileSync(savedFile(spec, root), JSON.stringify(Object.fromEntries(filesIn(dir).map((n) => [n, sha256(readFileSync(join(dir, n)))])))); };
+const savedList = (spec, root) => { const l = existsSync(savedFile(spec, root)) ? JSON.parse(readFileSync(savedFile(spec, root), 'utf8')) : {}; return l.job === spec.id ? l.files : {}; };
+const noteSaved = (spec, root) => { const dir = join(root, spec.checkpointDir); writeFileSync(savedFile(spec, root), JSON.stringify({ job: spec.id, files: Object.fromEntries(filesIn(dir).map((n) => [n, sha256(readFileSync(join(dir, n)))])) })); };
 // The helper's own exit codes on the Colab machine (colab/vm.py).
 const VM_CODES = { 70: 'its packages could not be installed on Colab', 71: 'the helper on the Colab machine failed', 124: 'the time its unit cap buys is used up; the checkpoint is kept' };
 // One attempt on a Colab machine: a new session on one accelerator, the files up, the job started there on its own, a look
@@ -172,8 +172,9 @@ async function colabAttempt(spec, root, { gpu, session, failAt, allowed, hash })
   // The folders, the driver and the files' package are written before the session is asked for, so one that cannot be
   // written fails the attempt before any unit is spent; the error is the attempt's reason, not an exception.
   const ck = join(root, spec.checkpointDir), out = join(root, spec.outDir), dir = join(ck, '..'), driver = join(dir, 'driver.py'), move = join(dir, 'move');
-  const helper = (...args) => { const r = spawnSync('python3', ['-I', '-B', join(root, HELPER), ...args], { encoding: 'utf8', timeout: 300000 }); if (r.status !== 0) throw new Error((r.stderr || String(r.error || 'failed')).trim().split('\n').pop()); return r.stdout; };
-  let parts; const copies = { entry: entryOf(spec, root) };
+  const copies = { entry: entryOf(spec, root) }; // the helper runs from its copy too: the bytes that were checked
+  const helper = (...args) => { const r = spawnSync('python3', ['-I', '-B', '-c', String(copies[HELPER]), ...args], { encoding: 'utf8', timeout: 300000 }); if (r.status !== 0) throw new Error((r.stderr || String(r.error || 'failed')).trim().split('\n').pop()); return r.stdout; };
+  let parts;
   try {
     mkdirSync(ck, { recursive: true }); mkdirSync(out, { recursive: true }); for (const f of [spec.script, HELPER]) copies[f] = readFileSync(join(root, f)); writeFileSync(driver, copies[HELPER]);
     // Only what the owner approved and what the job itself wrote goes up: copies, checked after copying, and packed with
@@ -182,13 +183,14 @@ async function colabAttempt(spec, root, { gpu, session, failAt, allowed, hash })
     writeFileSync(join(move, 'new', 'job.py'), copies[spec.script]); if (jobHash(spec, root, copies) !== hash) throw new Error('the job changed since its run began');
     let bytes = 0; const copy = (from, to, wanted, what) => { copyFileSync(from, to); if (sha256(readFileSync(to)) !== wanted) throw new Error(what); bytes += statSync(to).size; };
     for (const i of spec.inputs || []) copy(join(root, i.path), join(move, 'new', 'in', basename(i.path)), i.sha256, 'an input changed since the job was made');
-    const own = savedList(spec, root); for (const name of filesIn(ck)) copy(join(ck, name), join(move, 'new', 'ckpt', name), own[name], 'the checkpoint folder holds a file this job did not write');
+    const own = savedList(spec, root); for (const name of filesIn(ck)) copy(join(ck, name), join(move, 'new', 'ckpt', name), own[name], 'the checkpoint folder holds a file that did not come from this job on Colab; move the folder away to start over there');
     if (bytes > MAX_UPLOAD) throw new Error('more than 500 MB to upload');
     parts = JSON.parse(helper('pack', join(move, 'up'), ...['job.py', 'in', 'ckpt'].map((x) => `${x}=${join(move, 'new', x)}`))); rmSync(join(move, 'new'), { recursive: true, force: true });
   } catch (e) { return { code: null, prepFailed: true, reason: `the driver and folders could not be written before the session (${short(e)})`, accelerator: gpu }; }
   // Every reason to refuse, asked once here: nothing stands between this and `colab new`, the call that spends units.
   const go = allowed(gpu); if (go.no) return { code: null, refused: true, ...go.no, accelerator: gpu };
-  try { writeFileSync(openNote(spec, root), JSON.stringify({ session, gpu, at: now().toISOString(), seconds: go.seconds, price: go.price }) + '\n'); } catch (e) { return { code: null, prepFailed: true, reason: `the session could not be noted down before it was asked for (${short(e)})`, accelerator: gpu }; }
+  const note = { job: spec.id, session, gpu, at: now().toISOString(), price: go.price, made: false }; const noted = (more) => writeFileSync(openNote(spec, root), JSON.stringify(Object.assign(note, more)) + '\n');
+  try { noted({}); } catch (e) { return { code: null, prepFailed: true, reason: `the session could not be noted down before it was asked for (${short(e)})`, accelerator: gpu }; }
   const t0 = Date.now(); const spent = () => (Date.now() - t0) / 1000;
   const made = colab(['new', '-s', session, ...flags], { timeoutSec: 300 });
   // A `new` that failed without a clear no may still start the session: only a stop that worked lets the job go on.
@@ -201,7 +203,7 @@ async function colabAttempt(spec, root, { gpu, session, failAt, allowed, hash })
     const k = killState(root); if (k.killed && k.mode !== 'drain') throw Object.assign(new Error('killed'), { stopped: `kill switch (${k.mode})` });
     const time = Math.min(most, limit + RESERVE * 0.6 - spent()); return time < 2 ? { ok: false, out: '' } : colab(args, { timeoutSec: time });
   };
-  const run = (mode, env = []) => ask(['exec', '-s', session, '-f', driver, '--timeout', '110', '--env', `CRUCIBLE_VM_MODE=${mode}`, ...env.flatMap((x) => ['--env', x])], 130);
+  const run = (mode, env = []) => { writeFileSync(driver, copies[HELPER]); return ask(['exec', '-s', session, '-f', driver, '--timeout', '110', '--env', `CRUCIBLE_VM_MODE=${mode}`, ...env.flatMap((x) => ['--env', x])], 130); };
   // A folder comes back in parts with their checksums, and takes the old one's place only once it is whole.
   const fetch = (what, place) => {
     try {
@@ -214,14 +216,15 @@ async function colabAttempt(spec, root, { gpu, session, failAt, allowed, hash })
     } catch (e) { if (e.stopped) throw e; return false; }
   };
   const work = async () => {
+    noted({ made: true });
     const live = colab(['usage'], { timeoutSec: 60 }); const rate = live.ok ? parseColabUsage(live.out)?.rate : null;
-    if (rate > price) { limit = Math.min(limit, (limit + RESERVE) * price / rate - RESERVE); price = rate; } // the server charges more than the table says
+    if (rate > price) { limit = Math.min(limit, (limit + RESERVE) * price / rate - RESERVE); price = rate; noted({ price }); } // the server charges more than the table says
     const argv = jobArgs(spec, root, { files: (p) => `in/${basename(p)}`, ck: 'ckpt', out: 'out', failAt }); const e = copies.entry;
     const lost = (reason) => (spent() > limit ? { code: 124, reason: VM_CODES[124], accelerator: gpu } : { code: null, dropped: true, reason, accelerator: gpu }); // out of time is no lost runtime: it is not tried again
     const up = (file, name) => ask(['upload', '-s', session, file, `/content/${name}`], 300).ok;
     if (!up(driver, 'vm.py')) return lost('upload failed');
     for (const [name] of parts) if (!up(join(move, name), name)) return lost('upload failed');
-    writeFileSync(join(move, 'job.json'), JSON.stringify({ argv, packages: e ? [...e.packages, ...(e.gpuPackages || [])] : [], parts, deadline_seconds: Math.max(1, Math.floor(limit - spent())) }));
+    writeFileSync(join(move, 'job.json'), JSON.stringify({ argv, packages: e ? [...e.packages, ...(e.gpuPackages || [])] : [], parts, deadline_seconds: Math.max(1, Math.floor(limit - spent())), release_seconds: Math.max(1, Math.floor(limit + RESERVE - spent())) }));
     if (!up(join(move, 'job.json'), 'job.json')) return lost('upload failed');
     if (!/^CRUCIBLE_STATE=started\s*$/m.test(run('start', Object.entries(spec.env || {}).map(([k, v]) => `${k}=${process.env[v.slice(1)] || ''}`)).out)) return lost('the job did not start on the Colab machine');
     for (let silent = 0, saved = Date.now(); ;) {
@@ -260,14 +263,17 @@ export async function runJob(spec, opts = {}) {
 // The Colab session a job has open, written before the session is asked for and removed once it is stopped and counted. One
 // left over means that a run ended in between: nobody knows what that session used.
 const openNote = (spec, root) => join(root, dirname(spec.checkpointDir), 'session.json');
-// So the next run stops that session and counts all it could have used. Until that is certain, or when the note cannot be
-// read, the job opens no other: returns the reason, or null.
+// So the next run stops that session and counts all the time since it was asked for, the most it can have used. Until that is
+// certain, or when the note cannot be read or is another job's, the job opens no other: returns the reason, or null.
+// A `new` nobody saw answered may still be starting, so a server count of no active sessions settles it only an hour later.
 function settle(spec, root) {
   const file = openNote(spec, root); if (!existsSync(file)) return null;
   let n; try { n = JSON.parse(readFileSync(file, 'utf8')); } catch { n = {}; }
-  const named = /^crucible-[0-9a-f]+-\d+$/.test(n.session) && n.seconds > 0 && n.price > 0;
-  if (!named || !closeSession(n.session)) return `an earlier run of this job ended before it had stopped and counted its Colab session, and that session may still be running: run "colab sessions" and stop it by hand (${dirname(spec.checkpointDir)}/session.json)`;
-  recordRun({ task_class: 'colab_compute', agent_id: 'colab', task_id: spec.id, phase: 'build', runtime_seconds: n.seconds + RESERVE, gpu_type: n.gpu || null, gpu_minutes: (n.seconds + RESERVE) / 60, compute_units: cost(n.seconds + RESERVE, n.price), status: 'fail', note: 'a run ended before it had counted this session: counted in full' }, root);
+  if (n.job && n.job !== spec.id) return `the job's folder belongs to ${n.job}, which has a Colab session that is not settled: run that job again first`;
+  const seconds = () => (now() - Date.parse(n.at)) / 1000; const named = /^crucible-[0-9a-f]+-\d+$/.test(n.session) && seconds() >= 0 && n.price > 0;
+  if (!named || !closeSession(n.session, n.made === true || seconds() > 3600)) return `an earlier run of this job ended before it had stopped and counted its Colab session, and that session may still be running: run "colab sessions", stop it by hand, and run the job again an hour after its start (${dirname(spec.checkpointDir)}/session.json)`;
+  const time = seconds();
+  recordRun({ task_class: 'colab_compute', agent_id: 'colab', task_id: spec.id, phase: 'build', runtime_seconds: time, gpu_type: n.gpu || null, gpu_minutes: time / 60, compute_units: cost(time, n.price), status: 'fail', note: 'a run ended before it had counted this session: all the time since its start is counted' }, root);
   rmSync(file, { force: true }); return null;
 }
 async function runLocked(spec, { root = ROOT, runtime = 'auto', simulateDisconnectAt = null, backoffMs = [5000, 20000, 60000] } = {}) {
@@ -355,7 +361,8 @@ async function runLocked(spec, { root = ROOT, runtime = 'auto', simulateDisconne
     if (a.left) left = session; // set before anything that can fail, so the end of the job always names it
     if (a.prepFailed) { result = a.reason; break; }
     recordRun({ task_class: use === 'colab' ? 'colab_compute' : 'local_cpu', agent_id: use === 'colab' ? 'colab' : 'local_cpu', task_id: spec.id, phase: 'build', correlation_id: cor, runtime_seconds: a.seconds || 0, gpu_type: use === 'colab' ? a.accelerator : null, compute_units: use === 'colab' ? a.units ?? 0 : null, gpu_minutes: use === 'colab' && a.accelerator !== 'CPU-highmem' ? (a.seconds || 0) / 60 : null, status: a.code === 0 ? 'success' : 'fail', note: a.reason || (a.code === RESUME ? 'lost runtime (exit 75): resume from the checkpoint' : short(a.stderr || '') || null) }, root);
-    if (use === 'colab' && !a.left) rmSync(openNote(spec, root), { force: true });
+    // What is counted leaves the note: a session that may still run is counted from here on.
+    if (use === 'colab') { const f = openNote(spec, root); if (!a.left) rmSync(f, { force: true }); else writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), at: now().toISOString() }) + '\n'); }
     if (a.lostResult) result = a.reason;
     if (left || a.lostResult) break;
     if (a.stopped) { use = 'queue'; result = `${a.stopped} during attempt ${n}: the job waits with its last checkpoint`; break; }

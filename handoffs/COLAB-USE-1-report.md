@@ -8,7 +8,7 @@ What is new for the owner: `node scripts/team-route.mjs colab jobs` shows a menu
 2. The runner (`scripts/team/colab.mjs`) carries files to the Colab machine and all results back, in parts checked by SHA-256 (`colab/vm.py`). Before, only `result.json` and one checkpoint file came back, and one call of the CLI had to last as long as the job; that CLI drops a call that prints nothing for 30 seconds. Now the job runs there on its own and is looked at every 20 seconds.
 3. The approval: it now holds a unit cap (`maxUnits`) and a hash of the script, helper, settings, files and packages. An approval without them opens nothing. The cap counts all runs of the job, sets how long a session may last, and keeps five minutes for the last download and the stop. The balance must cover the session. A live rate above the table shortens it.
 4. An accelerator without a measured price is not used (T4 and L4 have one, measured on 6 Dec 2026).
-5. One run of a job at a time, and a run that ended before it had stopped its session leaves a note (`session.json`): the next run stops that session and counts all it could have used, or opens no other.
+5. One run of a job at a time, and a run that ended before it had stopped its session leaves a note (`session.json`): the next run stops that session and counts all the time since it was opened, or opens no other.
 6. The kill switch in stop mode ends a running attempt, on Colab and here; before, it only stopped the next one.
 7. A job here runs with the Colab login hidden and without the other variables of this machine; its packages live in a private environment.
 8. The Inbox shows a waiting job with its approval link. File names stay in the gitignored job folder: the copies are called 01, 02 and so on, because events and approvals are public.
@@ -19,7 +19,7 @@ Fix round 1 (Codex's review 1, handoffs/COLAB-USE-1-review-1.md on the integrati
 1. Only the approved files and the checkpoint the job itself wrote go up. A file laid beside an input stays here; one laid in the checkpoint folder stops the attempt.
 2. What goes up is a copy, checked against the approval after copying, so a change in between stops the attempt.
 3. When the sound cannot be taken out of a recording, no job is made; before, the recording itself went in.
-4. A session left by a dead run is stopped and counted in full by the next run, so the cap holds. Nobody deletes a note by hand.
+4. A session left by a dead run is stopped and counted by the next run, so the cap holds. Nobody deletes a note by hand.
 5. A job id that the ledger would hide (it reads like a phone number) is refused, since its units could not be counted.
 6. A start that failed without a clear no counts its time.
 7. After the reserve no call is made, and the kill switch is read before each call. Out of time is final: it is not tried again.
@@ -27,11 +27,19 @@ Fix round 1 (Codex's review 1, handoffs/COLAB-USE-1-review-1.md on the integrati
 9. An archive that holds a link is refused.
 10. The checkpoint and result folders must be two folders of their own in the job's folder.
 
-INTENT: an approval in the old form (without `maxUnits` and `spec`) no longer opens Colab. `maxAttempts` 0 is refused; it used to mean 4. High-memory jobs do not run on Colab until somebody has measured their price.
+Fix round 2 (Codex's review 2, handoffs/COLAB-USE-1-review-2.md: five High, all fixed; each defect put back makes a test fail). Not checked again: the cap of two review cycles is used up.
+
+1. Only a checkpoint this job fetched from Colab goes up again. A run on this computer no longer vouches for what lies in the folder, and neither does another job's list.
+2. The helper that packs and unpacks runs from the copy that was checked, not from the file in the repository.
+3. A dead run's session is counted from the moment it was asked for until it is certainly gone. A server count of no active sessions settles a start nobody saw answered only an hour later. The machine now ends itself within the time the cap buys.
+4. The note of an open session names its job; another job in the same folder neither settles nor removes it.
+5. The approval covers every line of the job's file, so also the number of tries.
+
+INTENT: a job that ran partly on this computer stops before it opens a Colab session, until its checkpoint folder is moved away; before, that checkpoint went up. The off-switch test now checks both. An approval in the old form (without `maxUnits` and `spec`) no longer opens Colab. `maxAttempts` 0 is refused; it used to mean 4. High-memory jobs do not run on Colab until somebody has measured their price.
 
 TWINS: `git grep "colab', 'run'"` and `git grep COLAB_CLI` find no other caller that opens a session but `scripts/blender-cloud.ps1`, which has its own cap and is not changed. The hidden login is the one function in `scripts/team/core.mjs`.
 
-Known limits: a stop that hangs, or a server that charges more than its own `usage` says, can take a job slightly past its cap (the calls after the limit are cut short; two tries to stop may take six minutes, 0.13 units on a T4). The note, the lock and the list of checkpoint files are files of one container, and an agent that means to cheat could edit them. The packages of the packages are not pinned.
+Known limits: nobody stops the session of a dead run until the job is run again; whether the machine's own release works on Colab is not tested. A stop that hangs, or a server that charges more than its own `usage` says, can take a job slightly past its cap (the calls after the limit are cut short; two tries to stop may take six minutes, 0.13 units on a T4). The note, the lock and the list of checkpoint files are files of one container, and an agent that means to cheat could edit them. The packages of the packages are not pinned.
 
 ## Evidence
 
@@ -45,9 +53,14 @@ Real runs in this container, through `colab make` and `colab run` with the free 
 
 Command: `node --test --test-timeout=240000 scripts/test-team-route.mjs && node scripts/team-route.mjs check`
 
+After fix round 2 the suite ran in two halves at the same time (`--test-name-pattern "^colab:"` and `--test-skip-pattern "^colab:"`); in one go it passed 88 of 88 after round 1.
+
 ```text
-# tests 88
-# pass 88
+# tests 27
+# pass 27
+# fail 0
+# tests 61
+# pass 61
 # fail 0
 ok   experience store: 9 entries, 1 verified
 ```

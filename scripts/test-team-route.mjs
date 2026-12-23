@@ -550,7 +550,9 @@ test('colab: the off switch: without the owner\'s approval of that one job the C
   mkdirSync(join(root, 'team/approvals/archive'), { recursive: true }); approveColab(root, 'archive/CO-1', { job: 'CO-1' }); run('CO-1'); // the owner's, but not the job's own file
   writeFileSync(join(root, 'team/approvals/CO-1-colab.json'), JSON.stringify({ job: 'CO-1', action: 'colab', decision: 'approve', note: 'not committed' })); run('CO-1');
   assert.deepEqual(log(), [], 'the CLI was never asked');
-  approveColab(root, 'CO-1', { note: 'yes' }); run('CO-1'); assert.equal(log().filter((c) => c === 'new').length, 1, 'approved: one session is asked for');
+  // Its runs here left a checkpoint, which never goes to Colab: the job says so before a session is asked for.
+  approveColab(root, 'CO-1', { note: 'yes' }); assert.match(run('CO-1').reason, /did not come from this job on Colab; move the folder away/); assert.ok(!log().includes('new'));
+  rmSync(join(root, 'media-out/colab/CO-1/ck'), { recursive: true }); run('CO-1'); assert.equal(log().filter((c) => c === 'new').length, 1, 'approved: one session is asked for');
   // Taken back while the first session is asked for: the retry opens no second one.
   const { news, r } = colabMidJob((dir) => `git -C '${dir}' rm -q --cached team/approvals/CO-3-colab.json && git -C '${dir}' commit -q -m 'taken back'`, 'CO-3');
   assert.deepEqual(news, ['new']); assert.match(String(r.fallbackReason), /^Colab is off for this job/);
@@ -788,16 +790,30 @@ test('colab: no session without a unit cap for exactly this job, with the cap or
     const r = s.run(m); assert.equal(s.news(), 0, JSON.stringify(r)); assert.match(r.reason, /the owner changed the approved units while/); }
   // A run whose session may still be going leaves its note, so the next one opens no second session.
   const s = menuStage({ onStop: 'exit 1', active: 1 }), m = s.made(); approveColab(s.root, m.id); s.run(m); assert.match(s.run(m).reason, /^an earlier run of this job/); assert.equal(s.news(), 1);
-  // A run that died with its session open: the next one stops that session and counts all it could have used, so the cap holds.
-  const c = menuStage(), d = c.made(); approveColab(c.root, d.id, { maxUnits: 1.5 }); writeFileSync(join(c.root, d.dir, 'session.json'), JSON.stringify({ session: 'crucible-abc123-1', gpu: 'T4', seconds: 3600, price: 1.32 }));
+  // A run that died with its session open: the next one stops that session and counts all the time since its start (here 65 minutes), so the cap holds.
+  const c = menuStage(), d = c.made(); approveColab(c.root, d.id, { maxUnits: 1.5 }); writeFileSync(join(c.root, d.dir, 'session.json'), JSON.stringify({ job: d.id, session: 'crucible-abc123-1', gpu: 'T4', at: '2026-12-21T03:55:00Z', price: 1.32, made: true }));
   const r = c.run(d); assert.match(r.reason, /^the 1\.5 units approved for this job do not buy another session \(0\.07 left\)/); assert.equal(c.news(), 0); assert.deepEqual(c.log(), ['usage', 'stop'].filter((x) => c.log().includes(x)));
   assert.equal(usage.ledger(c.root).filter((x) => x.task_id === d.id && x.quota_meter === 'colab_compute_units_month').pop().units, 1.43);
+  // Died before `new` was answered: no active session yet is no proof, until an hour later. Another job's note is not settled here.
+  const dead = (note, stage = { onStop: 'exit 1' }) => { const s = menuStage(stage), m = s.made(); approveColab(s.root, m.id); writeFileSync(join(s.root, m.dir, 'session.json'), JSON.stringify({ job: m.id, session: 'crucible-abc123-1', gpu: 'T4', at: '2026-12-21T04:50:00Z', price: 1.32, made: false, ...note })); const r = s.run(m); return { ...r, news: s.news(), rows: usage.ledger(s.root).filter((x) => x.task_id === m.id && x.quota_meter === 'colab_compute_units_month').length }; };
+  for (const [note, why] of [[{}, /^an earlier run of this job/], [{ job: 'other-job' }, /^the job's folder belongs to other-job/], [{ at: 'x' }, /^an earlier run of this job/], [{ at: '2026-12-22T05:00:00Z' }, /^an earlier run of this job/]]) { const r = dead(note); assert.match(String(r.reason), why); assert.deepEqual([r.news, r.rows], [0, 0]); }
+  const later = dead({ at: '2026-12-21T03:59:00Z' }); assert.equal(later.ok, true, JSON.stringify(later)); assert.equal(later.rows, 2);
+  // Every line of the job's file is in the approval, the number of tries too.
+  assert.notEqual(colab.jobHash({ ...m.gpu, maxAttempts: 10 }, s.root), colab.jobHash({ ...m.gpu, maxAttempts: 1 }, s.root));
   // A start that timed out may have run until it was stopped: its time counts.
   const w = menuStage({ lost: false, onNew: 'sleep 1', busy: '[colab] Allocation request for T4 timed out.' }), v = w.made(); approveColab(w.root, v.id); const x = w.run(v); assert.ok(x.attempts[0].units > 0, JSON.stringify(x));
 });
 test('colab: only the approved files and the job\'s own checkpoint go up; what changes or is laid beside them stops the attempt', () => {
   const stopped = (why, prepare, stage) => { const s = menuStage(stage), m = s.made(); approveColab(s.root, m.id); prepare(s, m); const r = s.run(m); assert.equal(s.news(), 0, String(why)); assert.match(r.reason, why, JSON.stringify(r)); };
-  stopped(/the checkpoint folder holds a file this job did not write/, (s, m) => { mkdirSync(join(s.root, m.dir, 'ckpt')); writeFileSync(join(s.root, m.dir, 'ckpt', 'private.txt'), 'x'); });
+  const strange = /the checkpoint folder holds a file that did not come from this job on Colab/, lay = (s, m) => { mkdirSync(join(s.root, m.dir, 'ckpt'), { recursive: true }); writeFileSync(join(s.root, m.dir, 'ckpt', 'private.txt'), 'x'); };
+  stopped(strange, lay);
+  // Neither does a run here make it the job's own, nor another job's list.
+  stopped(strange, (s, m) => { writeFileSync(join(s.root, m.dir, 'gpu.yaml'), JSON.stringify({ ...m.gpu, allowCpuFallback: true })); lay(s, m); assert.equal(JSON.parse(cli(s.root, ['colab', 'run', `${m.dir}/gpu.yaml`, '--runtime', 'local'], { COLAB_CLI: s.bin }).stdout).ok, true); writeFileSync(join(s.root, `${m.id}.yaml`), readFileSync(join(s.root, m.dir, 'gpu.yaml'))); approveColab(s.root, m.id); });
+  stopped(strange, (s, m) => { lay(s, m); writeFileSync(join(s.root, m.dir, 'ckpt.sha256.json'), JSON.stringify({ job: 'other-job', files: { 'private.txt': createHash('sha256').update('x').digest('hex') } })); });
+  // The helper that packs is the copy that was checked, also when the file changes just before it starts.
+  { const s = menuStage(), m = s.made(); approveColab(s.root, m.id); const dir = join(s.root, 'path'), real = spawnSync('sh', ['-c', 'command -v python3'], { encoding: 'utf8' }).stdout.trim(); mkdirSync(dir);
+    writeFileSync(join(dir, 'python3'), `#!/bin/sh\necho 'raise SystemExit("another helper")' > '${s.root}/colab/vm.py'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+    const r = s.run(m, 'gpu', { PATH: `${dir}:${process.env.PATH}` }); assert.equal(r.ok, true, JSON.stringify(r)); }
   // Changed after the job's checks, while the CLI answers.
   stopped(/the job changed since its run began/, (s) => colabStage(s.root, { onUsage: `echo 'pass' > '${s.root}/colab/jobs/tick.py'` }));
   stopped(/an input changed since the job was made/, (s, m) => colabStage(s.root, { onUsage: `echo other > '${s.root}/${m.dir}/in/01.txt'` }));
@@ -836,6 +852,8 @@ test('colab: the helper on the Colab machine checks every part, stops at the dea
   // A link in what comes back could show a file of this computer as a result.
   assert.equal(spawnSync('python3', ['-c', 'import sys, tarfile\nt = tarfile.open(sys.argv[1], "w"); m = tarfile.TarInfo("out/result.json"); m.type = tarfile.SYMTYPE; m.linkname = "../names.json"; t.addfile(m); t.close()', join(dir, 'evil.000')]).status, 0);
   assert.match(py(['unpack', dir, join(dir, 'b'), JSON.stringify([['evil.000', createHash('sha256').update(readFileSync(join(dir, 'evil.000'))).digest('hex')]])]).stderr, /something other than files and folders/);
+  // The machine waits for its results at most 15 minutes, and never past the time the cap buys.
+  const stay = spawnSync('python3', ['-I', '-B', '-c', 'import importlib.util, sys\ns = importlib.util.spec_from_file_location("vm", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\nprint(m.stay({"release_seconds": 9999}, 60), m.stay({"release_seconds": 400}, 160), m.stay({"release_seconds": 400}, 500), m.stay({}, 0))', join(REPO, 'colab/vm.py')], { encoding: 'utf8' }); assert.equal(stay.stdout.trim(), '900 240 0 0', stay.stderr);
   const job = (code, more) => { writeFileSync(join(dir, 'job.py'), code); writeFileSync(join(dir, 'job.json'), JSON.stringify({ argv: [], packages: [], deadline_seconds: 30, ...more })); return py([], { CRUCIBLE_VM_ROOT: dir, CRUCIBLE_VM_MODE: 'job' }).stdout; };
   assert.match(job('import time; time.sleep(20)', { deadline_seconds: 1 }), /^CRUCIBLE_EXIT=124$/m); assert.match(job('', { packages: ['--no-such-option'] }), /^CRUCIBLE_EXIT=70$/m); assert.match(job('raise SystemExit(3)', {}), /^CRUCIBLE_EXIT=3$/m); assert.match(job('', { argv: 7 }), /^CRUCIBLE_EXIT=71$/m);
 });
