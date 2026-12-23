@@ -40,7 +40,7 @@ Fix round 3 (Codex's review 3, handoffs/COLAB-USE-1-review-3.md, on the owner's 
 1. The job's time limit and the machine's own release are moments on the clock, so the time spent on uploading and starting counts too; before, both counted from the job's start and could end that much later.
 2. A call that gets less than its usual time gets a whole number of milliseconds. Node refused a fraction, so with little left of the cap the session opened and the attempt failed.
 
-GUARD-FIXES-1's fix round 3 is joined in.
+Codex approved this at `c32fb7f` (handoffs/COLAB-USE-1-review-4.md). After that only two things changed: GUARD-FIXES-1's approved end state is joined in, and a run record that had slipped into this branch is taken out (a rehearsal of the merge gate refused it).
 
 INTENT: a job that ran partly on this computer stops before it opens a Colab session, until its checkpoint folder is moved away; before, that checkpoint went up. The off-switch test now checks both. An approval in the old form (without `maxUnits` and `spec`) no longer opens Colab. `maxAttempts` 0 is refused; it used to mean 4. High-memory jobs do not run on Colab until somebody has measured their price.
 
