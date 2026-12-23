@@ -44,6 +44,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
 | A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
 | Single pictures | the picture part of `veo`, on the Google plan | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
+| An app that teaches with a model to turn, open and be asked about | `teaching-apps`: sources, views, checks | `showpiece` for the page itself | `nursing-notes`: it makes pages to read |
 | Study notes | `nursing-notes` | none | anything that sends course text away |
 | A bug, a script, a rule file | none | [Handoff](../HANDOFF.md) for the mode, [Review checklist](Review%20checklist.md) for the check | the security guides, unless security is the job |
 | Finding a buyer for any kind above | `finding-clients`: section 4 for the kind, 3 and 5 for the way and the words | `client-demos` sections 1 and 2 for the trade and its facts | another demo, when nobody has been asked since the last one |
