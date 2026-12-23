@@ -1,6 +1,6 @@
 # Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 03:12 UTC on Wed 23 Dec 2026 (2:12 pm Wed 23 Dec AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 05:25 UTC on Wed 23 Dec 2026 (4:25 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
 ## The honest number
 
@@ -31,12 +31,17 @@ COLAB-GUARD-1 is merged (`a2dd73e`, owner's approval `d266f54`). No Colab sessio
 
 ## Wed 23 Dec, after 03:12 UTC: "fix what needs to be fixed and find a way for Colab to be useful"
 
-Three slices are built and wait. None is merged, and no Colab unit was spent.
+State at 05:25 UTC. The owner then said "do what needs to be done to finish it and make it work", which covered more Codex checks past the cap of two. **Codex has approved all three slices. None is merged; each waits for the owner's approval file.** No Colab unit was spent.
 
-- **SCAN-1** `382d205` (pushed): the crash of review 11 is fixed. 47 of 47 tests. Codex's twelfth check ([review 12](handoffs/SCAN-1-review-12.md)) led to round 10, which nobody but its maker has checked. Another check needs the owner's yes.
-- **GUARD-FIXES-1** `1272362` (local branch `claude/guard-fixes`): the open defects of BATCH-REVIEW-6 and the later finds. Codex checked it twice ([9 findings](handoffs/GUARD-FIXES-1-review-1.md), [5 findings](handoffs/GUARD-FIXES-1-review-2.md)). All are fixed with tests; the last five fixes are not checked by another maker, and the cap of two checks is used up.
-- **COLAB-USE-1** `9ac526c` (local branch `claude/colab-use`, stands on GUARD-FIXES-1): a menu of two jobs, captions and upscaling, free on this computer or on Colab within an approved unit cap. Codex's [first check](handoffs/COLAB-USE-1-review-1.md) found ten High defects; its [second](handoffs/COLAB-USE-1-review-2.md) confirmed six as fixed and asked for five more changes. All are fixed with tests; the last five are not checked by another maker, and the cap is used up. Both jobs ran for real here on the CPU. Nothing has run on a real Colab machine.
-- **Next, on the owner's yes:** one more Codex check of each slice (about 1 to 2 points of Codex's allowance each, by the last ones; 88% was used at 04:21 UTC), then the gates, then the owner's three approval files, in the order SCAN-1, GUARD-FIXES-1, COLAB-USE-1. Then one capped Colab run.
+- **SCAN-1** `382d205`: the secret scan catches Google tokens and quoted keys. Codex approved it ([review 13](handoffs/SCAN-1-review-13.md)); gate `20261223T045115Z-000001-1724c9d4` passed.
+- **GUARD-FIXES-1** `2116296`: the open defects of BATCH-REVIEW-6 and the later finds. Codex checked it eight times; the last found nothing ([review 8](handoffs/GUARD-FIXES-1-review-8.md)). Gate `20261223T051159Z-000001-8c001aee` passed. From round 4 on, the gate's reading and the full-access guard were compared with bash and dash on tens of thousands of random commands.
+- **COLAB-USE-1** `8cd1d06`: a menu of two jobs, captions and upscaling, free on this computer or on Colab within an approved unit cap. Codex approved the code ([review 4](handoffs/COLAB-USE-1-review-4.md)) and the final commit ([review 5](handoffs/COLAB-USE-1-review-5.md)). It stands on GUARD-FIXES-1, so its real gate runs after that merge. Both jobs ran for real here on the CPU. Nothing has run on a real Colab machine.
+- **Next, the owner:** three approval files. Each link opens a filled-in page on GitHub; "Commit changes" is the approval.
+  1. [Approve SCAN-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FSCAN-1.json&value=%7B%0A++%22job%22%3A+%22SCAN-1%22%2C%0A++%22tip%22%3A+%22382d205eb21846a15e81ebb72434d995159467b3%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
+  2. [Approve GUARD-FIXES-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FGUARD-FIXES-1.json&value=%7B%0A++%22job%22%3A+%22GUARD-FIXES-1%22%2C%0A++%22tip%22%3A+%22211629629c54b7fafc09053201499803a69ba5bb%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
+  3. [Approve COLAB-USE-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FCOLAB-USE-1.json&value=%7B%0A++%22job%22%3A+%22COLAB-USE-1%22%2C%0A++%22tip%22%3A+%228cd1d062307d6d2b404cd19ffbfae5cf5d6268db%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
+- **Then Claude:** merge SCAN-1, merge GUARD-FIXES-1, gate and merge COLAB-USE-1, `integrate-check`. Then one capped Colab run, after the owner's own approval file for that job.
+- **On the PC afterwards:** pull, restart the Codex bridge, run `scripts\test-ccx.ps1` in Windows PowerShell 5.1.
 
 ## One-time owner checklist (item 3)
 
@@ -70,9 +75,6 @@ Quickest first. "Done looks like" says how to tell that it worked.
 ## Exact next steps
 
 1. Done: COLAB-GUARD-1 (`a2dd73e`), GUARD-LINES-1 (`e6243a4`) and CAPS-1 (`0d12d40`) are merged. Known and accepted: an empty `password:` line followed by another field now fails `guard diff`. Codex's three Low notes on COLAB-GUARD-1, for a later change: `maxAttempts: 0` in a job file means four attempts (colab.mjs, older than the slice), a result is told apart by its file time only, and the usage poll does not set the retry switch (no effect on starts).
-2. SCAN-1 needs the owner's yes for another fix and check. Claude's recommendation:
-   - SCAN-1: one code point is left (review 11, Medium, reproduced). A text with about 1.5 million chained line ends after a quoted secret (3 MB or more) overflows JavaScript's regex stack, so `guard scan` and `redactText` stop with an error; they show nothing. ccx skips files over 1 MB. Proposed fix, tried in a scratch copy: `{0,1000}` in place of the loop's `*`; 56 MB then pass, and from the 1,001st chained field on, one value in about a thousand stays visible, as a Known limit. With it a test, two sentences in the report (one match can now cover two lines that ccx listed apart; which part of `ccx verify` was run), then one Codex check. It needs the owner's yes. The other choice: approve as it is and list the crash as a Known limit; that still needs a reviewer's APPROVE for the gate.
-3. Fix check 6's seven findings by kind, each with a test that fails without its fix. Changes to `scripts/team/` can be reviewed only by Codex or the owner.
-4. SCAN-1, once approved: gate, the owner's `team/approvals/SCAN-1.json`, merge, `integrate-check`. Then on the PC: pull, restart the Codex bridge so it loads the new `redact.js`, and run `scripts\test-ccx.ps1` in Windows PowerShell 5.1, which the cloud cannot run.
-5. Fix the forecast: set a minimum span between the two readings it uses.
-6. Rescore only after another maker has checked those fixes.
+2. The three approval files: see the section "Wed 23 Dec, after 03:12 UTC" above. SCAN-1's older notes are superseded by review 13 (approved).
+3. The forecast's minimum span is in GUARD-FIXES-1.
+4. Rescore only after these three merge.

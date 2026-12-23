@@ -26,10 +26,10 @@ Codex has checked this batch six times, and every check was BLOCK ([1](../handof
 
 ## State on Wed 23 Dec 2026 (no score changed)
 
-- The defects marked (d) below from Codex's sixth check, the forecast and the readable Colab login are fixed in GUARD-FIXES-1 (`1272362`, local branch `claude/guard-fixes`). It is not merged, and Codex has not checked its last five fixes. Until it merges, the lines below hold.
-- SCAN-1 is at `382d205`; its last fix round is not checked by another maker, and it is not merged.
-- COLAB-USE-1 gives Colab two ready jobs, captions and upscaling, with a unit cap per job. Not merged; no job has run on a real Colab machine.
-- The scores stay as they are until these merge after another maker's APPROVE.
+- The defects marked (d) below from Codex's sixth check, the forecast and the readable Colab login are fixed in GUARD-FIXES-1 (`2116296`). Codex approved it and its gate passed. Until the owner's approval file merges it, the lines below hold.
+- SCAN-1 (`382d205`): approved by Codex, gate passed, waits for the owner's approval file.
+- COLAB-USE-1 (`8cd1d06`) gives Colab two ready jobs, captions and upscaling, with a unit cap per job. Approved by Codex, waits for the owner's approval file. No job has run on a real Colab machine.
+- The scores stay as they are until these merge.
 
 ## Found today, which lowered scores or held them down
 

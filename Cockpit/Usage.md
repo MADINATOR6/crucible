@@ -1,6 +1,6 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 04:22Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 05:13Z.
 
 One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation; **manual_reconcile** (Dots, Duet, the Gemini Agent) means nobody reads the use live, so the line says unknown and shows the dispatch cap and the jobs handed out in the last 24 hours, and the owner records the official number at least weekly (the Inbox asks). n/a means no reading and no known limit (UNKNOWN), never zero.
 
@@ -19,7 +19,7 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| shared_chatgpt_codex_allowance | `█████████░` | 88% | 2.728261 fraction in 68 row(s), 68 estimated | warn | api | 2026-12-23 04:19Z | 2026-12-26 22:21Z | 140% | 150% | 169% |
+| shared_chatgpt_codex_allowance | `█████████░` | 92% | 3.008635 fraction in 78 row(s), 78 estimated | warn | api | 2026-12-23 05:13Z | 2026-12-26 22:21Z | 150% | 150% | 198% |
 | codex_cloud_tasks | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | codex_delegated_from_dots | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | dots_separate_allowance | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
@@ -31,15 +31,15 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| google_ai_pro_quota (worst of its parts) | `██████████` | 100% est. | – | stop | api STALE | 2026-12-21 04:36Z | – | n/a | n/a | n/a |
-| antigravity_gemini_models | `█████░░░░░` | 47% est. | 0.192198 fraction in 22 row(s), 22 estimated | ok | api STALE | 2026-12-21 04:36Z | 2026-12-27 05:28Z | 103% | 150% | 165% |
-| antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api STALE | 2026-12-21 04:36Z | 2026-12-23 16:14Z | 0% | 0% | 0% |
+| google_ai_pro_quota (worst of its parts) | `██████████` | 100% | – | stop | api | 2026-12-23 04:54Z | – | n/a | n/a | n/a |
+| antigravity_gemini_models | `███████░░░` | 66% | 0.192198 fraction in 22 row(s), 22 estimated | info | api | 2026-12-23 04:54Z | 2026-12-27 05:28Z | 78% | 102% | 36% |
+| antigravity_claude_gpt_models | `██████████` | 100% | – | stop | api | 2026-12-23 04:54Z | 2026-12-23 16:14Z | 0% | 0% | 0% |
 | antigravity_remote_sessions | `··········` | n/a | 3 sessions in 3 row(s), 3 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | antigravity_sandbox_resources | `··········` | n/a | 1.774222 vcpu-hours in 19 row(s), 19 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_cli_usage | `··········` | n/a | 1112307 tokens in 19 row(s), 2 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_a2a_subagent_invocations | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_app_usage | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
-| colab_compute_units_month | `░░░░░░░░░░` | 1% | – | ok | api STALE | 2026-12-21 04:36Z | – | 1% | 1% | 1% |
+| colab_compute_units_month | `░░░░░░░░░░` | 1% | – | ok | api | 2026-12-23 04:54Z | – | 1% | 1% | 1% |
 | colab_gpu_hours | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | colab_session_minutes | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | colab_storage | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -51,8 +51,8 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 
 | Meter | Gauge | Used | Logged this window | Tier | Source | Official at | Resets | 24h | 72h | 7d |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| github_actions_minutes | `··········` | n/a | – | unknown | api STALE | 2026-12-21 04:36Z | – | n/a | n/a | n/a |
-| github_api_calls | `░░░░░░░░░░` | 0% est. | – | ok | api STALE | 2026-12-21 04:36Z | – | 0% | 1% | 2% |
+| github_actions_minutes | `··········` | n/a | – | unknown | api | 2026-12-23 04:54Z | – | n/a | n/a | n/a |
+| github_api_calls | `░░░░░░░░░░` | 0% | – | ok | api | 2026-12-23 04:54Z | 2026-12-23 05:30Z | n/a | n/a | n/a |
 | github_usd | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 
 ## team
@@ -126,7 +126,7 @@ Cost = the largest share of a quota window each run used (official after a recon
 | antigravity-remote | 6 | 0 | 0 | 0 | 0 |
 | dots | 2 | 0 | 0 | 0 | 0 |
 | claude-code-cloud | 5 | 0 | 0 | 0 | 0 |
-| codex-cli | 68 | 0 | 2.828261 | 0 | 0 |
+| codex-cli | 78 | 0 | 3.108635 | 0 | 0 |
 
 ## Per day
 
@@ -135,9 +135,9 @@ Cost = the largest share of a quota window each run used (official after a recon
 | 2026-12-20 | 70 | 728484 | 0.663253 | 0 |
 | 2026-12-21 | 47 | 383823 | 1.29606 | 0 |
 | 2026-12-22 | 15 | 0 | 0.756378 | 0 |
-| 2026-12-23 | 6 | 0 | 0.323721 | 0 |
+| 2026-12-23 | 16 | 0 | 0.604095 | 0 |
 
-Attributed rows (task id and correlation id): 81%. Cost per task: 0.044697; per merged task: 0.126756; per failed task: 0.014937.
+Attributed rows (task id and correlation id): 82%. Cost per task: 0.042561; per merged task: 0.126756; per failed task: 0.014937.
 
 ## Dots swarm
 
