@@ -1,5 +1,25 @@
 # Client demos
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Client demo
+- Type: site
+- Makes: An example page for one trade that an owner would put their own name on.
+- Pick it when: You want to show a business what you could build for them.
+- Not for: A trade whose booking tool already does the job.
+- Cost: Free. Dots builds the first version on its own daily limit.
+
+1. Any AI: Read ten real pages of the trade and find what they still ring back for
+2. You (approve): The trade and the idea
+3. Any AI: Check the invented name, the sample numbers and the rules of the trade
+4. You: Hand the brief for the first version to Dots
+5. Any AI: Give it its own world and rebuild the picture
+6. Any AI: Run the page check, then look at desk and phone
+7. Another AI: Judge the pictures without having built them
+8. You (approve): Show it to one owner, by visit or call, not by mail
+
 How to make a demo for a trade (a fencer, a clinic, a bakery) that an owner would put their own name on. Written while twelve of them were built on Tue 22 and Wed 23 Dec 2026; they stand in [projects/demos](../projects/demos). It adds to [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) (`.claude/skills/showpiece/SKILL.md`), which stays the base: five lines, numbers, checks.
 
 The way: **find the gap, check the facts, draft with Dots, give each its own world, judge blind, show it to one owner.**

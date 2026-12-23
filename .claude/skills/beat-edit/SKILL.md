@@ -5,6 +5,26 @@ description: Cut footage to music - phonk edits, car and drift edits, velocity e
 
 # /beat-edit (footage plus music to a finished edit)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Cut to music
+- Type: video
+- Makes: A 12 to 18 second edit cut on the beat: phonk, cars, sports, travel, hype.
+- Pick it when: You have footage and want wanting, not explaining: fast cuts, a drop, big letters.
+- Not for: Somebody speaking (edit-video) or an advert with an offer (video-ad).
+- Cost: Free, on your PC. A known song is added in the app's own music library; a business may use only the commercial one.
+
+1. You: Bring footage you may use, the song and the one idea
+2. Any AI: Find the beat and the drop
+3. Any AI: Look at every shot and pick the moments
+4. Any AI: Write the cut plan by beats
+5. Any AI: Make a draft, check it against the music, repair
+6. Any AI: Render the final film and check it again
+7. You: Listen once with headphones and once on the phone
+8. You (approve): Post it
+
 Any agent can work from this page and [beat.py](beat.py) beside it (Python, numpy, opencv-python-headless, pillow, ffmpeg; `python beat.py test` proves it on your machine). Upright, 1080x1920, 30 pictures a second, 12 to 18 s, unless the brief says otherwise.
 
 **The one idea: the build-up promises one thing, the drop delivers it.** An engine starts, the car leaves. Find that moment in the footage first and arrange the rest around it.

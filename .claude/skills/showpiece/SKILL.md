@@ -5,7 +5,26 @@ description: Make a web page, small tool, demo, product or place page, invitatio
 
 # /showpiece
 
-Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (`Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Showpiece
+- Type: site
+- Makes: A page, demo, small tool or invitation people remember.
+- Pick it when: A client, customer or guest will see it.
+- Not for: A page that only plays a film (scroll-site) or a plain form.
+- Cost: Free by itself. Pictures from a paid tool follow that tool's rules.
+
+1. Any AI: Write the five lines: who, the sentence, the one value, five seconds, the world
+2. You: Read the five lines
+3. Any AI: Make the finished first picture
+4. Any AI: Add the one thing that changes, then words and sound
+5. Any AI: Run the page check and repair every fault
+6. Another AI: Judge the pictures without knowing who made them
+7. You (approve): The page, before anyone else sees it. Making it public is a yes of its own
+
+Learned on 21 December 2026 from 27 public pages the user gave as models; all were read in code and photographed. The same camera then looked at our own five websites. Four were one page under four names: cream paper, Georgia, tiny spaced capitals, one picture in a box on the right, a dark green or rust button. On three of the five nothing answered the pointer or a press. Each of the 27 had its own world, and all of them answered the hand. The guide was then tried on two invented client jobs, same AI with and without it: the judges, who did not know which was which, took the guided page every time (in Crucible: `Reference/Team map.md`, Measured), and what bothered them in it is corrected here.
 
 Codex and Dots read this file by path or attached to their brief. The pages, each with its sentence and the job it is a model for, and the pages of Claude's Explore gallery nobody here has opened yet: [MODELS.md](MODELS.md). They state no licence: take ideas and numbers, write our own code.
 
@@ -74,8 +93,13 @@ Short, concrete, kind, in the subject's own language. A choice says what it is f
 ## 7. Check, then let somebody else judge
 
 ```powershell
+# in the Crucible repository
 node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/>
+# anywhere else, from the plugin: the checker lies in this skill's own folder
+node <folder of this skill>/scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> --out <folder for the pictures>
 ```
+
+It needs Node, Playwright and Chrome; never install a second Playwright. Exit 3 means that Playwright or Chrome is missing or does not start. If the checker cannot run outside Crucible, take the pictures yourself (desk 1440 and 720 wide, phone 360 wide and sideways 844 x 390, less motion), go through the list below by hand, and say that it did not run. In Crucible there is no way around it: a page for a client or guest is shown only after the checker has passed it.
 
 Up to six visits in an invisible Chrome (desk, small phone, the same phone while its script files are still on the way, a phone held sideways, less motion with the window then halved, other hosts blocked), about half a minute. Repair every FAIL, look at every LOOK, then open `look.jpg` and answer, 0 to 2 points each. Deliver from 11 points and with no 0:
 
@@ -100,7 +124,7 @@ Chrome 157 (October 2026) lets a canvas draw live HTML that stays clickable: a r
 How the paper mountain does it (its code, read again on 22 December 2026; ideas, not text to copy):
 
 - It asks for both generations of the feature: `content="drawable"` on the canvas with `texElementSubImage2D` and `updateElementGeometry`, or the earlier `layoutsubtree` with `texElementImage2D`. Then it moves one element once and looks whether a press really lands there. If not, a CSS transform moves the place that is pressed.
-- A guest without the feature gets one page: the name, a silent film of the real thing with a still picture behind it, and the one step for this very device ("update Chrome, you have 150", "send yourself this link"). Everything behind it is `inert`. The same page serves for a missing 3D library or an old phone.
+- A guest without the feature gets one page: the name, a silent film of the real thing with a still picture behind it, and the one step for this very device ("update Chrome, you have 150", "send yourself this link"). Everything behind it is `inert`. The same page serves for a missing 3D library or an old phone. That is what this model does, not a rule for us: on our pages the controls a guest needs stay in reach without the feature.
 - It takes new pictures only of the elements that changed, draws fewer pixels while a slow machine moves, and one sharp picture when it rests.
 
 ## 9. A picture you can walk into
@@ -110,7 +134,7 @@ Learned on 22 December 2026 from three of Google's immersive explorations (a cit
 Use it when the inside explains the value: a workshop, a kitchen, a clinic's visit, a machine, a house. Not for facts that must be exact in the picture (anatomy, wiring, medicine, a real building for sale): a drawn picture invents details. There take real photographs or a checked drawing, and the same engine.
 
 1. **Plan** (a good job for the Gemini app): one overview and 3 to 6 rooms, all visible side by side with empty ground between them, one hero per room, 35 to 45 words, one question at the end that leads to the client's next step. Check every fact yourself; in our trial one of four texts was wrong.
-2. **Overview:** `scripts/gemini-image.ps1`, wide 16:9, camera from above at an angle, one corner calm for the words, no readable text in the picture.
+2. **Overview:** a picture model that takes a reference picture (on the PC `scripts/gemini-image.ps1`; a cloud session has none, so ask the user for the pictures or build the page with plain boxes first), wide 16:9, camera from above at an angle, one corner calm for the words, no readable text in the picture.
 3. **Rooms:** cut each room's 16:9 piece out of the overview (`ffmpeg -vf crop=512:288:X:Y,scale=1344:756`) and give it back with `-Reference`: "Redraw exactly this picture, same framing, camera, light and position, so that both lie on top of each other. The only change: open it like a cutaway model …, one clear hero: …". This one sentence is the whole trick: the pictures fit without any 3D. Start all rooms at the same time (about two minutes). Look at each; when the hero is lost among small things, clear the room and ask for two things only.
 4. **Engine:** [template/explore.html](template/explore.html) with `kit.js`. All pictures lie on one map at the place they were cut from; the camera flies, and a room opens because the camera is near. Fill in `box` (the cut), `look`, `pin`, `parts`. Every room has its own address, so back works and a link can open a room.
 5. **Phone:** the picture above, the names as a row below it, then the words. Only part of the overview fits, so the row must reach every room.
@@ -125,6 +149,6 @@ Claude can publish a page as an artifact with a link. Read that server's own gui
 - **Good for** a demo to show a client, a tool for the user alone, a page the user's own people use. **Not the live form of a client:** a guest who is signed out has no database, and signed-in people from outside the owner's organisation can save nothing unless the owner makes them editors. An RSVP, a booking or a vote with outside guests needs another home. Say so before you build it, and try it with a second account before you promise anything.
 - **Abilities** a page can declare, each reached with `await claude.use(name)`: `db` (keeps data), `room` (who is here now; keeps nothing), `sample` (asks Claude, on the guest's own plan), `downloads`, `assets`, `camera`, `microphone`, `motion`, `tts` (reads aloud), `desktop` (installs as a program with files, menu bar and shortcuts), `mcp` (the guest's own connectors).
 - The answer may be `null`, and that can take a minute. So the page is complete without it and lights up when it comes. In the public gallery, connectors, saving, live features, downloads and comments are off.
-- **Order:** new page: publish, then declare. A page that gains an ability: declare, then publish. A page that loses one: publish, then declare.
+- **Order,** once the user has said yes to publishing (section 7): new page: publish, then declare. A page that gains an ability: declare, then publish. A page that loses one: publish, then declare.
 - Text from guests, connectors or Claude is never markup: `textContent`.
 - **To read a page somebody else made:** the user opens it in Explore, presses "Make your own" and confirms; the private copy can then be read whole through the connector (`list_artifacts`, `read_artifact`). Look for it in the list first: on 22 December 2026 copies the user reported did not show up there, cause unknown. Without a copy the answer is "not found". Saved data and comments do not come along, and Docs, Sheets, Whiteboards, Data and Motion cannot be copied.

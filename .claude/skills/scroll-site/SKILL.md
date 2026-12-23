@@ -5,6 +5,26 @@ description: Build a scroll-driven website (the page plays a video as you scroll
 
 # /scroll-site
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Scroll site
+- Type: site
+- Makes: A page that plays a film as you scroll.
+- Pick it when: One change tells the story: a car gets washed, a house gets built.
+- Not for: A page people work with or touch (showpiece).
+- Cost: Higgsfield credits for the clips, quoted first. The page itself is free.
+
+1. Claude: Plan three to five beats with a caption each
+2. You (approve): The quote and credit limit
+3. Codex (credits): Make the clips in Higgsfield
+4. Codex: Turn the clips into frames light enough for a phone
+5. Claude: Build the page
+6. Claude: Check it on a computer, a phone and with less motion
+7. Another AI: Judge the pictures without knowing who made them
+8. You (approve): The film and the page. Making it public is a yes of its own
+
 A scroll-scrubbed page is a frame sequence drawn to a `<canvas>` by scroll position. No framework, no build step, no dependency. Template: [template/index.html](template/index.html). Codex does not read `.claude/skills`; it reads this file and the template by path.
 
 ## Pipeline

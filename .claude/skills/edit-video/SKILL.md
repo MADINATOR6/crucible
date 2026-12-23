@@ -5,6 +5,27 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 
 # /edit-video (recorded footage to finished film)
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Edit footage
+- Type: video
+- Makes: A finished film from something you recorded: talking head, screen or voice-over.
+- Pick it when: You already have a recording and want it cut, captioned and given graphics.
+- Not for: Making new footage (veo, higgsfield) or drawing (animate-2d).
+- Cost: Free, on your PC.
+
+1. You: Say what it is for, the length, shape and look
+2. Any AI: List every word and make the rough cut
+3. You (approve): The cut
+4. Any AI: Plan numbered beats with a still for each
+5. You (approve): The storyboard
+6. Any AI: Build one clip per beat
+7. Another AI: Check a full-size frame of every beat. A film with a person or a private screen leaves your PC only with your yes
+8. You: Listen to the sounds and music
+9. Any AI: Render the final film and check it
+
 Sections 1 to 4 are the job and need only ffmpeg and a speech recogniser with word times, so any agent can build from this one file. Section 5 is this PC. A recording shows a real person: it goes to an AI outside this PC, Dots included, only with that person's yes.
 
 **The one idea: decide cheap things first.** Moving a cut costs seconds while only the voice exists; after the graphics are made it shifts every one of them. So: voice, plan, pictures, sound, big render.
