@@ -1,6 +1,6 @@
 # Mon 21 Dec 2026: PRACTICAL-10, closing the gaps from 5.5
 
-Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 05:25 UTC on Wed 23 Dec 2026 (4:25 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
+Status: written about 04:55 UTC (3:55 pm AEDT) and updated at 05:35 UTC on Wed 23 Dec 2026 (4:35 pm AEDT) by Claude in the cloud session, on `claude/kind-carson-52cd6z`, [pull request 20](https://github.com/MADINATOR6/crucible/pull/20) (draft). The scorecard is [Reference/Quality_Scorecard.md](Reference/Quality_Scorecard.md). The earlier report (2026-11-28) is in git history.
 
 ## The honest number
 
@@ -31,17 +31,16 @@ COLAB-GUARD-1 is merged (`a2dd73e`, owner's approval `d266f54`). No Colab sessio
 
 ## Wed 23 Dec, after 03:12 UTC: "fix what needs to be fixed and find a way for Colab to be useful"
 
-State at 05:25 UTC. The owner then said "do what needs to be done to finish it and make it work", which covered more Codex checks past the cap of two. **Codex has approved all three slices. None is merged; each waits for the owner's approval file.** No Colab unit was spent.
+State at 05:35 UTC (4:35 pm AEDT). **All three slices are merged on the owner's approval files, and the first paid Colab job has run.**
 
-- **SCAN-1** `382d205`: the secret scan catches Google tokens and quoted keys. Codex approved it ([review 13](handoffs/SCAN-1-review-13.md)); gate `20261223T045115Z-000001-1724c9d4` passed.
-- **GUARD-FIXES-1** `2116296`: the open defects of BATCH-REVIEW-6 and the later finds. Codex checked it eight times; the last found nothing ([review 8](handoffs/GUARD-FIXES-1-review-8.md)). Gate `20261223T051159Z-000001-8c001aee` passed. From round 4 on, the gate's reading and the full-access guard were compared with bash and dash on tens of thousands of random commands.
-- **COLAB-USE-1** `8cd1d06`: a menu of two jobs, captions and upscaling, free on this computer or on Colab within an approved unit cap. Codex approved the code ([review 4](handoffs/COLAB-USE-1-review-4.md)) and the final commit ([review 5](handoffs/COLAB-USE-1-review-5.md)). It stands on GUARD-FIXES-1, so its real gate runs after that merge. Both jobs ran for real here on the CPU. Nothing has run on a real Colab machine.
-- **Next, the owner:** three approval files. Each link opens a filled-in page on GitHub; "Commit changes" is the approval.
-  1. [Approve SCAN-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FSCAN-1.json&value=%7B%0A++%22job%22%3A+%22SCAN-1%22%2C%0A++%22tip%22%3A+%22382d205eb21846a15e81ebb72434d995159467b3%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
-  2. [Approve GUARD-FIXES-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FGUARD-FIXES-1.json&value=%7B%0A++%22job%22%3A+%22GUARD-FIXES-1%22%2C%0A++%22tip%22%3A+%22211629629c54b7fafc09053201499803a69ba5bb%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
-  3. [Approve COLAB-USE-1](https://github.com/MADINATOR6/crucible/new/claude%2Fkind-carson-52cd6z?filename=team%2Fapprovals%2FCOLAB-USE-1.json&value=%7B%0A++%22job%22%3A+%22COLAB-USE-1%22%2C%0A++%22tip%22%3A+%228cd1d062307d6d2b404cd19ffbfae5cf5d6268db%22%2C%0A++%22decision%22%3A+%22approve%22%0A%7D%0A)
-- **Then Claude:** merge SCAN-1, merge GUARD-FIXES-1, gate and merge COLAB-USE-1, `integrate-check`. Then one capped Colab run, after the owner's own approval file for that job.
-- **On the PC afterwards:** pull, restart the Codex bridge, run `scripts\test-ccx.ps1` in Windows PowerShell 5.1.
+- **SCAN-1** merged `88bc341`: the secret scan catches Google tokens and quoted keys ([review 13](handoffs/SCAN-1-review-13.md)).
+- **GUARD-FIXES-1** merged `dc95d9d`: the open defects of BATCH-REVIEW-6 and the later finds ([review 8](handoffs/GUARD-FIXES-1-review-8.md)).
+- **COLAB-USE-1** merged `4e68938`, gate `20261223T052306Z-000001-1f78152d`: captions and upscaling, free here or on Colab within an approved cap ([review 5](handoffs/COLAB-USE-1-review-5.md)). How to use it: [Colab jobs](Reference/Colab%20jobs.md).
+- **After the merges:** team-route 89 of 89, bridge 40 of 40, Linux ccx 23 of 23, `check` clean.
+- **First real Colab run** (`cor-5234b68dd9a5`): captions for a public 13-second recording on a T4. Exit 0, 127 seconds, 0.05 of the 1.5 approved units, balance 198.37. The text matches the free run, and no session is left open.
+- **Not proven:** an upscale job on Colab, a long recording, and a lost runtime on a real machine.
+- **Open for Claude:** the registry still calls Colab's route untested (`Reference/Agent_Registry.yaml`, `colab`, `launch`); it needs a small reviewed change.
+- **Open for the owner, on the PC:** pull, restart the Codex bridge, run `scripts\test-ccx.ps1` in Windows PowerShell 5.1. And the desk task's page (repository and connectors), as in the checklist below.
 
 ## One-time owner checklist (item 3)
 
@@ -75,6 +74,6 @@ Quickest first. "Done looks like" says how to tell that it worked.
 ## Exact next steps
 
 1. Done: COLAB-GUARD-1 (`a2dd73e`), GUARD-LINES-1 (`e6243a4`) and CAPS-1 (`0d12d40`) are merged. Known and accepted: an empty `password:` line followed by another field now fails `guard diff`. Codex's three Low notes on COLAB-GUARD-1, for a later change: `maxAttempts: 0` in a job file means four attempts (colab.mjs, older than the slice), a result is told apart by its file time only, and the usage poll does not set the retry switch (no effect on starts).
-2. The three approval files: see the section "Wed 23 Dec, after 03:12 UTC" above. SCAN-1's older notes are superseded by review 13 (approved).
+2. Done: SCAN-1, GUARD-FIXES-1 and COLAB-USE-1 are merged (see "Wed 23 Dec, after 03:12 UTC").
 3. The forecast's minimum span is in GUARD-FIXES-1.
-4. Rescore only after these three merge.
+4. Rescore with another maker's check.

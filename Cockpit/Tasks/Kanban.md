@@ -26,6 +26,7 @@ kanban-plugin: basic
 - [ ] CAPS-1-review7 (codex-cli)
 - [ ] CAPS-1-review8 (codex-cli)
 - [ ] CAPS-1-review9 (codex-cli)
+- [ ] captions-20261223-ea9add (colab)
 - [ ] COLAB-GUARD-1-review (codex-cli)
 - [ ] COLAB-GUARD-1-review10 (codex-cli)
 - [ ] COLAB-GUARD-1-review11 (codex-cli)

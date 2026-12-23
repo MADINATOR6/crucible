@@ -26,10 +26,10 @@ Codex has checked this batch six times, and every check was BLOCK ([1](../handof
 
 ## State on Wed 23 Dec 2026 (no score changed)
 
-- The defects marked (d) below from Codex's sixth check, the forecast and the readable Colab login are fixed in GUARD-FIXES-1 (`2116296`). Codex approved it and its gate passed. Until the owner's approval file merges it, the lines below hold.
-- SCAN-1 (`382d205`): approved by Codex, gate passed, waits for the owner's approval file.
-- COLAB-USE-1 (`8cd1d06`) gives Colab two ready jobs, captions and upscaling, with a unit cap per job. Approved by Codex, waits for the owner's approval file. No job has run on a real Colab machine.
-- The scores stay as they are until these merge.
+- GUARD-FIXES-1 is merged (`dc95d9d`, owner's approval `4f5c260`) after Codex's eighth check approved it. The defects marked (d) below from Codex's sixth check, the forecast and the readable Colab login are closed by it.
+- SCAN-1 is merged (`88bc341`, owner's approval `c759f7c`): the scan catches Google sign-in tokens and quoted keys.
+- COLAB-USE-1 is merged (`4e68938`, owner's approval `7cecf45`). Its first real paid job ran on a Colab T4 (`cor-5234b68dd9a5`, owner's approval `1ae3bc4` with a cap of 1.5 units): exit 0, 127 seconds, 0.05 units, the session closed afterwards. The registry still calls the route untested; that line needs its own reviewed change.
+- The scores below are from before these merges. The maker of the fixes does not raise them: a rescore needs another maker's check.
 
 ## Found today, which lowered scores or held them down
 

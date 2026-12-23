@@ -24,7 +24,8 @@ Any agent runs the commands. The owner says which file, and says yes to a cost.
 ## What it costs
 
 - A T4 card uses 1.32 units an hour, an L4 2.73 (measured on 6 Dec 2026). So one unit is 60 ÷ 1.32 ≈ 45 minutes on a T4, and 198 units are 198 ÷ 1.32 = 150 hours.
-- How long a job takes on Colab is UNKNOWN until it has run there once. It stops when it is done, and only the time used is charged.
+- Measured on 23 Dec 2026, the first real run: captions for a 13-second recording on a T4 took 127 seconds from opening the machine to closing it and used 0.05 units (balance 198.40 to 198.37). 22 seconds of it were the job itself; the rest was starting up. How long a long recording or an upscale takes is UNKNOWN until one has run.
+- A job stops when it is done, and only the time used is charged.
 - The cap counts all runs of the job together. Five minutes of it are kept for the last download and the stop.
 
 ## What stops it

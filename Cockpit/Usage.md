@@ -1,6 +1,6 @@
 # Usage and cost
 
-> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 05:13Z.
+> Rendered from the repository; edits here are overwritten. Data as of 2026-12-23 05:27Z.
 
 One line per billing boundary. Source **api** is read by a poller; **dashboard** and **manual** are typed in from a product page and are never live; **estimate** comes from the dispatcher and stays estimated until a reconciliation; **manual_reconcile** (Dots, Duet, the Gemini Agent) means nobody reads the use live, so the line says unknown and shows the dispatch cap and the jobs handed out in the last 24 hours, and the owner records the official number at least weekly (the Inbox asks). n/a means no reading and no known limit (UNKNOWN), never zero.
 
@@ -39,9 +39,9 @@ One line per billing boundary. Source **api** is read by a poller; **dashboard**
 | gemini_cli_usage | `··········` | n/a | 1112307 tokens in 19 row(s), 2 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_a2a_subagent_invocations | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | gemini_app_usage | – | unknown — capped at 3 dispatches/day (0 in the last 24 h); no official number yet | – | unknown | manual_reconcile | – | – | – | – | – |
-| colab_compute_units_month | `░░░░░░░░░░` | 1% | – | ok | api | 2026-12-23 04:54Z | – | 1% | 1% | 1% |
-| colab_gpu_hours | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
-| colab_session_minutes | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
+| colab_compute_units_month | `░░░░░░░░░░` | 1% | 0.0465 compute-units in 1 row(s), 1 estimated | ok | api | 2026-12-23 05:27Z | – | 1% | 1% | 1% |
+| colab_gpu_hours | `··········` | n/a | 0.035171 gpu-hours in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
+| colab_session_minutes | `··········` | n/a | 2.110267 minutes in 1 row(s), 1 estimated | unknown | – | – | – | n/a | n/a | n/a |
 | colab_storage | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | flow_credits | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
 | google_usd | `··········` | n/a | – | unknown | – | – | – | n/a | n/a | n/a |
@@ -117,6 +117,9 @@ Cost = the largest share of a quota window each run used (official after a recon
 | google | antigravity_gemini_models | antigravity-cli / DOCS-1 | 8% of a window |
 | google | gemini_cli_usage | antigravity-cli / DOCS-1 | 383823 tokens |
 | google | antigravity_sandbox_resources | antigravity-cli / DOCS-1 | 0.645444 vcpu-hours |
+| google | colab_compute_units_month | colab / captions-20261223-ea9add | 0.0465 compute-units |
+| google | colab_gpu_hours | colab / captions-20261223-ea9add | 0.035171 gpu-hours |
+| google | colab_session_minutes | colab / captions-20261223-ea9add | 2.110267 minutes |
 
 ## Per agent
 
@@ -127,6 +130,7 @@ Cost = the largest share of a quota window each run used (official after a recon
 | dots | 2 | 0 | 0 | 0 | 0 |
 | claude-code-cloud | 5 | 0 | 0 | 0 | 0 |
 | codex-cli | 78 | 0 | 3.108635 | 0 | 0 |
+| colab | 3 | 0 | 0 | 0 | 0 |
 
 ## Per day
 
@@ -135,9 +139,9 @@ Cost = the largest share of a quota window each run used (official after a recon
 | 2026-12-20 | 70 | 728484 | 0.663253 | 0 |
 | 2026-12-21 | 47 | 383823 | 1.29606 | 0 |
 | 2026-12-22 | 15 | 0 | 0.756378 | 0 |
-| 2026-12-23 | 16 | 0 | 0.604095 | 0 |
+| 2026-12-23 | 19 | 0 | 0.604095 | 0 |
 
-Attributed rows (task id and correlation id): 82%. Cost per task: 0.042561; per merged task: 0.126756; per failed task: 0.014937.
+Attributed rows (task id and correlation id): 83%. Cost per task: 0.042023; per merged task: 0.126756; per failed task: 0.014937.
 
 ## Dots swarm
 
