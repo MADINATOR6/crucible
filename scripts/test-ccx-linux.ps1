@@ -342,6 +342,16 @@ try {
         foreach ($gap in ":`n", "`n:", " `r`n`t: `r`n") {
             Assert ((Protect-CcxText ('{' + $k + '"abcdefgh","client_' + 'secret"' + $gap + '"' + ('i' * 9) + "`"}`nnext")) -ceq "{[REDACTED]`nnext") 'a second value on the next line stayed'
         }
+        # Codex's review 11: the file scan of the secrets stage reports a file that holds a quoted key and each bare token.
+        $scan = Join-Path ([IO.Path]::GetTempPath()) ('ccx-scan-' + [guid]::NewGuid().ToString('N')); $null = New-Item -ItemType Directory -Path $scan
+        try {
+            [IO.File]::WriteAllText((Join-Path $scan 'key.json'), '{' + $k + '"abcdefgh"}')
+            [IO.File]::WriteAllText((Join-Path $scan 'access.txt'), 'ya' + '29.' + ('a' * 24))
+            [IO.File]::WriteAllText((Join-Path $scan 'refresh.txt'), '1' + '//' + ('a' * 24))
+            [IO.File]::WriteAllText((Join-Path $scan 'clean.txt'), 'nothing here')
+            $hits = @(Test-CcxSecretsInPaths -Root $scan -Paths @('key.json', 'access.txt', 'refresh.txt', 'clean.txt') | ForEach-Object { "$($_.path):$($_.line)" })
+            Assert (($hits -join ' ') -ceq 'key.json:1 access.txt:1 refresh.txt:1') "the file scan reported: $($hits -join ' ')"
+        } finally { Remove-Item -LiteralPath $scan -Recurse -Force }
         $compare = 'const a = "pass' + 'word" ===fieldName;'
         Assert ((Protect-CcxText $compare) -ceq $compare) 'a strict comparison was taken for a secret'
         $old = [Threading.Thread]::CurrentThread.CurrentCulture

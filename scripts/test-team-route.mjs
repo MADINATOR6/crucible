@@ -139,6 +139,9 @@ test('redaction: Google access and refresh tokens and quoted keys are caught; em
   const phone = ['+614', '12345 678'].join(''); const mail = ['name.' + ya + 'c'.repeat(22), 'example.com'].join('@');
   assert.equal(core.redactText(`"${pw}":${phone}`, root), `"${pw}":[REDACTED:phone]`); assert.equal(core.redactText(mail, root), '[REDACTED:email]');
   assert.equal(core.redactText(`${ya}${'a'.repeat(5)}-${phone.replace(' ', '')}-tail`, root), S, 'a phone-shaped piece inside a token');
+  // Codex's review 11: a text that runs on for millions of lines is redacted and scanned, not refused with a stack error.
+  const long = `"${pw}":"abcdefgh",${':\n'.repeat(2e6)}`;
+  assert.ok(core.redactText(long, root).startsWith(S)); assert.ok(guard.scanText(long, root).some((h) => h.kind === 'secret'));
   // The end of the line is a line break: the next line is untouched.
   assert.equal(core.redactText(`${q(pw, 'abcdefghij')}\nnext line`, root), `${S}\nnext line`);
   // Codex's review 10: unless the line ends inside another field, whose value stands on a later line; that line goes too.
