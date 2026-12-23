@@ -324,7 +324,7 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
         </div>
       </div>
       <h3><label for="breed">Breed or mix <i>if you know it</i></label></h3>
-      <input id="breed" type="text" maxlength="40" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <input id="breed" type="text" maxlength="120" autocapitalize="words" spellcheck="false" enterkeyhint="done">
       <div id="breeds" class="chips" aria-label="Breeds that match"></div>
     </section>
 
@@ -419,9 +419,9 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
     <h3 id="days-title">Which days suit you?</h3>
     <div id="days" role="group" aria-labelledby="days-title"></div>
     <div class="who" role="group" aria-label="So the groomer can call you back">
-      <label>Name<input id="who-name" autocomplete="name" maxlength="60" enterkeyhint="next"></label>
-      <label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30" enterkeyhint="next"></label>
-      <label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60" enterkeyhint="done"></label>
+      <label>Name<input id="who-name" autocomplete="name" maxlength="120" enterkeyhint="next"></label>
+      <label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="120" enterkeyhint="next"></label>
+      <label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="120" enterkeyhint="done"></label>
     </div>
     <p id="photo">Then add a photo of your dog in your message app.</p>
     <p id="nobody">No name or phone in it yet.</p>

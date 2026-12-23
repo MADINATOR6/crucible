@@ -38,6 +38,7 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
     if (back) line('Your answers from before are back.', 'Start again', () => { try { sessionStorage.removeItem(KEY); } catch {} own.value = ''; set.clear(); location.reload(); });
     for (const e of dates()) if (bad(e)) line(bad(e), 'Choose a day', () => { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); });
     for (const n of notes()) line(...n);
+    for (const e of boxes) if (e.value.length >= e.maxLength) line(`A box is full. What comes after “${e.value.slice(-12).trim()}” is not in the message.`);
     if (own.value.length >= own.maxLength) line('The box for your own words is full. What comes after that is not in the message.');
     if (fresh()) line('This is an example. Nothing in it is your choice yet.', keep.length && 'Keep what is shown', take);
     else { if (keep.length) line(`Shown, but not chosen by you, so not in the message: ${list(keep.map(k => `${parts[k].ask} (${shown(k)})`))}.`, keep.length > 1 ? 'Keep them' : 'Keep it', take); if (ask.length) line(`You can still add: ${list(ask.map(k => parts[k].ask))}.`); }
@@ -56,8 +57,10 @@ window.Letter = ({ key, draft, own, rest, parts, fields = [], state = () => null
       } catch { set.clear(); own.value = ''; try { sessionStorage.removeItem(KEY); } catch {} }
       loaded = true; for (const e of dates()) e.addEventListener('blur', write); back ? judge() : write(); return back;
     } };
+  // no box cuts a name or an allergy short in silence: there is room, and a full box says so
+  const boxes = [...document.querySelectorAll('input[maxlength]')]; for (const e of boxes) { e.maxLength = Math.max(e.maxLength, 120); e.addEventListener('input', () => tell()); }
   own.maxLength = 2000; draft.readOnly = true; draft.spellcheck = false; own.addEventListener('input', write); addEventListener('resize', () => loaded && write()); addEventListener('pageshow', e => e.persisted && loaded && judge()); document.addEventListener('visibilitychange', () => !document.hidden && loaded && judge());
-  document.fonts?.ready.then(() => write()); for (const k of ['name', 'phone']) $('who-' + k)?.addEventListener('input', tell);
+  document.fonts?.ready.then(() => write());
   for (const e of document.querySelectorAll('input,select,textarea')) if (!/^who-/.test(e.id)) e.autocomplete = 'off';   // the browser's own memory of a field would not tell the message
   return L;
 };
