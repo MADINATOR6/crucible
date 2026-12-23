@@ -23,17 +23,13 @@ Crucible lets Claude, Codex, and Gemini work on the same repository without step
 ## What keeps it safe
 
 - **Only ccx accepts work.** `ccx` (Crucible's control plane, which tracks ownership, checks, and approvals) is the only authority that can mark a task done. An agent claiming "done" is never enough by itself.
-- **Another agent checks the work.** Before `ccx` accepts a task, a different agent reviews it. Because Gemini's sandboxed shell is read-only, every Gemini-led implementation, refactor, or docs task gets an independent review on every class, including routine work.
+- **Another agent checks the work.** From normal class up, a different agent reviews the task before `ccx` accepts it. Implementation, refactor and docs tasks are reviewed on every class, routine work included.
 - **You approve outward and paid actions.** Pushing to GitHub, publishing, spending money or Higgsfield credits, and full machine access require your explicit yes—in chat to Claude (who records it with `ccx approve -Chat`) or in a terminal (the board shows the command). Obsidian never approves.
 - **Clear boundaries and privacy.** Gemini never authors or approves changes to its own routing or access rules. Private files (`nursing-a2/` and your workbook) are excluded and never sent to any AI provider.
 
-## New this week (2026-11-26 to 11-28)
+## What Gemini can use
 
-**Live now:**
-- **Shared skills for Gemini:** Antigravity now loads Crucible's shared skills (Blender, Fable Judge, Generate, Higgsfield, and Scroll Site—excluding nursing notes and security modules) and uses `GEMINI.md` so it reads the full `AGENTS.md` rulebook.
-- **Ponytail work style:** All three agents now follow the Ponytail rule—read the existing code first, reuse what already works, and write the smallest safe change without cutting validation or security.
-
-**Coming (not merged yet):**
-- **Gemini API tool for video and PDF analysis:** Approved 2026-11-27, built, and tested (task GEMINI-TOOLS); coming once merged. `scripts/gemini-api.ps1` runs `analyze` and `transcribe` only and refuses private files; Google's free-tier servers returned "high demand" on live calls so far.
-- **Rea and Higgsfield in Antigravity:** Approved; coming once merged. Rea (local app/binary inspection) is built and loads as `crucible-tools_rea`. Higgsfield (video/media) comes with a rule blocking its spending tools in every Gemini run; Higgsfield spending stays behind your approval.
-- **Commit authors:** Approved 2026-11-28; coming once merged. Commits will credit Codex as `codex` and Gemini as Google's `gemini-code-assist[bot]` app.
+- **Shared skills:** Antigravity loads the skills in `.claude/skills/`, except the nursing notes and the two security ones, and reads the same `AGENTS.md` rulebook as the others.
+- **Video and PDF analysis:** `scripts/gemini-video.ps1` for video. `scripts/gemini-api.ps1` runs `analyze` and `transcribe` and refuses private files.
+- **Rea and Higgsfield:** only in Antigravity while you sit at it and approve each call. Every run that Crucible starts itself blocks both.
+- **Its name on its work:** commits name the agent that wrote the change; you stay the committer.

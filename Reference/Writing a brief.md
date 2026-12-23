@@ -7,9 +7,9 @@ Start with `Ctrl+P → Crucible: New brief`, which creates a file in `tasks/`.
 
 ### Frontmatter
 * **owner**: Pick the agent that fits the task, or `auto` so ccx picks by `type:`.
-  * `gemini`: research, source synthesis, creative work, visual/video or UX review.
-  * `codex`: implementation, debugging, automation, tests, technical verification.
-  * `claude`: ambiguous projects, planning, architecture, tradeoffs, consequential reviews.
+  * `gemini`: research, source synthesis, creative work, visual/video or UX review; also new code, refactors and documents when you pick `auto`.
+  * `codex`: plans for code, independent checks, debugging, tests, making and editing video.
+  * `claude`: ambiguous projects, planning, architecture, tradeoffs, consequential reviews, and code you want Claude to write.
 > "Type the outcome, pick the owner: Automatic, Gemini, Claude or Codex." — [Start Here.md](<../Start Here.md>)
 * **type**: Matches the kind of work (for example `source-research`, `creative`, `ux-review`, `implement`, `debug`, `docs`, `plan`).
 > "Research or source synthesis that ends in a deliverable file; quotes source passages (check: sources)." — [ccx/policy.json](../ccx/policy.json)

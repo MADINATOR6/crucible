@@ -5,6 +5,23 @@ description: Adversarial check of finished work, by Claude or Codex. Treats a "d
 
 # fable-judge
 
+## In short
+
+<!-- The command centre reads this block. Where it and the text below differ, the text below wins: correct this block, then run: node scripts/check-playbooks.mjs -->
+
+- Name: Is it really done?
+- Type: check
+- Makes: A verdict on work an AI says is finished.
+- Pick it when: Something is reported as done and you want proof.
+- Not for: A general code review or a security review.
+- Cost: Free. It changes nothing.
+
+1. Any AI: Read what the task allowed and what was claimed
+2. Any AI: Compare the claims with what really changed
+3. Any AI: Run every claimed check again
+4. Any AI: Look for weakened tests and work nobody asked for
+5. Any AI: Give the verdict first, then the smallest fix
+
 The method is the Judge checklist in `HANDOFF.md` (adapted from [fable-method](https://github.com/Sahir619/fable-method), MIT, Sahir619; see LICENSE here). It lives there so Codex follows the same text. Read that section and apply it; do not restate or fork it here.
 
 ## Run it

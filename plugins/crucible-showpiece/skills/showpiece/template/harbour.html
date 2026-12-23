@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- An EXAMPLE of kit.js in use, not a start for your page. Its layout (title above, panel in the corner), its colours, its slider and
+     its buttons belong to this harbour. If any of them is left in your page, your page is not finished. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour tide</title>
+<meta name="description" content="Lift the sea with your finger and see which boats can leave.">
+<style>
+/* A few roles, everything else follows from them. */
+:root{color-scheme:light dark;--ink:light-dark(#072a35,#e8f5f6);--ground:light-dark(#cfe8ea,#07161f);--accent:light-dark(#c9301c,#ff6a52);--panel:light-dark(#ffffffe8,#0b2530e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font:400 17px/1.45 Archivo,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:ns-resize}
+main{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:max(20px,3.5vmin);pointer-events:none}
+main>*{pointer-events:auto}
+#stage{position:absolute;inset:0;pointer-events:none}
+@media(max-width:600px){#stage{position:static;flex:1}}
+h1{font-size:clamp(34px,6vw,68px);font-weight:800;line-height:1;letter-spacing:-.03em}
+h1+p{max-width:26ch;margin-top:10px;font-size:clamp(17px,1.6vw,21px)}
+.panel{align-self:flex-start;width:min(100%,400px);padding:16px 18px;border-radius:14px;background:var(--panel)}
+.panel b{font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.panel p{min-height:2.9em}
+.row{display:flex;gap:10px;margin-top:8px}
+button{flex:1;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--ink);color:var(--ground);font:inherit;font-weight:600;cursor:pointer;transition:scale .09s,opacity .2s}
+button:active{scale:.97}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+small{font-size:14px;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<main>
+  <header><h1>Harbour tide</h1><p>Lift the water and see which boats can leave.</p></header>
+  <div id="stage"></div>
+  <section class="panel">
+    <b id="metres">3.0 m</b>
+    <p id="words" aria-live="polite">Both boats can leave.</p>
+    <label><small>Height of the tide</small><input id="tide" type="range" min="0" max="100" value="60" aria-describedby="words"></label>
+    <div class="row"><button id="sound" aria-pressed="false">Sound off</button><button id="link">Copy link</button></div>
+    <small>An invented harbour.</small>
+  </section>
+</main>
+<script src="kit.js"></script>
+<script>
+{
+// ONE value (the tide) moves water, boats, wall, words, numbers and sound.
+const $ = id => document.getElementById(id), canvas = $('view'), pen = canvas.getContext('2d'); let W = 0, H = 0, stage = { top: 0, bottom: 0 }, air;
+const tide = spring(.55), BOATS = [{ name: 'dinghy', at: .28, needs: 1, long: .075, afloat: true }, { name: 'trawler', at: .68, needs: 3, long: .15, afloat: false }];
+const metres = t => mix(.3, 5.3, t); let wet = .55, sea, colours;
+const readColours = () => { const c = getComputedStyle(document.documentElement).colorScheme, dark = c === 'dark' || c !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches; colours = dark ? { sky: ['#07161f', '#123646'], far: '#0f2d3a', near: '#143b48', mud: '#1c2a26', water: ['#1d7f8c', '#07303c'], shine: '#a8f0ee', wall: '#33454a', wetWall: '#16272d', mark: '#dfeeee', hull: ['#ff6a52', '#e9eef0'] } : { sky: ['#a9d9e3', '#f3f7ea'], far: '#9cc8cb', near: '#6fa9a8', mud: '#8d7f63', water: ['#2b9aa6', '#0b5868'], shine: '#e9ffff', wall: '#b9b7ab', wetWall: '#74756c', mark: '#23363a', hull: ['#c9301c', '#fbfaf5'] }; };
+readColours(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColours(); wake(); });
+new MutationObserver(() => { readColours(); wake(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+
+const bed = () => mix(stage.top, stage.bottom, .92), high = () => (stage.bottom - stage.top) * (W < 600 ? .72 : .54), level = t => bed() - high() * (metres(t) / 5.3);   // where the sea ends, in pixels
+const wave = (x, s) => calm.matches ? 0 : Math.sin(x * .011 + s * .9) * 3.2 + Math.sin(x * .023 - s * 1.3) * 1.8 + Math.sin(x * .005 + s * .5) * 2.6;
+const area = (fill, points) => { pen.fillStyle = fill; pen.beginPath(); for (const [x, y] of points) pen.lineTo(x, y); pen.closePath(); pen.fill(); };
+const fade = (y0, y1, [a, b]) => { const g = pen.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+
+function draw(dt, s) {
+  const moves = tide.step(dt), m = Math.round(metres(tide.x) * 10) / 10, y = level(tide.x),   // the number people read is the number that decides
+     c = colours, wall = W * (W < 600 ? .8 : .72);
+  wet = Math.max(tide.x, wet - dt * .012);                                     // the touch leaves a mark: the wall stays wet for a while
+  const quay = bed() - high() * 1.12; pen.fillStyle = fade(0, bed(), c.sky); pen.fillRect(0, 0, W, H);
+  const hills = (base, tall, step, fill) => { const p = [[0, H]]; for (let x = 0; x <= W + 20; x += 20) p.push([x, base - tall * (.55 + .45 * Math.sin(x / W * step + step))]); area(fill, [...p, [W + 20, H]]); };
+  hills(quay + high() * .24, high() * .28, 5, c.far); hills(quay + high() * .32, high() * .16, 9, c.near);
+  area(c.mud, [[0, H], [0, bed() - 12], [W * .4, bed() - 4], [wall, bed() + 6], [wall, H]]);
+  // the wall, wet up to the last high water, with its painted scale
+  pen.fillStyle = c.wall; pen.fillRect(wall, quay, W, H); pen.fillStyle = c.wetWall; pen.fillRect(wall, level(wet), W, H);
+  pen.globalAlpha = .22; pen.fillStyle = c.mark; for (let k = 0, r = quay; r < H; r += 34, k++) { pen.fillRect(wall, r, W, 1.5); for (let x = wall + (k % 2 ? 40 : 84); x < W; x += 96) pen.fillRect(x, r, 1.5, 34); } pen.globalAlpha = 1;
+  pen.font = '700 16px Archivo, "Segoe UI", sans-serif'; pen.textBaseline = 'middle';
+  for (let k = 0; k <= 5; k++) { const at = bed() - high() * k / 5.3; pen.fillStyle = c.mark; pen.fillRect(wall, at - 1.5, k % 5 ? 20 : 30, 3); pen.fillText(k + ' m', wall + 38, at); }
+  // boats: on the mud they lean, afloat they ride the same waves that are drawn
+  for (const b of BOATS) {
+    const x = mix(W < 600 ? 0 : 440, wall, b.at), long = Math.max(b.long * W, b.needs > 1 ? 104 : 54), up = m >= b.needs, line = y + wave(x, s);
+    if (up !== b.afloat) { b.afloat = up; if (up && dt) air.chime(b.needs > 1 ? 392 : 587); }
+    pen.save(); pen.translate(x, up ? line + long * .05 : Math.min(bed() - long * .1, bed())); pen.rotate(up ? Math.atan2(wave(x + 40, s) - wave(x - 40, s), 80) * 1.4 : b.needs > 1 ? .1 : -.16);
+    pen.fillStyle = c.hull[1]; if (b.needs > 1) { pen.fillRect(-long * .22, -long * .36, long * .26, long * .24); pen.fillRect(-long * .02, -long * .62, long * .02, long * .5); pen.strokeStyle = c.mark; pen.lineWidth = 1.2; pen.beginPath(); pen.moveTo(-long * .01, -long * .6); pen.lineTo(long * .46, -long * .17); pen.moveTo(-long * .01, -long * .6); pen.lineTo(-long * .45, -long * .14); pen.stroke(); }
+    pen.fillStyle = c.hull[0]; pen.beginPath(); pen.moveTo(-long * .5, -long * .15); pen.quadraticCurveTo(0, -long * .07, long * .52, -long * .2); pen.quadraticCurveTo(long * .4, long * .09, long * .2, long * .1); pen.lineTo(-long * .36, long * .1); pen.closePath(); pen.fill();
+    pen.fillStyle = c.hull[1]; pen.fillRect(-long * .46, -long * .15, long * .9, long * .025); pen.restore();
+  }
+  // the sea lies in front of the boats, so their hulls shine through it
+  const top = []; for (let x = 0; x <= wall; x += 8) top.push([x, y + wave(x, s)]); top.push([wall, y + wave(wall, s)]);
+  pen.globalAlpha = .84; area(fade(y, H, c.water), [[0, H], ...top, [wall, H]]); pen.globalAlpha = 1;
+  pen.strokeStyle = c.shine; pen.lineWidth = 2.5; pen.beginPath(); for (const [x, at] of top) pen.lineTo(x, at); pen.stroke();
+  // words, numbers and sound read the same value
+  const text = m.toFixed(1) + ' m', words = m >= 3 ? 'Both boats can leave.' : m >= 1 ? 'The dinghy can leave. The trawler has to wait.' : 'Both boats sit on the mud.';
+  if ($('metres').textContent !== text) $('metres').textContent = text;
+  if ($('words').textContent !== words) $('words').textContent = words;
+  if (document.activeElement !== $('tide') || tide.how !== HAND) $('tide').value = Math.round(tide.x * 100);
+  if (air.on) sea(.05 + .16 * tide.x);
+  return moves || !calm.matches;                                               // the waves never rest, unless the visitor wants less motion
+}
+air = sound($('sound'), a => { sea = a.noise('lowpass', 420, .1); a.noise('highpass', 5200, .004); });
+surface(canvas, (w, h, r) => { W = w; H = h; canvas.width = w * r; canvas.height = h * r; pen.setTransform(r, 0, 0, r, 0, 0); stage = $('stage').getBoundingClientRect(); });   // #stage is an empty box: the layout decides where the scene belongs
+loop(draw);
+
+// Three ways to move the same value: the water itself, the slider (which also serves the keyboard), and the address.
+const lift = e => tide.set(clamp(((bed() - e.clientY) / high() * 5.3 - .3) / 5), HAND);
+drag(canvas, lift, lift);
+$('tide').oninput = e => tide.set(e.target.value / 100, HAND);
+$('link').onclick = async () => { const url = location.href.split('#')[0] + '#tide-' + Math.round(tide.to * 100); let done = true; try { await navigator.clipboard.writeText(url); } catch { done = false; } location.hash = 'tide-' + Math.round(tide.to * 100); $('link').textContent = done ? 'Copied' : 'It is in the address'; setTimeout(() => { $('link').textContent = 'Copy link'; }, 1800); };
+const asked = /^#tide-(\d{1,3})$/.exec(location.hash);
+if (asked) tide.set(clamp(asked[1] / 100)); else show([700, () => tide.set(.08)], [3200, () => tide.set(.62)]);
+}
+</script>
+</body>
+</html>
