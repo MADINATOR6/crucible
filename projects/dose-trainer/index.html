@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Medication calculation practice for nursing students</title>
-<meta name="description" content="Ten medication calculations on your phone. A wrong answer shows the slip that gives exactly your number, beside the right step. Practice numbers only.">
+<meta name="description" content="Ten medication calculations on your phone. A wrong answer shows the slip, the step that went wrong, beside the right step. Practice numbers only.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0B5A61">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B5A61'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23fff'/%3E%3Cpath d='M16 7v18' stroke='%230B5A61' stroke-width='2'/%3E%3C/svg%3E">
@@ -96,15 +96,26 @@ mark{background:var(--amber);color:var(--amber-ink);border-radius:4px;padding:0 
 .yesway .lines{border:0;padding:0}
 .go{padding:4px 16px 14px;position:sticky;bottom:0;background:var(--card)}      /* always in reach, also on a phone held sideways */
 
+.foot summary small{color:inherit;opacity:.85}
+.pen{font-size:15px;line-height:1.4;color:var(--mute)}
+.stop{border-left:4px solid var(--amber);padding-left:10px;font-size:16px;line-height:1.4}
+.sense{font-size:15px;line-height:1.42;border-top:1px solid var(--line);padding-top:9px;text-wrap:pretty}
+.sense b{font-weight:700}
+.show{border-top:1px solid var(--line)}
+.show summary{padding:9px 16px;min-height:46px;font-size:15px;color:var(--mute)}
+.show>div{padding:0 16px 14px;display:grid;gap:9px;font-size:16px;line-height:1.4}
+.show .lines{border:0;padding:0}
+
 /* the end of a round */
 .end{padding:14px 16px 16px;display:grid;gap:12px}
 .end h2{font-size:27px;line-height:1.15;letter-spacing:-.02em;font-weight:780}
 .most{border-left:5px solid var(--amber);padding:1px 0 2px 12px;display:grid;gap:3px}
 .most strong{font-size:20px;line-height:1.25;font-weight:750;letter-spacing:-.01em}
-.others{display:grid;gap:8px}
-.others .btn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-size:15px;min-height:46px;padding:6px 14px}
-.others b{font-weight:680}
-.others .btn span{font-weight:500;color:var(--mute);white-space:nowrap}
+.then p{font-size:15px;color:var(--mute)}
+.then li{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:var(--mute)}
+.then .quiet{color:var(--ink);padding:0;text-align:left}
+.end>.quiet{justify-self:start;padding:0}
+#past li{display:flex;justify-content:space-between;gap:12px;max-width:290px;padding:3px 0}
 .again{border-top:1px solid var(--line)}
 .again h3{font-size:16px;font-weight:720;padding:12px 16px 4px}
 .again .told{padding-top:0}
@@ -133,7 +144,7 @@ summary small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
   @keyframes come{from{opacity:0;transform:translateY(6px)}}
   @keyframes pop{from{transform:scale(.55)}}
 }
-@media (max-width:349px){h1{font-size:18px}.page{padding-left:8px;padding-right:8px}.ask,form,.told,.word,.go,.limit{padding-left:12px;padding-right:12px}.pack{gap:2px;padding:5px 4px}.pack i{width:19px;height:19px}.field input{width:128px}.field span{font-size:17px}.ex,.gives,.lines{font-size:15px}.steps>div{padding-left:8px}.steps>div+div{margin-left:6px}.fr>span{padding:1px 2px}.steps mark{padding:0 2px;letter-spacing:-.01em}}
+@media (max-width:349px){h1{font-size:18px}.page{padding-left:8px;padding-right:8px}.ask,form,.told,.word,.go,.limit,.show summary,.show>div{padding-left:12px;padding-right:12px}.pack{gap:2px;padding:5px 4px}.pack i{width:19px;height:19px}.field input{width:128px}.field span{font-size:17px}.ex,.gives,.lines{font-size:15px}.steps>div{padding-left:8px}.steps>div+div{margin-left:6px}.fr>span{padding:1px 2px}.steps mark{padding:0 2px;letter-spacing:-.01em}}
 /* a phone held sideways, a tablet, a desk: the strip and the words left, the label right */
 @media (min-width:640px){
   .page{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr;gap:12px 20px;padding:14px 18px 28px}
@@ -155,7 +166,7 @@ summary small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
   .card{grid-row:1/3;align-self:start}
   .ask{padding:26px 32px 6px;gap:9px}.kind{font-size:16px}.q{font-size:26px;line-height:1.34}.rule{font-size:17px}
   form{padding:12px 32px 14px;gap:16px}.field input{width:200px;height:64px;font-size:32px}.field span{font-size:21px}
-  .limit{padding:14px 32px 16px;font-size:15px}
+  .limit{padding:14px 32px 16px;font-size:15px}.show summary{padding:12px 32px;font-size:16px}.show>div{padding:0 32px 18px}.sense,.pen{font-size:16px}.stop{font-size:18px}
   .word{padding:14px 32px 16px;margin-top:16px}.word strong{font-size:27px}.word .num{font-size:36px}.word small{font-size:17px}
   .told{padding:16px 32px 20px;gap:16px}.why{font-size:18px}.ex,.gives,.lines{font-size:18px}.steps .t{font-size:17px}.steps p{font-size:16px}.steps h3{font-size:15px}
   .go{padding:4px 32px 26px}.go .btn{max-width:320px}
@@ -169,7 +180,7 @@ summary small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
 <div class="page">
   <header class="head">
     <h1>Medication calculation practice</h1>
-    <p class="lead">Get one wrong, and you see the slip that makes exactly your number.</p>
+    <p class="lead" id="lead" tabindex="-1"></p>
     <p class="count"><b id="count">Question 1 of 10</b><span id="score"></span></p>
     <ol class="pack" id="pack"></ol>
     <p class="note" id="note" role="status" hidden></p>
@@ -177,18 +188,23 @@ summary small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
   <main class="card" id="card"><noscript><p class="ask">This page needs JavaScript to make its questions.</p></noscript></main>
   <footer class="foot">
     <details><summary>How to write the numbers</summary><div>
-      <p>The unit “microgram” in full. A zero before the point: 0.5. No zero at the end: 5, not 5.0. A comma from 1,000 up. This page types and asks that way.</p>
+      <p>The unit “microgram” in full. A zero before the point: 0.5. No zero at the end: 5, not 5.0. A comma from 1,000 up. Part of a tablet in words: half a tablet. You type 0.5 here only because the field takes numbers.</p>
+      <p>A few orders here read 0.025&nbsp;mg or 2,500&nbsp;microgram, so that you practise changing units. A real order would be written differently. Doses are best given “preferably as whole numbers”, so 25&nbsp;microgram; and 2.5&nbsp;mg is easier to read than 2,500&nbsp;microgram.</p>
       <p>You may type 0.5, .5 or 0,5. A comma before exactly three digits, as in 1,500, counts as one thousand five hundred.</p></div></details>
-    <details><summary>The nine slips it looks for</summary><div><dl id="fams"></dl>
+    <details id="rounds" hidden><summary><span>Your last rounds of ten<small id="scores"></small></span></summary><div><ol id="past"></ol><p>Kept on this device only.</p><button class="quiet" type="button" id="wipe">Clear these scores</button></div></details>
+    <details><summary>The ten kinds of slip it looks for</summary><div><p>A slip is one step that went wrong while the rest was right.</p><dl id="fams"></dl>
       <p>The list is this page’s own: ways these sums usually go wrong, worked backwards. It is not from a study. If your number fits none, the page says so.</p></div></details>
     <details id="from"><summary>Where this comes from</summary><div>
       <p>All read on 23 December 2026:</p>
-      <p><a href="https://www.safetyandquality.gov.au/sites/default/files/resources/attachments/recommendations-for-safe-use-of-medicines-terminology.pdf" rel="noreferrer">Australian Commission on Safety and Quality in Health Care</a>, Recommendations for safe use of medicines terminology, November 2024: microgram in full, “Use a leading zero in front of a decimal point for a dose less than 1”, “Do not use trailing zeros”, commas from 1,000.</p>
+      <p><a href="https://www.safetyandquality.gov.au/sites/default/files/resources/attachments/recommendations-for-safe-use-of-medicines-terminology.pdf" rel="noreferrer">Australian Commission on Safety and Quality in Health Care</a>, Recommendations for safe use of medicines terminology, November 2024: microgram in full, doses “preferably as whole numbers”, a zero before the point and “Do not use trailing zeros” (Principle 11), “half” in words, not 0.5 or ½ (Principle 13), commas from 1,000 (Principle 16).</p>
       <p><a href="https://lor.usq.edu.au/usq/file/d7126477-43e3-402f-a988-e61a3dbe28ec/1/IVCalculation%20_2018.pdf" rel="noreferrer">University of Southern Queensland</a>, Intravenous Infusion Calculations, 2018: two standard giving sets, 20 and 60 drops in 1&nbsp;mL.</p>
       <p><a href="https://learninglab.rmit.edu.au/nursing/flow-rate-formula/drop-factor-converting-between-millilitres-and-drops/" rel="noreferrer">RMIT University Learning Lab</a>, Drop factor: 20 drops per mL for adults, 60 for children’s infusions.</p>
-      <p><a href="https://students.flinders.edu.au/content/dam/student/slss/numeracy/drug-calcs.pdf" rel="noreferrer">Flinders University</a>, Drug Calculations, 2022: the formulas for volume, drops per minute and time.</p>
+      <p><a href="https://students.flinders.edu.au/content/dam/student/slss/numeracy/drug-calcs.pdf" rel="noreferrer">Flinders University</a>, Drug Calculations, 2022: the formulas, and the advice to estimate first and to ask at the end whether the answer comes close.</p>
+      <p><a href="https://www.canberrahealthservices.act.gov.au/__data/assets/word_doc/0006/2595471/High-Risk-Medicines-Management-North-Canberra-Hospital-NCH.docx" rel="noreferrer">Canberra Health Services</a>, North Canberra Hospital, High Risk Medicines Management, 2024: “if more than 3 tablets or vials required then QUESTION the dose”. This page asks you to stop already at the second ampoule. That is its own advice, not a rule.</p>
+      <p>Also this page’s own: 60-drop sets only up to 60&nbsp;mL per hour, and the numbers in all questions.</p>
       <p>Rounding differs: an <a href="https://learninglab.rmit.edu.au/sites/default/files/NursingCalculations_FlowDripDripRateVolume.pdf" rel="noreferrer">RMIT worksheet from 2012</a> writes 83.3 drops as 84. This page rounds to the nearest, so 83. Ask which rule your test uses.</p>
-      <p>One file, no tracking, no account. Your round stays in this browser.</p></div></details>
+      <p>Not covered here, though a test may ask it: mg per hour into mL per hour, doses in units, powder that is mixed first.</p>
+      <p>One file, no tracking, no account. Your round and your last five scores stay in this browser.</p></div></details>
     <button class="quiet" type="button" id="fresh">Start a new round</button>
   </footer>
 </div>
@@ -204,13 +220,16 @@ const rnd = (x, p) => cl(Math.floor(cl(x * P(p)) + .5) / P(p));
 const dec = x => { let p = 0; while (p < 9 && cut(x, p) !== cl(x)) p++; return p; };
 const fmt = x => { const [i, f] = cl(x).toFixed(9).replace(/\.?0+$/, '').split('.'); return i.replace(/\B(?=(\d{3})+$)/g, ',') + (f ? '.' + f : ''); };
 const long = x => { let p = 3; while (p < 8 && cut(x, p) * P(p) < 100) p++; return dec(x) <= Math.max(4, p) ? fmt(x) : fmt(cut(x, p)) + '…'; };
-const u = (x, unit) => fmt(x) + NB + (x === 1 ? unit.replace(/^(hour|minute|tablet|drop)s/, '$1') : unit);
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five'];
+/* a number with its unit; halves of a tablet in words, as the Commission's Principle 13 asks */
+const u = (x, unit) => unit === 'tablets' && x % 1 === .5 && x < 6 ? (x < 1 ? 'half a tablet' : `${COUNT[x - .5]} and a half tablets`) : fmt(x) + (unit ? NB + (x === 1 ? unit.replace(/^(hour|minute|second|tablet|drop|lot)s/, '$1') : unit) : '');
 const fr = (a, b) => `[${a}|${b}]`, hi = x => `{${x}}`;                 // [top|bottom] is a fraction, {x} the spot to look at
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 
 const FAMS = {
   flip:   ['Fraction upside down', 'What you need goes on top, what you have goes below.'],
+  mult:   ['Multiply or divide', 'Tablets and mL: divide by what one holds. Body weight: multiply by the kg.'],
   units:  ['Units and the decimal point', 'Make the units the same first. Each step (g, mg, microgram) is 1,000: three places.'],
   time:   ['Minutes and hours', 'Look at the unit of the answer: is it for a minute or for an hour?'],
   weight: ['Weight left out', '“Per kg” always wants the kilograms.'],
@@ -224,147 +243,201 @@ const KINDS = { conv: 'Unit conversion', tabs: 'Tablets', liquid: 'Liquid medici
 const PLACES = ['', 'Round to one decimal place if needed.', 'Round to two decimal places if needed.'];
 const DOSES = [.2, .25, .3, .4, .5, .6, .75, .8, 1, 1.2, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10, 12, 12.5, 15, 16, 18, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75, 80, 90, 100, 110, 120, 125, 140, 150, 160, 175, 180, 200, 225, 240, 250, 275, 300, 320, 350, 375, 400, 450, 500, 550, 600, 625, 700, 750, 800, 900, 1000, 1200, 1250, 1500];
 
-/* order and stock in one unit or in two: what stands in the text, and what the slip of the step of 1,000 makes of it */
+/* A slip: id, kind of slip, x the exact number it gives, title, why, the wrong step a, the right step b, and un: the unit that the wrong step really gives.
+   un is left out when it is the unit of the answer; '' when the step gives no sensible unit, then only the number is shown. */
+
+/* pairs in two units as a chart would have them: 1.2 g from 400 mg, 300 microgram from 1 mg */
+const GRAMS = [1000, 1200, 1250, 1500], MICROS = [.2, .25, .3, .4, .5, .6, .75, .8];
+/* order and stock in one unit or in two. An order like 0.025 mg or 2,500 microgram is written differently on a chart, so only one in ten of them stays, for practice */
 function order(r, amount, unit, mix) {                                  // amount in the unit of the stock
-  if (!mix || (unit === 'mg' && amount > 5 && amount < 100)) return { od: amount, ou: unit };     // nobody writes 30,000 microgram
   const up = unit === 'microgram' || amount >= 100 ? { ou: unit === 'mg' ? 'g' : 'mg', f: 1000 } : { ou: 'microgram', f: .001 };
-  return { od: cl(amount / up.f), ou: up.ou, f: up.f, note: `${u(cl(amount / up.f), up.ou)} = ${u(amount, unit)}` };
+  const o = !mix || (unit === 'mg' && amount > 5 && amount < 100) ? { od: amount, ou: unit } : { od: cl(amount / up.f), ou: up.ou, f: up.f, note: `${u(cl(amount / up.f), up.ou)} = ${u(amount, unit)}` };
+  return (o.od < 1 || (o.ou === 'microgram' && o.od >= 1000)) && r() > .1 ? null : o;
 }
-const lots = (o, amount, stock, unit, tail, A, V) => {                    // the slips every "need over have" sum shares
-  const full = (top, low) => fr(top, low) + tail, need = u(amount, unit), have = u(stock, unit), s = [];
-  s.push({ id: 'flip', fam: 'flip', x: cl(stock * V / amount), t: 'The fraction is upside down', w: `You need ${need}, so it goes on top. You have ${have}, so it goes below.`, a: hi(fr(have, need)) + tail, b: hi(fr(need, have)) + tail });
+const lots = (o, amount, stock, unit, tail, A, V) => {                                                 // the slips that every need-over-have sum has
+  const need = u(amount, unit), have = u(stock, unit), full = (a, b) => fr(a, b) + tail;
+  const s = [{ id: 'flip', fam: 'flip', x: cl(stock * V / amount), t: 'The fraction is upside down', w: `You need ${need}, so it goes on top. You have ${have}, so it goes below.`, a: hi(fr(have, need)) + tail, b: hi(fr(need, have)) + tail, ...(tail ? {} : { un: '' }) }];
   if (o.f) {
     const wrong = o.f > 1 ? cl(amount / 10) : cl(amount * 10);
-    s.push({ id: 'raw', fam: 'units', x: cl(A / o.f), t: `${o.ou} and ${unit} went in together`, w: `Make them the same first: ${o.note}.`, a: full(hi(u(o.od, o.ou)), have), b: full(hi(need), have) });
+    s.push({ id: 'raw', fam: 'units', x: cl(A / o.f), t: `${o.ou} and ${unit} went in together`, w: `Make them the same first: ${o.note}.`, a: full(hi(u(o.od, o.ou)), have), b: full(hi(need), have), un: '' });
     s.push({ id: 'hundred', fam: 'units', x: cl(o.f > 1 ? A / 10 : A * 10), t: `From ${o.ou} to ${unit} is 1,000, not 100`, w: `${o.note}: the point moves three places.`, a: full(hi(u(wrong, unit)), have), b: full(hi(need), have) });
   }
   return s;
 };
+const early = (id, x, short, full, before, after) => ({ id, fam: 'round', x: cl(x), t: 'Rounded too early', w: `Keep ${long(full)} in the calculator and round only at the end.`, a: before + hi(fmt(short)) + after, b: before + hi(long(full)) + after });
+/* every way to round one number in the middle of a sum; to(short) is what then comes out */
+const earlies = (id, full, places, to, before, after) => places.map(d => [d, rnd(full, d)]).filter(([, s], i, all) => s > 0 && s !== cl(full) && all.findIndex(z => z[1] === s) === i).map(([d, s]) => early(id + d, to(s), s, full, before, after));
+
+/* "about a third of": x as a part or a multiple, for the line that asks whether the answer makes sense */
+const PARTS = [[.1, 'a tenth of'], [.125, 'an eighth of'], [1 / 6, 'a sixth of'], [.2, 'a fifth of'], [.25, 'a quarter of'], [1 / 3, 'a third of'], [.5, 'half of'], [2 / 3, 'two thirds of'], [.75, 'three quarters of'], [1.5, 'one and a half times'], [2, 'twice'], [2.5, 'two and a half times'], [3, 'three times'], [4, 'four times'], [5, 'five times']];
+const part = x => {
+  if (x < .09) return 'less than a tenth of';
+  const [v, name] = PARTS.reduce((a, b) => Math.abs(Math.log(x / b[0])) < Math.abs(Math.log(x / a[0])) ? b : a), off = Math.abs(x / v - 1);
+  return off < 1e-9 ? name : off <= .12 ? 'about ' + name : x > .8 && x < 1 ? 'a little less than' : x > 1 && x < 1.4 ? 'a little more than' : x > v ? 'more than ' + name : 'less than ' + name;
+};
+/* the same dose rule for a round weight close by */
+const byWeight = (kg, per, unit) => { let m = Math.max(10, Math.round(kg / 10) * 10); if (m === kg) m = kg > 10 ? kg - 10 : 20; const near = Math.abs(kg / m - 1) <= .15 ? 'a little ' : ''; return `${u(m, 'kg')} would need ${dec(m * per) ? 'about ' : ''}${u(rnd(m * per, unit === 'mg' ? 2 : 0), unit)}. ${u(kg, 'kg')} is ${near}${kg > m ? 'more' : 'less'}, so expect ${near}${kg > m ? 'more' : 'less'}.`; };
+
 function volume(r, S, V, D, unit, mix, text, min, max) {
-  const E = cl(D / S * V), p = E < 1 ? 2 : 1, o = order(r, D, unit, mix), ratio = D / S, tail = ' × ' + u(V, 'mL'), key = fr(u(D, unit), u(S, unit));
-  if (E < min || E > max || (mix && dec(o.od) > 3) || ratio === 1) return null;
-  const exact = dec(E) <= p; if (!exact && r() < .55) return null;
-  const s = lots(o, D, S, unit, tail, E, V);
-  if (V !== 1) {
-    s.push({ id: 'novol', fam: 'volume', x: cl(ratio), t: `The ${u(V, 'mL')} is missing`, w: `The fraction says how many lots. One lot is ${u(V, 'mL')}.`, a: key, b: key + hi(tail.trim()) });
-    s.push({ id: 'divvol', fam: 'volume', x: cl(ratio / V), t: 'Divided by the volume', w: `One lot is ${u(V, 'mL')}, so the lots are multiplied by it.`, a: key + hi('÷ ' + u(V, 'mL')), b: key + hi(tail.trim()) });
-  }
-  for (const d of [1, 2]) if (rnd(ratio, d) !== cl(ratio) && rnd(ratio, d) > 0) s.push(early(rnd(ratio, d) * V, rnd(ratio, d), ratio, tail, 'early' + d));
-  const way = [o.note, V === 1 ? key + tail + ' = @' : `${key} = ${long(ratio)}`, V === 1 ? '' : long(ratio) + tail + ' = @'].filter(Boolean);
-  return { text: text(u(o.od, o.ou), `${u(S, unit)} in ${u(V, 'mL')}`), rule: PLACES[p], unit: 'mL', p, E, key: key + tail, way, slips: s, n: { S, V, D } };
+  const E = cl(D / S * V), p = E < 1 ? 2 : 1, o = order(r, D, unit, mix), ratio = D / S, vol = u(V, 'mL'), tail = ' × ' + vol, need = u(D, unit), have = u(S, unit), key = fr(need, have), one = S / V;
+  if (!o || E < min || E > max || (mix && dec(o.od) > 3) || ratio === 1) return null;
+  const exact = dec(E) <= p; if (!exact && r() < .4) return null;
+  const s = lots(o, D, S, unit, tail, E, V), strength = V === 1 ? have : dec(one) <= 2 ? `${u(one, unit + ' per mL')}` : fr(have, vol);
+  s.push({ id: 'mult', fam: 'mult', x: cl(D * one), t: 'Multiplied instead of divided', w: `Each mL holds ${dec(one) <= 2 ? '' : 'about '}${u(rnd(one, 2), unit)}. How often does that fit into ${need}? Divide.`, a: `${need} ${hi('×')} ${strength}`, b: `${need} ${hi('÷')} ${strength}`, un: '' });
+  if (V !== 1) s.push(
+    { id: 'novol', fam: 'volume', x: cl(ratio), t: `The ${vol} is missing`, w: `The fraction says how many lots. One lot is ${vol}.`, a: key, b: key + ' ' + hi(tail.trim()), un: 'lots' },
+    { id: 'divvol', fam: 'mult', x: cl(ratio / V), t: 'Divided by the volume', w: `One lot is ${vol}, so the lots are multiplied by it.`, a: key + ' ' + hi('÷ ' + vol), b: key + ' ' + hi(tail.trim()), un: '' });
+  s.push({ id: 'ordvol', fam: 'mult', x: cl(D * V), t: 'The strength is missing', w: `The label says ${have} in ${vol}, so divide by the ${have}.`, a: need + tail, b: fr(need, hi(have)) + tail, un: '' });
+  s.push(...earlies('early', ratio, [1, 2, 0], x => x * V, '', tail));
+  if (V !== 1) s.push(...earlies('earlys', one, [0, 1], x => D / x, need + ' ÷ ', ' ' + unit + ' per mL'), ...earlies('earlyv', V / S, [2, 1], x => D * x, need + ' × ', ' mL per ' + unit));
+  const way = [o.note, V === 1 ? key + tail + ' = @' : `${key} = ${long(ratio)}`, V === 1 ? '' : long(ratio) + tail + ' = @'].filter(Boolean), like = part(ratio);
+  return { text: text(u(o.od, o.ou), `${have} in ${vol}`), rule: PLACES[p], unit: 'mL', p, E, key: key + tail, way, slips: s, sense: `${need} is ${like} ${have}, so expect ${like} ${vol}.`, n: { S, V, D } };
 }
-const early = (x, short, full, tail, id) => ({ id, fam: 'round', x: cl(x), t: 'Rounded too early', w: `Keep ${long(full)} in the calculator and round only at the end.`, a: hi(fmt(short)) + tail, b: hi(long(full)) + tail });
 
 const BUILD = {
   conv(r) {
     const [big, small, list] = pick(r, [['g', 'mg'], ['mg', 'microgram'], ['L', 'mL', [50, 100, 250, 300, 500, 600, 750, 1200, 1250, 1500, 1750, 2400, 2500]]]);
     const sm = pick(r, list || [25, 50, 60, 75, 80, 100, 125, 150, 200, 250, 300, 350, 375, 400, 450, 500, 600, 625, 750, 800, 1200, 1250, 1500, 1750, 2250, 2500, 3500, 4500]), bg = cl(sm / 1000), down = r() < .5;
     const from = down ? bg : sm, fu = down ? big : small, unit = down ? small : big, E = down ? sm : bg, f = fmt(from), right = down ? '× 1,000' : '÷ 1,000', g = k => (down ? '× ' : '÷ ') + fmt(k);
-    const places = (id, k, word) => ({ id, fam: 'units', x: cl(down ? bg * k : sm / k), t: `The point moved ${word}, not three`, w: `From ${big} to ${small} is a step of 1,000: three places.`, a: f + ' ' + hi(g(k)), b: f + ' ' + hi(right) });
-    return { text: `Convert **${u(from, fu)}** to ${unit}.`, rule: 'No rounding.', unit, p: dec(E), E, key: f + ' ' + right, way: [`${u(1, big)} = ${u(1000, small)}`, `${f} ${right} = @`], n: { from, down },
-      slips: [{ id: 'back', fam: 'units', x: cl(down ? bg / 1000 : sm * 1000), t: down ? 'Divided instead of multiplied' : 'Multiplied instead of divided', w: `${down ? small : big} is the ${down ? 'smaller' : 'bigger'} unit, so the number gets ${down ? 'bigger' : 'smaller'}.`, a: f + ' ' + hi(down ? '÷ 1,000' : '× 1,000'), b: f + ' ' + hi(right) },
+    const places = (id, k, word) => ({ id, fam: 'units', x: cl(down ? bg * k : sm / k), t: `The point moved ${word}, not three`, w: `From ${big} to ${small} is a step of 1,000: three places.`, a: f + ' ' + hi(g(k)), b: f + ' ' + hi(right), un: '' });
+    return { text: `Convert **${u(from, fu)}** to ${unit}.`, rule: 'No rounding.', unit, p: dec(E), E, key: f + ' ' + right, way: [`${u(1, big)} = ${u(1000, small)}`, `${f} ${right} = @`], n: { from, down }, sense: `${unit} is the ${down ? 'smaller' : 'bigger'} unit, so the number must be ${down ? 'bigger' : 'smaller'} than ${f}.`,
+      slips: [{ id: 'back', fam: 'units', x: cl(down ? bg / 1000 : sm * 1000), t: down ? 'Divided instead of multiplied' : 'Multiplied instead of divided', w: `${down ? small : big} is the ${down ? 'smaller' : 'bigger'} unit, so the number gets ${down ? 'bigger' : 'smaller'}.`, a: f + ' ' + hi(down ? '÷ 1,000' : '× 1,000'), b: f + ' ' + hi(right), un: '' },
         places('one', 10, 'one place'), places('hundred', 100, 'two places'), places('four', 10000, 'four places')] };
   },
   tabs(r) {
-    const unit = r() < .3 ? 'microgram' : 'mg', mix = r() < .75, st = pick(r, unit === 'mg' ? [.5, 1, 2, 5, 10, 20, 25, 40, 50, 80, 100, 150, 200, 250, 300, 400, 500] : [25, 50, 100, 200, 250, 400, 500]), E = pick(r, [.5, 1.5, 1.5, 2, 2.5, 3]), D = cl(st * E), o = order(r, D, unit, mix);
-    if (D > 1500 || dec(o.od) > 3) return null;
-    const key = fr(u(D, unit), u(st, unit));
-    return { text: `The order is **${u(o.od, o.ou)}**. The tablets are **${u(st, unit)}** each. How many tablets do you give?`, rule: 'No rounding. Tablets can be halved.', unit: E === .5 ? 'tablet' : 'tablets', p: 1, E, key, way: [o.note, key + ' = @'].filter(Boolean), slips: lots(o, D, st, unit, '', E, 1), n: { st, D } };
+    let unit = r() < .3 ? 'microgram' : 'mg', mix = r() < .6, st = pick(r, unit === 'mg' ? [.5, 1, 2, 5, 10, 20, 25, 40, 50, 80, 100, 150, 200, 250, 300, 400, 500] : [25, 50, 100, 200, 250, 400, 500]), E = pick(r, [.5, 1.5, 1.5, 2, 2.5, 3]);
+    if (r() < .35) [unit, st, E, mix] = [...pick(r, [['mg', 400, 2.5], ['mg', 400, 3], ['mg', 500, 2], ['mg', 500, 2.5], ['mg', 500, 3], ['mg', 600, 2], ['mg', .5, .5], ['mg', .5, 1.5], ['mg', 1, .5], ['microgram', 400, 2.5], ['microgram', 400, 3], ['microgram', 500, 2], ['microgram', 500, 2.5], ['microgram', 500, 3]]), true];
+    const D = cl(st * E), o = order(r, D, unit, mix);
+    if (!o || D > 1500 || dec(o.od) > 3) return null;
+    const need = u(D, unit), have = u(st, unit), key = fr(need, have), n = Math.floor(E), hold = k => `${COUNT[k]} tablet${k > 1 ? 's hold' : ' holds'} ${u(cl(k * st), unit)}`, cap = s => s[0].toUpperCase() + s.slice(1);
+    return { text: `The order is **${u(o.od, o.ou)}**. The tablets are **${have}** each. How many tablets do you give?`, rule: 'Tablets can be halved: type 0.5 for half.', unit: 'tablets', p: 1, E, key, way: [o.note, key + ' = @'].filter(Boolean), n: { st, D },
+      sense: E < 1 ? `One tablet holds ${have}. The order is half of that.` : E % 1 ? `${cap(hold(n))}, ${hold(n + 1).replace(/ tablets?/, '')}. The order lies halfway.` : `${cap(hold(n))}, and that is the order.`,
+      slips: [...lots(o, D, st, unit, '', E, 1), { id: 'mult', fam: 'mult', x: cl(D * st), t: 'Multiplied instead of divided', w: `How often does ${have} fit into ${need}? That is a division.`, a: `${need} ${hi('×')} ${have}`, b: `${need} ${hi('÷')} ${have}`, un: '' }] };
   },
   liquid(r) {
-    return volume(r, pick(r, [20, 25, 40, 50, 100, 120, 125, 150, 160, 200, 250, 400, 500]), pick(r, [5, 5, 5, 10]), pick(r, DOSES), 'mg', r() < .6, (a, b) => `The order is **${a}**. The bottle says **${b}**. How many mL do you give?`, 1, 25);
+    const two = r(), [S, D] = two < .3 ? [pick(r, [125, 200, 250, 400, 500]), pick(r, GRAMS)] : two < .5 ? [pick(r, [1, 2]), pick(r, MICROS)] : [pick(r, [20, 25, 40, 50, 100, 120, 125, 150, 160, 200, 250, 400, 500]), pick(r, DOSES)];
+    return volume(r, S, pick(r, [5, 5, 5, 10]), D, 'mg', two < .5 || r() < .5, (a, b) => `The order is **${a}**. The bottle says **${b}**. How many mL do you give?`, 1, 25);
   },
   inject(r) {
-    return volume(r, pick(r, [1, 2, 4, 5, 10, 20, 25, 40, 50, 60, 75, 80, 100, 120, 150, 200, 250, 300, 400, 500]), pick(r, [1, 2, 2, 4, 5, 10]), pick(r, DOSES), 'mg', r() < .6, (a, b) => `The order is **${a}**. The ampoule holds **${b}**. How many mL do you draw up?`, .2, 5);
+    const two = r() < .3, S = pick(r, two ? [1, 2, 4] : [1, 2, 4, 5, 10, 20, 25, 40, 50, 60, 75, 80, 100, 120, 150, 200, 250, 300, 400, 500]), D = pick(r, two ? MICROS : DOSES), n = Math.ceil(cl(D / S)); if (n > 3 || (n > 1 && r() < .6)) return null;
+    const q = volume(r, S, pick(r, [1, 2, 2, 4, 5, 10]), D, 'mg', two || r() < .5, (a, b) => `The order is **${a}**. The ampoule holds **${b}**. How many mL do you draw up?`, .2, 5);
+    if (q && n > 1) q.stop = `This takes ${COUNT[n]} ampoules. More than one is a reason to stop and check the order and your sum. (This page’s own advice.)`;
+    return q;
   },
   kgdose(r) {
     const child = r() < .5, kg = child ? 8 + Math.floor(r() * 30) : 45 + Math.floor(r() * 56), who = child ? 'The child weighs' : 'The patient weighs', KG = u(kg, 'kg');
     if (r() < .5) {
       const per = pick(r, child ? [1.5, 2, 2.5, 4, 5, 7.5, 10, 12, 15, 20] : [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]), E = cl(per * kg), a = u(per, 'mg'); if (dec(E) || E > 1500 || per === kg) return null;
-      return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: `${a} × ${KG}`, way: [`${a} × ${KG} = @`], n: { per, kg }, slips: [
-        { id: 'nokg', fam: 'weight', x: per, t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a, b: a + ' ' + hi('× ' + KG) },
-        { id: 'kgdiv', fam: 'weight', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a}`, b: `${KG} ${hi('×')} ${a}` },
-        { id: 'divkg', fam: 'weight', x: cl(per / kg), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${a} ${hi('÷')} ${KG}`, b: `${a} ${hi('×')} ${KG}` }] };
+      return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: `${a} × ${KG}`, way: [`${a} × ${KG} = @`], n: { per, kg }, sense: byWeight(kg, per, 'mg'), slips: [
+        { id: 'nokg', fam: 'weight', x: per, t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: a + ' per kg', b: a + ' ' + hi('× ' + KG), un: 'mg per kg' },
+        { id: 'kgdiv', fam: 'mult', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a}`, b: `${KG} ${hi('×')} ${a}`, un: '' },
+        { id: 'divkg', fam: 'mult', x: cl(per / kg), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${a} ${hi('÷')} ${KG}`, b: `${a} ${hi('×')} ${KG}`, un: '' }] };
     }
     const per = pick(r, [2, 4, 5, 10, 15, 20, 25, 40, 50, 100]), all = per * kg, E = cl(all / 1000), a = u(per, 'microgram'), sum = `${per} × ${kg}`; if (dec(E) > 2 || E < .1) return null;
-    return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding. The answer is in mg.', unit: 'mg', p: 2, E, key: sum + ' ÷ 1,000', way: [`${per} × ${KG} = ${u(all, 'microgram')}`, `${u(all, 'microgram')} ÷ 1,000 = @`], n: { per, kg }, slips: [
-      { id: 'raw', fam: 'units', x: all, t: 'That is microgram, not mg', w: `1,000 microgram make 1${NB}mg, so divide by 1,000.`, a: sum, b: sum + ' ' + hi('÷ 1,000') },
-      { id: 'hundred', fam: 'units', x: cl(all / 100), t: 'From microgram to mg is 1,000, not 100', w: 'The point moves three places.', a: sum + ' ' + hi('÷ 100'), b: sum + ' ' + hi('÷ 1,000') },
-      { id: 'back', fam: 'units', x: all * 1000, t: 'Multiplied instead of divided by 1,000', w: 'mg is the bigger unit, so the number gets smaller.', a: sum + ' ' + hi('× 1,000'), b: sum + ' ' + hi('÷ 1,000') },
-      { id: 'nokg', fam: 'weight', x: cl(per / 1000), t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: `${per} ÷ 1,000`, b: `${per} ${hi('× ' + kg)} ÷ 1,000` }] };
+    return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding. The answer is in mg.', unit: 'mg', p: 2, E, key: sum + ' ÷ 1,000', way: [`${u(per, 'microgram')} × ${KG} = ${u(all, 'microgram')}`, `${fmt(all)} ÷ 1,000 = @`], n: { per, kg }, sense: byWeight(kg, cl(per / 1000), 'mg'), slips: [
+      { id: 'raw', fam: 'units', x: all, t: 'That is microgram, not mg', w: `1,000 microgram make 1${NB}mg, so divide by 1,000.`, a: sum, b: sum + ' ' + hi('÷ 1,000'), un: 'microgram' },
+      { id: 'hundred', fam: 'units', x: cl(all / 100), t: 'From microgram to mg is 1,000, not 100', w: 'The point moves three places.', a: sum + ' ' + hi('÷ 100'), b: sum + ' ' + hi('÷ 1,000'), un: '' },
+      { id: 'back', fam: 'units', x: all * 1000, t: 'Multiplied instead of divided by 1,000', w: 'mg is the bigger unit, so the number gets smaller.', a: sum + ' ' + hi('× 1,000'), b: sum + ' ' + hi('÷ 1,000'), un: '' },
+      { id: 'nokg', fam: 'weight', x: cl(per / 1000), t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: `${per} ÷ 1,000`, b: `${per} ${hi('× ' + kg)} ÷ 1,000`, un: 'mg per kg' },
+      { id: 'bare', fam: 'weight', x: per, t: 'That is the order for one kg', w: `There are ${KG}, and the answer is in mg.`, a: a + ' per kg', b: `${per} ${hi(`× ${kg} ÷ 1,000`)}`, un: 'microgram per kg' },
+      { id: 'kgdiv', fam: 'mult', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a}`, b: `${kg} ${hi('×')} ${per} ÷ 1,000`, un: '' },
+      { id: 'divkg', fam: 'mult', x: cl(per / kg / 1000), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${per} ${hi('÷ ' + kg)} ÷ 1,000`, b: `${per} ${hi('× ' + kg)} ÷ 1,000`, un: '' }] };
   },
   kgday(r) {
     const child = r() < .7, kg = child ? 6 + Math.floor(r() * 30) : 45 + Math.floor(r() * 46), per = pick(r, child ? [10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 80, 90, 100] : [10, 15, 20, 25, 30, 40]), hours = r() < .5, h = pick(r, [12, 8, 6, 6, 4]), n = 24 / h, day = per * kg, E = day / n;
     if (dec(E) || E < 20 || E > 1000 || kg === h) return null;
     const a = u(per, 'mg'), KG = u(kg, 'kg'), sum = `${per} × ${kg}`;
     const slips = [
-      { id: 'whole', fam: 'split', x: day, t: 'That is the whole day', w: `The day’s ${u(day, 'mg')} are shared between ${n} doses.`, a: sum, b: sum + ' ' + hi('÷ ' + n) },
-      { id: 'times', fam: 'split', x: day * n, t: `Multiplied by the ${n} doses`, w: `The day’s ${u(day, 'mg')} are shared between ${n} doses, so divide.`, a: sum + ' ' + hi('× ' + n), b: sum + ' ' + hi('÷ ' + n) },
-      { id: 'nokg', fam: 'weight', x: cl(per / n), t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: `${per} ÷ ${n}`, b: `${per} ${hi('× ' + kg)} ÷ ${n}` }];
-    if (hours) slips.push({ id: 'hours', fam: 'split', x: cl(day / h), t: 'Divided by the hours, not the doses', w: `Every ${h} hours makes 24 ÷ ${h} = ${n} doses a day.`, a: sum + ' ' + hi('÷ ' + h), b: sum + ' ' + hi('÷ ' + n) });
-    return { text: `The order is **${a} per kg per day**, ${hours ? `one dose **every ${h}${NB}hours**` : `in **${n} equal doses**`}. The ${child ? 'child' : 'patient'} weighs **${KG}**. How many mg is each dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: sum + ' ÷ ' + n, slips, n: { per, kg, n },
+      { id: 'whole', fam: 'split', x: day, t: 'That is the whole day', w: `The day’s ${u(day, 'mg')} are shared between ${n} doses.`, a: sum, b: sum + ' ' + hi('÷ ' + n), un: 'mg per day' },
+      { id: 'times', fam: 'split', x: day * n, t: `Multiplied by the ${n} doses`, w: `The day’s ${u(day, 'mg')} are shared between ${n} doses, so divide.`, a: sum + ' ' + hi('× ' + n), b: sum + ' ' + hi('÷ ' + n), un: '' },
+      { id: 'nokg', fam: 'weight', x: cl(per / n), t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: `${per} ÷ ${n}`, b: `${per} ${hi('× ' + kg)} ÷ ${n}`, un: 'mg per kg' },
+      { id: 'bare', fam: 'weight', x: per, t: 'That is the order for one kg', w: `There are ${KG}, and the day has ${n} doses.`, a: `${a} per kg`, b: `${per} ${hi(`× ${kg} ÷ ${n}`)}`, un: 'mg per kg' },
+      ...earlies('early', per / n, [1, 2, 0], x => x * kg, '', ` × ${kg}`)];
+    if (hours) slips.push({ id: 'hours', fam: 'split', x: cl(day / h), t: 'Divided by the hours, not the doses', w: `Every ${h} hours makes 24 ÷ ${h} = ${n} doses a day.`, a: sum + ' ' + hi('÷ ' + h), b: sum + ' ' + hi('÷ ' + n), un: '' });
+    return { text: `The order is **${a} per kg per day**, ${hours ? `one dose **every ${h}${NB}hours**` : `in **${n} equal doses**`}. The ${child ? 'child' : 'patient'} weighs **${KG}**. How many mg is each dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: sum + ' ÷ ' + n, slips, n: { per, kg, n }, sense: byWeight(kg, per / n, 'mg a dose'),
       way: [`${a} × ${KG} = ${u(day, 'mg')} a day`, hours ? `24 hours ÷ ${h} = ${n} doses a day` : '', `${u(day, 'mg')} ÷ ${n} = @`].filter(Boolean) };
   },
   rate(r) {
     if (r() < .5) {
       const litre = r() < .5, V = pick(r, litre ? [500, 1000, 1500, 2000] : [250, 500, 600, 750, 1000]), h = pick(r, [2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24]), E = cl(V / h), mL = u(V, 'mL'), H = u(h, 'hours'); if (E < 20 || E > 250) return null;
+      const other = [1, 2, 4, 5, 10, 20].filter(k => k !== h && V % k === 0).reduce((a, b) => Math.abs(Math.log(b / h)) < Math.abs(Math.log(a / h)) ? b : a);
       const slips = [
-        { id: 'flip', fam: 'flip', x: cl(h / V), t: 'The fraction is upside down', w: 'mL per hour: the mL go on top, the hours below.', a: hi(fr(H, mL)), b: hi(fr(mL, H)) },
-        { id: 'permin', fam: 'time', x: cl(V / h / 60), t: 'That is mL per minute', w: 'The question asks for one hour, so divide by the hours only.', a: fr(mL, `${h} ${hi('× 60 minutes')}`), b: fr(mL, hi(H)) }];
-      if (litre) slips.push({ id: 'raw', fam: 'units', x: cl(V / 1000 / h), t: 'That is L per hour, not mL', w: `Litres to mL first: ${u(V / 1000, 'L')} = ${mL}.`, a: fr(hi(u(V / 1000, 'L')), H), b: fr(hi(mL), H) },
+        { id: 'flip', fam: 'flip', x: cl(h / V), t: 'The fraction is upside down', w: 'mL per hour: the mL go on top, the hours below.', a: hi(fr(H, mL)), b: hi(fr(mL, H)), un: 'hours per mL' },
+        { id: 'mult', fam: 'mult', x: V * h, t: 'Multiplied instead of divided', w: 'mL per hour: the mL are shared out over the hours. Divide.', a: `${mL} ${hi('×')} ${H}`, b: `${mL} ${hi('÷')} ${H}`, un: '' },
+        { id: 'whole', fam: 'time', x: V, t: 'That is the whole volume', w: `It runs over ${H}. The question asks for one hour.`, a: mL, b: `${mL} ${hi('÷ ' + H)}`, un: 'mL' },
+        { id: 'permin', fam: 'time', x: cl(V / h / 60), t: 'That is mL per minute', w: 'The question asks for one hour, so divide by the hours only.', a: fr(mL, `${h} ${hi('× 60 minutes')}`), b: fr(mL, hi(H)), un: 'mL per minute' }];
+      if (litre) slips.push({ id: 'raw', fam: 'units', x: cl(V / 1000 / h), t: 'That is L per hour, not mL', w: `Litres to mL first: ${u(V / 1000, 'L')} = ${mL}.`, a: fr(hi(u(V / 1000, 'L')), H), b: fr(hi(mL), H), un: 'L per hour' },
         { id: 'hundred', fam: 'units', x: cl(V / 10 / h), t: 'From L to mL is 1,000, not 100', w: `${u(V / 1000, 'L')} = ${mL}: the point moves three places.`, a: fr(hi(u(V / 10, 'mL')), H), b: fr(hi(mL), H) });
-      return { text: `**${litre ? u(V / 1000, 'L') : mL}** runs in over **${H}** on a pump. How many mL per hour?`, rule: 'Round to a whole number if needed.', unit: 'mL per hour', p: 0, E, key: fr(mL, H), way: [litre ? `${u(V / 1000, 'L')} = ${mL}` : '', fr(mL, H) + ' = @'].filter(Boolean), slips, n: { V, m: h * 60 } };
+      return { text: `**${litre ? u(V / 1000, 'L') : mL}** runs in over **${H}** on a pump. How many mL per hour?`, rule: 'Round to a whole number if needed.', unit: 'mL per hour', p: 0, E, key: fr(mL, H), way: [litre ? `${u(V / 1000, 'L')} = ${mL}` : '', fr(mL, H) + ' = @'].filter(Boolean), slips, n: { V, m: h * 60 },
+        sense: `In ${u(other, 'hours')} it would be ${u(V / other, 'mL per hour')}. ${H} is ${h > other ? 'longer, so expect less' : 'shorter, so expect more'}.` };
     }
     const V = pick(r, [30, 50, 60, 80, 100, 150, 200, 250]), m = pick(r, [15, 20, 30, 40, 45, 50, 90]), h = m / 60, E = cl(V / h), mL = u(V, 'mL'), M = u(m, 'minutes'); if (E < 20 || E > 400) return null;
     const key = fr(mL, M), hr = x => fmt(x) + NB + 'hours', slips = [
-      { id: 'permin', fam: 'time', x: cl(V / m), t: 'That is mL per minute', w: 'An hour has 60 minutes, so 60 times as much.', a: key, b: key + ' ' + hi('× 60') },
-      { id: 'timesh', fam: 'time', x: cl(V * h), t: 'Multiplied by the time', w: `${M} are ${long(h)} hours. mL per hour means divided by the hours.`, a: `${mL} ${hi('×')} ${long(h)}`, b: `${mL} ${hi('÷')} ${long(h)}` },
+      { id: 'permin', fam: 'time', x: cl(V / m), t: 'That is mL per minute', w: 'An hour has 60 minutes, so 60 times as much.', a: key, b: key + ' ' + hi('× 60'), un: 'mL per minute' },
+      { id: 'whole', fam: 'time', x: V, t: 'That is the whole volume', w: `It runs over ${M}. The question asks for one hour.`, a: mL, b: `${mL} ${hi(`÷ ${m} × 60`)}`, un: 'mL' },
+      { id: 'mult', fam: 'mult', x: cl(V * h), t: 'Multiplied by the time', w: `${M} are ${long(h)} hours. mL per hour means divided by the hours.`, a: `${mL} ${hi('×')} ${long(h)}`, b: `${mL} ${hi('÷')} ${long(h)}`, un: '' },
+      { id: 'multm', fam: 'mult', x: V * m, t: 'Multiplied by the minutes', w: `Divide by ${m} for one minute, then × 60 for one hour.`, a: `${mL} ${hi('× ' + m)}`, b: `${mL} ${hi(`÷ ${m} × 60`)}`, un: '' },
       { id: 'asdec', fam: 'time', x: cl(V / (m / 100)), t: `${M} are not ${fmt(m / 100)} hours`, w: `An hour has 60 minutes, not 100, so it is ${m} ÷ 60.`, a: fr(mL, hi(hr(m / 100))), b: fr(mL, hi(long(h) + NB + 'hours')) },
-      { id: 'flip', fam: 'flip', x: cl(m / V * 60), t: 'The fraction is upside down', w: 'mL per hour: the mL go on top, the time below.', a: hi(fr(M, mL)) + ' × 60', b: hi(key) + ' × 60' }];
-    for (const d of [1, 2]) if (rnd(h, d) !== cl(h)) slips.push({ id: 'early' + d, fam: 'round', x: cl(V / rnd(h, d)), t: 'Rounded too early', w: `Keep all of ${m} ÷ 60 in the calculator and round only at the end.`, a: fr(mL, hi(hr(rnd(h, d)))), b: fr(mL, hi(long(h) + NB + 'hours')) });
-    return { text: `**${mL}** runs in over **${M}** on a pump. How many mL per hour?`, rule: 'Round to a whole number if needed.', unit: 'mL per hour', p: 0, E, key: key + ' × 60', way: [`${key} = ${long(V / m)} mL a minute`, `${long(V / m)} × 60 = @`], slips, n: { V, m } };
+      { id: 'flip', fam: 'flip', x: cl(m / V * 60), t: 'The fraction is upside down', w: 'mL per hour: the mL go on top, the time below.', a: hi(fr(M, mL)) + ' × 60', b: hi(key) + ' × 60', un: 'seconds per mL' },
+      ...(m > 60 ? [m % 60 / 100 + Math.floor(m / 60)] : []).map(c => ({ id: 'clock', fam: 'time', x: cl(V / c), t: `${M} are not ${fmt(c)} hours`, w: `${M} are 1 hour and ${m % 60} minutes. As a decimal it is ${m} ÷ 60.`, a: fr(mL, hi(hr(c))), b: fr(mL, hi(long(h) + NB + 'hours')) })),
+      ...earlies('early', V / m, [1, 2, 0], x => x * 60, '', ' × 60'), ...earlies('earlyh', h, [1, 2], x => V / x, mL + ' ÷ ', NB + 'hours')];
+    const k = 60 / m;
+    return { text: `**${mL}** runs in over **${M}** on a pump. How many mL per hour?`, rule: 'Round to a whole number if needed.', unit: 'mL per hour', p: 0, E, key: key + ' × 60', way: [`${key} = ${long(V / m)} mL a minute`, `${long(V / m)} × 60 = @`], slips, n: { V, m },
+      sense: k > 1 ? `${M} is less than an hour. In a full hour more than ${mL} would run in, so expect more than ${V}.` : `${M} is more than an hour. In one hour less than ${mL} runs in, so expect less than ${V}.` };
   },
   drops20: r => drops(r, 20), drops60: r => drops(r, 60),
   left(r) {
     const form = pick(r, [0, 0, 1, 2]), cutx = (B, now, g, R, mul) => ({ id: 'wholebag', fam: 'left', x: cl(B / R * mul), t: 'The whole bag was counted', w: `${u(g, 'mL')} ${form === 1 ? 'is' : 'has'} already ${form === 1 ? 'gone' : 'gone in'}. Only ${now} is left.` });
+    const inmL = (B, g, now, L, b) => ({ id: 'mlleft', fam: 'left', x: now, t: 'That is the mL left, not the time', w: `${L} is still in the bag. Divide it by the mL per hour.`, a: `${u(B, 'mL')} − ${u(g, 'mL')}`, b, un: 'mL' });
+    const sense = (B, R, k, unit) => `The whole bag would take ${dec(B / R * k) ? 'about ' : ''}${u(rnd(B / R * k, k > 1 ? 0 : 1), unit)}. Some has gone in, so expect less.`;
     if (form === 2) {
       const B = pick(r, [50, 100, 150, 250]), R = pick(r, [50, 60, 75, 80, 100, 120, 150, 200, 300]), now = 5 * (1 + Math.floor(r() * (B / 5 - 1))), g = B - now, E = cl(now / R * 60); if (dec(E) || E < 6 || E > 57 || g < 10 || now % 10 && g % 10) return null;
       const L = u(now, 'mL'), low = u(R, 'mL per hour'), hrs = now / R, ex = top => fr(top, low);
-      return { text: `A **${u(B, 'mL')}** bag runs at **${low}**. **${u(g, 'mL')}** has gone in. How many minutes are left?`, rule: 'No rounding.', unit: 'minutes', p: 0, E, key: ex(L) + ' × 60', way: [`${u(B, 'mL')} − ${u(g, 'mL')} = ${L} left`, `${ex(L)} = ${long(hrs)} hours`, `${long(hrs)} × 60 minutes = @`], n: { B, R, g }, slips: [
+      return { text: `A **${u(B, 'mL')}** bag runs at **${low}**. **${u(g, 'mL')}** has gone in. How many minutes are left?`, rule: 'No rounding.', unit: 'minutes', p: 0, E, key: ex(L) + ' × 60', way: [`${u(B, 'mL')} − ${u(g, 'mL')} = ${L} left`, `${ex(L)} = ${long(hrs)} hours`, `${long(hrs)} × 60 minutes = @`], n: { B, R, g }, sense: sense(B, R, 60, 'minutes'), slips: [
         { ...cutx(B, L, g, R, 60), a: ex(hi(u(B, 'mL'))) + ' × 60', b: ex(hi(L)) + ' × 60' },
         { id: 'gone', fam: 'left', x: cl(g / R * 60), t: 'That is how long it has run', w: `${u(g, 'mL')} has gone in. ${L} is still to come.`, a: ex(hi(u(g, 'mL'))) + ' × 60', b: ex(hi(L)) + ' × 60' },
-        { id: 'inhours', fam: 'time', x: cl(hrs), t: 'That is hours, not minutes', w: `${long(hrs)} of an hour, and an hour has 60 minutes.`, a: ex(L), b: ex(L) + ' ' + hi('× 60') },
-        { id: 'asdec', fam: 'time', x: cl(hrs * 100), t: `${long(hrs)} hours are not ${long(hrs * 100)} minutes`, w: 'An hour has 60 minutes, not 100.', a: `${long(hrs)} ${hi('× 100')}`, b: `${long(hrs)} ${hi('× 60')}` },
-        { id: 'flip', fam: 'flip', x: cl(R / now * 60), t: 'The fraction is upside down', w: 'What is left goes on top, the rate below.', a: hi(fr(low, L)) + ' × 60', b: hi(ex(L)) + ' × 60' }] };
+        inmL(B, g, now, L, hi(ex(L)) + ' × 60'),
+        { id: 'inhours', fam: 'time', x: cl(hrs), t: 'That is hours, not minutes', w: `${long(hrs)} of an hour, and an hour has 60 minutes.`, a: ex(L), b: ex(L) + ' ' + hi('× 60'), un: 'hours' },
+        { id: 'asdec', fam: 'time', x: cl(hrs * 100), t: `${long(hrs)} hours are not ${long(hrs * 100)} minutes`, w: 'An hour has 60 minutes, not 100.', a: `${long(hrs)} ${hi('× 100')}`, b: `${long(hrs)} ${hi('× 60')}`, un: '' },
+        { id: 'flip', fam: 'flip', x: cl(R / now * 60), t: 'The fraction is upside down', w: 'What is left goes on top, the rate below.', a: hi(fr(low, L)) + ' × 60', b: hi(ex(L)) + ' × 60', un: '' },
+        { id: 'flipraw', fam: 'flip', x: cl(R / now), t: 'The fraction is upside down', w: 'What is left goes on top, the rate below. That gives hours, so × 60.', a: hi(fr(low, L)), b: hi(ex(L)) + ' × 60', un: '' },
+        ...earlies('early', hrs, [1, 2], x => x * 60, '', ' × 60')] };
     }
     const B = pick(r, [500, 1000]), R = pick(r, [40, 50, 60, 75, 80, 100, 120, 125, 150, 160, 200]), ran = 1 + Math.floor(r() * 8), E = form === 1 ? cl(B / R - ran) : pick(r, [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 7.5, 8]), now = cl(E * R), g = B - now;
     if (E < .5 || E > 12 || dec(E * 4) || g < 50 || g % 5) return null;
     const L = u(now, 'mL'), low = u(R, 'mL per hour'), ex = top => fr(top, low), whole = Math.floor(E), part = cl((E - whole) * 60), slips = [
       { ...cutx(B, L, g, R, 1), a: ex(hi(u(B, 'mL'))), b: ex(hi(L)) },
-      { id: 'inmin', fam: 'time', x: cl(E * 60), t: 'That is minutes, not hours', w: 'mL divided by mL per hour gives hours already.', a: ex(L) + ' ' + hi('× 60'), b: ex(L) },
-      { id: 'flip', fam: 'flip', x: cl(R / now), t: 'The fraction is upside down', w: 'What is left goes on top, the rate below.', a: hi(fr(low, L)), b: hi(ex(L)) }];
-    if (form === 0) slips.push({ id: 'gone', fam: 'left', x: cl(g / R), t: 'That is how long it has run', w: `${u(g, 'mL')} has gone in. ${L} is still to come.`, a: ex(hi(u(g, 'mL'))), b: ex(hi(L)) });
+      inmL(B, g, now, L, hi(ex(L))),
+      { id: 'inmin', fam: 'time', x: cl(E * 60), t: 'That is minutes, not hours', w: 'mL divided by mL per hour gives hours already.', a: ex(L) + ' ' + hi('× 60'), b: ex(L), un: 'minutes' },
+      { id: 'mult', fam: 'mult', x: cl(now * R), t: 'Multiplied by the rate', w: `How often does ${u(R, 'mL')} fit into ${L}? That is a division.`, a: `${L} ${hi('×')} ${low}`, b: `${L} ${hi('÷')} ${low}`, un: '' },
+      { id: 'flip', fam: 'flip', x: cl(R / now), t: 'The fraction is upside down', w: 'What is left goes on top, the rate below.', a: hi(fr(low, L)), b: hi(ex(L)), un: '' },
+      form === 0 ? { id: 'gone', fam: 'left', x: cl(g / R), t: 'That is how long it has run', w: `${u(g, 'mL')} has gone in. ${L} is still to come.`, a: ex(hi(u(g, 'mL'))), b: ex(hi(L)) }
+        : { id: 'gone', fam: 'left', x: ran, t: 'That is how long it has run', w: `${L} is still in the bag. How long does that take?`, a: u(ran, 'hours'), b: hi(ex(L)) }];
     if (part) slips.push({ id: 'clock', fam: 'time', x: cl(whole + part / 100), t: 'Minutes written as a decimal', w: `${whole ? u(whole, 'hours') + ' ' : ''}${part} minutes are ${fmt(E)} hours: ${part} of 60 is ${fmt(cl(part / 60))}.`, a: `${whole}${hi('.' + part)}${NB}hours`, b: `${whole}${hi('.' + fmt(cl(part / 60)).slice(2))}${NB}hours` });
-    return { text: `A **${u(B, 'mL')}** bag runs at **${low}**. ${form === 1 ? `It has run for **${u(ran, 'hours')}**` : `**${u(g, 'mL')}** has gone in`}. How many hours are left?`, rule: 'No rounding. Half an hour is 0.5.', unit: 'hours', p: 2, E, key: ex(L), slips, n: { B, R, g },
+    return { text: `A **${u(B, 'mL')}** bag runs at **${low}**. ${form === 1 ? `It has run for **${u(ran, 'hours')}**` : `**${u(g, 'mL')}** has gone in`}. How many hours are left?`, rule: 'No rounding. Type half an hour as 0.5.', unit: 'hours', p: 2, E, key: ex(L), slips, n: { B, R, g }, sense: sense(B, R, 1, 'hours'),
       way: [form === 1 ? `${R} mL × ${u(ran, 'hours')} = ${u(g, 'mL')} gone` : '', `${u(B, 'mL')} − ${u(g, 'mL')} = ${L} left`, `${ex(L)} = @`].filter(Boolean) };
   }
 };
+/* a 60-drop set is for small or slow volumes: at most 60 mL per hour here */
 function drops(r, f) {
-  const short = r() < .3, litre = !short && f === 20 && r() < .4, V = pick(r, short ? [20, 30, 50, 60, 80, 100] : litre ? [500, 1000, 1500] : f === 20 ? [250, 300, 400, 500, 600, 750, 800, 1000] : [50, 80, 100, 120, 150, 180, 200, 240, 250, 300, 400, 500, 600]), h = pick(r, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]), m = short ? pick(r, [20, 30, 40, 45, 50]) : h * 60, E = cl(V * f / m), o = 80 - f;
-  if (E < 10 || E > (f === 20 ? 84 : 125)) return null;
-  const mL = u(V, 'mL'), T = short ? u(m, 'minutes') : `${h} × 60 minutes`, top = `${mL} × ${f}`, ex = (a, b) => fr(a, b), per = V / m, all = V * f;
+  const short = r() < .3, litre = !short && f === 20 && r() < .4, V = pick(r, short ? (f === 60 ? [20, 25, 30, 40] : [20, 30, 50, 60, 80, 100]) : litre ? [500, 1000, 1500] : f === 20 ? [250, 300, 400, 500, 600, 750, 800, 1000] : [40, 50, 60, 80, 90, 100, 120, 150, 180, 200, 240, 250, 300]), h = pick(r, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]), m = short ? pick(r, [20, 30, 40, 45, 50]) : h * 60, E = cl(V * f / m), o = 80 - f;
+  if (E < 10 || E > (f === 20 ? 84 : 60)) return null;
+  const mL = u(V, 'mL'), M = u(m, 'minutes'), T = short ? M : `${h} × 60 minutes`, top = `${mL} × ${f}`, per = V / m, all = V * f, drop = u(all, 'drops'), ph = V / m * 60;
   const slips = [
-    { id: 'factor', fam: 'drop', x: cl(V * o / m), t: `Worked with ${o} drops per mL`, w: `This giving set makes ${f} drops per mL.`, a: ex(`${mL} × ${hi(o)}`, T), b: ex(`${mL} × ${hi(f)}`, T) },
-    { id: 'nofactor', fam: 'drop', x: cl(per), t: 'That is mL per minute, not drops', w: `Every mL makes ${f} drops, so multiply by ${f}.`, a: ex(mL, T), b: ex(`${mL} ${hi('× ' + f)}`, T) },
-    { id: 'mlhour', fam: 'drop', x: cl(per * 60), t: 'Stopped at mL per hour', w: `From there: × ${f} drops, ÷ 60 minutes.`, a: ex(mL, hi(short ? `${m} ÷ 60 hours` : u(h, 'hours'))), b: ex(top, T) },
-    { id: 'flip', fam: 'flip', x: cl(m / all), t: 'The fraction is upside down', w: 'Drops per minute: the drops go on top, the minutes below.', a: hi(ex(T, top)), b: hi(ex(top, T)) }];
-  if (short) slips.push({ id: 'again60', fam: 'time', x: cl(all / m / 60), t: 'The minutes were turned into minutes again', w: `${u(m, 'minutes')} are minutes already. No 60 is needed.`, a: ex(top, `${m} ${hi('× 60')}`), b: ex(top, hi(T)) });
-  slips.push({ id: 'perhour', fam: 'time', x: cl(all / m * 60), t: 'That is drops per hour', w: short ? `Divide by the ${u(m, 'minutes')} as they are.` : `${u(h, 'hours')} are ${u(m, 'minutes')}. Divide by the minutes.`, a: ex(top, short ? hi(`${m} ÷ 60 hours`) : hi(u(h, 'hours'))), b: ex(top, hi(T)) });
-  if (litre) slips.push({ id: 'raw', fam: 'units', x: cl(E / 1000), t: 'Litres went in instead of mL', w: `First ${u(V / 1000, 'L')} = ${mL}.`, a: ex(`${hi(u(V / 1000, 'L'))} × ${f}`, T), b: ex(`${hi(mL)} × ${f}`, T) },
-    { id: 'hundred', fam: 'units', x: cl(E / 10), t: 'From L to mL is 1,000, not 100', w: `${u(V / 1000, 'L')} = ${mL}: the point moves three places.`, a: ex(`${hi(u(V / 10, 'mL'))} × ${f}`, T), b: ex(`${hi(mL)} × ${f}`, T) });
-  for (const d of [1, 0]) if (rnd(per, d) !== cl(per) && rnd(per, d) > 0 && (d || rnd(per, 0) !== rnd(per, 1))) slips.push(early(rnd(per, d) * f, rnd(per, d), per, ' × ' + f, 'early' + d));
-  return { text: `**${litre ? u(V / 1000, 'L') : mL}** runs in over **${short ? u(m, 'minutes') : u(h, 'hours')}**. The giving set makes **${f}${NB}drops per${NB}mL**. How many drops per minute?`, rule: 'Round to the nearest whole drop.', unit: 'drops per minute', p: 0, E, key: ex(top, T), slips, n: { V, m, f },
-    way: [short ? '' : litre ? `${mL} in ${u(m, 'minutes')}` : `${u(h, 'hours')} = ${u(m, 'minutes')}`, `${top} = ${u(all, 'drops')}`, (short ? ex(u(all, 'drops'), u(m, 'minutes')) : ex(fmt(all), fmt(m))) + ' = @'].filter(Boolean) };
+    { id: 'factor', fam: 'drop', x: cl(V * o / m), t: `Worked with ${o} drops per mL`, w: `This giving set makes ${f} drops per mL.`, a: fr(`${mL} × ${hi(o)}`, T), b: fr(`${mL} × ${hi(f)}`, T) },
+    { id: 'nofactor', fam: 'drop', x: cl(per), t: 'That is mL per minute, not drops', w: `Every mL makes ${f} drops, so multiply by ${f}.`, a: fr(mL, T), b: fr(`${mL} ${hi('× ' + f)}`, T), un: 'mL per minute' },
+    { id: 'mlhour', fam: 'drop', x: cl(per * 60), t: 'Stopped at mL per hour', w: `From there: × ${f} drops, ÷ 60 minutes.`, a: short ? fr(mL, M) + ' ' + hi('× 60') : fr(mL, hi(u(h, 'hours'))), b: fr(top, T), un: 'mL per hour' },
+    { id: 'divdrop', fam: 'mult', x: cl(per / f), t: 'Divided by the drop factor', w: `One mL makes ${f} drops, so there are more drops than mL. Multiply.`, a: fr(mL, T) + ' ' + hi('÷ ' + f), b: fr(mL, T) + ' ' + hi('× ' + f), un: '' },
+    { id: 'flip', fam: 'flip', x: cl(m / all), t: 'The fraction is upside down', w: 'Drops per minute: the drops go on top, the minutes below.', a: hi(fr(M, drop)), b: hi(fr(drop, M)), un: 'minutes per drop' }];
+  if (f === 20) slips.push({ id: 'divhour', fam: 'mult', x: cl(ph / f), t: 'mL per hour, divided by the drop factor', w: `One mL makes ${f} drops, so × ${f}. And an hour has 60 minutes, so ÷ 60.`, a: `${fmt(ph) === long(ph) ? u(ph, 'mL per hour') : long(ph) + ' mL per hour'} ${hi('÷ ' + f)}`, b: `${fmt(ph) === long(ph) ? u(ph, 'mL per hour') : long(ph) + ' mL per hour'} ${hi(`× ${f} ÷ 60`)}`, un: '' });
+  if (short) slips.push({ id: 'again60', fam: 'time', x: cl(all / m / 60), t: 'The minutes were turned into seconds', w: `${M} are minutes already. No 60 is needed.`, a: fr(drop, `${m} ${hi('× 60 seconds')}`), b: fr(drop, hi(M)), un: 'drops per second' });
+  slips.push({ id: 'perhour', fam: 'time', x: cl(all / m * 60), t: 'That is drops per hour', w: short ? `Divide by the ${M} as they are.` : `${u(h, 'hours')} are ${M}. Divide by the minutes.`, a: short ? fr(drop, M) + ' ' + hi('× 60') : fr(drop, hi(u(h, 'hours'))), b: fr(drop, hi(M)), un: 'drops per hour' });
+  if (litre) slips.push({ id: 'raw', fam: 'units', x: cl(E / 1000), t: 'Litres went in instead of mL', w: `First ${u(V / 1000, 'L')} = ${mL}.`, a: fr(`${hi(u(V / 1000, 'L'))} × ${f}`, T), b: fr(`${hi(mL)} × ${f}`, T), un: '' },
+    { id: 'hundred', fam: 'units', x: cl(E / 10), t: 'From L to mL is 1,000, not 100', w: `${u(V / 1000, 'L')} = ${mL}: the point moves three places.`, a: fr(`${hi(u(V / 10, 'mL'))} × ${f}`, T), b: fr(`${hi(mL)} × ${f}`, T) });
+  slips.push(...earlies('early', per, [1, 2, 0], x => x * f, '', ' × ' + f), ...earlies('earlyh', ph, [0], x => x * f / 60, '', ` × ${f} ÷ 60`));
+  return { text: `**${litre ? u(V / 1000, 'L') : mL}** runs in over **${short ? M : u(h, 'hours')}**. The giving set makes **${f}${NB}drops per${NB}mL**. How many drops per minute?`, rule: 'Round to the nearest whole drop.', unit: 'drops per minute', p: 0, E, key: fr(top, T), slips, n: { V, m, f },
+    way: [short ? '' : litre ? `${mL} in ${M}` : `${u(h, 'hours')} = ${M}`, `${top} = ${drop}`, (short ? fr(drop, M) : fr(fmt(all), fmt(m))) + ' = @'].filter(Boolean),
+    sense: `${mL} in ${short ? M : u(h, 'hours')} is ${dec(ph) ? 'about ' : ''}${u(rnd(ph, 0), 'mL per hour')}. With ${f} drops per mL, drops per minute is ${f === 60 ? 'the same number' : 'a third of that number'}.` };
 }
 
 /* does this typed number come out of this slip? Rounded or cut off as the student may have done it, but never coarser than the question asks (1 for 1.0 is as fine) */
@@ -373,11 +446,11 @@ const typed = v => ({ v, d: dec(v) });
 function finish(q, kind, seed) {
   const { E, p } = q, A = q.A = rnd(E, p), dA = dec(A), off = cl(E * P(p)) % 1;
   if (!(A > 0) || (cl(E) !== A && Math.abs(off - .5) < .03)) return null;            // nobody should argue about a half
-  const say = x => u(x, x === .5 && q.unit === 'tablets' ? 'tablet' : q.unit), one = p === 1 ? 'one decimal place' : p === 2 ? 'two decimal places' : 'a whole number';
-  if (!q.slips.some(s => s.id === 'hundred')) q.slips.push(
-    { id: 'big', fam: 'units', weak: 1, x: cl(E * 10), t: 'The point is one place off', w: 'The digits are right, but the number is ten times too big.', a: hi(long(E * 10)), b: hi(long(E)) },
-    { id: 'little', fam: 'units', weak: 1, x: cl(E / 10), t: 'The point is one place off', w: 'The digits are right, but the number is ten times too small.', a: hi(long(E / 10)), b: hi(long(E)) });
-  const R = (id, x, t, w, m, weak) => q.slips.push({ id, fam: 'round', x, t, w, m, weak, a: `${long(E)} to ${hi(fmt(x))}`, b: `${long(E)} to ${hi(fmt(A))}` });
+  const say = x => u(x, q.unit), one = p === 1 ? 'one decimal place' : p === 2 ? 'two decimal places' : 'a whole number';
+  if (!q.slips.some(s => s.id === 'hundred')) for (const [id, k, sign, word] of [['big', 10, '×', 'big'], ['little', .1, '÷', 'small']])
+    q.slips.push({ id, fam: 'units', weak: 1, x: cl(E * k), t: 'The point is one place off', w: `The digits are right, but the number is ten times too ${word}.`, a: `${long(E)} ${hi(sign + ' 10')}`, b: hi(long(E)) });
+  /* the rounding slips know their number only when it is typed, so their step is written then: a is filled in by judge */
+  const R = (id, x, t, w, m, weak) => q.slips.push({ id, fam: 'round', x, t, w, m, weak, a: `${long(E)} to ${hi('@')}`, b: cl(E) === A ? hi(fmt(A)) : `${long(E)} to ${hi(fmt(A))}` });
   if (cl(E) !== A) {
     const c = cut(E, p), up = cl(c + 1 / P(p)); let more = p + 1; while (rnd(E, more) === A) more++;
     const next = 'The next digit decides: 5 or more goes up, less than 5 stays.';
@@ -386,9 +459,12 @@ function finish(q, kind, seed) {
     R('more', rnd(E, more), 'Not rounded as the question asks', `The question wants ${one}.`, t => t.d > p && (t.v === rnd(E, t.d) || t.v === cut(E, t.d)));
   }
   if (dA && (rnd(E, dA - 1) || kind === 'tabs')) { const less = rnd(E, dA - 1) || 1; R('less', less, 'Rounded too far', kind === 'tabs' ? 'These tablets can be halved.' : /^No/.test(q.rule) ? 'The question says no rounding.' : `The question wants ${one}.`, t => dec(t.v) < dA && [rnd(E, dec(t.v)), cut(E, dec(t.v)), cl(cut(E, dec(t.v)) + 1 / P(dec(t.v)))].includes(t.v), 1); }
-  q.slips = q.slips.filter(s => { let d = p; while (d < 9 && rnd(s.x, d) !== s.x && rnd(s.x, d) * P(d) < 10) d++; s.shown = s.m ? s.x : rnd(s.x, d); return s.x !== A && s.shown !== A && s.shown > 0; });
-  for (const a of q.slips) for (const b of q.slips) if (a !== b && hit(b, typed(a.shown), q) && !(a.fam === 'drop' && b.fam === 'drop')) return null;      // one number, one slip; only 60 drops per mL and mL per hour always meet
-  return Object.assign(q, { kind, seed, name: KINDS[kind], say, answer: say(A), way: q.way.map(l => l.replace('@', cl(E) === A ? `**${say(A)}**` : `${long(E)}, so **${q.unit.length < 9 ? say(A) : fmt(A)}**`)) });
+  q.slips = q.slips.filter(s => { let d = p; while (d < 9 && rnd(s.x, d) !== s.x && (rnd(s.x, d) === A || rnd(s.x, d) * P(d) < 10)) d++; s.shown = s.m ? s.x : rnd(s.x, d); if (!s.m && rnd(s.x, p) === A) s.weak = 1; return s.x !== A && s.shown !== A && s.shown > 0; });
+  /* one number, one slip, as far as it goes. Rounding meets other slips by nature, and 60 drops per mL always meets mL per hour: then the page names all that fit */
+  const plain = q.slips.filter(s => s.fam !== 'round' && !s.weak);
+  for (const a of plain) for (const b of plain) if (a !== b && hit(b, typed(a.shown), q) && !(a.fam === 'drop' && b.fam === 'drop')) return null;
+  const last = q.unit.length < 9 ? say(A) : fmt(A);
+  return Object.assign(q, { kind, seed, name: KINDS[kind], say, answer: say(A), way: q.way.map(l => l.replace('@', cl(E) !== A ? `${long(E)}, so **${last}**` : kind === 'tabs' && A % 1 ? `${fmt(A)}, so **${last}**` : `**${say(A)}**`)) });
 }
 function make(kind, seed) {
   const r = rng(seed); let q = null;
@@ -404,11 +480,13 @@ function parse(raw) {
   if (s.length > 20 || !/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   return { v: cl(+s), d: (s.split('.')[1] || '').length, bare: s[0] === '.', tail: /\.\d*0$/.test(s), comma };
 }
+/* the verdict. Every slip that fits comes back with its step and what that step gives (made), in words that can be worked out again */
 function judge(q, raw) {
   const t = parse(raw); if (!t) return null;
-  const right = t.v === q.A;
-  return { right, typed: t, slips: right ? [] : q.slips.filter(s => hit(s, t, q)),
-    note: !right ? '' : t.bare ? `On a chart write ${fmt(q.A)}, with a zero before the point.` : t.tail ? `On a chart write ${fmt(q.A)}, with no zero at the end.` : t.comma ? `On a chart write ${fmt(q.A)}, with a point.` : '' };
+  const right = t.v === q.A, n = fmt(t.v), gives = (x, v, unit) => cl(x) === v ? `gives **${u(v, unit)}**` : `gives ${long(x)}, ${v === rnd(x, dec(v)) || v === rnd(x, t.d) || v === rnd(x, q.p) ? 'so' : 'cut to'} **${u(v, unit)}**`;
+  const slips = right ? [] : q.slips.filter(s => hit(s, t, q)).map(s => ({ ...s, t: s.id === 'less' && t.v > rnd(q.E, dec(t.v)) ? 'Rounded up, and too far' : s.t, a: s.a.replace('@', n), made: gives(s.m ? t.v : s.x, t.v, s.un ?? q.unit) }));
+  const write = t.bare && t.v ? `Write a zero before the point: ${n}, not ${n.slice(1)}.` : t.tail ? `Write no zero at the end: ${n}.` : t.comma ? `Write it with a point: ${n}.` : '';
+  return { right, typed: t, slips, good: gives(q.E, q.A, q.unit), note: right && q.unit === 'tablets' && q.A % 1 ? `On a chart write it in words: ${q.answer}.` : write };
 }
 return { FAMS, KINDS, make, judge, parse, fmt, long, trains };
 })();
@@ -417,7 +495,7 @@ return { FAMS, KINDS, make, judge, parse, fmt, long, trains };
 <script>
 (() => {
 'use strict';
-const { FAMS, KINDS, make, judge, parse, fmt, long, trains } = window.dose, $ = id => document.getElementById(id), KEY = 'dose-trainer-1', NB = '\u00a0', kinds = Object.keys(KINDS);
+const { FAMS, KINDS, make, judge, parse, fmt, trains } = window.dose, $ = id => document.getElementById(id), KEY = 'dose-trainer-2', NB = '\u00a0', kinds = Object.keys(KINDS);
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== '' && k != null)); return e; };
 const button = (cls, text, act) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = act; return b; };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, seed = () => Math.floor(Math.random() * 4294967296);
@@ -438,32 +516,52 @@ function rich(text) {
   read(box, ''); return box;
 }
 
-/* ---- the round: only kinds, numbers and what was typed are kept; questions and verdicts are worked out again from them ---- */
-let S, Q = [], before = null, keeps = true, told = '';
+/* ---- the round: only kinds, numbers and what was typed are kept; questions and verdicts are worked out again from them ----
+   fam is what a drill trains: a kind of slip ('flip'), or a kind of question ('k:liquid') when no slip could be named. todo: the weak kinds that still wait. */
+let S, Q = [], before = null, keeps = true, told = '', past = [], wiped = null;
 const mix = list => { list = [...list]; for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+const weak = f => typeof f === 'string' && (Object.hasOwn(FAMS, f) || (f.startsWith('k:') && f !== 'k:drops60' && Object.hasOwn(KINDS, f.slice(2)))), sum = f => f.startsWith('k:') ? f.slice(2) : '';
+const nameOf = f => sum(f) ? KINDS[sum(f)] : FAMS[f][0], tipOf = f => sum(f) ? 'Write down every line, with its unit.' : FAMS[f][1];
 function ten() {
   const first = Math.random() < .5 ? 'tabs' : 'liquid', d = mix(['drops20', 'drops60']), rest = mix(kinds.filter(k => k !== first && k !== d[1]));
   if (rest[rest.length - 1] === d[0]) rest.reverse();                                 // the two drop questions do not follow each other
-  return round('ten', '', [first, ...rest, d[1]].map(k => [k, seed()]));
+  return round('ten', '', [first, ...rest, d[1]].map(k => [k, seed()]), []);
 }
-const round = (mode, fam, qs) => ({ v: 1, mode, fam, qs, a: qs.map(() => null), i: 0, draft: '' });
-function five(fam, from) {                                                              // from: the kinds to take, when no slip was found
-  const able = mix(from || kinds), qs = [], seen = new Set();
+const round = (mode, fam, qs, todo) => ({ v: 2, mode, fam, qs, a: qs.map(() => null), i: 0, draft: '', todo });
+function five(fam, list) {                                                              // the others on the list wait until this one is done
+  const able = mix(sum(fam) === 'drops20' ? ['drops20', 'drops60'] : sum(fam) ? [sum(fam)] : kinds), qs = [], seen = new Set();
   for (let n = 0; qs.length < 5 && n < 20000; n++) {
     const k = able[(qs.length + Math.floor(n / 40)) % able.length], s = seed(), q = make(k, s);
-    if ((from || trains(q, fam)) && !seen.has(q.text)) { seen.add(q.text); qs.push([k, s]); }
+    if ((sum(fam) || trains(q, fam)) && !seen.has(q.text)) { seen.add(q.text); qs.push([k, s]); }
   }
-  return round('five', fam || '', qs);
+  return round('five', fam, qs, list.filter(f => f !== fam));
 }
 function sound(s) {                                                                     // what comes out of storage is trusted with nothing
-  if (!s || s.v !== 1 || !['ten', 'five'].includes(s.mode) || !(s.fam === '' || Object.hasOwn(FAMS, s.fam)) || !Array.isArray(s.qs) || s.qs.length !== (s.mode === 'ten' ? 10 : 5) || !Array.isArray(s.a) || s.a.length !== s.qs.length) throw 0;
+  if (!s || s.v !== 2 || !(s.mode === 'ten' ? s.fam === '' : s.mode === 'five' && weak(s.fam)) || !Array.isArray(s.qs) || s.qs.length !== (s.mode === 'ten' ? 10 : 5) || !Array.isArray(s.a) || s.a.length !== s.qs.length) throw 0;
   for (const q of s.qs) if (!Array.isArray(q) || !Object.hasOwn(KINDS, q[0]) || !Number.isInteger(q[1]) || q[1] < 0 || q[1] > 4294967295) throw 0;
   if (!Number.isInteger(s.i) || s.i < 0 || s.i > s.qs.length) throw 0;
   s.a.forEach((a, n) => { if (!(a === null ? n >= s.i : a === '?' || (typeof a === 'string' && parse(a)) && n <= s.i)) throw 0; });
-  return { v: 1, mode: s.mode, fam: s.fam, qs: s.qs.map(q => [q[0], q[1]]), a: [...s.a], i: s.i, draft: typeof s.draft === 'string' ? s.draft.slice(0, 20) : '' };
+  return { v: 2, mode: s.mode, fam: s.fam, qs: s.qs.map(q => [q[0], q[1]]), a: [...s.a], i: s.i, draft: typeof s.draft === 'string' ? s.draft.slice(0, 20) : '', todo: Array.isArray(s.todo) ? [...new Set(s.todo.filter(weak))] : [] };
 }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); keeps = true; } catch { keeps = false; } };
-function begin(next, focus = true) { S = next; Q = S.qs.map(q => make(...q)); keep(); draw(focus ? 'ask' : ''); }
+function begin(next, focus = true) {                                                    // a new round or drill opens at the top of the page; only a desk gets the cursor in the field, a phone would open its keyboard over the heading
+  S = next; Q = S.qs.map(q => make(...q)); keep(); draw('');
+  if (focus) { scrollTo(0, 0); (desk() ? $('answer') : $('lead')).focus({ preventScroll: true }); }
+}
+const desk = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+/* the last five rounds of ten: day, points and the first number of the round, so that none is written twice */
+const SCORES = KEY + '-scores', cleanPast = l => Array.isArray(l) ? l.filter(x => x && Number.isInteger(x.g) && x.g >= 0 && x.g <= 10 && Number.isFinite(x.t) && Math.abs(x.t) < 8e15 && Number.isInteger(x.id)).slice(-5).map(({ t, g, id }) => ({ t, g, id })) : [];
+const keepPast = () => { try { localStorage.setItem(SCORES, JSON.stringify(past)); } catch {} };
+function score() {
+  const id = S.qs[0][1]; if (S.mode !== 'ten' || past.some(x => x.id === id)) return;
+  past = [...past, { t: Date.now(), g: S.a.filter((_, k) => verdict(k).right).length, id }].slice(-5); wiped = null; keepPast();
+}
+function drawPast() {
+  $('rounds').hidden = !past.length && !wiped; $('scores').textContent = past.length ? `${past.map(x => x.g).join(', ')} of 10${past.length > 1 ? ', newest last' : ''}` : 'cleared';
+  $('past').replaceChildren(...past.map(x => el('li', '', el('span', '', new Date(x.t).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })), el('b', '', `${x.g} of 10`))));
+  $('wipe').textContent = past.length ? 'Clear these scores' : 'Bring them back';
+}
 
 /* ---- drawing ---- */
 const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); return s; };
@@ -480,28 +578,39 @@ function strip(pop) {
   $('score').textContent = S.i < n && all.some(Boolean) ? `${good} right` : '';
   const say = told || (keeps ? '' : 'This browser does not keep your round. Leave the page open until you are done.'); $('note').textContent = say; $('note').hidden = !say;
   $('fresh').textContent = before ? 'Bring the old round back' : 'Start a new round';
+  $('lead').replaceChildren(...S.fam ? ['Training: ', el('b', '', nameOf(S.fam)), `. ${tipOf(S.fam)}`] : ['Get one wrong and you see the slip, the step that went wrong, worked back from your number.']);
+  drawPast();
 }
 const ask = q => el('div', 'ask', el('p', 'kind', q.name), Object.assign(el('h2', 'q', rich(q.text)), { id: 'qtext' }), Object.assign(el('p', 'rule', q.rule), { id: 'rule' }));
-const gives = (q, s, t) => el('p', 'gives', s.m || t === s.x ? 'gives ' : `gives ${long(s.x)}, so `, el('b', '', q.say(t)));
+const step = (cls, head, title, sum, made) => el('div', cls, el('h3', title, head), el('p', 'ex', rich(sum)), el('p', 'gives', rich(made)));
 const lines = q => el('ol', 'lines', ...q.way.map(l => el('li', '', rich(l))));
 
 function result(q, v, raw) {                                                             // the verdict, the slip beside the right step, the way
   const box = el('div'), not = v.typed ? `Not ${fmt(v.typed.v)}, but ${q.answer}` : '', head = (cls, small, strong, num) => { const h = el('h2', 'word ' + cls, el('small', '', small), ' ', el('strong', num ? 'num' : '', strong)); h.tabIndex = -1; h.id = 'verdict'; return h; };
   const body = el('div', 'told');
-  if (v.right) { box.append(head('yes', 'Right', q.answer, true)); body.classList.add('yesway'); if (v.note) body.append(el('p', 'why', v.note)); body.append(lines(q)); }
-  else if (v.asked) { box.append(head('way', 'This is the way to', q.answer, true)); body.classList.add('yesway'); body.append(lines(q)); }
-  else if (!v.slips.length) { box.append(head('', not, `No usual slip gives ${fmt(v.typed.v)}`)); body.append(el('p', 'why', 'So this page cannot tell what happened. Compare your working line by line:'), lines(q)); }
+  const pen = v.note ? el('p', v.right ? 'why' : 'pen', v.note) : '';
+  if (v.right || v.asked) { box.append(v.right ? head('yes', 'Right', q.answer, true) : head('way', 'This is the way to', q.answer, true)); body.classList.add('yesway'); body.append(pen, lines(q)); }
+  else if (!v.slips.length) { box.append(head('', not, `No usual slip gives ${fmt(v.typed.v)}`)); body.append(el('p', 'why', 'So this page cannot tell what happened. Compare your working line by line:'), lines(q), pen); }
   else if (v.slips.length === 1) {
     const s = v.slips[0]; box.append(head('', not, s.t));
-    body.append(el('p', 'why', s.w), el('div', 'steps', el('div', 'bad', el('h3', '', 'Your step'), el('p', 'ex', rich(s.a)), gives(q, s, v.typed.v)),
-      el('div', '', el('h3', '', 'Right step'), el('p', 'ex', rich(s.b)), el('p', 'gives', q.A === q.E || s.m ? 'gives ' : `gives ${long(q.E)}, so `, el('b', '', q.answer)))));
-    if (q.way.length > 1) body.append(lines(q));
+    body.append(el('p', 'why', s.w), el('div', 'steps', step('bad', 'Your step', '', s.a, s.made), step('', 'Right step', '', s.b, v.good)), pen, q.way.length > 1 ? lines(q) : '');
   } else {
-    const word = ['', '', 'Two', 'Three', 'Four'][v.slips.length] || v.slips.length;
+    const word = ['', '', 'Two', 'Three', 'Four', 'Five'][v.slips.length] || v.slips.length;
     box.append(head('', not, `${word} slips give this number`));
-    body.append(el('p', 'why', `${v.slips.length === 2 ? 'Both fit' : 'All of them fit'}. Which one was yours?`), el('div', 'steps', ...v.slips.map(s => el('div', 'bad', el('h3', 't', s.t), el('p', 'ex', rich(s.a)), gives(q, s, v.typed.v)))), lines(q));
+    body.append(el('p', 'why', `${v.slips.length === 2 ? 'Both fit' : 'All of them fit'}. Which one was yours?`), el('div', 'steps', ...v.slips.map(s => step('bad', s.t, 't', s.a, s.made))), pen, lines(q));
   }
+  if (q.stop) body.append(el('p', 'stop', q.stop));
+  body.append(el('p', 'sense', el('b', '', 'Does this make sense?'), ' ' + q.sense));
   box.append(body); return box;
+}
+
+/* one worked example beside question 1, with other numbers, and what a slip in it looks like */
+const EXAMPLE = { tabs: 12, liquid: 1 };
+function example(now) {
+  let n = EXAMPLE[now.kind] ?? 0; while (make(now.kind, n).text === now.text) n++;
+  const q = make(now.kind, n), slip = q.slips.find(s => s.id === 'flip') || q.slips[0], box = el('details', 'show', el('summary', '', 'Show me one worked example'));
+  box.id = 'example'; box.append(el('div', '', el('p', '', rich(q.text)), lines(q), el('p', 'sense', el('b', '', 'Does this make sense?'), ' ' + q.sense), el('p', 'sense', el('b', '', 'And a slip? '), `Type ${fmt(slip.shown)}, and the page would say: “${slip.t}”, and show that step beside the right one.`)));
+  return box;
 }
 
 function draw(what) {
@@ -517,8 +626,7 @@ function draw(what) {
       const form = el('form'), input = Object.assign(el('input'), { id: 'answer', type: 'text', inputMode: 'decimal', enterKeyHint: 'go', autocomplete: 'off', maxLength: 20, value: S.draft, spellcheck: false });
       input.setAttribute('aria-describedby', 'qtext rule'); input.setAttribute('autocapitalize', 'off');
       const label = el('label', 'sr', `Your answer in ${q.unit}`); label.htmlFor = 'answer';
-      const unit = el('span', '', q.unit === 'tablet' ? 'tablets' : q.unit); unit.setAttribute('aria-hidden', 'true');
-      if (q.unit === 'tablet') label.textContent = 'Your answer in tablets';
+      const unit = el('span', '', q.unit); unit.setAttribute('aria-hidden', 'true');
       const err = el('p', 'err'); err.id = 'err'; err.setAttribute('role', 'alert');
       const check = el('button', 'btn', 'Check'); check.type = 'submit'; check.id = 'check';
       form.noValidate = true; form.append(el('div', 'field', label, input, unit), err, el('div', 'acts', check, button('quiet', 'I don’t know, show me', () => settle('?'))));
@@ -526,7 +634,7 @@ function draw(what) {
       form.onsubmit = e => { e.preventDefault(); if (parse(input.value)) return settle(input.value.trim());
         err.textContent = input.value.trim() ? 'Only a number here, for example 0.5. The unit is already there.' : 'Type your answer first.'; input.setAttribute('aria-invalid', 'true'); input.focus(); };
       const limit = el('p', 'limit', 'Practice numbers, never a guide for a patient. Your university decides method and rounding.');
-      card.replaceChildren(ask(q), form, limit); if (what === 'ask') form.className = 'new';
+      card.replaceChildren(ask(q), form, S.mode === 'ten' && S.i === 0 ? example(q) : '', limit); if (what === 'ask') form.className = 'new';
     }
   }
   if (!what) return;
@@ -535,22 +643,25 @@ function draw(what) {
   if (!seen) (innerHeight < 500 && $('verdict') || card).scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 }
 function settle(raw) { S.a[S.i] = raw; S.draft = ''; before = null; told = ''; keep(); draw('told'); }
-function next() { S.i++; S.draft = ''; keep(); draw('ask'); }
+function next() { S.i++; S.draft = ''; keep(); if (S.i === S.qs.length) score(); draw('ask'); }
 
+/* the weak kinds after this round, the most frequent first. A drill takes its kind off the list when the slip stayed away and four of five were right; else it goes to the back */
+function weakest(all) {
+  const count = {}, add = f => { count[f] = (count[f] || 0) + 1; };
+  all.forEach((v, k) => { for (const f of new Set(v.slips.map(s => s.fam))) add(f); if (S.mode === 'ten' && !v.right && !v.slips.length) add('k:' + S.qs[k][0].replace('drops60', 'drops20')); });
+  const found = Object.keys(count).sort((a, b) => count[b] - count[a] || !!sum(a) - !!sum(b)), good = all.filter(v => v.right).length, done = good >= 4 && !count[S.fam];
+  return { count, done, list: S.mode === 'ten' ? found : [...new Set([...S.todo, ...found.filter(f => f !== S.fam), ...done ? [] : [S.fam]])] };
+}
 function end() {
-  const n = S.qs.length, all = S.a.map((_, k) => verdict(k)), good = all.filter(v => v.right).length, count = {}, lost = all.map((v, k) => v.right || v.slips.length ? -1 : k).filter(k => k >= 0);
-  for (const v of all) for (const f of new Set(v.slips.map(s => s.fam))) count[f] = (count[f] || 0) + 1;
-  const list = Object.entries(count).sort((a, b) => b[1] - a[1]), times = k => k === 1 ? 'once' : k === 2 ? 'twice' : k + ' times', out = el('div', 'end'), h = el('h2', '', `${good} of ${n} right`); h.id = 'ending'; h.tabIndex = -1; out.append(h);
-  const same = list.filter(x => x[1] === list[0][1]), odd = [...new Set(lost.map(k => S.qs[k][0]))];
-  if (S.mode === 'five' && S.fam) { const k = count[S.fam] || 0; out.append(el('p', 'why', k ? `This was the training for “${FAMS[S.fam][0]}”. The slip came back ${times(k)}.` : `This was the training for “${FAMS[S.fam][0]}”. The slip did not come back.`)); }
+  const n = S.qs.length, all = S.a.map((_, k) => verdict(k)), good = all.filter(v => v.right).length, { count, done, list } = weakest(all), out = el('div', 'end'), h = el('h2', '', `${good} of ${n} right`); h.id = 'ending'; h.tabIndex = -1; out.append(h);
+  const times = k => k === 1 ? 'once' : k === 2 ? 'twice' : k + ' times', top = list[0], tie = list.filter(f => count[f] === count[top]).length;
+  if (S.fam) out.append(el('p', 'why', sum(S.fam) ? done ? `${nameOf(S.fam)}: done.` : `${nameOf(S.fam)} stays on your list.` : `${nameOf(S.fam)}: the slip ${count[S.fam] ? `came back ${times(count[S.fam])}` : 'did not come back'}${done ? '. Done.' : ', and it stays on your list.'}`));
   if (list.length) {
-    const top = list[0][0], box = el('div', 'most', el('p', '', same.length > 1 && list.length > 1 ? `${same.length} kinds of slip came up equally often. One of them:` : list.length > 1 ? `Your most common slip, ${times(list[0][1])}:` : `Your only kind of slip, ${times(list[0][1])}:`), el('strong', '', FAMS[top][0]), el('p', '', FAMS[top][1]));
-    out.append(box, button('btn', 'Five more of just this kind', () => begin(five(top))));
-  } else if (good === n) out.append(el('p', 'why', S.fam ? 'All five right.' : 'No slip of any kind. A new round has new numbers.'));
-  const more = (name, why, act) => { const b = button('btn two', el('b', '', 'Five more: ' + name), act); b.append(el('span', '', why)); return b; }, rest = list.slice(1).map(([f, k]) => more(FAMS[f][0], times(k), () => begin(five(f))));
-  if (lost.length) rest.push(more(odd.length === 1 ? KINDS[odd[0]] : 'the kinds left over', lost.every(k => all[k].asked) ? 'shown' : 'no slip found', () => begin(five('', odd))));
-  if (rest.length) out.append(el('div', 'others', ...rest));
-  out.append(button(list.length ? 'btn two' : 'btn', 'New round of ten', () => begin(ten())));
+    out.append(el('div', 'most', el('p', '', S.fam ? top === S.fam ? 'Once more:' : 'Next on your list:' : list.length === 1 ? `Your one weak spot, ${times(count[top])}:` : tie > 1 ? `Weak spots: ${list.length}. Start with this one:` : `Came up most, ${times(count[top])}:`), el('strong', '', nameOf(top)), el('p', '', tipOf(top))),
+      button('btn', 'Train this: five questions', () => begin(five(top, list))));
+    if (list.length > 1) out.append(el('div', 'then', el('p', '', 'After that, one by one:'), el('ol', '', ...list.slice(1).map(f => el('li', '', button('quiet', nameOf(f), () => begin(five(f, list))), el('span', '', S.fam ? '' : times(count[f])))))));
+  } else out.append(el('p', 'why', S.fam ? 'Your list is empty.' : 'No slip of any kind. A new round has new numbers.'));
+  out.append(button(list.length ? 'quiet' : 'btn', 'New round of ten', () => begin(ten())));
   const wrong = all.map((v, k) => v.right ? -1 : k).filter(k => k >= 0); if (!wrong.length) return [out];
   return [out, el('section', 'again', el('h3', '', 'Look at them again'), ...wrong.map(k => {
     const d = el('details', '', el('summary', '', el('span', '', `${k + 1}. ${Q[k].name}`, el('small', '', all[k].asked ? `Shown: ${Q[k].answer}` : `You ${fmt(all[k].typed.v)}, right ${Q[k].answer}`)))), r = result(Q[k], all[k]), v = r.querySelector('.word');
@@ -558,14 +669,17 @@ function end() {
 }
 
 /* ---- start ---- */
+function canKeep() { try { localStorage.getItem(KEY); return true; } catch { return false; } }
 $('fams').append(...Object.values(FAMS).map(([a, b]) => el('div', '', el('dt', '', a), el('dd', '', b))));
-$('fresh').onclick = () => { if (before) { const old = before; before = null; begin(old, false); } else { const old = S.a.some(Boolean) && S.i < S.qs.length ? S : null; begin(ten(), false); before = old; strip(-1); } $('card').scrollIntoView({ block: 'nearest' }); };
+$('fresh').onclick = () => { if (before) { const old = before; before = null; begin(old); } else { const old = S.a.some(Boolean) && S.i < S.qs.length ? S : null; begin(ten()); before = old; strip(-1); } };
+$('wipe').onclick = () => { if (past.length) { wiped = past; past = []; } else { past = wiped || []; wiped = null; } keepPast(); drawPast(); };
 addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat && document.activeElement?.id === 'verdict') { e.preventDefault(); next(); } });   // Enter checks, Enter goes on
 visualViewport?.addEventListener('resize', () => { if (document.activeElement?.id === 'answer' && visualViewport.height < 520) $('card').scrollIntoView({ block: 'start' }); });   // the phone's keyboard is up: question, field and Check stay above it
-let raw = null; try { raw = localStorage.getItem(KEY); } catch { keeps = false; }
+let raw = null; try { raw = localStorage.getItem(KEY); past = cleanPast(JSON.parse(localStorage.getItem(SCORES))); } catch { keeps = raw !== null || canKeep(); }
 if (raw) try { const s = sound(JSON.parse(raw)); S = s; Q = S.qs.map(q => make(...q)); if (Q.some(q => !q)) throw 0; } catch { S = null; told = 'Your saved round could not be read, so here is a new one.'; }
-if (S) draw(''); else begin(ten(), false);
-if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('answer')?.focus({ preventScroll: true });
+if (S) try { draw(''); } catch { S = null; told = 'Your saved round could not be shown, so here is a new one.'; }
+if (!S) begin(ten(), false);
+if (desk()) $('answer')?.focus({ preventScroll: true });
 })();
 </script>
 </body>
