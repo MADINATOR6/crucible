@@ -17,6 +17,9 @@ A `task-accept` counts only for the files the user was asked about. Before, it c
 - **The files are recorded when the question is asked, not when the yes comes.** Otherwise an AI could change them between the user's yes and the moment it records that yes.
 - **A changed file means a new question with a new number.** A yes to the old number cannot count for the new files.
 - **A yes recorded before this change does not count any more:** nothing says which files it was for. An open task that has one needs a new yes.
+- **Films count too.** What a task owns in a folder Git ignores (`media-out/`) is compared by size and time, so a new render ends the yes.
+- **A deletion counts once.** Before, a deleted file changed the record a second time when the deletion was committed.
+- **A Git repository inside an owned folder is refused.** Git shows only the folder, so nobody would see its files change.
 - **Only `task-accept` changes.** Push, paid work and full access keep their rules: they are tied to a target or a cap, not to files.
 
 INTENT: the existing case for task TK8 expected an old yes to close the task after another AI had changed its file. It now expects a refusal, a new question, and only then done.
@@ -25,9 +28,14 @@ TWINS: `task done` read a `task-accept` in three places (review, verifier, human
 
 ## Done When
 
-- [x] New case on Linux, in a trial merge with pull request 20: a change before the yes, after it, after its use, a yes without a record of files, and a change to somebody else's file. The whole suite: 31 of 31. With the old `scripts/ccx-core.ps1` the case fails ("old question used for new files").
+- [x] Two new cases: a change before the yes, after it, after its use, a yes without a record of files, a change to somebody else's file, an unknown task, a new film, a deletion. Whole Linux suite in a trial merge with pull request 20: 31 of 31.
+- [x] Counter-check: the first case fails with the old `scripts/ccx-core.ps1`, the second with the first version of this change.
+- [x] A fresh Claude helper tried to break the first version: seven findings, six repaired. It does not replace the review below.
 - [x] Other approvals as before: a push approval survives a file change and works once.
-- [ ] On the PC: `scripts\test-ccx.ps1`, which holds the same case and the changed TK8.
+- [ ] On the PC: `scripts\test-ccx.ps1`, which holds the same two cases and the changed TK8. Twelve of thirteen related Windows cases also pass on Linux through a small adapter; "Codex unavailability defers" fails there, with and without this change, so the PC run has to settle it.
 - [ ] Review by Codex or the user. Not Gemini (`scripts/ccx-core.ps1` decides its access), not Claude (wrote it).
 
-Untested: Windows PowerShell 5.1 (next: whoever runs the suite on the PC). Known limit: files in folders Git ignores, such as `media-out/`, are not seen, here as in the verification.
+Untested: Windows PowerShell 5.1 (next: whoever runs the suite on the PC). Known limits:
+
+- A single ignored file inside a normal owned folder is not seen, here as in the verification.
+- `task done` from another checkout of a task without a worktree judges that checkout's files (finding 3, older than this change). Next: a task of its own, if it ever happens.

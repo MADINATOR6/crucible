@@ -553,7 +553,9 @@ function Get-CcxFingerprint {
                 $stream = [IO.File]::OpenRead($fullPath)
                 try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
                 finally { $stream.Dispose() }
-            } else { $hash = '<missing>' }
+            } elseif ([IO.Directory]::Exists($fullPath)) { throw (New-CcxError "Git sees only the folder $path, not its files: a repository inside this one." 2) }
+            elseif ($path -cin $Task.owns) { $hash = '<missing>' }
+            else { continue } # A deleted file Git still lists: the same content before and after the deletion is committed.
             $lines += $path + ':' + $hash
         }
         [BitConverter]::ToString($sha.ComputeHash($script:CcxUtf8.GetBytes(($lines -join [char]10)))).Replace('-','').ToLowerInvariant()
@@ -1195,20 +1197,33 @@ function Assert-CcxExactField {
     if ((Protect-CcxText $Value) -cne $Value) { throw (New-CcxError "$Name exceeds the safe field limit or contains sensitive data." 2) }
 }
 function Get-CcxAcceptFingerprint {
-    # What a task-accept is about: the content of the task's files. Null for every other action and for an unknown task.
-    # ponytail: files in folders Git ignores (media-out/) are not in a fingerprint, here as in the verification; list
-    # them in Get-CcxFingerprint if a task that owns only such files ever needs a task-accept.
+    # What a task-accept is about: the task's files as they are now. Null for every other action.
     param($State, [string]$Action, [AllowNull()]$Target)
-    if ($Action -cne 'task-accept' -or -not $Target -or -not $State.tasks[$Target]) { return $null }
-    $task = $State.tasks[$Target]
-    Get-CcxFingerprint -Task $task -Root $(if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot })
+    if ($Action -ne 'task-accept') { return $null }
+    $task = if ($Target) { $State.tasks[$Target] }
+    if (-not $task -or $task.id -cne $Target) { throw (New-CcxError "Unknown task: $Target" 2) }
+    $root = if ($task.worktree) { $task.worktree } else { Get-CcxRepoRoot }
+    if (-not [IO.Directory]::Exists($root)) { throw (New-CcxError 'Task worktree is missing.' 2) }
+    $lines = @(Get-CcxFingerprint -Task $task -Root $root)
+    # ponytail: size and time, not content, because films are large. Single ignored files inside a normal owned folder
+    # stay unseen, here as in the verification.
+    $lines += Get-CcxUnseenOwned $task $root | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $root $_) -Recurse -File -Force } |
+        ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" } | Sort-Object -Unique
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($sha.ComputeHash($script:CcxUtf8.GetBytes(($lines -join [char]10)))).Replace('-','').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+}
+function Get-CcxTaskYes($State, $Task) { # Every yes of the user to this task, whichever files it was for.
+    $State.approvals.Values | Where-Object { $_.action -eq 'task-accept' -and $_.target -ceq $Task.id -and $_.status -in @('approved','used') }
 }
 function Test-CcxTaskAccepted {
-    # The user's acceptance counts for the files it was asked for, never for files changed since (user decision,
-    # 2026-12-23). One recorded before approvals kept a fingerprint has none and does not count.
+    # The user's yes counts for the files it was asked for, never for files changed since (user decision, 2026-12-23).
+    # One recorded before approvals kept a fingerprint has none and does not count.
     param($State, $Task)
+    $yes = @(Get-CcxTaskYes $State $Task)
+    if (-not $yes.Count) { return $false }
     $now = Get-CcxAcceptFingerprint $State 'task-accept' $Task.id
-    [bool]@($State.approvals.Values | Where-Object { $_.action -ceq 'task-accept' -and $_.target -ceq $Task.id -and $_.status -in @('approved','used') -and $now -and $_.fingerprint -ceq $now }).Count
+    [bool]@($yes | Where-Object { $_.fingerprint -ceq $now }).Count
 }
 function Invoke-CcxGate {
     param([string]$Action, [AllowNull()]$Target, [string]$TaskId, [string]$Reason)
@@ -1366,6 +1381,13 @@ function Clear-CcxReviewBaseOnRepoint($Task, [string]$Field, [string]$Value) {
     # (independent verifier).
     if ($Task.reviewBase -and $Value -cne [string]$Task[$Field]) { $Task.Remove('reviewBase') | Out-Null }
 }
+function Get-CcxUnseenOwned {
+    # The task's own paths that lie in a folder Git ignores (media-out/): no fingerprint sees them.
+    param($Task, [string]$Root)
+    # Without a pathspec: Git 2.x stops with an internal error on one inside an ignored folder.
+    $ignored = @((Invoke-CcxGit -Root $Root -Arguments @('ls-files','-z','--others','--ignored','--exclude-standard','--directory')).Split([char]0) | Where-Object { $_ })
+    $Task.owns | Where-Object { $owned = $_; (Test-Path -LiteralPath (Join-Path $Root $owned)) -and @($ignored | Where-Object { $owned -eq $_ -or ($_.EndsWith('/') -and $owned.StartsWith($_, [StringComparison]::OrdinalIgnoreCase)) }).Count }
+}
 function Add-CcxFormerAuthor {
     # At a change of owner: the one who leaves counts as an author when the task's files changed since task add or the
     # last change of owner, and an author never reviews or verifies the task (Reference/Takeover.md). Work with no
@@ -1378,10 +1400,7 @@ function Add-CcxFormerAuthor {
     $now = $null
     $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }
     try {
-        # Without a pathspec: Git 2.x stops with an internal error on one inside an ignored folder.
-        $ignored = @((Invoke-CcxGit -Root $root -Arguments @('ls-files','-z','--others','--ignored','--exclude-standard','--directory')).Split([char]0) | Where-Object { $_ })
-        $unseen = @($Task.owns | Where-Object { $owned = $_; (Test-Path -LiteralPath (Join-Path $root $owned)) -and @($ignored | Where-Object { $owned -eq $_ -or ($_.EndsWith('/') -and $owned.StartsWith($_, [StringComparison]::OrdinalIgnoreCase)) }).Count })
-        if (-not $unseen.Count) { $now = Get-CcxFingerprint -Task $Task -Root $root }
+        if (-not @(Get-CcxUnseenOwned $Task $root).Count) { $now = Get-CcxFingerprint -Task $Task -Root $root }
     } catch { }
     # A write run that is still going may write after the handover, when nobody looks again: whoever started it counts too.
     # ponytail: the mark of a run whose launcher crashed or was killed stays, since its AI may live on; that costs the
@@ -1638,7 +1657,7 @@ function Invoke-CcxCmdTask {
                 # its type and class (Codex review, AGY-LANES-2).
                 $requirements = @(Get-CcxVerification $policy $effectiveClass $task.risk $task.type)
                 if ($claudeWrote -and $requirements -notcontains 'cross-model-review') { $requirements += 'cross-model-review' }
-                $accepted = Test-CcxTaskAccepted $state $task
+                $accepted = Test-CcxTaskAccepted $state $task; $nobody = $false
                 foreach ($requirement in $requirements) {
                     switch ($requirement) {
                         'cross-model-review' {
@@ -1675,8 +1694,10 @@ function Invoke-CcxCmdTask {
                     if ($total -gt $task.creditCap) { $missing += "ledger total $total exceeds credit cap $($task.creditCap)" }
                 }
                 if ($missing.Count) {
-                    $stale = -not $accepted -and @($state.approvals.Values | Where-Object { $_.action -ceq 'task-accept' -and $_.target -ceq $task.id -and $_.status -in @('approved','used') }).Count
-                    throw (New-CcxError ('Task not done: ' + ($missing -join ', ') + $(if ($stale) { ". The task-accept was given before the files changed: ask the user again (ccx gate -Action task-accept -Target $($task.id))" })) 8)
+                    # Only when a new yes would help, and first, because long messages are cut.
+                    $ask = 'cross-model-review' -in $missing -or 'human-approval' -in $missing -or ($nobody -and 'independent-verifier' -in $missing)
+                    if ($ask -and -not $accepted -and @(Get-CcxTaskYes $state $task).Count) { $missing = @("the user's yes was for older files, ask again") + $missing }
+                    throw (New-CcxError ('Task not done: ' + ($missing -join ', ')) 8)
                 }
                 $task.status = 'done'
                 Write-CcxTelemetry @{at=Get-CcxNow; kind='task-done'; taskId=$task.id; type=$task.type; agent=$task.owner; effort=$task.lastDispatch.effort; accepted=$true; firstTry=($task.dispatches -le 1); tokens=$task.tokens}
