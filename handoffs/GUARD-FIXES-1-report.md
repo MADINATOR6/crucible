@@ -40,6 +40,22 @@ Fix round 3 (Codex's review 3, handoffs/GUARD-FIXES-1-review-3.md, on the owner'
 3. `\c` in a `%b` word or in `echo -e` ends the output there, as in bash; dash's `echo` does it without `-e`, so both readings are checked.
 4. `echo 'agy -p review' | dash -c '((sh))'`: the two subshells of dash read the same input.
 
+Fix round 4 (Codex's review 4, handoffs/GUARD-FIXES-1-review-4.md: 3 High, all fixed; this time by kind, against real shells):
+
+1. `((0)) && x=1 && REAL || true`: the reading of commands that "may run" is gone. Behind a status that is not known, `&&` and `||` end the reading, so nothing from there on counts as a check.
+2. `(false; eval 'exit'; false) && REAL`: an `eval` and a `$(...)` start with the status before them. The same kind, found on the way: `eval ''`, `x=$(false)`, `exit 256`, `exit $x`, and scripts nested deeper than the gate reads, which now count as no check.
+3. `a[1+($(agy -p "see --sandbox later"))]=3`: what a sum or a here-document substitutes is taken as it stands, quotes too. The same kind: scripts nested more than three deep in dash's `((` were passed unread; the guard now reads eight levels and flags what is deeper.
+
+Fix round 5 (Codex's review 5, handoffs/GUARD-FIXES-1-review-5.md: 1 High, 1 Medium, 1 Low, all fixed):
+
+1. Backticks in a here-document or a sum: bash keeps the backslash of an escaped quote there, dash drops it. Both readings are taken.
+2. `false; x=$(true)$(exit) || REAL`: once a substitution has changed the status, a bare `exit` after it counts as not known.
+3. `eval eval eval eval exit 0; REAL`: an `eval` nested deeper than the gate reads may end the list, so nothing after it counts.
+
+Fix round 6 (Codex's review 6, handoffs/GUARD-FIXES-1-review-6.md: 1 Medium, fixed): where bash and dash read a backtick in a here-document or a sum differently, the guard still checks both readings, and the gate counts neither as a check. The new case fails without the fix. 8,000 more random verify commands with this form: none counted that did not run; 2,500 more nestings: none missed.
+
+Fix round 7 (Codex's review 7, handoffs/GUARD-FIXES-1-review-7.md: 1 Medium, fixed): at a text that shells read differently the gate stops reading, before it looks at anything in it, and nothing from there on counts. This replaces round 6's handling of the status. The new case fails without the fix. 12,000 more random verify commands with such texts and ordinary substitutions mixed: none counted that did not run.
+
 INTENT: the gate refuses some verify commands it passed (`! true && x`) and passes some it refused (`exit 0 | x`), and accepts "- Claude will run it"; it follows what bash does. A handoff that used to lose a file now stops.
 
 TWINS: `git grep` for `split('\0')` finds the handoff's and the gate's name lists (all through gitNames now), the guard's NUL cut, and gitNames itself. The policy file's patterns are read in one place, `patterns()`. The Colab job runner starts scripts too; it gets the hidden login in the Colab slice that follows.
@@ -55,7 +71,7 @@ Known limits, the first two also in Reference/Cloud device.md, items 12 and 17:
 - `scripts/team/guard.mjs`, `scripts/team/gate.mjs`, `scripts/team/core.mjs`, `scripts/team/ops.mjs`, `scripts/team/usage.mjs`, `scripts/team-route.mjs`
 - `Reference/Cloud device.md`, `Reference/Setup.md`
 
-After fix round 3: 12,000 more random commands with sums, `eval`, `exec` and `{ }` groups; the gate never counted a check that did not run, and refused one that did run only behind a sum (163, on purpose). 858 random `printf` commands with `\c` read as bash prints them.
+After fix round 4: 12,000 more random commands with sums, `eval`, `exec`, substitutions and `{ }` groups; the gate never counted a check that did not run, and refused one that did run only when a sum stood in it (178, on purpose). The full-access guard was compared with bash and dash in the same way: 7,500 random nestings of 22 forms around a stand-in `agy`, 4,214 of which started it without `--sandbox`; the guard flagged every one. It also flagged 42 that did not start it, because the shell stopped on an error first; those looked at all hold an `agy` without `--sandbox`. After fix round 5 both comparisons ran again with these forms and backticks added: 8,000 verify commands, none counted that did not run (27 more refused where shells differ); 5,000 nestings, 2,769 unsandboxed starts, every one flagged. 858 random `printf` commands with `\c` read as bash prints them.
 
 The gate's reading was compared with bash itself: 33 fixed commands and 3,000 random ones (true, false, exit with and without a number, `!`, brackets, pipes, bash -c) ran in bash with a stand-in check that leaves a mark, and the gate agreed on every one. Codex's sandbox was tried on the hidden login: it could not read the file, unmount the empty one, or reach the file through /proc.
 
@@ -74,4 +90,4 @@ Status: done
 Worker: claude-code-cloud
 Branch: claude/guard-fixes
 Commit: integrator
-Untested: fix round 3 by another maker (next owner: Codex). Codex itself worked three times with its login file hidden this way (its reviews).
+Untested: fix round 7 by another maker (next owner: Codex). Codex itself worked seven times with its login file hidden this way (its reviews).
