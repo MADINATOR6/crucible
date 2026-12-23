@@ -235,7 +235,7 @@ try {
       if ($Role -eq 'implement' -or $task.status -eq 'planned') { Assert-CcxTaskOwnership -State $state -Task $task }
       $task
     }
-    $writer = $task.owner # The run is routed for this one, also when the owner changes before it is recorded.
+    $writer = $task.owner; $runKey = Split-Path $base -Leaf
     if (-not $PSBoundParameters.ContainsKey('TaskFile') -and $task.taskFile) {
       $taskPath = if ([IO.Path]::IsPathRooted($task.taskFile)) { $task.taskFile } else { Join-Path $root $task.taskFile }
       $taskPath = [IO.Path]::GetFullPath($taskPath)
@@ -402,11 +402,15 @@ try {
     $dispatch = Invoke-CcxLocked {
       param($state)
       $task = Get-CcxTask -State $state -Id $TaskId
+      if ($Role -eq 'implement' -and $task.owner -ne $writer) { throw (New-CcxError "The owner changed from $writer to $($task.owner) meanwhile: dispatch again." 7) }
       if ($task.status -eq 'planned') { Start-CcxTaskInState -State $state -Task $task }
       elseif ($Role -eq 'implement') { Assert-CcxTaskOwnership -State $state -Task $task }
-      # The mark of a write run; Add-CcxFormerAuthor reads it. It goes when the process is surely gone (finally, below).
-      # ponytail: one mark per task. Two write runs of one task from two checkouts would share it; key it by run if that ever happens.
-      if ($Role -eq 'implement') { $task.dispatches++; $task.writing = $writer }
+      if ($Role -eq 'implement') {
+        $task.dispatches++
+        # The mark of this write run; Add-CcxFormerAuthor reads it. It goes when the process is surely gone (finally, below).
+        if (-not $task.writing) { $task.writing = @{} }
+        $task.writing[$runKey] = $writer
+      }
       $now = Get-CcxNow
       $ladder = @($policy.effortLadder)
       $task.status = 'active'; $task.updated = $now
@@ -890,7 +894,7 @@ $sawErrorEvent = $false
     try { Stop-CodexTree $process } catch { Write-Output $_.Exception.Message; $code = 1 }
   }
   if ($dispatch -and $Role -eq 'implement' -and (-not $processStarted -or $process.HasExited)) {
-    try { Invoke-CcxLocked { param($state) $state.tasks[$TaskId].Remove('writing') } | Out-Null } catch { Write-Output "ccx bookkeeping failed: $(Protect-CcxText $_.Exception.Message)" }
+    try { Invoke-CcxLocked { param($state) $state.tasks[$TaskId].writing.Remove($runKey) } | Out-Null } catch { Write-Output "ccx bookkeeping failed: $(Protect-CcxText $_.Exception.Message)" }
   }
   if ($eventsStream) { $eventsStream.Dispose() }
   if ($stderrStream) { $stderrStream.Dispose() }

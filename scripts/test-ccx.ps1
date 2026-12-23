@@ -1099,7 +1099,7 @@ try {
   Case 'an owner whose run is still going at the handover is an author, whatever the files say yet (Codex review)' {
     foreach ($id in 'TK9','TK10') { Check-Code (Run-Cli @('task','add','-Id',$id,'-Title','Takeover','-Type','implement','-Class','normal','-Risk','low','-Owner','codex','-Owns',"$($id.ToLowerInvariant())/")) 0 }
     Invoke-CcxLocked { param($state)
-      $state.tasks.TK9.writing = 'codex' # A read-only check that started during the write run has replaced lastDispatch.
+      $state.tasks.TK9.writing = @{ run1 = 'codex' } # A read-only check that started during the write run has replaced lastDispatch.
       $state.tasks.TK9.lastDispatch = @{ role='verify'; provider='openai'; startedAt=(Get-CcxNow) }
       $state.tasks.TK10.lastDispatch = @{ role='implement'; provider='openai'; startedAt=(Get-CcxNow); endedAt=(Get-CcxNow); exit=4 }
     } | Out-Null

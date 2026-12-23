@@ -398,7 +398,7 @@ const fs = require('fs');
 const args = process.argv.slice(2);
 const mode = process.env.FAKE_MODE;
 const log = process.env.FAKE_LOG;
-let writing = null; try { writing = JSON.parse(fs.readFileSync(process.env.CCX_STATE_DIR + '/state.json', 'utf8').replace(/^\uFEFF/, '')).tasks.T1.writing; } catch {}
+let writing = null; try { writing = JSON.parse(fs.readFileSync(process.env.CCX_STATE_DIR + '/state.json', 'utf8').replace(/^\uFEFF/, '')).tasks.T1.writing; writing = Object.values(writing)[0]; } catch {}
 if (log) fs.writeFileSync(log, JSON.stringify({pid: process.pid, args, cwd: process.cwd(), writing}));
 const index = args.indexOf('--output-last-message');
 const report = index < 0 ? null : args[index + 1];
@@ -1717,7 +1717,7 @@ else {
     Check-Code $r 0
     $task = (Read-CcxState).tasks.T1
     Assert ($task.dispatches -eq 2 -and $task.lastDispatch.n -eq 2) 'second attempt was not counted once'
-    Assert ((Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).writing -eq 'codex' -and -not $task.writing -and -not $before.writing) 'the mark of a write run is missing during the run or left behind after it'
+    Assert ((Get-Content -LiteralPath $log -Raw | ConvertFrom-Json).writing -eq 'codex' -and (($task.writing, $before.writing | ConvertTo-Json -Compress) -replace '\s') -eq '[{},{}]') 'the mark of a write run is missing during the run or left behind after it'
     Assert ($task.lastDispatch.effort -eq 'high') 'second attempt did not get the one-step escalation of a real retry'
   }
   Ccx-Case 'research and verify run beside a held writer lock' {
