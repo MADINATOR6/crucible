@@ -109,9 +109,10 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 .back .line { display: grid; gap: 3px; padding-right: 100px } .back label, .label { font-weight: 600; font-size: 15px }
 .back input { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: 2px solid #a98e62; border-radius: 0; padding: 4px 2px }
 .count { display: flex; align-items: center; gap: 12px } .count button { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); font: 600 24px/1 Bricolage, sans-serif } .count button:hover { background: var(--ink); color: #fff4dd } .count output { font: 680 30px/1 Bricolage, sans-serif; min-width: 1.4em; text-align: center }
-.back textarea { width: 100%; min-height: 232px; resize: vertical; overflow: hidden; border: 0; padding: 0 2px; font-size: 17px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #cbb387 30px 31px, transparent 31px 32px) local }
+.back textarea { display: block; width: 100%; resize: none; overflow: hidden; border: 0; padding: 0 2px; font-size: 17px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #cbb387 30px 31px, transparent 31px 32px) local }
 .back .does { margin-top: 2px } .said { font-size: 15.5px; font-weight: 600; min-height: 1.5em }
-#clash { background: #ffd894; padding: 12px 14px; font-size: 16px } #clash button { margin-right: 18px }
+.back #own { margin-top: 4px; padding: 8px 12px; resize: vertical; overflow: auto; background: #fffaf0; border-bottom: 2px solid #a98e62; line-height: 1.4; font-weight: 400 } .back ::placeholder { color: #6b563a; opacity: 1 }
+#rest { font-size: 16px; line-height: 1.4; font-weight: 500 } #rest p + p { margin-top: 8px } #rest button { display: block; min-height: 46px; margin-top: 6px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 3px; font-weight: 600 }
 .sample { font-size: 15px; color: #57462f }
 .owner { max-width: 1040px; margin: clamp(44px, 6vw, 80px) auto 0; filter: drop-shadow(0 26px 30px rgba(6, 10, 16, .45)) drop-shadow(0 2px 3px rgba(6, 10, 16, .35)); transform: rotate(.5deg) }
 .host { background: radial-gradient(90% 120% at 100% 0, #e9cd9c, transparent 65%), linear-gradient(150deg, #dcbd8b, #d0ac74); color: #22190f; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 18px 52px; font-size: 18px; padding: 44px 48px 34px 84px } .host::before { left: 30px }
@@ -170,11 +171,12 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
       <div class="back">
         <svg class="stamp" viewBox="0 0 74 88" aria-hidden="true"><path d="M3 3h68v82H3z" fill="#fffaf0" stroke="#d9c69c" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/><path d="M9 9h56v70H9z" fill="#2c5160"/><circle cx="49" cy="28" r="8" fill="#ffb650"/><path d="M9 56q14-6 28 0t28 0v23H9z" fill="#17324a"/><path d="M17 45q10-13 19-1 8-12 20-2-11-3-19 8-9-9-20-5z" fill="#fff4dd"/></svg>
         <div class="line"><label for="when">When</label><input id="when" type="text" autocomplete="off"></div>
-        <div><span class="label" id="many">How many of you</span><div class="count" role="group" aria-labelledby="many"><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-live="polite"></output><button type="button" id="more" aria-label="One guest more">+</button><span class="sample">Example answers. Change them.</span></div></div>
+        <div><span class="label" id="many">How many of you</span><div class="count" role="group" aria-labelledby="many"><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-live="polite"></output><button type="button" id="more" aria-label="One guest more">+</button><span class="sample" id="some">Example number. Change it.</span></div></div>
         <label for="request">Your message</label>
-        <textarea id="request" spellcheck="true"></textarea>
-        <div id="clash" role="alert" hidden>You changed the message yourself. Write it again with the new answers?<br><button type="button" class="go" id="again">Write it again</button><button type="button" class="go" id="mine">Keep my words</button></div>
+        <textarea id="request" readonly rows="5"></textarea>
+        <label>In your own words<textarea id="own" rows="3" maxlength="600" placeholder="A dog comes along, a cot for the baby, we would arrive late on Friday"></textarea></label>
         <div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label></div>
+        <div id="rest" aria-live="polite"></div>
         <div class="does"><button type="button" class="do" id="share" hidden>Send the message</button><button type="button" class="do" id="copy">Copy</button><span class="said" id="copied" role="status"></span></div>
         <p class="sample">Nothing is sent until you press send in your own app.</p>
       </div>
@@ -193,11 +195,12 @@ h1 { font: 700 19px/1.2 Bricolage, sans-serif }
 <script src="kit.js"></script>
 <script src="../lib/three.min.js"></script>
 <script src="../lib/stage.js"></script>
+<script src="../lib/letter.js"></script>
 <script src="light.js"></script>
 <script src="house.js"></script>
 <script>
 // Everything a real house would replace stands here. The name stands only here.
-const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a long weekend in autumn', guests: 4 };
+const SAMPLE = { business: 'Gullwhistle House', place: 'Central Coast NSW', when: 'a weekend in May', guests: 4 };
 const { F1, C1, F2, BINS } = HOUSE, $ = id => document.getElementById(id), root = document.documentElement, small = matchMedia('(max-width: 760px)');
 for (const e of document.querySelectorAll('[data-business]')) e.textContent = SAMPLE.business; document.querySelector('[data-place]').textContent = SAMPLE.place; document.title = SAMPLE.business + ' · how everything works';
 
@@ -373,20 +376,23 @@ function snap() {   // one picture of the whole house as it stands, for the fron
   s.aim({ box: [[-4.6, .2, -2.2], [4.5, 6.4, 2.2]], yaw: -.42, pitch: .1, slot: { getBoundingClientRect: () => ({ left: r.left + sw * .05, top: r.top + sh * .1, width: sw * .9, height: sh * .84 }) } }); s.render(); pen.drawImage(canvas, 0, 0, wide, high, 0, 0, 960, 720); s.aim(old); s.render();
 }
 if (s) new IntersectionObserver(e => { tableSeen = e.at(-1).isIntersecting; if (tableSeen) wake(); }, { rootMargin: '-8px' }).observe($('table')); else snap();
-let guests = SAMPLE.guests, mine = false, typed = ''; $('when').value = SAMPLE.when;
-const letter = () => `Hello ${SAMPLE.business},\n\nWe loved the house and would like to stay again${$('when').value.trim() ? ': ' + $('when').value.trim() : ''}, ${guests} ${guests === 1 ? 'person' : 'people'}.\nIs it free, and what is the total price?\n\nThank you!`;
-function write(force) { $('guests').textContent = guests; $('less').disabled = guests < 2; if (mine && !force) { $('clash').hidden = false; return; } typed = $('request').value = letter(); mine = false; grow(); $('clash').hidden = true; $('copied').textContent = ''; }
-$('when').addEventListener('input', () => write()); $('less').addEventListener('click', () => { guests = Math.max(1, guests - 1); write(); }); $('more').addEventListener('click', () => { guests = Math.min(12, guests + 1); write(); });
-const grow = () => { const f = $('request'); f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }; addEventListener('resize', grow);
-$('request').addEventListener('input', () => { grow(); mine = $('request').value !== typed; if (!mine) $('clash').hidden = true; $('copied').textContent = ''; }); $('again').addEventListener('click', () => { write(true); $('request').focus(); }); $('mine').addEventListener('click', () => { $('clash').hidden = true; $('request').focus(); });
-$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; if (!f.value.trim()) { say('Write a line first.'); return f.focus(); } try { await navigator.clipboard.writeText(signed()); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
+let guests = SAMPLE.guests; const MOST = 12, when = () => $('when').value.trim().replace(/[.\s]+$/, ''); $('when').placeholder = 'e.g. ' + SAMPLE.when;
+const L = Letter({ key: 'house-key', draft: $('request'), own: $('own'), rest: $('rest'), fields: ['when'],
+  parts: { when: { ask: 'the dates' }, guests: { ask: 'the number of guests', shown: () => guests } },
+  state: () => ({ guests }), restore: o => { if (!Number.isInteger(o.guests) || o.guests < 1 || o.guests > MOST) throw 0; guests = o.guests; },
+  compose: (has, own, open) => {
+    const theirs = !L.fresh() && has('guests'), who = theirs && guests === 1 ? 'I' : 'We'; $('guests').textContent = guests; $('less').disabled = guests < 2; $('more').disabled = guests >= MOST; $('some').textContent = !theirs ? 'Example number. Change it.' : guests < MOST ? '' : `More than ${MOST}? Write it in your own words.`; $('copied').textContent = '';
+    return [`Hello ${SAMPLE.business},`, '', `${who} loved the house and would like to stay again${when() ? ': ' + when() : ''}${has('guests') ? `, ${guests} ${guests === 1 ? 'person' : 'people'}` : ''}.`, '', ...own ? [own, ''] : [], ...open ? [open, ''] : [], `${when() ? 'Is the house free' : 'Which days are free'}, and what is the total price?`, '', 'Thank you!'].join('\n');
+  } });
+$('when').addEventListener('input', () => when() ? L.mine('when') : L.drop('when')); for (const [k, d] of [['less', -1], ['more', 1]]) $(k).addEventListener('click', () => { guests = clamp(guests + d, 1, MOST); L.mine('guests'); });
+$('copy').addEventListener('click', async () => { const f = $('request'), say = t => { $('copied').textContent = t; }; try { await navigator.clipboard.writeText(signed()); say('Copied. Nothing has been sent.'); } catch { f.focus(); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } say(ok ? 'Copied. Nothing has been sent.' : 'The message is selected. Use Copy on your device.'); } });
 // Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
 const who = () => ['name', 'phone'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), signed = () => (who() ? `From: ${who()}\n\n` : '') + $('request').value;
 $('request').addEventListener('copy', e => { if ($('request').selectionEnd - $('request').selectionStart === $('request').value.length) { e.clipboardData.setData('text/plain', signed()); e.preventDefault(); } });   // the whole text copied by hand brings the name along
 // Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the message' : 'Copy';
-$('share').onclick = () => { if (!$('request').value.trim()) return $('copy').click(); if (shares) navigator.share({ text: signed() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(signed()); } };
-write(true);
+$('share').onclick = () => { if (shares) navigator.share({ text: signed() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(signed()); } };
+const answered = L.load();
 try { root.style.setProperty('--wood', `url(${HOUSE.table()})`); } catch { }
 
 // ---- the first seconds: the page asks its own question once, walks there, and comes back
@@ -397,7 +403,7 @@ be('arriving'); aimAt(true); if (s) { for (const m of moods) m.x = m.to; go.othe
 if (s) loop(draw);
 // a slow machine flies slowly: go home only when the water has been seen running
 const wait = f => setTimeout(() => playing && f(), 250), back = () => fly < 1 || go.bath.x < .95 ? wait(back) : setTimeout(() => { if (playing) { home(); stopShow(); } }, 2800);
-if (s) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
+if (s && !answered) show([500, () => { playing = true; $('example').hidden = false; type(0); }], ...[...'hot water'].map((_, k) => [600 + k * 75, () => type(k + 1)]), [1900, () => { if (playing) show1('water'); }], [2000, () => wait(back)]);
 </script>
 </body>
 </html>

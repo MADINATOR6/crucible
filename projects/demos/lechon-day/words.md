@@ -29,6 +29,8 @@ The Cebuano is a sample translation, to be checked by a native speaker. Words in
 | eat | guests eat at {t}. | ka bisita, kaon sa {t}. |
 | light | Light the coals at {t}{d}. | Dagkoti ang uling sa {t}{d}. |
 | lightoff | Check your meal below. | Susiha ang inyong kaon sa ubos. |
+| lightask | Hours: from the roaster. | Mga oras: sa maglelechon. |
+| askspit | This picture goes from {a} to {b} guests. Your message says {n}. | Kini nga hulagway gikan sa {a} hangtod sa {b} ka bisita. Ang imong mensahe nag-ingon og {n}. |
 | before | the day before | sa miaging adlaw |
 | spit | {where}: {list}, enough for {cap}. Sample sizes, cooked weight. | {where}: {list}, igo sa {cap}. Pananglitan nga gidak-on, timbang human maluto. |
 | handle | Turn the spit: number of guests | Tuyoka ang tuhogan: pila ka bisita |
@@ -65,9 +67,10 @@ The Cebuano is a sample translation, to be checked by a native speaker. Words in
 | sizes | Sample sizes, cooked weight | Pananglitan nga gidak-on, timbang human maluto |
 | feeds | feeds {n} | igo sa {n} |
 | over | {n} hours over the coals | {n} ka oras sa baga |
-| own | Sizes and times are examples. The roaster sets the real ones. The pit here holds {n}, so one order roasts together. | Pananglitan lang ang gidak-on ug mga oras. Ang maglelechon ang mobutang sa tinuod. Ang litsonan dinhi masudlan og {n}, busa dungan malechon ang usa ka order. |
+| own | Sizes and roasting times are examples. The roaster sets the real ones. The pit here holds {n}, so one order roasts together. | Pananglitan lang ang gidak-on ug ang mga oras sa paglechon. Ang maglelechon ang mobutang sa tinuod. Ang litsonan dinhi masudlan og {n}, busa dungan malechon ang usa ka order. |
 | badtime | Please set the meal time. | Palihog ibutang ang oras sa kaon. |
-| badroad | Please set the road in whole minutes, from {a} to {b}. | Palihog ibutang ang biyahe sa tibuok minuto, gikan sa {a} hangtod sa {b}. |
+| badroad | Please set the road in whole minutes. | Palihog ibutang ang biyahe sa tibuok minuto. |
+| longroad | This page counts a road of up to {b} minutes. Your message says {n}. | Kini nga panid moihap lang og biyahe hangtod sa {b} ka minuto. Ang imong mensahe nag-ingon og {n}. |
 | baddate | That day is over. Please choose today or later. | Milabay na kana nga adlaw. Palihog pili og karon o sa umaabot. |
 
 ## The request
@@ -75,30 +78,42 @@ The Cebuano is a sample translation, to be checked by a native speaker. Words in
 | Name | English | Cebuano |
 |---|---|---|
 | request | Your request | Ang imong hangyo |
-| edit | Read it, change it, copy it. Nothing is sent from here. | Basaha, usba, kopyaha. Walay ipadala gikan dinhi. |
+| edit | Read it, add your own words, send it. Nothing is sent until you press send in your own app. | Basaha, dugangi sa imong mga pulong, ipadala. Walay mapadala hangtod nga pisliton nimo ang Send sa imong kaugalingong app. |
+| mine | In your own words | Sa imong kaugalingong mga pulong |
+| mineHint | Extra crisp skin, not too salty, who comes to collect | Lagutom kaayo nga panit, dili kaayo parat, kinsa ang mokuha |
+| ownWords | In my own words | Sa akong kaugalingong mga pulong |
+| still | Still open | Wala pa matubag |
 | copy | Copy my request | Kopyaha ang akong hangyo |
-| again | Write it again from my choices | Isulat pag-usab gikan sa akong gipili |
 | copied | Copied. Paste it into a message to the roaster. | Nakopya na. Ibutang sa mensahe para sa maglelechon. |
 | selected | The text is selected. Use Copy on your device. | Napili na ang teksto. Gamita ang pagkopya sa imong aparato. |
-| kept | Your own words are kept. Press “Write it again” to use the new choices. | Gitipigan ang imong kaugalingong mga pulong. Pislita ang “Isulat pag-usab” aron magamit ang bag-ong gipili. |
-| written | Written again from your choices. | Nasulat pag-usab gikan sa imong gipili. |
 | r0 | Lechon request for {b}, {p} | Hangyo og lechon sa {b}, {p} |
 | r1 | Guests | Mga bisita |
 | r2 | Date | Petsa |
-| nodate | not chosen yet | wala pa mapili |
 | r3 | We eat at | Mangaon mi sa |
 | r4 | Lechon | Lechon |
 | r4b | {list} cooked weight (sample sizes, enough for {cap}) | {list} timbang human maluto (pananglitan nga gidak-on, igo sa {cap}) |
 | r5 | How | Unsaon |
 | r6 | With | Uban ang |
-| none | nothing else | wala nay lain |
+| r6n | Without | Walay |
 | r7 | Road | Biyahe |
 | r8 | We collect at | Among kuhaon sa |
 | r9 | Sample hours at the pit | Pananglitan nga mga oras sa litsonan |
 | r9b | coals {a}, on the pit {b}, off the pit {c}, {w} {d} | uling {a}, sa baga {b}, kuhaon sa baga {c}, {w} {d} |
 | w | wrap | putos |
 | c | chop and pack | tadtad ug putos |
-| r10 | Please confirm the size, the hours, the price and whether the day is free. | Palihog kompirmaha ang gidak-on, ang mga oras, ang presyo ug kon libre ba ang adlaw. |
+| r10 | Please confirm {x}. | Palihog kompirmaha {x}. |
+| ask | the size / the hours / the price / whether the day is free | ang gidak-on / ang mga oras / ang presyo / kon libre ba ang adlaw |
+| and, yes | and, yes | ug, oo |
+| asks | the number of guests / the date / the meal time / how long the road takes / whole or chopped / hanging rice / spiced vinegar / pickled papaya | pila ka bisita / ang petsa / ang oras sa kaon / pila ka minuto ang biyahe / tibuok o tinadtad / pusô / sukang tuba / atsara |
+| nobody | (the shared code writes: Example only: nobody has chosen this yet.) | Pananglitan lang: wala pay nagpili niini. |
+| tell 0 | This is an example. Nothing in it is your choice yet. | Pananglitan kini. Wala ka pay napili niini. |
+| tell 1 | Keep what is shown | Kuhaa ang gipakita |
+| tell 2 | Your answers from before are back. | Ania na usab ang imong mga tubag kaniadto. |
+| tell 3 | Start again | Sugdi pag-usab |
+| tell 4 | Shown, but not chosen by you, so not in the message | Gipakita, apan wala nimo pilia, busa wala sa mensahe |
+| tell 5 | Keep them | Kuhaa kini |
+| tell 6 | You can still add | Mahimo pa nimong idugang |
+| tell 7 | No name or phone in it yet. | Wala pay ngalan o telepono. |
 
 ## For the roaster and the end of the page
 
