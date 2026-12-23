@@ -56,7 +56,7 @@ function settingsOff(e) {
 // the command's .subs, to be read as scripts of their own. A here-string (<<<) or here-document (<<) is the command's
 // .stdin. Text that one shell reads as a sum or a subscript and another as commands is in .sums. No expansion is done. null when sh would refuse the text as a script: a bracket inside a word (Bash(git
 // status)). shellList also gives the operators between the commands.
-export function shellList(s) {
+export function shellList(s, text = false) { // text: s is expanded, not run (a here-document, a sum)
   // drop says that the next word belongs to a redirection: true for a file, 'string' for <<<, 'doc' or 'tabs' for << and <<-.
   const items = []; let words = [], w = null, open = 0, drop = false, quoted = false, docs = [];
   const word = () => {
@@ -106,9 +106,19 @@ export function shellList(s) {
     docs = []; return i;
   };
   // The $(...) and `...` in text that sh expands but does not run.
-  const inText = (text) => (shellCommands(`"${text.replace(/"/g, '\\"')}"`) || []).flatMap((c) => c.subs || []);
+  const inText = (text) => shellList(text, true).flatMap((c) => c.subs || []);
+  // What stands between double quotes from i on (all: to the end, where a " is a character like any other), and the index after it.
+  const expanded = (i, all) => {
+    while (i < s.length && (all || s[i] !== '"')) {
+      if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; }
+      else if (s[i] === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w += s.slice(i, j); i = j; }
+      else if (s[i] === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$"])/g, '$1')); w += s.slice(i, e + 1); i = e + 1; }
+      else w += s[i++];
+    }
+    return i;
+  };
   const C = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
-  s = String(s);
+  s = String(s); if (text) { w = ''; expanded(0, true); cmd(null); return items; }
   for (let i = 0; i < s.length;) {
     const c = s[i];
     if (w === null) quoted = false;
@@ -124,14 +134,7 @@ export function shellList(s) {
       i++; continue;
     }
     if (c === '"' || (c === '$' && s[i + 1] === '"')) {
-      i += c === '$' ? 2 : 1; w = w ?? ''; quoted = true;
-      while (i < s.length && s[i] !== '"') {
-        if (s[i] === '\\' && '"\\$`\n'.includes(s[i + 1] ?? '')) { if (s[i + 1] !== '\n') w += s[i + 1]; i += 2; }
-        else if (s[i] === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w += s.slice(i, j); i = j; }
-        else if (s[i] === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$"])/g, '$1')); w += s.slice(i, e + 1); i = e + 1; }
-        else w += s[i++];
-      }
-      i++; continue;
+      w = w ?? ''; quoted = true; i = expanded(i + (c === '$' ? 2 : 1), false) + 1; continue;
     }
     if (c === '$' && s[i + 1] === '(') { const [inner, j] = close(i + 1); sub(inner); w = (w ?? '') + s.slice(i, j); i = j; continue; }
     if (c === '`') { const e = backtick(i); sub(s.slice(i + 1, e).replace(/\\([\\`$])/g, '$1')); w = (w ?? '') + s.slice(i, e + 1); i = e + 1; continue; }
@@ -310,11 +313,12 @@ export function fullAccess(argv) {
       // A word with spaces no shell runs (a prompt, a search term) counts for its flags only: "Review the integration;
       // agy should remain sandboxed." names agy and runs nothing.
       for (const w of ws) if (/\s/.test(w) && !read.has(w)) prose.push(w.split(/\s+/).filter(Boolean));
-      if (depth >= 3) continue;
+      if (depth >= 8 && (scripts.length || ws.subs || ws.sums)) return 'a script nested too deep for the check to read';
       for (const script of [...scripts, ...(ws.subs || [])]) {
         const inner = Array.isArray(script) ? [script] : shellList(script);
         if (!inner) return `a shell script the check cannot read (${script.slice(0, 60)})`;
-        const hit = walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit;
+        // A script read from the input is not its own input again: what stands after its first command is read as its commands.
+        const hit = walk(inner, depth + 1, (ws.stdin != null ? [...said, ws.stdin] : said).filter((x) => x !== script)); if (hit) return hit;
       }
       for (const text of ws.sums || []) { const inner = shellList(text); const hit = inner && walk(inner, depth + 1, ws.stdin != null ? [...said, ws.stdin] : said); if (hit) return hit; } // a sum sh cannot read as commands runs none
     }
