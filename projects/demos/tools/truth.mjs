@@ -5,7 +5,9 @@
 //   two    they set another answer, or change the first; `fact2` must be sent, nothing from `gone`, and their own sentence is still there
 //   still  an answer nobody gave, as the page names it in "Still open" (left out: any will do)
 //   blank  for a page that starts as an empty form, without an example: words that stand in the untouched message (then `never` is [])
-//   steps  ["tap", selector] ["fill", selector, text] ["choose", selector, value] ["at", selector, x, y] (parts of its size) ["key", selector, key] ["wait", ms]
+//   more   faults somebody found by using the page, one case each: [{ what, steps, has: [words in the message], not: [words], says: [words above Send] }]
+//   Every page is also tried with a long note and, when it asks for a date, with a tab left open until that day is over.
+//   steps  ["tap", selector, how often] ["fill", selector, text, or "today" for the date of today] ["type", selector, text] (key by key, and the field stays open) ["choose", selector, value] ["at", selector, x, y] (parts of its size) ["key", selector, key] ["wait", ms]
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), home = process.env.CRUCIBLE_PLAYWRIGHT_DIR || path.join(process.env.USERPROFILE || process.env.HOME || '', 'mcp-stack', 'node_modules', 'playwright');
 const { chromium } = createRequire(import.meta.url)(fs.existsSync(home) ? home : 'playwright'), chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -21,9 +23,11 @@ async function open(name, seed, draft) {
   await p.goto(pathToFileURL(path.join(root, name, 'index.html')).href, { timeout: 90000 }); await p.waitForTimeout(6500);   // the opening has played: what it moved is not the customer's
   if (draft) [p.stands, p.right] = await p.evaluate(s => { truthRests(); const e = document.querySelector(s), stands = e.value; dispatchEvent(new Event('resize')); return [stands, e.value]; }, draft); return p;
 }
+const iso = days => { const d = new Date(Date.now() + days * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };   // that day here, as a date field wants it
 const act = async (p, steps) => { for (const [how, s, a, b] of steps) {
   if (how === 'wait') { await p.waitForTimeout(s); continue; } const e = p.locator(s).first();
-  if (how === 'tap') await e.tap(); else if (how === 'fill') { await e.fill(a); await e.dispatchEvent('change'); } else if (how === 'choose') await e.selectOption(a); else if (how === 'key') await e.press(a);
+  if (how === 'tap') for (let i = 0; i < (a || 1); i++) { if (i) await p.waitForTimeout(90); await e.tap(); } else if (how === 'type') { await e.tap(); await p.keyboard.press('Control+A'); await p.keyboard.type(a, { delay: 50 }); }
+  else if (how === 'fill') { await e.fill(a === 'today' ? iso(0) : a); await e.dispatchEvent('change'); } else if (how === 'choose') await e.selectOption(a); else if (how === 'key') await e.press(a);
   else if (how === 'at') { await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width * a, r.y + r.height * b); } else throw Error('unknown step ' + how); await p.waitForTimeout(500); } };
 const send = async p => { await p.evaluate(() => document.querySelector('#share').click()); await p.waitForTimeout(200); return p.evaluate(() => window.sent.at(-1) || ''); };
 
@@ -50,6 +54,12 @@ async function check(name) {
     ok(!covered.length, 'every control can be reached by a finger', covered);
     await p.reload(); await p.waitForTimeout(6500); const back = await send(p), rest = x => x.replace(/^From:.*\n+/, '').trim(); ok(rest(back) === rest(two), 'a reload keeps answers and words', [rest(two), rest(back)]); ok(/are back|start again/i.test(await p.evaluate(() => document.body.innerText)), 'and says so');
     const key = await p.evaluate(() => Object.keys(sessionStorage)[0] || Object.keys(localStorage)[0]); ok(!p.errs.length, 'no script error', p.errs); await p.context().close();
+    p = await open(name); await p.locator(t.own).first().tap(); await p.keyboard.insertText('I write a lot. '.repeat(90) + 'LAST WORD'); await p.waitForTimeout(400); ok((await send(p)).includes('LAST WORD'), 'a long note goes along to its last word');
+    const day = p.locator('input[type=date]').first(); if (await day.count()) {   // the tab stays open, and ten days later the day they picked is over
+      await day.evaluate((e, v) => { e.value = v; for (const k of ['input', 'change', 'blur']) e.dispatchEvent(new Event(k)); }, iso(3)); await p.waitForTimeout(400); const before = await send(p);
+      await p.clock.setFixedTime(new Date(Date.now() + 10 * 864e5)); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400); const after = await send(p), told = await p.evaluate(() => document.body.innerText); ok(before !== after && /has passed|is over|already gone|in the past/i.test(told), 'a day that has passed leaves the message, and the page says so', [before === after ? 'the message still names it' : 'the page does not say it', after]); }
+    await p.context().close();
+    for (const m of t.more || []) { p = await open(name); await act(p, m.steps); const sent = await send(p), page = await p.evaluate(() => document.querySelector('#rest')?.innerText || ''), wrong = [...(m.has || []).filter(w => !sent.includes(w)).map(w => 'missing: ' + w), ...said(sent, m.not).map(w => 'still there: ' + w), ...(m.says || []).filter(w => !page.includes(w)).map(w => 'the page does not say: ' + w)]; ok(!wrong.length, m.what, [wrong, sent]); await p.context().close(); }
     if (key) { const w = []; for (const junk of ['{', 'null', '[]', '{"set":["x"],"own":"","fields":[],"state":{}}', '{"s":{},"own":7}']) { p = await open(name, [key, junk]); const m = await send(p); if (p.errs.length || unmarked(m)) w.push([junk, p.errs, m.slice(0, 80)]); await p.context().close(); } ok(!w.length, 'broken stored answers: the example, no error', w); }
   } catch (e) { ok(false, 'the check could run', e.message.split('\n')[0]); }
   return out;
