@@ -48,7 +48,7 @@ film({ seconds: 15.65, size: [1080, 1920], date: '2027-02-12T09:30:00',
     { from: 8.45, to: 8.57, at: () => app.point('#share') }],
   draw(t) {
     once(1, () => { Object.defineProperty(app.win.navigator, 'share', { configurable: true, value: async d => { sent = d.text; } }); $('#who-name').value = 'Kim'; app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: `*{-webkit-tap-highlight-color:transparent!important}.top,.set,#crew,.bar,.pull em{visibility:hidden!important}.say{top:146px!important;height:44px}.film-end .say{top:-118px!important;height:0}.film-end :is(#tags,.say,.pull){visibility:hidden!important}
-      #draft{height:300px!important;min-height:0!important;field-sizing:fixed!important;overflow:hidden}#note{font-size:19px!important;line-height:1.3!important}` })); heads(30); app.doc.querySelector('.tag.a').click(); });
+      .mine,#rest,.eg{display:none!important}#draft{height:300px!important;min-height:0!important;overflow:hidden}#note{font-size:19px!important;line-height:1.3!important}` })); heads(30); for (const s of ['#pkg', '#shifts']) $(s).dispatchEvent(new app.win.Event('change')); app.doc.querySelector('.tag.a').click(); });   // the answers this customer is shown to have
     rows.forEach((e, i) => { const k = 1 - ramp(t, SHARP[i], SHARP[i] + .28); e.style.filter = k ? `blur(${k * 9}px)` : ''; e.style.opacity = 1 - k * .55; e.style.scale = 1 + k * .06; });
     const out = ramp(t, 2.75, 3.1); id('chart').style.cssText = out ? `opacity:${1 - out};filter:blur(${out * 14}px);scale:${1 + out * .1};visibility:${out < 1 ? 'visible' : 'hidden'}` : ''; app.frame.style.filter = t > 2.6 && t < 3.3 ? `blur(${10 * (1 - ramp(t, 2.85, 3.25))}px)` : '';
     if (t >= 5.05) once(2, () => heads(80));

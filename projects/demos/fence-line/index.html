@@ -75,15 +75,15 @@ h1{font-size:clamp(47px,6.2vw,88px);margin:8px 0 8px}h1 span{white-space:nowrap}
 .board::after{content:"";position:absolute;left:50%;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#7a4f29;box-shadow:0 1px 2px #0008 inset}
 .sheet{background:var(--paper);padding:28px 24px 20px;box-shadow:0 1px 5px #0005}
 .sheet h2{font-size:38px;margin-bottom:10px}
-textarea{width:100%;height:452px;border:0;padding:0;resize:vertical;background:repeating-linear-gradient(#0000 0 27px,#1c433426 27px 28px) local;font-size:16px;line-height:28px;font-weight:500}
+textarea{display:block;width:100%;border:0;padding:0;resize:none;overflow:hidden;background:repeating-linear-gradient(#0000 0 27px,#1c433426 27px 28px) local;font-size:16px;line-height:28px;font-weight:500}
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px 12px;margin-top:16px;font-size:15px;font-weight:600}.who input{display:block;width:100%;height:46px;margin-top:3px;border:0;border-bottom:2px solid #1c4334;border-radius:0;padding:0 2px;background:#1c43340d;font-size:16px;font-weight:500}
+.mine{display:block;margin-top:18px;font-size:15px;font-weight:600}.mine textarea{min-height:92px;margin-top:3px;padding:4px 8px;border-bottom:2px solid #1c4334;background:#1c43340d;overflow:auto;resize:vertical}.mine textarea::placeholder{color:#4c5c53;opacity:1}
+.rest{margin-top:16px;font-size:15px;font-weight:600;line-height:1.4}.rest p+p{margin-top:8px}.rest button{display:block;min-height:44px;margin-top:6px;padding:0 16px;border-radius:3px;background:var(--green);color:#fff;font-weight:650}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;font-weight:600}
-#share,#copy,.fine button{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
+#share,#copy{background:var(--string);color:var(--ink);font-weight:700;border-radius:3px;min-height:48px;padding:0 20px}
 #share:not([hidden])~#copy{background:#13251c1a}
 #share:hover,#copy:hover{background:#ff8437}
 #share:active,#copy:active{transform:translateY(2px)}
-#changed{background:#ffe3c9;padding:10px 12px;margin-bottom:10px;font-weight:550}
-.fine button{min-height:44px;padding:0 12px;margin:6px 6px 0 0}#stay{background:#13251c1a}
 .side{display:grid;gap:12px}
 .side .big,.side legend{font-size:34px;padding:0;color:#fff;font-weight:800}
 fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
@@ -119,7 +119,7 @@ footer{margin-top:22px;font-weight:600}
   #dock{background-size:1000px 51px}
   #ctx{z-index:2;width:100%;max-width:none;border-radius:0;align-content:center;justify-content:center;gap:6px;padding:6px 4px;box-shadow:0 -4px 16px #0005}#ctx .br{display:block;flex-basis:100%}
   .tape b{font-size:18px;padding:1px 6px 5px}
-  #docket{grid-template-columns:minmax(0,1fr);padding:44px 14px 36px;gap:30px}.board{padding:38px 10px 10px}.sheet{padding:20px 14px 14px}.sheet h2{font-size:33px}textarea{height:592px}.snaps{gap:10px}
+  #docket{grid-template-columns:minmax(0,1fr);padding:44px 14px 36px;gap:30px}.board{padding:38px 10px 10px}.sheet{padding:20px 14px 14px}.sheet h2{font-size:33px}.snaps{gap:10px}
   .three{grid-template-columns:1fr;gap:18px}#owner{padding:44px 18px 22px}
 }
 @media(prefers-reduced-motion:reduce){.peg.hint i{animation:none}*{transition:none!important}}
@@ -154,21 +154,22 @@ footer{margin-top:22px;font-weight:600}
 </section>
 
 <section id="docket">
-  <div class="board">
-    <div class="sheet">
-      <h2>Docket for the first call</h2>
-      <p class="fine" id="changed" hidden>The fence has changed since you wrote here. <button id="renew">Put the new numbers in</button> <button id="stay">Keep my words</button></p>
-      <textarea id="text" aria-label="Your docket, you can edit it" spellcheck="false"></textarea>
-      <div class="who" role="group" aria-label="So they can call you back"><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div>
-      <div class="go"><button id="share" hidden>Send the docket</button><button id="copy">Copy</button><span role="status" id="copied"></span></div>
-    </div>
-  </div>
   <div class="side">
-    <fieldset><legend class="big">Rock in the ground?</legend><div class="set" id="rock"><label><input type="radio" name="rock" value="yes"><span>Yes</span></label><label><input type="radio" name="rock" value="no"><span>No</span></label><label><input type="radio" name="rock" value="not sure" checked><span>Not sure</span></label></div></fieldset>
+    <fieldset><legend class="big">Rock in the ground?</legend><div class="set" id="rock"><label><input type="radio" name="rock" value="yes"><span>Yes</span></label><label><input type="radio" name="rock" value="no"><span>No</span></label><label><input type="radio" name="rock" value="not sure"><span>Not sure</span></label></div></fieldset>
     <h2 class="big">Four photos say the rest</h2>
     <p class="on">Stand where these were taken, in your own yard. Tick what you have.</p>
     <div class="snaps" id="snaps"></div>
     <p class="on" id="fibro" hidden>Is the old fence fibro (cement sheet)? It may contain asbestos.</p>
+  </div>
+  <div class="board">
+    <div class="sheet">
+      <h2>Docket for the first call</h2>
+      <textarea id="text" aria-label="Your docket, written from your answers" readonly></textarea>
+      <label class="mine">In your own words <textarea id="own" rows="3" maxlength="600" placeholder="A dog, a neighbour who shares the cost, when it has to be up"></textarea></label>
+      <div class="who" role="group" aria-label="So they can call you back"><label>Name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div>
+      <div class="rest" id="rest" aria-live="polite"></div>
+      <div class="go"><button id="share" hidden>Send the docket</button><button id="copy">Copy</button><span role="status" id="copied"></span></div>
+    </div>
   </div>
   <p class="sure">This is a sketch, not a survey. The boundary and underground services must be checked before digging.</p>
 </section>
@@ -177,7 +178,7 @@ footer{margin-top:22px;font-weight:600}
   <h2>For the fencing business: know the job before you start the ute</h2>
   <div class="three">
     <p><b>You get</b> metres, panels, gate, slope, rock and photos in one message, so you can rule a job in or out from your desk.</p>
-    <p><b>You give</b> your panel widths, gate size, heights and the photos you want to see. Until then every number here is an example.</p>
+    <p><b>You give</b> your panel widths, gate size, heights and the photos you want to see. Until then the page works with example sizes.</p>
     <p><b>You keep</b> the price. The page sends, books and stores nothing, and every docket says that the price comes after your site check.</p>
   </div>
   <p class="fine" id="rules"></p>
@@ -187,6 +188,7 @@ footer{margin-top:22px;font-weight:600}
 <script src="kit.js"></script>
 <script src="../lib/three.min.js"></script>
 <script src="../lib/stage.js"></script>
+<script src="../lib/letter.js"></script>
 <script>
 const SAMPLE = {                       // every number here is an example; the fencing business puts in its own
   business: 'Lomandra Fence & Gate', place: 'Central Coast NSW',
@@ -196,11 +198,12 @@ const SAMPLE = {                       // every number here is an example; the f
   start: [[-8.4, 4.3], [-8.4, -6.7], [.5, -8], [8.4, -6.8], [8.4, -1]], gateAt: 1 / 3   // the example yard: 33.8 m
 };
 const $ = id => document.getElementById(id), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], m1 = v => v.toFixed(1);
-let s = { p: SAMPLE.start.map(a => [...a]), material: 'Timber palings', height: 1.8, slope: 'Flat', old: false, gate: true, seg: 1, pos: SAMPLE.gateAt };
+let s = { p: SAMPLE.start.map(a => [...a]), material: 'Timber palings', height: 1.8, slope: 'Flat', old: false, gate: true, seg: 1, pos: SAMPLE.gateAt, own: SAMPLE.start.slice(1).map(() => false) };   // own: per side, did the customer set it; a number is a length they typed that the picture cannot show
+const long = (st, i) => typeof st.own[i] === 'number' ? st.own[i] : 0;
 
 // ---- the calculation: one line in, every number out
 function quantities(st) {
-  const runs = st.p.slice(1).map((b, i) => len(st.p[i], b)), total = runs.reduce((a, b) => a + +m1(b), 0) /* the sum of the sides as they are shown */, span = SAMPLE.spans[st.material], w = SAMPLE.gateWidth, n = st.p.length;
+  const runs = st.p.slice(1).map((b, i) => len(st.p[i], b)), total = runs.reduce((a, b, i) => a + (long(st, i) || +m1(b)), 0) /* the sum of the sides as they are shown */, span = SAMPLE.spans[st.material], w = SAMPLE.gateWidth, n = st.p.length;
   const closed = n > 3 && len(st.p[0], st.p[n - 1]) < .01, g = st.gate && runs[st.seg] >= w;
   let gate = null; if (g) { const L = runs[st.seg], rest = L - w; let lo = rest * st.pos; if (rest < .3) gate = { i: st.seg, lo: 0, hi: L }; else { if (lo < .3) lo = 0; else if (rest - lo < .3) lo = rest; gate = { i: st.seg, lo, hi: lo + w }; } }   // no panel narrower than .3 m beside a gate: the gate moves to the post
   const posts = new Map(), frame = [], at = (i, d) => lerp(st.p[i], st.p[i + 1], d / runs[i]); let far = 0;
@@ -506,24 +509,32 @@ function lay() {
   const size = `100% ${Math.round(water + 60)}px`; if (lay.size !== size) { lay.size = size; scene.style.backgroundImage = `url(${lay.sky ||= skyPicture.toDataURL('image/jpeg', .9)})`; scene.style.backgroundSize = size; scene.style.backgroundRepeat = 'no-repeat'; }
 }
 let lettered = '';
-function letters(text) { const id = text + touched; if (id === lettered) return; lettered = id; const c = W.paint, p = c.getContext('2d'); p.fillStyle = '#000'; p.fillRect(0, 0, c.width, c.height); p.fillStyle = '#fff'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = '850 356px "Big Shoulders Display"'; p.fillText(text, c.width / 2, 182, c.width * .96); if (!touched) { p.font = '800 92px "Big Shoulders Display"'; p.fillText('example yard', c.width / 2, 372); } W.paintMap.needsUpdate = true; }
+function letters(text, mark) { const id = text + mark; if (id === lettered) return; lettered = id; const c = W.paint, p = c.getContext('2d'); p.fillStyle = '#000'; p.fillRect(0, 0, c.width, c.height); p.fillStyle = '#fff'; p.textAlign = 'center'; p.textBaseline = 'middle'; p.font = '850 356px "Big Shoulders Display"'; p.fillText(text, c.width / 2, 182, c.width * .96); if (mark) { p.font = '800 92px "Big Shoulders Display"'; p.fillText(mark, c.width / 2, 372); } W.paintMap.needsUpdate = true; }
 
 // everything follows the line
 function follow(wave) {
   s.seg = clamp(s.seg, 0, Math.max(0, s.p.length - 2)); q = quantities(s); photosOld = true;
-  if (W) { const g = W.build(q, s, now(), wave && !calm.matches); if (calm.matches) W.place(now() + 99); gateAt = g.gp ? lerp(...g.gp, .5) : null; gateY = g.gateBase; letters(m1(q.total) + ' m');
+  if (W) { const g = W.build(q, s, now(), wave && !calm.matches); if (calm.matches) W.place(now() + 99); gateAt = g.gp ? lerp(...g.gp, .5) : null; gateY = g.gateBase;
     const xs = [], hit = { r: 0, l: 0 }; for (let i = 1; i < s.p.length; i++) for (let t = 0; t <= 1; t += .05) { const [x, z] = lerp(s.p[i - 1], s.p[i], t); if (z > -1.4 && z < 9.6 && x > 0) hit.r = Math.max(hit.r, x - 7.85); if (z > -12) hit.l = Math.min(hit.l, x + 11.4); xs.push([x, z]); }
     room.set(hit.r + (phone() ? .9 : 0)); shrub.set(hit.l);   // on the phone the roof stands clear of the last peg
     settle(xs); W.hoist.visible = !xs.some(([x, z]) => Math.hypot(x - W.hoist.position.x, z + 3.6) < 2.2); }
   else gateAt = q.gate ? lerp(s.p[s.seg], s.p[s.seg + 1], (q.gate.lo + q.gate.hi) / 2 / q.runs[s.seg]) : null;
-  $('sum').textContent = q.total ? `${touched ? 'Your line' : 'Example'}: ${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${q.corners}\u00a0${q.corners === 1 ? 'corner' : 'corners'}${q.gate ? ', 1\u00a0gate' : ''}` : 'Tap the grass to set a peg';
+
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v); for (const b of document.querySelectorAll('[data-flip]')) b.setAttribute('aria-checked', !!s[b.dataset.flip]);
-  $('undo').disabled = !past.length; $('draw').setAttribute('aria-pressed', adding); C.classList.toggle('add', adding); $('fibro').hidden = !s.old; tags(); write(); dirty = true; wake();
+  $('undo').disabled = !past.length; $('draw').setAttribute('aria-pressed', adding); C.classList.toggle('add', adding); $('fibro').hidden = !s.old; tags(); L.write(); dirty = true; wake();
 }
+// what in the yard is theirs and what is still the example: on the bar and painted on the grass
+const KEYS = ['line', 'bit', 'material', 'height', 'slope', 'gate', 'spot', 'old'], marks = () => L.fresh() ? [] : KEYS.filter(k => L.has(k)), many = (n, one) => `${n} ${n === 1 ? one : one + 's'}`, tooLong = () => q.runs.some((_, i) => long(s, i)), side = i => m1(long(s, i) || q.runs[i]);
+function label() {
+  const m = marks(), whole = ['line', 'material', 'gate'].every(k => m.includes(k)); if (W) letters(m1(q.total) + ' m', m.includes('line') ? '' : s.own.some(Boolean) ? 'part example' : 'example yard');
+  $('sum').textContent = !q.total ? 'Tap the grass to set a peg' : `${whole ? 'Your fence' : m.length ? 'Partly example' : 'Example'}: ` + (tooLong() ? `${m1(q.total)}\u00a0m, but the picture stops at ${SAMPLE.maxStraight}\u00a0m a side` : `${q.posts}\u00a0posts, ${q.panels}\u00a0panels, ${many(q.corners, 'corner').replace(' ', '\u00a0')}${q.gate ? ', 1\u00a0gate' : ''}`);
+}
+// the customer set these sides. The line is theirs when every side is, or when they press "Keep"
+function mine(...sides) { const n = Math.max(0, s.p.length - 1), all = marks().includes('line'); s.own = Array.from({ length: n }, (_, i) => s.own[i] || all || sides.includes(i)); L.mine(s.own.every(Boolean) ? 'line' : 'bit'); label(); dirty = true; wake(); }
 // the painted number lies where the grass is free
 function settle(line) { let best = null; const c = Math.cos(yaw.to), k = Math.sin(yaw.to), b = frameBox, wide = (Math.max(9, b.x1.to - b.x0.to - 17) - 9) * .5; for (const z of [.4, 1.6, 2.8, 4, 5.4, 7, -1.2, -2.6]) for (const x of [-.6, -2.4, 1.2, 2.8, -4.4]) { let hit = 0; for (const [px, pz] of line) { const u = (px - x) * c - (pz - z) * k, v = (px - x) * k + (pz - z) * c; if (Math.abs(u) < 4.7 && v > -2.1 && v < 5.6) hit += v < 2.1 ? 3 : 1.6 - (v - 2.1) * .4; } const cost = hit + Math.abs(z - .4) * .5 + Math.abs(x + .6) * .45 + (x > 2 ? 2 : 0); if (!best || cost < best.cost) best = { cost, x, z }; } mark.x.set(best.x, [5, .9]); mark.z.set(best.z, [5, .9]); }
 const frame = () => { const xs = s.p.map(p => p[0]), zs = s.p.map(p => p[1]), b = frameBox; if (!xs.length) return; b.x0.set(Math.min(-8.2, ...xs) - .4); b.x1.set(Math.max(8.2, ...xs) + .4); b.z0.set(Math.min(-7.6, ...zs) - .4); b.z1.set(Math.max(5.4, ...zs) + .6); };
-const remember = () => { past.push(JSON.stringify(s)); if (past.length > 80) past.shift(); };
+const remember = () => { past.push(JSON.stringify([s, marks()])); if (past.length > 80) past.shift(); };
 const change = (f, wave) => { remember(); f(); follow(wave); frame(); };
 
 // tags: pegs, tapes and the gate are ordinary buttons that hang in the picture
@@ -534,7 +545,7 @@ function tags() {
   while (el.run.length < q.runs.length) { const i = el.run.length, b = make('tape', '<b></b>'); b.onclick = () => pick({ kind: 'run', i }); el.run.push(b); }
   if (!el.gate) { el.gate = make('tape', '<b>Gate</b>'); el.gate.style.touchAction = 'none'; holdGate(el.gate); }
   while (el.peg.length < s.p.length) { const i = el.peg.length, b = make('peg', '<i></i>'); hold(b, i); el.peg.push(b); }
-  el.run.forEach((b, i) => { b.firstChild.textContent = m1(q.runs[i]) + ' m'; b.setAttribute('aria-label', `Side ${i + 1}, ${m1(q.runs[i])} metres. Press to type the length.`); b.setAttribute('aria-pressed', sel?.kind === 'run' && sel.i === i); });
+  el.run.forEach((b, i) => { b.firstChild.textContent = side(i) + ' m'; b.setAttribute('aria-label', `Side ${i + 1}, ${side(i)} metres. Press to type the length.`); b.setAttribute('aria-pressed', sel?.kind === 'run' && sel.i === i); });
   el.peg.forEach((b, i) => { b.setAttribute('aria-label', `Peg ${i + 1} of ${s.p.length}. Arrow keys move it by half a metre, Enter shows more.`); b.setAttribute('aria-pressed', sel?.kind === 'peg' && sel.i === i); });
   el.gate.hidden = !gateAt; if (q.gate) el.gate.setAttribute('aria-label', `Gate in side ${q.gate.i + 1}, ${m1(q.gate.lo)} metres from peg ${q.gate.i + 1}. Left and right arrow keys move it, Enter swings it open.`);
 }
@@ -558,25 +569,25 @@ function snap(a, i) { const n = s.p.length; a = [Math.round(a[0] * 10) / 10, Mat
 function hold(b, i) {
   let off = [0, 0], live = false; const up = () => s.height + .075;
   b.addEventListener('pointerdown', e => { const g = onYard(e, up()); off = g ? [s.p[i][0] - g[0], s.p[i][1] - g[1]] : [0, 0]; live = false; });
-  drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; follow(); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : pick({ kind: 'peg', i }));
+  drag(b, e => { const g = onYard(e, up()); if (!g) return; const a = snap([g[0] + off[0], g[1] + off[1]], i); if (!fits(a, i) || len(a, s.p[i]) < .05) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.p[i] = a; s.own[i - 1] &&= true; s.own[i] &&= true; follow(); mine(i - 1, i); }, () => adding && i === 0 && s.p.length > 2 && !q.closed ? plant([...s.p[0]]) : pick({ kind: 'peg', i }));
   b.addEventListener('lostpointercapture', () => { if (!live) return; live = false; frame(); W?.twang(.16, now()); wake(); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); });
   b.addEventListener('click', e => { if (!e.detail) pick({ kind: 'peg', i }); });
   b.addEventListener('keydown', e => { const d = { ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, -.5], ArrowDown: [0, .5] }[e.key]; if (d) { e.preventDefault(); nudge(i, d); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); takeOut(i); } });
 }
-function nudge(i, d) { const a = snap([s.p[i][0] + d[0], s.p[i][1] + d[1]], i); if (!fits(a, i)) return say('Too close to the next peg.', true); touched = true; change(() => { s.p[i] = a; }); W?.twang(.08, now()); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); }
-function takeOut(i) { if (!s.p.length) return; touched = true; pick(null); change(() => { s.p.splice(i, 1); if (s.seg >= i && s.seg) s.seg--; }); say('Peg taken out. Undo brings it back.', true); }
+function nudge(i, d) { const a = snap([s.p[i][0] + d[0], s.p[i][1] + d[1]], i); if (!fits(a, i)) return say('Too close to the next peg.', true); touched = true; change(() => { s.p[i] = a; s.own[i - 1] &&= true; s.own[i] &&= true; }); mine(i - 1, i); W?.twang(.08, now()); say(`Peg ${i + 1} moved. The line is ${m1(q.total)} metres.`); }
+function takeOut(i) { if (!s.p.length) return; touched = true; pick(null); const end = !i || i === s.p.length - 1, off = end ? s.seg === (i ? i - 1 : 0) : s.seg === i || s.seg === i - 1; change(() => { s.p.splice(i, 1); end ? s.own.splice(i ? i - 1 : 0, 1) : s.own.splice(i - 1, 2, true); if (s.seg >= i && s.seg) s.seg--; }); if (off) L.drop('spot'); mine(); say('Peg taken out. Undo brings it back.', true); }
 const fitsGate = i => q.runs[i] >= SAMPLE.gateWidth;
 function holdGate(b) {
-  let live = false; const slide = e => { const [ox, oy] = b.off || [0, 17], g = onYard({ clientX: e.clientX - ox, clientY: e.clientY - oy }); if (!g) return; let best = null; q.runs.forEach((L, i) => { if (!fitsGate(i)) return; const a = s.p[i], c = s.p[i + 1], t = clamp(((g[0] - a[0]) * (c[0] - a[0]) + (g[1] - a[1]) * (c[1] - a[1])) / (L * L)), d = len(g, lerp(a, c, t)); if (!best || d < best.d) best = { d, i, pos: clamp((t * L - SAMPLE.gateWidth / 2) / Math.max(.01, L - SAMPLE.gateWidth)) }; }); if (!best) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.seg = best.i; s.pos = best.pos; follow(); };
+  let live = false; const slide = e => { const [ox, oy] = b.off || [0, 17], g = onYard({ clientX: e.clientX - ox, clientY: e.clientY - oy }); if (!g) return; let best = null; q.runs.forEach((L, i) => { if (!fitsGate(i)) return; const a = s.p[i], c = s.p[i + 1], t = clamp(((g[0] - a[0]) * (c[0] - a[0]) + (g[1] - a[1]) * (c[1] - a[1])) / (L * L)), d = len(g, lerp(a, c, t)); if (!best || d < best.d) best = { d, i, pos: clamp((t * L - SAMPLE.gateWidth / 2) / Math.max(.01, L - SAMPLE.gateWidth)) }; }); if (!best) return; if (!live) { live = true; remember(); touched = true; pick(null); } s.seg = best.i; s.pos = best.pos; follow(); L.mine('gate', 'spot'); label(); };
   const open = () => { swing.set(swing.to < -1 ? 0 : -1.25, PRESS); say(swing.to < -1 ? 'The gate swings open.' : 'The gate closes.'); };
   drag(b, slide, open); b.addEventListener('lostpointercapture', () => { if (live) { live = false; say(b.getAttribute('aria-label')); } }); b.addEventListener('click', e => { if (!e.detail) open(); });
-  b.addEventListener('keydown', e => { const d = { ArrowLeft: -.5, ArrowRight: .5 }[e.key]; if (!d) return; e.preventDefault(); touched = true; const L = q.runs[s.seg] - SAMPLE.gateWidth, at = s.pos * L + d; change(() => { if (at > L + .01 && s.seg < q.runs.length - 1 && fitsGate(s.seg + 1)) { s.seg++; s.pos = 0; } else if (at < -.01 && s.seg && fitsGate(s.seg - 1)) { s.seg--; s.pos = 1; } else s.pos = L > .01 ? clamp(at / L) : 0; }); say(b.getAttribute('aria-label')); });
+  b.addEventListener('keydown', e => { const d = { ArrowLeft: -.5, ArrowRight: .5 }[e.key]; if (!d) return; e.preventDefault(); touched = true; const L = q.runs[s.seg] - SAMPLE.gateWidth, at = s.pos * L + d; change(() => { if (at > L + .01 && s.seg < q.runs.length - 1 && fitsGate(s.seg + 1)) { s.seg++; s.pos = 0; } else if (at < -.01 && s.seg && fitsGate(s.seg - 1)) { s.seg--; s.pos = 1; } else s.pos = L > .01 ? clamp(at / L) : 0; }); L.mine('gate', 'spot'); label(); say(b.getAttribute('aria-label')); });
 }
 // ---- the small slip beside the thing you touched
 function pick(what) {
   sel = what; if (what?.kind !== 'draw') adding = false; const c = $('ctx'); c.hidden = !what;
   const br = '<i class="br"></i>', done = '<button data-do="shut">Done</button>';
-  if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${m1(q.runs[what.i])}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
+  if (what) c.innerHTML = what.kind === 'run' ? `<label for="metres">Side ${what.i + 1}</label><button data-do="less" aria-label="Half a metre shorter">−</button><input id="metres" type="number" inputmode="decimal" min=".5" max="${SAMPLE.maxStraight}" step=".1" value="${side(what.i)}"><span>m</span><button data-do="more" aria-label="Half a metre longer">+</button>${br}<button data-do="split">Peg here</button>${s.gate && s.seg !== what.i ? '<button data-do="gate">Gate here</button>' : ''}${done}`
     : what.kind === 'peg' ? `<span>Peg ${what.i + 1}</span><button data-do="-.5,0" aria-label="Left">←</button><button data-do="0,-.5" aria-label="Towards the lake">↑</button><button data-do="0,.5" aria-label="Towards you">↓</button><button data-do=".5,0" aria-label="Right">→</button>${br}<button data-do="out">Take out</button>${done}`
     : `<span>Tap the grass, peg by peg.</span>${br}<button data-do="on">Peg 3 m on</button><button data-do="clear">Clear the yard</button>${done}${br}<label for="metres">Or one straight side:</label><input id="metres" type="number" inputmode="decimal" min="1" max="${SAMPLE.maxStraight}" step=".1" value="20"><span>m</span><button data-do="straight">Lay it</button>`;
   follow(); if (what) park();
@@ -584,27 +595,28 @@ function pick(what) {
 function park() { const c = $('ctx'), dock = $('dock'), wide = scene.clientWidth; if (phone()) { c.style.minHeight = dock.offsetHeight + 'px'; c.style.transform = `translate(0,${dock.offsetTop + dock.offsetHeight - c.offsetHeight}px)`; return; }   // on the phone the slip takes the place of the choices, so the yard stays free
   c.style.minHeight = ''; const w = c.offsetWidth, h = c.offsetHeight; let x = (wide - w) / 2, y = dock.offsetTop - h - 8; const b = sel.kind === 'draw' ? null : (sel.kind === 'run' ? el.run : el.peg)[sel.i], m = b?.style.transform.match(/translate\(([-\d.]+)px, ?([-\d.]+)px/); if (m) { x = +m[1] - w / 2; y = +m[2] - h - 26; if (y < $('yard').offsetTop - 60) y = +m[2] + 30; }
   c.style.transform = `translate(${clamp(x, 8, Math.max(8, wide - w - 8))}px,${clamp(y, 60, dock.offsetTop - h - 6)}px)`; }
-function setRun(i, L) { L = Math.round(L * 10) / 10; if (!(L >= .5 && L <= SAMPLE.maxStraight)) return say(`A side can be 0.5 to ${SAMPLE.maxStraight} metres.`, true); touched = true; const a = s.p[i], b = s.p[i + 1], k = L / q.runs[i], d = [(b[0] - a[0]) * (k - 1), (b[1] - a[1]) * (k - 1)], open = q.closed;
-  change(() => { for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); const f = $('metres'); if (f && document.activeElement !== f) f.value = m1(q.runs[i]); say(`Side ${i + 1} is ${m1(q.runs[i])} metres. The line is ${m1(q.total)} metres.`); }
-function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
+const tooBig = L => `The picture stops at ${SAMPLE.maxStraight} metres a side. Your docket says ${m1(L)} metres.`;
+function setRun(i, want) { want = Math.round(want * 10) / 10; if (!(want >= .5 && want < 1e4)) return say('A side starts at 0.5 metres.', true); const L = Math.min(want, SAMPLE.maxStraight), big = want > L; touched = true; const a = s.p[i], b = s.p[i + 1], k = L / q.runs[i], d = [(b[0] - a[0]) * (k - 1), (b[1] - a[1]) * (k - 1)], open = q.closed;
+  change(() => { s.own[i] = big ? want : true; for (let j = i + 1; j < s.p.length; j++) s.p[j] = [s.p[j][0] + d[0], s.p[j][1] + d[1]]; if (open && i < s.p.length - 2) s.p[s.p.length - 1] = [...s.p[0]]; const low = Math.min(...s.p.map(p => p[1])); if (low < LIMIT) s.p = s.p.map(p => [p[0], p[1] + LIMIT - low]); }); mine(i, open ? s.p.length - 2 : i); const f = $('metres'); if (f && document.activeElement !== f) f.value = side(i); if (big) say(tooBig(want), true); else say(`Side ${i + 1} is ${side(i)} metres. The line is ${m1(q.total)} metres.`); }
+function plant(a) { const n = s.p.length; if (n > 15) return say('Sixteen pegs are enough for a first call.', true); a = snap(a, n); if (n > 2 && len(a, s.p[0]) < .9) a = [...s.p[0]]; if (n && len(a, s.p[n - 1]) < .5) return say('Put the next peg a little further away.', true); touched = true; change(() => { s.p.push(a); }); mine(n - 1); W?.twang(.12, now()); say(`Peg ${n + 1} is in. The line is ${m1(q.total)} metres.`); }
 $('ctx').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do, i = sel?.i;
   if (d === 'shut') { const back = sel.kind === 'draw' ? $('draw') : (sel.kind === 'run' ? el.run : el.peg)[i]; pick(null); back?.focus(); }
-  else if (d === 'less' || d === 'more') setRun(i, q.runs[i] + (d === 'more' ? .5 : -.5));
-  else if (d === 'split') { if (q.runs[i] < 1) return say('This side is too short for another peg.', true); touched = true; change(() => { s.p.splice(i + 1, 0, lerp(s.p[i], s.p[i + 1], .5)); if (s.seg > i) s.seg++; else if (s.seg === i) { if (s.pos > .5) s.seg++; s.pos = .5; } }); pick({ kind: 'peg', i: i + 1 }); el.peg[i + 1].focus(); say('A new peg. Pull it.', true); }
-  else if (d === 'gate') { if (!fitsGate(i)) return say('This side is too short for the gate.', true); touched = true; change(() => { s.seg = i; s.pos = .5; }); pick(sel); }
+  else if (d === 'less' || d === 'more') setRun(i, +side(i) + (d === 'more' ? .5 : -.5));
+  else if (d === 'split') { if (q.runs[i] < 1) return say('This side is too short for another peg.', true); touched = true; change(() => { s.p.splice(i + 1, 0, lerp(s.p[i], s.p[i + 1], .5)); const o = long(s, i) ? long(s, i) / 2 : !!s.own[i]; s.own.splice(i, 1, o, o); if (s.seg > i) s.seg++; else if (s.seg === i) { if (s.pos > .5) s.seg++; s.pos = .5; } }); mine(); pick({ kind: 'peg', i: i + 1 }); el.peg[i + 1].focus(); say('A new peg. Pull it.', true); }
+  else if (d === 'gate') { if (!fitsGate(i)) return say('This side is too short for the gate.', true); touched = true; change(() => { s.seg = i; s.pos = .5; }); L.mine('gate', 'spot'); label(); pick(sel); }
   else if (d === 'out') takeOut(i);
-  else if (d === 'clear') { touched = true; change(() => { s.p = []; s.seg = 0; }); say('The yard is clear. Tap the grass to set your first peg.', true); }
+  else if (d === 'clear') { touched = true; change(() => { s.p = []; s.own = []; s.seg = 0; }); L.drop('spot'); mine(); say('The yard is clear. Tap the grass to set your first peg.', true); }
   else if (d === 'on') { const n = s.p.length, a = s.p[n - 1], z = s.p[n - 2]; if (!n) return plant([-6, 3]); const l = z ? len(z, a) : 1, v = z ? [(a[0] - z[0]) / l, (a[1] - z[1]) / l] : [1, 0]; let to = [a[0] + v[0] * 3, a[1] + v[1] * 3]; if (to[1] < LIMIT) to = [a[0] + 3, a[1]]; plant(to); }
-  else if (d === 'straight') { const L = +$('metres').value; if (!(L >= 1 && L <= SAMPLE.maxStraight)) return say(`Type 1 to ${SAMPLE.maxStraight} metres.`, true); touched = true; change(() => { s.p = [[-L / 2, -6.5], [L / 2, -6.5]]; s.seg = 0; s.pos = .5; }, true); pick(null); say(`One straight side of ${m1(q.total)} metres.`, true); }
+  else if (d === 'straight') { const want = Math.round(+$('metres').value * 10) / 10, M = Math.min(want, SAMPLE.maxStraight); if (!(want >= 1 && want < 1e4)) return say('Type 1 metre or more.', true); touched = true; change(() => { s.p = [[-M / 2, -6.5], [M / 2, -6.5]]; s.own = [want > M ? want : true]; s.seg = 0; s.pos = .5; }, true); L.drop('spot'); mine(); pick(null); say(want > M ? tooBig(want) : `One straight side of ${m1(q.total)} metres.`, true); }
   else { const v = d.split(',').map(Number); nudge(i, v); } });
 $('ctx').addEventListener('change', e => { if (e.target.id === 'metres' && sel?.kind === 'run') setRun(sel.i, +e.target.value); });
 $('ctx').addEventListener('keydown', e => { if (e.key === 'Escape') pick(null); if (e.key === 'Enter' && e.target.id === 'metres' && sel?.kind === 'draw') $('ctx').querySelector('[data-do=straight]').click(); });
 // ---- the paling with the choices
 $('dock').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.set, f = b.dataset.flip;
-  if (k) { const v = k === 'height' ? +b.dataset.v : b.dataset.v; if (s[k] === v) return; touched = true; change(() => { s[k] = v; }, k !== 'slope'); g.set(FALLS[s.slope], SHOW); if (k === 'slope') say(v === 'Flat' ? 'Flat ground.' : 'Sloping ground: the installer decides on site whether panels are stepped or raked.', v !== 'Flat'); else say(`${s.material}, ${s.height} metres high.`); }
-  if (f) { touched = true; change(() => { s[f] = !s[f]; }); if (f === 'gate' && s.gate && !q.gate) { const i = q.runs.findIndex((L, i) => fitsGate(i)); if (i < 0) say('No side is long enough for the gate yet.', true); else { s.seg = i; s.pos = .5; follow(); } } if (f === 'old') { fell(); say(s.old ? 'The old fence goes.' : 'No old fence to take away.'); } }
+  if (k) { const v = k === 'height' ? +b.dataset.v : b.dataset.v; if (s[k] === v) { L.mine(k); label(); return; } touched = true; change(() => { s[k] = v; }, k !== 'slope'); L.mine(k); label(); g.set(FALLS[s.slope], SHOW); if (k === 'slope') say(v === 'Flat' ? 'Flat ground.' : 'Sloping ground: the installer decides on site whether panels are stepped or raked.', v !== 'Flat'); else say(`${s.material}, ${s.height} metres high.`); }
+  if (f) { touched = true; change(() => { s[f] = !s[f]; }); L.mine(f); label(); if (f === 'gate' && s.gate && !q.gate) { const i = q.runs.findIndex((L, i) => fitsGate(i)); if (i < 0) say('No side is long enough for the gate yet.', true); else { s.seg = i; s.pos = .5; follow(); } } if (f === 'old') { fell(); say(s.old ? 'The old fence goes.' : 'No old fence to take away.'); } }
   if (b.id === 'draw') { if (adding) pick(null); else { adding = true; pick({ kind: 'draw' }); } }
-  if (b.id === 'undo' && past.length) { const was = s; s = JSON.parse(past.pop()); g.set(FALLS[s.slope], SHOW); if (!adding) { sel = null; $('ctx').hidden = true; } follow(was.material !== s.material || was.height !== s.height); fell(); frame(); say('Last change undone.'); } });
+  if (b.id === 'undo' && past.length) { const was = s, [old, m] = JSON.parse(past.pop()); s = old; L.drop(...KEYS); L.mine(...m); g.set(FALLS[s.slope], SHOW); if (!adding) { sel = null; $('ctx').hidden = true; } follow(was.material !== s.material || was.height !== s.height); fell(); frame(); say('Last change undone.'); } });
 const fell = () => W?.oldies.forEach((o, i) => setTimeout(() => o.x.set(s.old ? -1.52 : o.lean, s.old ? [4.2, .42] : SHOW), calm.matches ? 0 : i * 130));
 // ---- the grass: tap sets a peg, a sideways pull turns the view
 let yaw0 = null; if (S) { drag(C, (e, dx) => { yaw0 ??= yaw.x; yaw.set(clamp(yaw0 - dx * .003, -.45, .25), HAND); }, e => { if (adding) { const a = onYard(e); if (a) plant(a); } else { const hit = S.pick(e, W.oldies.map(o => o.G)); if (hit) $('dock').querySelector('[data-flip=old]').click(); else if (S.pick(e, [W.leafs])) swing.set(swing.to < -1 ? 0 : -1.25, PRESS); else if (sel) pick(null); } }); C.addEventListener('lostpointercapture', () => { yaw0 = null; }); C.style.touchAction = 'pan-y'; }
@@ -612,31 +624,38 @@ else C.addEventListener('click', e => { if (adding) plant(under(e)); });
 C.addEventListener('keydown', e => { const d = { ArrowLeft: -.12, ArrowRight: .12 }[e.key]; if (d) { e.preventDefault(); yaw.set(clamp(yaw.to + d, -.75, .12), PRESS); } });
 $('peek').onclick = () => $('docket').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
 
-// ---- the docket: plain text, yours to change
-let wrote = '', kept = ''; const area = $('text');
+// ---- the docket: plain text, written from the yard and the answers
+const area = $('text');
 // Who is asking stands in its own three fields, is stored nowhere and leads the message only when something was typed.
 const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + area.value;
 area.addEventListener('copy', e => { if (area.selectionEnd - area.selectionStart === area.value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); } });   // the whole sheet copied by hand brings the name along
 const SNAPS = [['The whole line from one end', 'whole line'], ['Where the gate goes', 'gate spot'], ['The ground up close: slope, rock, roots', 'ground'], ['The way in for a ute', 'way in']];
-function docket() {
-  const have = [...document.querySelectorAll('#snaps input')].map((b, i) => b.checked && SNAPS[i][1]).filter(Boolean), sides = q.runs.map(m1).join(' + ');
-  return [`${SAMPLE.business.toUpperCase()}`, `A guide for the first call, not a quote`, ``, `Fence: ${s.material.toLowerCase()}, ${s.height} m high`, `Line: ${m1(q.total)} m${q.runs.length > 1 ? ` in ${q.runs.length} sides (${sides})` : ''}${q.closed ? ', closed all round' : ''}`, `About ${q.posts} posts, ${q.panels} panels, ${q.corners} ${q.corners === 1 ? 'corner' : 'corners'}`,
-    `Gate: ${q.gate ? `one, ${SAMPLE.gateWidth} m wide, in side ${q.gate.i + 1}, ${m1(q.gate.lo)} m from its start` : s.gate ? 'wanted, but no side is long enough yet' : 'none'}`, `Ground: ${s.slope === 'Flat' ? 'flat' : (s.slope === 'Gentle' ? 'gentle' : 'steep') + ' slope. The installer decides on site whether panels are stepped or raked.'}`, `Rock: ${document.querySelector('[name=rock]:checked').value}`, `Old fence to take away: ${s.old ? 'yes. If it is fibro (cement sheet), it may contain asbestos.' : 'no'}`, `Photos I have: ${have.length ? have.join(', ') : 'none yet'}`,
-    ...(SAMPLE.showOwnerPrice && q.total ? [`Example range: AUD ${Math.round(q.total * SAMPLE.pricePerM[0])} to ${Math.round(q.total * SAMPLE.pricePerM[1])}. Gate, old fence removal and slope not included. Not a quote.`] : []), ``, `This is a sketch, not a survey. The boundary and underground services must be checked before digging. The price comes after the site check.`].join('\n');
+const rocks = [...document.querySelectorAll('[name=rock]')], rock = () => rocks.find(r => r.checked)?.value || '', list = l => l.map(i => `side ${i + 1} is ${side(i)} m`).join(', ');
+function compose(has, own, open) {
+  label(); const have = SNAPS.filter((_, i) => $('snap' + i).checked).map(x => x[1]), sides = q.runs.map((_, i) => side(i)).join(' + '), whole = has('line') && q.runs.length, bits = s.own.flatMap((o, i) => o ? [i] : []);
+  const row = (on, text) => on ? [text] : [], fence = [...row(has('material'), s.material.toLowerCase()), ...row(has('height'), `${s.height} m high`)].join(', '), at = q.gate && has('spot') ? `, in side ${q.gate.i + 1}${whole && !tooLong() ? `, ${m1(q.gate.lo)} m from its start` : ''}` : has('spot') ? '' : ', place still open';
+  return [`${SAMPLE.business.toUpperCase()}`, `A guide for the first call, not a quote`, ``, ...row(fence, `Fence: ${fence}`), ...row(whole, `Line: ${m1(q.total)} m${q.runs.length > 1 ? ` in ${q.runs.length} sides (${sides})` : ''}${q.closed ? ', closed all round' : ''}`), ...row(has('line') && !whole, 'Line: not measured yet'), ...row(!has('line') && bits.length, `Line so far: ${list(bits)}`),
+    ...row(whole && !tooLong() && has('material') && has('gate') && (has('spot') || !q.gate), `About ${many(q.posts, 'post')}, ${many(q.panels, 'panel')}, ${many(q.corners, 'corner')}`), ...row(has('gate'), `Gate: ${!s.gate ? 'none' : whole && !q.gate ? 'wanted, but no side is long enough yet' : `one, ${SAMPLE.gateWidth} m wide${at}`}`),
+    ...row(has('slope'), `Ground: ${s.slope === 'Flat' ? 'flat' : (s.slope === 'Gentle' ? 'gentle' : 'steep') + ' slope. The installer decides on site whether panels are stepped or raked.'}`), ...row(rock(), `Rock: ${rock()}`), ...row(has('old'), `Old fence to take away: ${s.old ? 'yes. If it is fibro (cement sheet), it may contain asbestos.' : 'no'}`), ...row(have.length, `Photos I have: ${have.join(', ')}`),
+    ...row(own, `\nIn my own words: ${own}`), ...row(open, `\n${open}`), ...(SAMPLE.showOwnerPrice && whole ? [`Example range: AUD ${Math.round(q.total * SAMPLE.pricePerM[0])} to ${Math.round(q.total * SAMPLE.pricePerM[1])}. Gate, old fence removal and slope not included. Not a quote.`] : []), ``, `When could you come for a site check? The price comes after it. This is a sketch, not a survey: the boundary and underground services must be checked before digging.`].join('\n');
 }
-function write(force) { const text = docket(); if (text === wrote && !force) return; const mine = area.value !== wrote; if (mine && !force) { $('changed').hidden = kept === text; wrote2 = text; return; } wrote = text; area.value = text; grow(); $('changed').hidden = true; kept = ''; $('copied').textContent = ''; }
-let wrote2 = '';
-function grow() { area.style.height = 'auto'; area.style.height = area.scrollHeight + 4 + 'px'; }   // the sheet is as long as its text
-addEventListener('resize', grow); document.fonts.ready.then(grow);
-$('renew').onclick = () => { write(true); area.focus(); }; $('stay').onclick = () => { kept = wrote2; $('changed').hidden = true; area.focus(); };
-area.addEventListener('input', () => { grow(); $('copied').textContent = ''; });
 $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.'; };
 // Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app. The guest picks the person and presses send there, never this page.
 const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(pointer: coarse)').matches; $('copy').textContent = $('share').hidden ? 'Copy the docket' : 'Copy';
 $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
-$('snaps').innerHTML = SNAPS.map(([say]) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox"><span>${say}</span></div></label>`).join('');
-$('docket').addEventListener('change', e => { if (e.target !== area) write(); });
+$('snaps').innerHTML = SNAPS.map(([say], i) => `<label class="snap"><canvas width="480" height="360" aria-hidden="true"></canvas><div><input type="checkbox" id="snap${i}"><span>${say}</span></div></label>`).join('');
 $('rules').textContent = `Example settings on this page: panels up to ${SAMPLE.spans['Timber palings']} m (timber) and ${SAMPLE.spans['Steel sheets']} m (steel), one gate of ${SAMPLE.gateWidth} m, heights ${SAMPLE.heights.join(' and ')} m.`;
+
+const L = Letter({ key: 'fence-line', draft: area, own: $('own'), rest: $('rest'), fields: SNAPS.map((_, i) => 'snap' + i),
+  parts: { line: { get ask() { return s.own.some(Boolean) ? 'the other sides' : 'the fence line'; }, shown: () => s.own.some(Boolean) ? list(q.runs.flatMap((_, i) => s.own[i] ? [] : [i])) : `${m1(q.total)} m in ${many(q.runs.length, 'side')}` }, bit: { ask: '', when: () => false },
+    material: { ask: 'the material', shown: () => s.material.toLowerCase() }, height: { ask: 'the height', shown: () => s.height + ' m' }, slope: { ask: 'the slope of the ground', shown: () => s.slope.toLowerCase() }, gate: { ask: 'a gate', shown: () => s.gate ? 'one' : 'none' }, spot: { ask: 'where the gate goes', line: true, when: () => !!q.gate, shown: () => `side ${q.gate.i + 1}` },
+    old: { ask: 'taking an old fence away', shown: () => s.old ? 'yes' : 'no' }, rock: { ask: 'rock in the ground' }, photos: { ask: 'your photos' } },
+  state: () => ({ ...s, rock: rock() }), restore: o => {
+    const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b; if (!Array.isArray(o.p) || o.p.length > 16 || !o.p.every(a => Array.isArray(a) && a.length === 2 && a.every(x => num(x, -3e3, 3e3))) || o.p.some((a, i) => i && len(a, o.p[i - 1]) < .1)) throw 0;
+    if (!SAMPLE.spans[o.material] || !SAMPLE.heights.includes(o.height) || !(o.slope in SAMPLE.fall) || !num(o.seg, 0, 15) || !num(o.pos, 0, 1) || !Array.isArray(o.own) || !o.own.every(x => x == null || typeof x === 'boolean' || num(x, .5, 1e4))) throw 0;
+    s = { p: o.p, material: o.material, height: o.height, slope: o.slope, old: o.old === true, gate: o.gate === true, seg: o.seg | 0, pos: o.pos, own: o.own }; q = quantities(s); rocks.forEach(r => { r.checked = r.value === o.rock; }); }, compose });
+$('rock').addEventListener('change', () => L.mine('rock')); $('snaps').addEventListener('change', () => L[SNAPS.some((_, i) => $('snap' + i).checked) ? 'mine' : 'drop']('photos'));
+const back = L.load(); if (back) { touched = true; g.set(FALLS[s.slope]); g.x = g.to; g.v = 0; fell(); frame(); }
 
 // ---- photos: the yard you drew, seen from where you should stand
 function photos() {
@@ -673,7 +692,7 @@ if (S) {
 { let raf = 0, over = false; const home = [...SAMPLE.start[2]], tag = on => { demoing = on; el.run.forEach((b, i) => b.classList.toggle('eg', on && (i === 1))); }, pull = (to, ms) => { const from = [...s.p[2]], t0 = performance.now(); const go = t => { if (touched || !demoing) return; const k = clamp((t - t0) / ms), e = k * k * (3 - 2 * k); s.p[2] = [mix(from[0], to[0], e), mix(from[1], to[1], e)].map(v => Math.round(v * 20) / 20); follow(); if (k < 1) raf = requestAnimationFrame(go); else { s.p[2] = to; follow(); W?.twang(.14, now()); } }; raf = requestAnimationFrame(go); };
   const rest = () => { tag(false); if (!touched) { s.p[2] = [...home]; follow(); } }; const ENDS = [...FIRST, 'click'], stop = e => { if (!e.isTrusted && e.type !== 'click') return; for (const t of ENDS) removeEventListener(t, stop, true); over = true; el.peg[2]?.classList.remove('hint'); if (demoing) { cancelAnimationFrame(raf); rest(); } }; for (const t of ENDS) addEventListener(t, stop, { capture: true, passive: true });
   const hint = () => el.peg[2]?.classList.add('hint');
-  show([900, () => { if (over) return; hint(); tag(true); pull([-1.6, -4.6], 1300); }], [2900, () => { if (!over) pull(home, 1100); }], [4300, () => { if (!over) { rest(); hint(); } }]); }
+  if (back) hint(); else show([900, () => { if (over) return; hint(); tag(true); pull([-1.6, -4.6], 1300); }], [2900, () => { if (!over) pull(home, 1100); }], [4300, () => { if (!over) { rest(); hint(); } }]); }
 </script>
 </body>
 </html>

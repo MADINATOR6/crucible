@@ -1,0 +1,3 @@
+{ "draft": "#text", "own": "#own",
+  "one": [["tap", "[data-v='Steel sheets']"], ["wait", 600]], "fact": "Fence: steel sheets", "never": ["33.8", "1.8 m high", "timber", "Gate: one", "Ground: flat", "posts", "Old fence to take away"], "still": "the fence line",
+  "two": [["tap", "[data-v='Timber palings']"], ["tap", "[data-flip=old]"], ["tap", "#rock label:first-child"], ["wait", 600]], "fact2": "Fence: timber palings", "gone": ["steel", "1.8 m high"] }

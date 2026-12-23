@@ -48,7 +48,7 @@ film({ seconds: 16.2, size: [1080, 1920], date: '2027-02-12T09:30:00',
     { from: 7.02, to: 7.14, at: () => app.point('.porch .go', .65, .9) },
     { from: 9.1, to: 9.22, at: () => app.point('#share', .75, .8) }],
   draw(t) {
-    if (!ready) { ready = true; $('header').style.visibility = $('.owner').style.visibility = 'hidden'; $('html').style.scrollBehavior = 'auto'; $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; }   // a number kept free for films
+    if (!ready) { ready = true; $('header').style.visibility = $('.owner').style.visibility = 'hidden'; $('html').style.scrollBehavior = 'auto'; $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#who-place').value = 'Gosford'; app.run("L.mine('visits')"); app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: '.when,.mine,#rest{display:none!important}' })); }   // a number kept free for films
     // each answer is written, not switched on
     for (const e of document.querySelectorAll('.row i')) e.style.clipPath = `inset(0 ${100 - 100 * ramp(t, +e.parentNode.dataset.from + .06, +e.parentNode.dataset.from + .3)}% 0 -4px)`;
     const fall = ramp(t, 2.68, 3.08); my('#pad').style.transform = `translateY(${fall * fall * 860}px) rotate(${fall * fall * 11}deg)`;

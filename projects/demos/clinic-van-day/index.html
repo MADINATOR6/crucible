@@ -81,7 +81,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .flat .tag{position:static}.flat .tag.off,.flat .pull{display:none}.flat .tag i{display:block}
 .flat .crew{top:auto;left:clamp(16px,3.2vw,48px);bottom:106px}
 
-@supports(field-sizing:content){.sheet textarea{height:auto!important;min-height:420px}}
 /* below the yard: the clipboard on the check-in table */
 .kerb{height:22px;background:repeating-linear-gradient(90deg,#fffdf8 0 84px,var(--coral) 84px 168px);box-shadow:inset 0 -6px 0 rgba(11,47,51,.16)}
 .table{background:var(--wall);color:#fff;padding:clamp(40px,6vw,84px) clamp(16px,3.2vw,48px) clamp(44px,6vw,90px)}
@@ -107,10 +106,12 @@ h2{font-weight:840;font-size:clamp(30px,3.7vw,50px);line-height:1.06;letter-spac
 .board::before{content:"";position:absolute;left:50%;top:-13px;width:150px;height:44px;margin-left:-75px;border-radius:9px 9px 5px 5px;background:linear-gradient(#f4f6f6,#a9b5b6 55%,#dfe6e6);box-shadow:0 4px 7px rgba(40,20,5,.45)}
 .sheet{background:var(--paper);color:var(--ink);border-radius:3px;padding:22px clamp(16px,2.4vw,30px) 20px;box-shadow:0 2px 5px rgba(60,30,10,.4)}
 .sheet label{display:block;font-weight:760;font-size:18px}
-.sheet textarea{display:block;width:100%;height:532px;resize:vertical;field-sizing:content;border:0;background:repeating-linear-gradient(transparent 0 27px,#d5e4e1 27px 28px) local;line-height:28px;font-size:16px;font-weight:500;padding:0;margin:10px 0 16px}
+.sheet textarea{display:block;width:100%;resize:none;overflow:hidden;border:0;background:repeating-linear-gradient(transparent 0 27px,#d5e4e1 27px 28px) local;line-height:28px;font-size:16px;font-weight:500;padding:0;margin:10px 0 16px}
+.sheet .mine{font-size:16px;font-weight:700}.sheet .mine textarea{min-height:96px;margin:4px 0 16px;padding:5px 10px;border:2px solid #a9c9c3;border-radius:12px;background:#f1f8f6;overflow:auto;resize:vertical}.mine textarea::placeholder{color:#4a686a;opacity:1}
+.rest{margin-bottom:16px;font-weight:650}.sheet .rest p{margin:0 0 8px}.rest button{display:block;min-height:46px;margin-top:6px;padding:0 20px;border-radius:23px;background:var(--red);color:#fff;font-weight:720}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .acts button{min-height:50px;border-radius:25px;padding:0 24px;font-weight:720;background:var(--ink);color:#fff}
-.acts button.soft{background:#dcebe7;color:var(--ink)}
+
 .acts button[hidden]{display:none}
 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px;margin:4px 0 18px}.sheet .who label{font-size:15px;font-weight:700}.who input{display:block;width:100%;height:48px;margin-top:4px;border:2px solid #a9c9c3;border-radius:12px;padding:0 10px;background:#f1f8f6;font-size:17px;font-weight:600}
 .acts #share:not([hidden])~#copy{background:#dcebe7;color:var(--ink)}
@@ -138,7 +139,7 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
  .bar .go{flex:1;padding:0 12px;font-size:15px;min-height:50px}
  .clock{flex:0 0 100%;max-width:none;order:-1;font-size:14px}
  .table>div{grid-template-columns:minmax(0,1fr)}.owner ul{grid-template-columns:1fr}
- .groups i{--room:158px}.board{padding:40px 10px 10px;margin:0 -6px}.sheet textarea{height:644px}
+ .groups i{--room:158px}.board{padding:40px 10px 10px;margin:0 -6px}
 }
 @media(max-width:420px){.dates{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
@@ -149,7 +150,7 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
  <canvas id="scene" aria-hidden="true"></canvas>
  <div class="top"><div class="name"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#ff7259"/><path d="M4 18c3.7-4.6 7.3-4.6 11 0s7.3 4.6 11 0" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><circle cx="15" cy="8.6" r="2.8" fill="#fff"/></svg><span data-business></span></div></div>
  <div class="say" id="say">
-  <h1><span class="row"><input id="count" type="number" inputmode="numeric" aria-label="Number of people, 20 to 600"> <b>people,</b><span class="eg" id="eg">Example</span></span> <span class="row"><button id="vans" type="button"></button>:</span> <span class="row">everyone is done</span> <span class="row" id="done"></span></h1>
+  <h1><span class="row"><input id="count" type="number" inputmode="numeric" aria-label="Number of people"> <b>people,</b><span class="eg" id="eg">Example</span></span> <span class="row"><button id="vans" type="button"></button>:</span> <span class="row">everyone is done</span> <span class="row" id="done"></span></h1>
   <div class="set"><label><span class="sr">Check-up</span><select id="pkg"></select></label><label><span class="sr">Clinic sessions per day</span><select id="shifts"></select></label></div>
   <p class="over" id="over"></p>
   <p class="nogl">The picture needs a browser with WebGL. Everything else works here.</p>
@@ -162,11 +163,11 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
 </section>
 <div class="kerb" aria-hidden="true"></div>
 <section class="table" id="request"><div>
- <div><h2>Take it to the clinic</h2><p class="lead">Your plan is already written down. Add two dates and what your site has, then send it by email or chat.</p>
+ <div><h2>Take it to the clinic</h2><p class="lead">What you set in the yard is written down here. Add two dates and what your site has, then send it by email or chat.</p>
   <div class="asks"><div class="dates"><label class="date">Best date<input id="dateA" type="date"></label><label class="date">Second choice<input id="dateB" type="date"></label><p id="dateNote" role="status"></p></div>
   <fieldset><legend>What your site has</legend><div class="needs"><label><input type="checkbox" class="need" value="level parking for the van">Level parking</label><label><input type="checkbox" class="need" value="a power point outside">Power outside</label><label><input type="checkbox" class="need" value="a roof over the queue">Roof over the queue</label><label><input type="checkbox" class="need" value="a step-free way to the van">Step-free way</label></div></fieldset>
   <div class="groups"><b>Give people arrival times, in groups.</b><ol id="groups"></ol></div></div></div>
- <div class="board"><div class="sheet"><label for="draft">Your request, ready to edit</label><textarea id="draft" spellcheck="true"></textarea><div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>City or area<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div><div class="acts"><button id="share" type="button" hidden>Send the request</button><button id="copy" type="button">Copy</button><button class="soft" id="renew" type="button" hidden>Write it again from the plan</button><button class="soft" id="undo" type="button" hidden>Bring my text back</button></div><p id="note" role="status">Nothing is sent until you press send in your own app. Please leave out staff names and anything about health.</p></div></div>
+ <div class="board"><div class="sheet"><label for="draft">Your request, written from the plan</label><textarea id="draft" readonly></textarea><label class="mine">In your own words <textarea id="own" rows="3" maxlength="600" placeholder="A night shift, where the van can stand, who opens the gate"></textarea></label><div class="who" role="group" aria-label="So we can answer you"><label>Your name<input id="who-name" autocomplete="name" maxlength="60"></label><label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label><label>City or area<input id="who-place" autocomplete="address-level2" maxlength="60"></label></div><div class="rest" id="rest" aria-live="polite"></div><div class="acts"><button id="share" type="button" hidden>Send the request</button><button id="copy" type="button">Copy</button></div><p id="note" role="status">Nothing is sent until you press send in your own app. Please leave out staff names and anything about health.</p></div></div>
 </div></section>
 <section class="owner"><div><h2>If you run the clinic</h2><ul>
  <li><b>You get</b>One complete message: headcount, check-up, vans, sessions, two dates and what the site has.</li>
@@ -178,6 +179,7 @@ footer p{max-width:1180px;margin:auto;border-top:1px solid #2e6668;padding-top:1
 <script src="kit.js"></script>
 <script src="../lib/three.min.js"></script>
 <script src="../lib/stage.js"></script>
+<script src="../lib/letter.js"></script>
 <script>
 (async () => {   // the letters first: they are painted on the van, the flags and the wall
 await Promise.race([document.fonts.load('850 40px Onest').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
@@ -481,8 +483,8 @@ function seat(k, n, from, out) {   // where person k waits when n people come; f
   const c = cellOf(g, n), i = k - yard.list[g].first, row = i % yard.rows, a = sx(n), x0 = inset(n), x = x0 + (Math.floor(i / yard.rows) + (row % 2) / 2) * a + Math.sin(k * 7.3) * .05, z = row * sz(n) + Math.sin(k * 3.7) * .05;
   out.x = c.x + x; out.z = c.z + z; out.wait = 1; out.f = Math.atan2(x0 + (yard.cols - .5) * a / 2 - x, (yard.rows - 1) * sz(n) / 2 + .15 - z); return out;   // they stand together and talk
 }
-const state = { count: SAMPLE.count, vans: SAMPLE.vans, sessions: SAMPLE.sessions, pack: SAMPLE.pack, staff: Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.staff])), chosen: null, day: null, playing: false };
-let plan, still = 0, admitted = 0;   // still: the minute at which the queue is shown while nobody watches the day
+const state = { count: SAMPLE.count, asked: 0, vans: SAMPLE.vans, sessions: SAMPLE.sessions, pack: SAMPLE.pack, staff: Object.fromEntries(SAMPLE.stops.map(s => [s.id, s.staff])), chosen: null, day: null, playing: false };
+let plan, full, still = 0, admitted = 0;   // still: the minute at which the queue is shown while nobody watches the day
 const has = id => plan.stages.findIndex(s => s.id === id);
 function calmMinute() {   // the early moment with most people at the stations, half a minute after everybody has reached their place
   const b = plan.batches[0]; let best = 0, at = 1; for (let t = 1; t < Math.min(40, b.end); t++) { let busy = 0, gone = 0; for (const p of b.people) { if (p[0] > t) break; const e = p.at(-1) + plan.stages.at(-1).time; if (t >= e) gone++; else if (plan.stages.some((s, j) => p[j] <= t && t < p[j] + s.time)) busy++; } if (busy - gone * .4 > best + .01) { best = busy - gone * .4; at = t; } } return at + .97;
@@ -637,46 +639,51 @@ SAMPLE.packs.forEach((p, i) => $('pkg').add(new Option(`${p.name}, ${p.ids.lengt
 count.min = SAMPLE.min; count.max = SAMPLE.max; $('pkg').value = state.pack; $('shifts').value = state.sessions; pull.setAttribute('aria-valuemin', SAMPLE.min); pull.setAttribute('aria-valuemax', SAMPLE.max);
 for (const s of SAMPLE.stops) { const b = label[s.id] = Object.assign(document.createElement('button'), { type: 'button', className: 'tag ' + s.id }); b.setAttribute('aria-controls', 'crew'); b.addEventListener('click', () => { state.chosen = state.chosen === s.id ? null : s.id; update(); }); $('tags').append(b); }
 const pen = document.createElement('canvas').getContext('2d'); pen.font = '860 100px Onest, system-ui, sans-serif';   // the number is as wide as its digits
-let rightPalm, dirty = false, kept = '', saidLast = '';
-const verdict = () => plan.days === 1 ? `by <b>${clockText(plan.finish)}.</b>` : `on <b>day ${plan.days}, ${clockText(plan.finish)}.</b>`;
-const overText = () => plan.over ? `${plural(plan.over.people, 'person', 'people')} left over. A slightly longer session, by ${plan.over.minutes} minutes, would finish in ${plan.over.days === 1 ? 'one day' : plan.over.days + ' days'}.` : '';
-function request() {
-  const day = v => v ? new Date(v + 'T12:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'to agree', site = [...document.querySelectorAll('.need:checked')].map(e => e.value).join(', ');
-  return [`Hello ${SAMPLE.business},`, '', 'we would like a check-up day for our staff at our workplace in Cebu.', '', `People: ${state.count}`, `Check-up: ${SAMPLE.packs[state.pack].name} (${plan.stages.map(s => s.name.toLowerCase().replace('x-ray', 'X-ray')).join('; ')})`, `Vans: ${state.vans}`, `Clinic sessions per day: ${state.sessions === 1 ? 'morning' : 'morning and afternoon'}`, `Best date: ${day($('dateA').value)}`, `Second choice: ${day($('dateB').value)}`, `Our site has: ${site || 'to agree'}`, '',
-    `Sample plan: everyone is done ${plan.days === 1 ? 'by ' + clockText(plan.finish) : 'on day ' + plan.days + ', ' + clockText(plan.finish)}. ${overText()}`.trim(), `Arrival times in groups: ${groups(plan).join('. ')}.`, `Staff in each van in this plan: ${plan.stages.map(s => `${s.name.toLowerCase().replace('x-ray', 'X-ray')} ${state.staff[s.id]}`).join('; ')}.`, '', 'These are sample minutes. Please tell us your own times and staff, and if the date works.', 'This is a request, not a booking.'].join('\n');
+let rightPalm, saidLast = '';
+const heads = () => state.asked || state.count;   // asked: a number of people the yard cannot show. The sum and the request take it, the picture stops at its own end
+const verdict = () => full.days === 1 ? `by <b>${clockText(full.finish)}.</b>` : `on <b>day ${full.days}, ${clockText(full.finish)}.</b>`;
+const overText = () => full.over ? `${plural(full.over.people, 'person', 'people')} left over. A slightly longer session, by ${full.over.minutes} minutes, would finish in ${full.over.days === 1 ? 'one day' : full.over.days + ' days'}.` : '';
+const NEEDS = [...document.querySelectorAll('.need')], small = s => s.name.toLowerCase().replace('x-ray', 'X-ray'), shiftText = () => state.sessions === 1 ? 'morning' : 'morning and afternoon', goodDate = id => { const v = $(id).value; return v >= $(id).min ? v : ''; };
+function compose(has, own, open) {
+  const four = ['people', 'pack', 'vans', 'shifts'], sum = four.every(has); eg.textContent = L.fresh() || !four.some(has) ? 'Example' : 'Partly example'; eg.classList.toggle('on', L.fresh() || !sum); $('dateNote').textContent = ['dateA', 'dateB'].some(id => $(id).value && !goodDate(id)) ? 'That day is in the past. Please choose a later one.' : '';
+  const row = (on, text) => on ? [text] : [], day = v => new Date(v + 'T12:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), site = NEEDS.filter(e => e.checked).map(e => e.value).join(', '), a = goodDate('dateA'), b = goodDate('dateB'), crew = L.fresh() ? [] : full.stages.filter(s => has('staff_' + s.id));
+  return [`Hello ${SAMPLE.business},`, '', 'we would like check-ups for our staff at our workplace.', '', ...row(has('people'), `People: ${heads()}`), ...row(has('pack'), `Check-up: ${SAMPLE.packs[state.pack].name} (${full.stages.map(small).join('; ')})`), ...row(has('vans'), `Vans: ${state.vans}`), ...row(has('shifts'), `Clinic sessions per day: ${shiftText()}`),
+    ...row(a, `Best date: ${a && day(a)}`), ...row(b, `${a ? 'Second choice' : 'Possible date'}: ${b && day(b)}`), ...row(site, `Our site has: ${site}`), ...row(crew.length, `Staff in each van, as we set it: ${crew.map(s => `${plural(state.staff[s.id], s.one, s.many)} for ${small(s)}`).join('; ')}`), '',
+    ...(sum ? [`Sample plan: everyone is done ${full.days === 1 ? 'by ' + clockText(full.finish) : 'on day ' + full.days + ', ' + clockText(full.finish)}. ${overText()}`.trim(), `Arrival times in groups: ${groups(full).join('. ')}.`, 'These are sample minutes and staff.', ''] : []),
+    ...(own ? [`In our own words: ${own}`, ''] : []), ...(open ? [open, ''] : []), `Please tell us your own times and staff${a || b ? `, and if the ${a && b ? 'dates work' : 'date works'}` : ', and which dates are free'}.`, 'This is a request, not a booking.'].join('\n');
 }
-function write() { if (!dirty) { draft.value = request(); $('renew').hidden = true; } else { $('renew').hidden = false; $('note').textContent = 'The plan has changed. Your own text is still here.'; } }
 function update(quiet) {
-  plan = calculate(state.count, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff); plan.glow = plan.slow.length < plan.stages.length ? plan.slow : []; still = calmMinute(); arrange();
-  if (document.activeElement !== count || +count.value !== state.count) count.value = state.count; count.style.width = pen.measureText(String(state.count)).width / 100 - .02 * String(state.count).length + .03 + 'em';
-  $('vans').textContent = WORDS[state.vans]; $('vans').setAttribute('aria-label', `${WORDS[state.vans]}. Change to ${WORDS[3 - state.vans]}`); $('done').innerHTML = verdict(); $('over').textContent = overText();
+  plan = calculate(state.count, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff); full = state.asked ? calculate(state.asked, state.vans, state.sessions, SAMPLE.packs[state.pack].ids, state.staff) : plan; plan.glow = plan.slow.length < plan.stages.length ? plan.slow : []; still = calmMinute(); arrange();
+  const n = String(heads()); if (document.activeElement !== count || count.value !== n) count.value = n; count.style.width = pen.measureText(n).width / 100 - .02 * n.length + .03 + 'em';
+  $('vans').textContent = WORDS[state.vans]; $('vans').setAttribute('aria-label', `${WORDS[state.vans]}. Change to ${WORDS[3 - state.vans]}`); $('done').innerHTML = verdict(); $('over').textContent = state.asked ? `The picture shows ${state.count} people, your request says ${n}.` : overText();
   for (const s of SAMPLE.stops) { const slow = plan.glow.includes(s.id), n = state.staff[s.id], e = label[s.id], html = `<span>${s.tag}<i>${s.time} min${slow ? ', slowest' : ''}</i></span>`; if (e.html !== html) { e.innerHTML = e.html = html; e.box = null; } e.classList.toggle('slow', slow); e.setAttribute('aria-expanded', state.chosen === s.id); e.setAttribute('aria-label', `${s.name}: ${s.time} sample minutes, ${plural(n, s.one, s.many)}${slow ? ', the slowest station' : ''}. Change the staff`); }
   const s = SAMPLE.stops.find(s => s.id === state.chosen); if (!S) { $('crew').hidden = !s; for (const x of SAMPLE.stops) label[x.id].classList.toggle('off', has(x.id) < 0); } if (s) { const n = state.staff[s.id]; $('crewn').textContent = plural(n, s.one, s.many); $('less').disabled = n < 2; $('more').disabled = n >= s.most; $('less').setAttribute('aria-label', `One fewer: ${s.name}`); $('more').setAttribute('aria-label', `One more: ${s.name}`); $('crew').setAttribute('aria-label', `Staff in each van, ${s.name}`); }
-  pull.setAttribute('aria-valuenow', state.count); pull.setAttribute('aria-valuetext', `${state.count} people, ${$('done').textContent}`);
-  if (S) { for (const v of vans) for (const [id, c] of Object.entries(v.veil)) { const to = has(id) >= 0 ? .13 : .46; if (quiet && !cam.ready) c.open.x = c.open.to = to; else c.open.set(to, SHOW); }; vans[1].x.set(state.vans === 2 ? 0 : 26, SHOW); if (state.day === null) writeSign(String(state.count)); }
-  $('groups').replaceChildren(...groups(plan).slice(0, 4).flatMap(g => plan.days === 1 ? g.split(', ') : [g]).map(t => { const li = document.createElement('li'), one = t.match(/^((\d+) \S+) at (\S+)$/); if (plan.days > 1 || !one) li.textContent = t; else { li.className = 'one'; li.innerHTML = `<b>${one[3]}</b><i aria-hidden="true" style="--n:${one[2]}"></i><span>${one[1]}</span>`; } return li; })); write(); if (S) layout();
-  if (!quiet) { clearTimeout(update.t); update.t = setTimeout(() => { const t = `${state.count} people, ${WORDS[state.vans]}: everyone is done ${$('done').textContent} ${plan.glow.length ? 'Slowest: ' + plan.stages.filter(s => plan.glow.includes(s.id)).map(s => s.name).join(' and ') + '.' : 'All stations keep the same pace.'} ${overText()}`; if (t !== saidLast) $('live').textContent = saidLast = t; }, 700); }
+  pull.setAttribute('aria-valuenow', state.count); pull.setAttribute('aria-valuetext', `${n} people, ${$('done').textContent}`);
+  if (S) { for (const v of vans) for (const [id, c] of Object.entries(v.veil)) { const to = has(id) >= 0 ? .13 : .46; if (quiet && !cam.ready) c.open.x = c.open.to = to; else c.open.set(to, SHOW); }; vans[1].x.set(state.vans === 2 ? 0 : 26, SHOW); if (state.day === null) writeSign(n); }
+  $('groups').replaceChildren(...groups(full).slice(0, 4).flatMap(g => full.days === 1 ? g.split(', ') : [g]).map(t => { const li = document.createElement('li'), one = t.match(/^((\d+) \S+) at (\S+)$/); if (full.days > 1 || !one) li.textContent = t; else { li.className = 'one'; li.innerHTML = `<b>${one[3]}</b><i aria-hidden="true" style="--n:${one[2]}"></i><span>${one[1]}</span>`; } return li; })); L.write(); if (S) layout();
+  if (!quiet) { clearTimeout(update.t); update.t = setTimeout(() => { const t = `${n} people, ${WORDS[state.vans]}: everyone is done ${$('done').textContent} ${plan.glow.length ? 'Slowest: ' + plan.stages.filter(s => plan.glow.includes(s.id)).map(s => s.name).join(' and ') + '.' : 'All stations keep the same pace.'} ${overText()}`; if (t !== saidLast) $('live').textContent = saidLast = t; }, 700); }
   if (S) breathe(); else wake();
 }
 function setCount(n, quiet) { n = Math.round(clamp(n, SAMPLE.min, SAMPLE.max)); leaveDay(); if (n !== state.count || quiet === false) { state.count = n; update(quiet); } }
-const change = f => { leaveDay(); f(); update(); };
-count.addEventListener('input', () => { const n = +count.value; if (Number.isInteger(n) && n >= SAMPLE.min && n <= SAMPLE.max) setCount(n); }); count.addEventListener('change', () => { setCount(count.value === '' ? state.count : +count.value); count.value = state.count; }); count.addEventListener('focus', () => count.select());
-$('vans').addEventListener('click', () => change(() => { state.vans = 3 - state.vans; })); $('pkg').addEventListener('change', () => change(() => { state.pack = +$('pkg').value; if (!plan.stages.length) return; const ids = SAMPLE.packs[state.pack].ids; if (!ids.includes(state.chosen)) state.chosen = null; })); $('shifts').addEventListener('change', () => change(() => { state.sessions = +$('shifts').value; }));
-for (const [id, d] of [['less', -1], ['more', 1]]) $(id).addEventListener('click', () => change(() => { const s = SAMPLE.stops.find(s => s.id === state.chosen); if (s) state.staff[s.id] = clamp(state.staff[s.id] + d, 1, s.most); }));
+const MOST = 9999, change = (f, part) => { leaveDay(); f(); update(); L.mine(part); };
+function mineCount(n) { n = Math.round(n); const shown = clamp(n, SAMPLE.min, SAMPLE.max), was = state.asked; state.asked = n === shown ? 0 : n; if (shown !== state.count) setCount(shown); else if (was !== state.asked) { leaveDay(); update(); } else if (!L.fresh() && L.has('people')) return; L.mine('people'); }   // setCount: the page by itself. mineCount: the customer
+count.addEventListener('input', () => { const n = +count.value; if (n >= SAMPLE.min && n <= MOST) mineCount(n); }); count.addEventListener('change', () => { const n = Math.round(+count.value), ok = n >= 1 && n <= MOST, typed = count.value; if (ok) mineCount(n); count.value = heads(); if (!ok && typed) $('over').textContent = `Please type a number from 1 to ${MOST}. It still says ${heads()}.`; }); count.addEventListener('focus', () => count.select());
+$('vans').addEventListener('click', () => change(() => { state.vans = 3 - state.vans; }, 'vans')); $('pkg').addEventListener('change', () => change(() => { state.pack = +$('pkg').value; if (!plan.stages.length) return; const ids = SAMPLE.packs[state.pack].ids; if (!ids.includes(state.chosen)) state.chosen = null; }, 'pack')); $('shifts').addEventListener('change', () => change(() => { state.sessions = +$('shifts').value; }, 'shifts'));
+for (const [id, d] of [['less', -1], ['more', 1]]) $(id).addEventListener('click', () => { const s = SAMPLE.stops.find(s => s.id === state.chosen); if (s) change(() => { state.staff[s.id] = clamp(state.staff[s.id] + d, 1, s.most); }, 'staff_' + s.id); });
 
 // Pull the end of the queue: the person with the sign walks to the finger, along the line.
 function under(p) { const from = calledStill(); let best = state.count, far = 1e9; for (let n = SAMPLE.min; n <= SAMPLE.max; n++) { seat(n - 1, n, from, P0); const d = (P0.x - p.x) ** 2 + ((P0.z - p.z) * 1.7) ** 2; if (d < far) { far = d; best = n; } } return best; }
-function lead() { const p = S.ground({ clientX: pulled.x, clientY: pulled.y }); if (p) setCount(under(p)); }
+function lead() { const p = S.ground({ clientX: pulled.x, clientY: pulled.y }); if (p) mineCount(under(p)); }
 if (S) {
   drag(pull, (e, dx, dy) => { if (!pulled) { const me = CROWD[0], f = S.where(me.x, 0, me.z), r = canvas.getBoundingClientRect(); pulled = { ox: f.x + r.left - (e.clientX - dx), oy: f.y + r.top - (e.clientY - dy) }; pull.classList.add('used'); } pulled.x = e.clientX + pulled.ox; pulled.y = e.clientY + pulled.oy; pulled.edge = pulled.y - canvas.getBoundingClientRect().top > cam.bottom + 4; lead(); });
   for (const t of ['pointerup', 'lostpointercapture', 'pointercancel']) pull.addEventListener(t, () => { pulled = null; wake(); });
 }
-pull.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[e.key], n = e.key === 'Home' ? SAMPLE.min : e.key === 'End' ? SAMPLE.max : by ? state.count + by * (e.shiftKey ? 10 : 1) : null; if (n === null) return; e.preventDefault(); pull.classList.add('used'); setCount(n); });
+pull.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[e.key], n = e.key === 'Home' ? SAMPLE.min : e.key === 'End' ? SAMPLE.max : by ? state.count + by * (e.shiftKey ? 10 : 1) : null; if (n === null) return; e.preventDefault(); pull.classList.add('used'); mineCount(clamp(n, SAMPLE.min, SAMPLE.max)); });
 
 // Watch the day: from the first person to the last one.
 const playText = $('play').querySelector('span'), ICON = { go: 'M2 0l13 8-13 8z', stop: 'M2 1h4v14H2zM10 1h4v14h-4z', back: 'M7 2L1 8l6 6V10h8V6H7z' };
 function showDay() {
-  const on = state.day !== null, end = on && state.day >= plan.minutes; $('clock').hidden = !on; playText.textContent = !on ? 'Watch the day' : end ? 'Go back' : state.playing ? 'Pause' : 'Go on'; $('playicon').setAttribute('d', ICON[!on ? 'go' : end ? 'back' : state.playing ? 'stop' : 'go']); if (!on) return writeSign(String(state.count));
+  const on = state.day !== null, end = on && state.day >= plan.minutes; $('clock').hidden = !on; playText.textContent = !on ? 'Watch the day' : end ? 'Go back' : state.playing ? 'Pause' : 'Go on'; $('playicon').setAttribute('d', ICON[!on ? 'go' : end ? 'back' : state.playing ? 'stop' : 'go']); if (!on) return writeSign(String(heads()));
   const now = moment(plan, state.day), last = plan.stages.at(-1).time, done = now.batch.first + now.batch.people.filter(p => p.at(-1) + last <= now.t).length, started = now.batch.first + now.batch.people.filter(p => p[0] <= now.t).length, at = (plan.days > 1 ? `Day ${now.batch.day}, ` : '') + clockText(now.hour);
   $('now').textContent = end ? `${at}: everyone is done` : `${at}: ${plan.head - started} waiting, ${started - done} at the stations, ${done} done`; $('scrub').max = plan.minutes; $('scrub').value = state.day; $('scrub').setAttribute('aria-valuetext', $('now').textContent); if (S) writeSign(end ? 'Done' : String(state.count));
 }
@@ -685,12 +692,16 @@ function leaveDay() { if (state.day === null) return; state.day = null; state.pl
 $('play').addEventListener('click', () => { if (state.day === null) { state.day = state.from = 0; state.playing = !calm.matches; } else if (state.day >= plan.minutes) return leaveDay(); else { state.playing = !state.playing; state.from = state.day; } showDay(); if (S) { layout(); breathe(); } wake(); });
 $('scrub').addEventListener('input', () => { state.day = +$('scrub').value; state.playing = false; showDay(); wake(); });
 
-// The request. Your own text is never written over unless you ask for it, and then you can have it back.
+// The request: the page writes it from what the customer set, their own words stand in their own box.
 const today = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-for (const id of ['dateA', 'dateB']) { const e = $(id); e.min = iso(today); e.addEventListener('change', () => { const past = e.value && e.value < e.min; if (past) e.value = ''; $('dateNote').textContent = past ? 'That day is in the past. Please choose a later one.' : ''; write(); }); }
-for (const e of document.querySelectorAll('.need')) e.addEventListener('change', write);
-draft.addEventListener('input', () => { dirty = true; $('undo').hidden = true; $('note').textContent = 'Your own text. The page will not write over it.'; });
-$('renew').addEventListener('click', () => { kept = draft.value; dirty = false; write(); $('undo').hidden = false; $('note').textContent = 'Written again from the plan.'; }); $('undo').addEventListener('click', () => { draft.value = kept; dirty = true; $('undo').hidden = true; $('renew').hidden = false; $('note').textContent = 'Your own text is back.'; });
+for (const id of ['dateA', 'dateB']) { $(id).min = iso(today); $(id).addEventListener('input', () => L[goodDate('dateA') || goodDate('dateB') ? 'mine' : 'drop']('date')); }
+for (const e of NEEDS) e.addEventListener('change', () => L[NEEDS.some(x => x.checked) ? 'mine' : 'drop']('site'));
+const eg = $('eg'), L = Letter({ key: 'clinic-van-day', draft, own: $('own'), rest: $('rest'), fields: ['dateA', 'dateB'],
+  parts: { people: { ask: 'the number of people', shown: heads }, pack: { ask: 'the check-up', shown: () => SAMPLE.packs[state.pack].name }, vans: { ask: 'the number of vans', shown: () => state.vans }, shifts: { ask: 'the sessions per day', shown: shiftText }, date: { ask: 'the date' }, site: { ask: 'what the site has' },
+    ...Object.fromEntries(SAMPLE.stops.map(s => ['staff_' + s.id, { ask: '', when: () => false }])) },   // staff is the clinic's own business: never asked, only told when the customer changed it
+  state: () => ({ count: state.count, asked: state.asked, vans: state.vans, sessions: state.sessions, pack: state.pack, staff: state.staff, needs: NEEDS.map(e => e.checked) }), restore: o => {
+    const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b; if (!int(o.count, SAMPLE.min, SAMPLE.max) || !int(o.asked, 0, MOST) || !int(o.vans, 1, 2) || !int(o.sessions, 1, 2) || !SAMPLE.packs[o.pack] || !SAMPLE.stops.every(s => int(o.staff[s.id], 1, s.most)) || !Array.isArray(o.needs)) throw 0;
+    for (const k of ['count', 'asked', 'vans', 'sessions', 'pack']) state[k] = o[k]; for (const s of SAMPLE.stops) state.staff[s.id] = o.staff[s.id]; NEEDS.forEach((e, i) => { e.checked = o.needs[i] === true; }); $('pkg').value = state.pack; $('shifts').value = state.sessions; }, compose });
 $('copy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(letter()); ok = true; } catch { draft.focus(); draft.select(); try { ok = document.execCommand('copy'); } catch {} } $('note').textContent = ok ? 'Copied. Paste it into an email or chat. Nothing was sent from this page.' : 'Your browser did not allow copying. The text is marked: copy it with your device.'; });
 // Who is asking stands in fields of its own, is stored nowhere and leads the message only when something was typed.
 const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', '), letter = () => (who() ? `From: ${who()}\n\n` : '') + draft.value;
@@ -700,12 +711,12 @@ const shares = !!navigator.share; $('share').hidden = !shares && !matchMedia('(p
 $('share').onclick = () => { if (shares) navigator.share({ text: letter() }).catch(e => { if (e.name !== 'AbortError') $('copy').click(); }); else { $('copy').click(); location.href = 'sms:?&body=' + encodeURIComponent(letter()); } };
 
 // ---------------------------------------------------------------- START
-state.chosen = 'a'; update(true); loop(draw);
+state.chosen = 'a'; update(true); const back = L.load(); if (back) update(true); loop(draw);
 if (S) {
   surface(canvas, (w, h, r) => { S.size(w, h, r); layout(); cam.ready = false; look(); }); addEventListener('resize', () => { for (const e of Object.values(label)) e.box = null; layout(); update(true); });
   rightPalm = palm(8.2, -2.2, 5.6, -.35, 1.05); const ghost = palm(-3.2, 1.4, 9.4, .1, 1.3, 11); ghost.children[0].visible = false; ghost.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); o.receiveShadow = false; } });   // stands outside the picture: only its shadow plays on the wall
 }
-let showing = !calm.matches; const eg = $('eg'), rest = () => { showing = false; eg.classList.remove('on'); setCount(SAMPLE.count, true); };
-if (showing) { for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && showing) rest(); }, { capture: true, passive: true }); show([1100, () => { eg.classList.add('on'); setCount(126, true); }], [3000, () => setCount(SAMPLE.count, true)], [4300, rest]); }
+let showing = !calm.matches && !back; const rest = () => { showing = false; setCount(SAMPLE.count, true); };
+if (showing) { for (const t of FIRST) addEventListener(t, e => { if (e.isTrusted && showing) rest(); }, { capture: true, passive: true }); show([1100, () => setCount(126, true)], [3000, () => setCount(SAMPLE.count, true)], [4300, rest]); }
 })();
 </script></body></html>

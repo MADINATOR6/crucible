@@ -1,0 +1,3 @@
+{ "draft": "#request", "own": "#own",
+  "one": [["tap", "#k4"], ["wait", 300], ["tap", "#p10"], ["wait", 1200]], "fact": "Tuesday, 9 am: Transport, 2 hours, every week", "never": ["Monday", "Company", "Wednesday", "Meals", "Shopping", "8 hours"], "still": "the first day of help",
+  "two": [["tap", "#p10"], ["tap", "#remove"], ["tap", "#k2"], ["wait", 300], ["tap", "#p31"], ["wait", 1200]], "fact2": "Thursday, noon: Cleaning", "gone": ["Transport", "Tuesday"] }
