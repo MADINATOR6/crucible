@@ -7,8 +7,8 @@ import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(root, '../../media-out/demos');
 const TYPE = { woff2: 'font/woff2', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml' };
-// What a page still asks for: addresses in the markup, in styles and in its scripts. Data inside the page, # and mail or phone links are fine.
-const own = f => !f || /^(data:|blob:|#|mailto:|tel:)/i.test(f);
+// What a page still asks for: addresses in the markup, in styles and in its scripts. Data inside the page, # and mail, phone or text-message links are fine.
+const own = f => !f || /^(data:|blob:|#|mailto:|tel:|sms:)/i.test(f);
 export function asksFor(page) {
   const code = [], html = page.replace(/<!--[\s\S]*?-->/g, '').replace(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi, (all, tag, js) => { code.push(js); return tag; });
   const found = [...html.matchAll(/\s(?:src|href|poster|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi), ...html.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)/gi), ...html.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi)];
@@ -18,7 +18,7 @@ export function asksFor(page) {
 if (process.argv[2] === '--test') {
   for (const p of ['<script src=x.js></script>', "<img src='p.png'>", '<style>@import "a.css";</style>', '<style>b{background:url(foo.gif)}</style>', '<video poster="p.jpg">', '<img srcset="a.png 2x">', '<script>fetch("data.json")</script>', '<script type="module">import a from "./a.js"</script>', "<script>i.src = 'p.png'</script>", '<link rel="icon" href="i.ico">'])
     assert.equal(asksFor(p).length, 1, `must see the file in ${p}`);
-  for (const p of ['<img src="data:image/png;base64,AA">', '<a href="#top">', '<a href="tel:123">', '<svg fill="url(#g)">', '<script>i.src = URL.createObjectURL(b); fetch(u)</script>', '<!-- <img src="old.png"> -->'])
+  for (const p of ['<img src="data:image/png;base64,AA">', '<a href="#top">', '<a href="tel:123">', '<a href="sms:?body=a">', '<svg fill="url(#g)">', '<script>i.src = URL.createObjectURL(b); fetch(u)</script>', '<!-- <img src="old.png"> -->'])
     assert.deepEqual(asksFor(p), [], `asks for nothing: ${p}`);
   console.log('build.mjs: 16 of 16 right'); process.exit(0);
 }

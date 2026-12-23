@@ -81,28 +81,34 @@ h1 { font-size: 43px; }
   background: var(--rubber) repeating-linear-gradient(0deg, #ffffff0a 0 2px, #0000 2px 9px); box-shadow: inset 0 2px 0 #ffffff26, 0 16px 26px #5a1a0a80;
 }
 #mat h2 { font-size: 22px; margin-bottom: 14px; }
-.hint { margin: -4px 0 12px; font-size: 16px; }
-.choices + .hint { margin: 14px 0 0; }
+.hint { margin: 14px 0 10px; font-size: 16px; }
 .choices { display: grid; gap: 8px; }
 .choices + .choices { margin-top: 8px; }
-.four, .two { grid-template-columns: 1fr 1fr; }
+.two { grid-template-columns: 1fr 1fr; }
+.three, .sizes { grid-template-columns: repeat(3, 1fr); }
+.ages { grid-template-columns: repeat(4, 1fr); }
+.wide { grid-column: span 2; }
 .six { grid-template-columns: repeat(6, 1fr); }
 .half { grid-column: span 3; }
 .choices label { position: relative; display: block; }
 .choices input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .choices span {
-  position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 50px; padding: 6px 30px 6px 13px; line-height: 1.18; font-weight: 650; text-align: left;
+  position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 50px; padding: 6px 10px 6px 12px; line-height: 1.18; font-weight: 650; text-align: left;
   background: var(--stud); border-radius: 9px; box-shadow: inset 0 2px 0 #ffffff24, 0 3px 0 #150a14; transition: transform .1s, background .15s;
 }
-.six label:not(.half) span { padding: 0; align-items: center; }
+.six label:not(.half) span, .ages span { padding: 0; align-items: center; }
 .choices button { padding: 0; }
 .choices small { font-size: 15px; font-weight: 500; opacity: .92; white-space: nowrap; }
-.choices label:hover span, .choices button:hover span { background: #5d4359; }
+@media (hover: hover) {   /* a finger leaves its hover behind, so only a mouse gets one, and never over a chosen button */
+  .choices input:not(:checked):hover + span, .choices [aria-pressed="false"]:hover span, #places [data-level="0"]:hover span { background: #5d4359; }
+  .chips button:hover { border-color: var(--milk); }
+  #next:hover { background: #ffb27a; }
+}
 .choices label:active span, .choices button:active span { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff24; }
 .choices input:checked + span, .choices [aria-pressed="true"] span { color: var(--ink); background: var(--towel); }
-.choices:not(.six) > label input:checked + span::after, .choices .half input:checked + span::after, .choices [data-all][aria-pressed="true"] span::after {
-  content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 13px; margin-top: -9px; border: solid var(--ink); border-width: 0 3.5px 3.5px 0; rotate: 42deg;
-}
+/* the tick sits on the corner, never on the words */
+.choices input:checked + span::before, .choices [aria-pressed="true"] span::before { content: ""; position: absolute; right: -7px; top: -13px; width: 21px; height: 21px; border-radius: 50%; background: var(--milk); box-shadow: 0 0 0 2px var(--rubber); }
+.choices input:checked + span::after, .choices [aria-pressed="true"] span::after { content: ""; position: absolute; right: 0; top: -10px; width: 6px; height: 11px; border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 42deg; }
 .choices input:focus-visible + span, .choices button:focus-visible span { outline: 3px solid var(--milk); outline-offset: 2px; }
 .choices button:focus-visible { outline: none; box-shadow: none; }
 #places small { font-weight: 650; }
@@ -111,16 +117,15 @@ h1 { font-size: 43px; }
 #places svg { position: absolute; right: 9px; top: 50%; width: 30px; height: 30px; margin-top: -15px; }
 .show span { animation: show 1.3s; }
 @keyframes show { 25%, 70% { box-shadow: 0 0 0 4px var(--lit); } }
+#mat ::placeholder { color: #6d5560; opacity: 1; }
 #mat input[type=text], #mat textarea { display: block; width: 100%; min-height: 48px; padding: 11px 13px; color: var(--ink); background: var(--milk); border: 0; border-radius: 9px; resize: none; }
 #mat input[type=text]:focus-visible, #mat textarea:focus-visible { outline-color: var(--lit); box-shadow: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .chips button { min-height: 44px; padding: 0 14px; font-weight: 600; border: 2px solid #8d7189; border-radius: 22px; }
-.chips button:hover { border-color: var(--milk); }
 .walk { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 10px; margin: 18px -22px 0; padding: 12px 22px 18px; background: var(--rubber); border-radius: 0 0 20px 20px; }
 .walk button { min-height: 52px; font-weight: 750; border-radius: 9px; }
 #back { padding: 0 20px; box-shadow: inset 0 0 0 2px #8d7189; }
 #next { flex: 1; color: var(--ink); background: var(--lit); box-shadow: 0 4px 0 #a33f10; }
-#next:hover { background: #ffb27a; }
 #next:active { transform: translateY(4px); box-shadow: none; }
 
 /* ---- the towel spread out: the message */
@@ -135,10 +140,28 @@ h1 { font-size: 43px; }
 .sheet::after { bottom: 14px; }
 .sheet h2 { font-size: clamp(25px, 4vw, 33px); }
 #state { margin-top: 10px; }
-#changed { margin-top: 12px; padding: 10px 14px; background: var(--milk); border-radius: 9px; }
-#changed button, #again { min-height: 44px; padding: 0 4px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.after { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 8px; }
+.after button { min-height: 44px; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .lead { display: block; margin: 16px 0 6px; font-weight: 700; }
-#text { display: block; width: 100%; padding: 16px 18px; background: #fbfeff; border: 2px solid var(--ink); border-radius: 9px; resize: vertical; line-height: 1.45; overflow: hidden; }
+#letter { background: #fbfeff; border-radius: 9px; padding: 16px 18px 18px; box-shadow: 0 2px 0 #7fb9d3; }
+#puppy { scroll-margin-bottom: 92px; }
+#lines { margin: 10px 0 14px; }
+#lines button { display: grid; grid-template-columns: 1fr 20px; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 6px 0; text-align: left; line-height: 1.4; border-top: 2px dashed #a9d9ec; }
+#lines button:last-child { border-bottom: 2px dashed #a9d9ec; }
+#lines span { white-space: pre-line; }
+#lines svg { width: 20px; color: var(--soft); }
+#lines button:active { background: var(--towel); }
+#own, #text { display: block; width: 100%; min-height: 76px; padding: 11px 13px; background: #fff; border: 2px solid var(--ink); border-radius: 9px; resize: none; line-height: 1.4; overflow: hidden; }
+#own::placeholder { color: #5d5560; opacity: 1; }
+#text { margin-top: 12px; }
+#ask { margin-top: 14px; }
+#days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#days label { position: relative; }
+#days input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#days span { display: flex; align-items: center; min-height: 48px; padding: 5px 12px; line-height: 1.18; font-weight: 650; background: #fbfeff; border: 2px solid var(--ink); border-radius: 9px; }
+#days input:checked + span { color: var(--milk); background: var(--ink); }
+#days input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+#nobody { margin-top: 10px; }
 .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
 .who label { font-weight: 700; }
 .who input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; font-weight: 500; background: #fbfeff; border: 2px solid var(--ink); border-radius: 9px; }
@@ -150,7 +173,6 @@ h1 { font-size: 43px; }
 #share:active, #copy:active { transform: translateY(2px); }
 #copied { font-weight: 700; }
 .fine { margin-top: 16px; font-size: 16px; }
-#again { margin-top: 8px; padding: 0; }
 
  /* the outside of the van: the same painted steel, a groove and rivets above and below */
 #owner {
@@ -186,17 +208,15 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
   #tag { left: 8px; top: 4px; font-size: 14px; padding: 4px 9px; }
   #undo { right: 8px; top: 4px; }
   #mat { margin: 0; padding: 14px 14px 0; border-radius: 0; box-shadow: none; }
-  #mat h2 { font-size: 19px; margin-bottom: 10px; }
+  #mat h2 { font-size: 19px; margin-bottom: 16px; }
   .choices { gap: 7px; }
   .choices span { min-height: 47px; }
-  h2 + .hint { margin: -2px 0 10px; }
-  .four { grid-template-columns: repeat(4, 1fr); }
-  .four span { padding: 6px 4px 6px 8px; min-height: 58px; }
-  .four small { font-size: 14px; }
-  .four .unsure { grid-column: span 2; }
-  .four .unsure span, [aria-labelledby="age-title"] span { min-height: 46px; }
-  .choices.four[aria-label="Size"] > label:not(.unsure) input:checked + span::after { right: 5px; top: 1px; width: 6px; height: 11px; margin: 0; box-shadow: none; }
-  .choices.four[aria-label="Size"] > label:not(.unsure) input:checked + span::before { content: ""; position: absolute; right: -4px; top: -7px; width: 25px; height: 25px; border-radius: 50%; background: var(--milk); }
+  .hint { margin: 10px 0 8px; }
+  h3 { margin: 12px 0 10px; }
+  .sizes { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .sizes span { padding: 4px 3px; align-items: center; text-align: center; font-size: 15px; }
+  .choices small { font-size: 14px; }
+  #days { grid-template-columns: 1fr 1fr; }
   .walk { margin: 14px -14px 0; padding: 10px 14px 12px; border-radius: 0; box-shadow: 0 -10px 16px #2b1a2ad0; }
   #note { padding: 34px 12px 44px; }
   .who { grid-template-columns: 1fr 1fr; }
@@ -207,9 +227,7 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
   #van { grid-template-columns: 122px minmax(0, 1fr); }
   #towel button { padding-inline: 6px 4px; }
   #towel { width: 116px; margin-left: 5px; }
-  .four { grid-template-columns: 1fr 1fr; }
-  .four .unsure { grid-column: auto; }
-  .four span { min-height: 48px; }
+  .sizes { grid-template-columns: repeat(3, 1fr); gap: 7px; }
 }
 @media (min-width: 760px) and (max-width: 1160px) {
   #van { grid-template-columns: 250px minmax(0, 1fr) 330px; padding-inline: 18px; column-gap: 14px; }
@@ -219,7 +237,8 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
 }
 /* a phone held sideways, or a very low window */
 @media (min-width: 640px) and (max-height: 480px) {
-  #van { min-height: 0; padding: 0 14px 0; grid-template: "head head head" auto "towel dog mat" auto / 196px minmax(0, 1fr) 330px; column-gap: 12px; }
+  #van { min-height: 0; padding: 0 14px 0; grid-template: "head head head" auto "towel dog mat" auto / 196px minmax(0, 1fr) 330px; column-gap: 12px;
+    background: linear-gradient(var(--wall) 60svh, #1f111d 0); }   /* a long step grows past the drawing: the cupboard goes on */
   header { padding-top: 8px; }
   .brand { font-size: 18px; }
   .what { font-size: 15px; }
@@ -249,7 +268,7 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
   </header>
   <div class="say">
     <h1>Who’s getting wet?</h1>
-    <p>Tap what fits your dog. The groomer gets one message that is enough for a rough price.</p>
+    <p>Tap what fits. The groomer gets one message, enough for a rough price.</p>
   </div>
 
   <nav id="towel" aria-label="What the groomer gets so far">
@@ -270,19 +289,39 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
   <form id="mat" autocomplete="off">
     <section data-step="0">
       <h2 tabindex="-1">How big is your dog?</h2>
-      <div class="choices four" role="radiogroup" aria-label="Size">
+      <div class="choices sizes" role="radiogroup" aria-label="Size">
         <label><input type="radio" name="size" value="0"><span>Small<small>0–10 kg</small></span></label>
         <label><input type="radio" name="size" value="1"><span>Medium<small>10–25 kg</small></span></label>
         <label><input type="radio" name="size" value="2"><span>Large<small>25–40 kg</small></span></label>
         <label><input type="radio" name="size" value="3"><span>Giant<small>40+ kg</small></span></label>
-        <label class="unsure"><input type="radio" name="size" value="4"><span>Not sure</span></label>
+        <label><input type="radio" name="size" value="4"><span>Not sure</span></label>
       </div>
       <h3 id="age-title">Age in years <i>if you know it</i></h3>
-      <div class="choices four" role="radiogroup" aria-labelledby="age-title">
+      <div class="choices ages" role="radiogroup" aria-labelledby="age-title">
         <label><input type="radio" name="age" value="0"><span>Under 1</span></label>
         <label><input type="radio" name="age" value="1"><span>1 to 6</span></label>
         <label><input type="radio" name="age" value="2"><span>7 to 10</span></label>
         <label><input type="radio" name="age" value="3"><span>Over 10</span></label>
+      </div>
+      <div id="puppy" hidden>
+        <h3 id="weeks-title">Weeks old</h3>
+        <div class="choices six" role="radiogroup" aria-labelledby="weeks-title">
+          <label><input type="radio" name="puppy" value="0"><span>8</span></label>
+          <label><input type="radio" name="puppy" value="1"><span>9</span></label>
+          <label><input type="radio" name="puppy" value="2"><span>10</span></label>
+          <label><input type="radio" name="puppy" value="3"><span>11</span></label>
+          <label><input type="radio" name="puppy" value="4"><span>12</span></label>
+          <label><input type="radio" name="puppy" value="5"><span>13</span></label>
+        </div>
+        <h3 id="months-title">or months old</h3>
+        <div class="choices six" role="radiogroup" aria-labelledby="months-title">
+          <label><input type="radio" name="puppy" value="6"><span>4</span></label>
+          <label><input type="radio" name="puppy" value="7"><span>5</span></label>
+          <label><input type="radio" name="puppy" value="8"><span>6</span></label>
+          <label><input type="radio" name="puppy" value="9"><span>7</span></label>
+          <label><input type="radio" name="puppy" value="10"><span>8</span></label>
+          <label><input type="radio" name="puppy" value="11"><span>9–11</span></label>
+        </div>
       </div>
       <h3><label for="breed">Breed or mix <i>if you know it</i></label></h3>
       <input id="breed" type="text" maxlength="40" autocapitalize="words" spellcheck="false" enterkeyhint="done">
@@ -315,13 +354,13 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
 
     <section data-step="2" hidden>
       <h2 tabindex="-1">Where are the knots?</h2>
-      <p class="hint">Tap once: a few knots. Twice: matted.</p>
-      <div class="choices two" id="places"></div>
-      <div class="choices two" role="group" aria-label="All of the dog">
+      <div class="choices three" role="group" aria-label="All of the dog">
         <button type="button" data-all="none"><span>No knots</span></button>
         <button type="button" data-all="all"><span>Matted all over</span></button>
         <button type="button" data-all="unsure"><span>Not sure</span></button>
       </div>
+      <p class="hint">Or tap a spot. Once: a few. Twice: matted.</p>
+      <div class="choices two" id="places"></div>
     </section>
 
     <section data-step="3" hidden>
@@ -338,11 +377,12 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
 
     <section data-step="4" hidden>
       <h2 tabindex="-1">What needs doing?</h2>
-      <div class="choices two" role="group" aria-label="Jobs">
-        <label><input type="checkbox" name="job" value="wash"><span>Wash and dry</span></label>
+      <div class="choices three" role="group" aria-label="Jobs">
+        <label><input type="checkbox" name="job" value="wash"><span>Wash</span></label>
+        <label><input type="checkbox" name="job" value="dry"><span>Dry</span></label>
         <label><input type="checkbox" name="job" value="brush"><span>Brush-out</span></label>
         <label><input type="checkbox" name="job" value="nails"><span>Nail trim</span></label>
-        <label><input type="checkbox" name="job" value="advice"><span>Ask for advice</span></label>
+        <label class="wide"><input type="checkbox" name="job" value="advice"><span>Ask for advice</span></label>
       </div>
       <h3 id="cut-title">Haircut: one of the two</h3>
       <div class="choices two" role="group" aria-labelledby="cut-title">
@@ -350,7 +390,7 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
         <label><input type="checkbox" name="job" value="clip"><span>Full clip</span></label>
       </div>
       <h3><label for="words">In your own words</label></h3>
-      <textarea id="words" rows="2" maxlength="600"></textarea>
+      <textarea id="words" class="own" rows="2" maxlength="600" placeholder="Anything from the vet? Anything else to know?"></textarea>
       <div class="chips" id="phrases">
         <button type="button">No full clip, please.</button>
         <button type="button">Careful with the paws.</button>
@@ -368,22 +408,33 @@ footer { padding: 26px max(20px, calc(50vw - 560px)) 40px; color: var(--milk); f
   <div class="sheet">
     <h2 id="note-title" tabindex="-1">This is what the groomer gets</h2>
     <p id="state">You have not said anything about your dog yet.</p>
-    <p id="changed" hidden>Your dog has changed since you wrote here. <button type="button" id="renew">Take the new answers</button> <button type="button" id="stay">Keep my text</button></p>
-    <label for="text" class="lead">Change any word you like.</label>
-    <textarea id="text" rows="4"></textarea>
+    <p class="lead">Tap a line to change it. The box is for your own words.</p>
+    <div id="letter">
+      <p id="hello"></p>
+      <div id="lines"></div>
+      <textarea id="own" class="own" rows="2" maxlength="600" aria-label="Your own words in the message" placeholder="Write anything here. Anything from the vet?"></textarea>
+      <p id="ask"></p>
+    </div>
+    <textarea id="text" hidden readonly aria-label="The whole message"></textarea>
+    <h3 id="days-title">Which days suit you?</h3>
+    <div id="days" role="group" aria-labelledby="days-title"></div>
     <div class="who" role="group" aria-label="So the groomer can call you back">
-      <label>Name<input id="who-name" autocomplete="name" maxlength="60"></label>
-      <label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30"></label>
-      <label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60"></label>
+      <label>Name<input id="who-name" autocomplete="name" maxlength="60" enterkeyhint="next"></label>
+      <label>Phone<input id="who-phone" type="tel" autocomplete="tel" maxlength="30" enterkeyhint="next"></label>
+      <label>Suburb<input id="who-place" autocomplete="address-level2" maxlength="60" enterkeyhint="done"></label>
     </div>
     <p id="photo">Then add a photo of your dog in your message app.</p>
+    <p id="nobody">No name or phone in it yet.</p>
     <div class="go">
       <button type="button" id="share" hidden>Send the message</button>
       <button type="button" id="copy">Copy</button>
       <span role="status" id="copied"></span>
     </div>
     <p class="fine">Nothing goes out until you press send in your own app. Your answers stay in this browser tab until you close it. Name, phone and suburb are not kept at all.</p>
-    <button type="button" id="again">Start again with another dog</button>
+    <div class="after">
+      <button type="button" id="undo-here" hidden>Undo the last change</button>
+      <button type="button" id="again">Start again with another dog</button>
+    </div>
   </div>
 </section>
 
@@ -1018,10 +1069,13 @@ const REST = { roll: 0, sway: 0, dip: 0, body: 0, squash: 0, earL: 0, earR: 0, t
 const SAMPLE = {
   business: 'Puddlewhisk',
   sizes: ['Small (under 10 kg)', 'Medium (10 to 25 kg)', 'Large (25 to 40 kg)', 'Giant (over 40 kg)', 'Not sure'],
-  jobs: { wash: 'wash and dry', brush: 'brush-out', nails: 'nail trim', tidy: 'tidy trim', clip: 'full clip', advice: 'advice, please' }
+  jobs: { wash: 'wash', dry: 'dry', brush: 'brush-out', nails: 'nail trim', tidy: 'tidy trim', clip: 'full clip', advice: 'advice, please' },
+  days: ['weekday mornings', 'weekday afternoons', 'Saturday mornings', 'Saturday afternoons', 'Sundays', 'any day']
 };
+const ANY = 5;
 const SIZES = ['Small', 'Medium', 'Large', 'Giant', 'Size not sure'];
 const AGES = ['under 1 year', '1 to 6 years', '7 to 10 years', 'over 10 years'];
+const PUPPY = [...[8, 9, 10, 11, 12, 13].map(n => n + ' weeks'), ...[4, 5, 6, 7, 8].map(n => n + ' months'), '9 to 11 months'];
 const COAT_WORDS = ['Short and smooth', 'Long and silky', 'Curly', 'Thick double coat', 'Wiry', 'Not sure'];
 const COAT_NAMES = ['short', 'long', 'curly', 'double', 'wiry', 'plain'];
 const MOODS = ['Calm', 'Wriggly', 'Nervous', 'May snap', 'Not sure'];
@@ -1031,28 +1085,39 @@ const BREEDS = ('Airedale,Akita,Australian Shepherd,Basset Hound,Beagle,Bernese 
 // A breed changes only the colour of the drawn dog, never an answer.
 const BREED_COLOUR = { Cavoodle: 'apricot', Groodle: 'gold', Goldendoodle: 'gold', 'Golden Retriever': 'gold', Labrador: 'gold', Vizsla: 'gold', Newfoundland: 'black', Rottweiler: 'black', 'Portuguese Water Dog': 'black', 'Border Collie': 'collie', 'Bernese Mountain Dog': 'collie', 'Bichon Frise': 'white', Maltese: 'white', Samoyed: 'white', Maremma: 'white', 'West Highland Terrier': 'white', Schnauzer: 'grey', Husky: 'grey', Malamute: 'grey', 'Old English Sheepdog': 'grey' };
 
+function coatColour(breed) {
+  const typed = breed.toLowerCase();
+  return BREED_COLOUR[Object.keys(BREED_COLOUR).find(b => typed.includes(b.toLowerCase()))];
+}
+
 const $ = id => document.getElementById(id);
 const all = (query, root = document) => [...root.querySelectorAll(query)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = words => { $('said').textContent = words; };
 
 // ---- the one state: what the customer has said, and nothing else
-const nothing = () => ({ size: null, age: null, breed: '', coat: null, last: null, mat: [0, 0, 0, 0, 0], matAll: null, mood: null, jobs: [], words: '' });
+const nothing = () => ({ size: null, age: null, puppy: null, breed: '', coat: null, last: null, mat: [0, 0, 0, 0, 0], matAll: null, mood: null, jobs: [], words: '', days: [] });
 const EXAMPLE = { ...nothing(), size: 1, coat: 2, last: 2, mat: [1, 0, 0, 0, 0], mood: 0 };
 let s = nothing(), step = 0, example = true, past = [];
 
-const STORE = 'puddlewhisk-dog';
+const STORE = 'puddlewhisk-dog-2';
 function save() {
-  try { sessionStorage.setItem(STORE, JSON.stringify({ s, step, example })); } catch {}
+  try { sessionStorage.setItem(STORE, JSON.stringify({ s, step, example, past })); } catch {}
 }
 function sound(o) {   // is a stored state still a state?
   const pick = (v, n) => v === null || (Number.isInteger(v) && v >= 0 && v < n);
-  return o && pick(o.size, 5) && pick(o.age, 4) && pick(o.coat, 6) && pick(o.last, 9) && pick(o.mood, 5) && [null, 'none', 'unsure'].includes(o.matAll) && typeof o.breed === 'string' && typeof o.words === 'string'
-    && Array.isArray(o.mat) && o.mat.length === 5 && o.mat.every(n => [0, 1, 2].includes(n)) && Array.isArray(o.jobs) && o.jobs.every(j => j in SAMPLE.jobs);
+  return o && pick(o.size, 5) && pick(o.age, 4) && pick(o.puppy, 12) && pick(o.coat, 6) && pick(o.last, 9) && pick(o.mood, 5) && [null, 'none', 'unsure'].includes(o.matAll) && typeof o.breed === 'string' && typeof o.words === 'string'
+    && Array.isArray(o.mat) && o.mat.length === 5 && o.mat.every(n => [0, 1, 2].includes(n)) && Array.isArray(o.jobs) && o.jobs.every(j => j in SAMPLE.jobs)
+    && Array.isArray(o.days) && o.days.every(d => Number.isInteger(d) && d in SAMPLE.days);
 }
 try {
   const old = JSON.parse(sessionStorage.getItem(STORE));
-  if (old && sound(old.s)) { s = old.s; example = !!old.example; step = clamp(old.step | 0, 0, 4); }
+  if (old && sound(old.s)) {
+    s = old.s;
+    example = !!old.example;
+    step = clamp(old.step | 0, 0, 4);
+    past = old.past.filter(was => sound(JSON.parse(was).s));   // Undo reaches back behind a reload
+  }
 } catch {}
 
 // Every answer goes through here. The example is only a picture: the first answer starts a dog about which nothing is said yet.
@@ -1087,44 +1152,49 @@ const list = words => words.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const inOrder = () => Object.keys(SAMPLE.jobs).filter(j => s.jobs.includes(j));
 const lastGroom = () => s.last === null ? '' : s.last === 0 ? 'first groom ever' : s.last === 8 ? 'not sure' : s.last === 7 ? 'more than 6 months ago' : `about ${s.last} ${s.last === 1 ? 'month' : 'months'} ago`;
 
+const age = () => s.age === null ? '' : s.age === 0 && s.puppy !== null ? PUPPY[s.puppy] : AGES[s.age];
+
 function slip() {
-  const dog = [s.size === null ? '' : SIZES[s.size], s.breed.trim(), s.age === null ? '' : AGES[s.age].replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
+  const dog = [s.size === null ? '' : SIZES[s.size], s.breed.trim(), age().replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   const last = s.last === null ? '' : s.last === 0 ? 'first groom' : s.last === 8 ? 'last groom not sure' : s.last === 7 ? 'over 6 months' : s.last + (s.last === 1 ? '\u00a0month' : '\u00a0months');
   const coat = [s.coat === null ? '' : ['Short', 'Long, silky', 'Curly', 'Thick, double', 'Wiry', 'Not sure'][s.coat], last].filter(Boolean).join(', ');
   const matted = places(2), few = places(1);
   const knots = s.matAll === 'none' ? 'None' : s.matAll === 'unsure' ? 'Not sure' : matted.length === 5 ? 'Matted all over'
     : matted.length + few.length > 2 ? [matted.length && matted.length + ' matted', few.length && few.length + ' knotty'].filter(Boolean).join(', ')
     : [matted.length && 'matted: ' + matted.join(', '), few.length && 'a few: ' + few.join(', ')].filter(Boolean).join('; ');
-  const words = { wash: 'wash', brush: 'brush', nails: 'nails', tidy: 'tidy trim', clip: 'full clip', advice: 'advice' };
+  const words = { wash: 'wash', dry: 'dry', brush: 'brush', nails: 'nails', tidy: 'tidy trim', clip: 'full clip', advice: 'advice' };
   const groom = [...inOrder().map(j => words[j]), s.words.trim() && 'a note'].filter(Boolean).join(', ');
   return [dog, coat, knots, s.mood === null ? '' : MOODS[s.mood], groom].map(t => t ? capital(t) : '');
 }
 
-function message() {
+// The answers as the groomer reads them, one group of lines per step. The page alone writes these, so they are never out of date.
+function told() {
   const no = 'not specified', matted = places(2), few = places(1);
   const knots = s.matAll === 'none' ? 'none that I can find' : s.matAll === 'unsure' ? 'not sure' : matted.length === 5 ? 'matted all over'
     : [matted.length && 'matted at the ' + list(matted), few.length && 'a few at the ' + list(few)].filter(Boolean).join('; ') || no;
   const jobs = inOrder().filter(j => j !== 'advice').map(j => SAMPLE.jobs[j]);
-  const groom = [jobs.length && capital(jobs.join(', ')), s.jobs.includes('advice') && (jobs.length ? 'Please tell me what else makes sense.' : 'Please advise me.')].filter(Boolean).join('. ') || no;
+  const groom = [jobs.length && capital(jobs.join(', ').replace('wash, dry', 'wash and dry')), s.jobs.includes('advice') && (jobs.length ? 'Please tell me what else makes sense.' : 'Please advise me.')].filter(Boolean).join('. ') || no;
   return [
-    'Hi! What would a groom at our place cost, roughly?', '',
-    'Size: ' + (s.size === null ? no : SAMPLE.sizes[s.size]),
-    !!s.breed.trim() && 'Breed: ' + s.breed.trim(),
-    s.age !== null && 'Age: ' + AGES[s.age],
-    'Coat: ' + (s.coat === null ? no : COAT_WORDS[s.coat]),
-    s.last !== null && 'Last groom: ' + (s.last === 0 ? 'never, this is the first one' : lastGroom()),
-    'Knots: ' + knots,
-    'Handling: ' + (s.mood === null ? no : MOODS[s.mood]),
-    'Groom wanted: ' + groom,
-    !!s.words.trim() && '\n' + s.words.trim(), '',
-    'When are you next free?'
-  ].filter(line => line !== false).join('\n');
+    ['Size: ' + (s.size === null ? no : SAMPLE.sizes[s.size]), s.breed.trim() && 'Breed: ' + s.breed.trim(), age() && 'Age: ' + age()],
+    ['Coat: ' + (s.coat === null ? no : COAT_WORDS[s.coat]), s.last !== null && 'Last groom: ' + (s.last === 0 ? 'never, this is the first one' : lastGroom())],
+    ['Knots: ' + knots],
+    ['Handling: ' + (s.mood === null ? no : MOODS[s.mood])],
+    ['Groom wanted: ' + groom]
+  ].map(group => group.filter(Boolean).join('\n'));
 }
+const HELLO = 'Hi! What would a groom at our place cost, roughly?';
+function ask() {
+  const days = SAMPLE.days.filter((_, i) => s.days.includes(i)), free = 'When are you next free?';
+  return !days.length ? free : `Days that suit us: ${list(days)}. ${s.days.includes(ANY) ? free : 'Do you have one free?'}`;
+}
+const message = () => [HELLO, '', ...told(), ...(s.words.trim() ? ['', s.words.trim()] : []), '', ask()].join('\n');
 
 // ---- controls
 const KNOT_ICON = ['', '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 11c1-9 13-7 9 0-3 5-8 1-4-2s8 2 8 5M14 23c1-9 13-7 9 0-3 4-8 1-4-2s6 1 7 4" fill="none" stroke="#25121f" stroke-width="2.2" stroke-linecap="round"/></svg>',
   '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l3 3 5-2 1 5 4 2-2 4 3 4-5 2-1 5-5-1-4 3-3-4-5 1-1-5-4-3 3-4-2-5 5-1 2-5z" fill="#25121f"/><path d="M9 12l12 6M10 19l10-9M14 8l2 14" stroke="#8f7a88" stroke-width="1.6"/></svg>'];
 $('places').innerHTML = SPOTS.map((_, i) => `<button type="button" data-spot="${i}"><span></span></button>`).join('');
+$('lines').innerHTML = STEPS.map((name, i) => `<button type="button" data-step="${i}" aria-describedby="note-title"><span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4 9.5-9.5 3 3L7 16z M11.5 5.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>`).join('');
+$('days').innerHTML = SAMPLE.days.map((d, i) => `<label><input type="checkbox" name="day" value="${i}"><span>${capital(d)}</span></label>`).join('');
 $('spots').innerHTML = SPOTS.map((_, i) => `<button type="button" data-spot="${i}"></button>`).join('');
 
 function render() {
@@ -1137,10 +1207,15 @@ function render() {
   });
   // mat
   all('#mat > section').forEach((box, i) => { box.hidden = i !== step; });
-  for (const [name, value] of [['size', s.size], ['age', s.age], ['coat', s.coat], ['last', s.last], ['mood', s.mood]]) all(`[name=${name}]`).forEach(r => { r.checked = value !== null && +r.value === value; });
+  for (const [name, value] of [['size', s.size], ['age', s.age], ['puppy', s.puppy], ['coat', s.coat], ['last', s.last], ['mood', s.mood]]) all(`[name=${name}]`).forEach(r => { r.checked = value !== null && +r.value === value; });
   all('[name=job]').forEach(b => { b.checked = s.jobs.includes(b.value); });
+  all('[name=day]').forEach(b => { b.checked = s.days.includes(+b.value); });
+  $('puppy').hidden = s.age !== 0;
   if ($('breed').value !== s.breed) $('breed').value = s.breed;
-  if ($('words').value !== s.words) $('words').value = s.words;
+  all('.own').forEach(box => {   // two boxes, one text: in the last step and in the message
+    if (box.value !== s.words) box.value = s.words;
+    if (box.offsetParent) fit(box);
+  });
   all('[data-spot]').forEach(b => {
     const i = +b.dataset.spot, level = s.mat[i], [name] = SPOTS[i];
     b.dataset.level = level;
@@ -1153,8 +1228,8 @@ function render() {
   suggest();
   $('spots').hidden = step !== 2;
   $('back').hidden = step === 0;
-  $('next').textContent = step < 4 ? 'Next: ' + STEPS[step + 1] : 'Read the message';
-  $('undo').hidden = !past.length;
+  $('next').textContent = fromNote ? 'Back to the message' : step < 4 ? 'Next: ' + STEPS[step + 1] : 'Read the message';
+  $('undo').hidden = $('undo-here').hidden = !past.length;
   $('tag').textContent = example ? 'Example dog. Pat it.' : 'Your dog';
   // message
   const open = STEPS.filter((_, i) => !said[i]);
@@ -1164,22 +1239,28 @@ function render() {
   dress();
 }
 
-function go(to, focus = true) {
+let fromNote = false;   // came from a line of the message: Next leads straight back to it
+function go(to, back = false) {
   step = clamp(to, 0, 4);
+  fromNote = back;
   lastKey = '';
   save();
   render();
   const top = $('dog').getBoundingClientRect().top;
   if (top < 0) scrollTo({ top: Math.max(0, scrollY + top - 8), behavior: calm.matches ? 'auto' : 'smooth' });
-  if (focus) $('mat').children[step].querySelector('h2').focus({ preventScroll: true });
+  $('mat').children[step].querySelector('h2').focus({ preventScroll: true });
 }
 
 $('mat').addEventListener('submit', e => e.preventDefault());
 $('mat').addEventListener('change', e => {
   const { name, value, checked } = e.target;
   if (name === 'job') return job(value, checked);
-  if (!['size', 'age', 'coat', 'last', 'mood'].includes(name)) return;
-  answer(o => { o[name] = +value; });
+  if (!['size', 'age', 'puppy', 'coat', 'last', 'mood'].includes(name)) return;
+  answer(o => {
+    o[name] = +value;
+    if (o.age !== 0) o.puppy = null;
+  });
+  if (name === 'age' && s.age === 0) $('puppy').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
   if (name === 'size' || name === 'coat' || name === 'last') shake();
   if (name === 'mood') act();
 });
@@ -1212,10 +1293,13 @@ $('mat').addEventListener('click', e => {
 $('spots').addEventListener('click', e => { const b = e.target.closest('[data-spot]'); if (b) mark(+b.dataset.spot); });
 $('breed').addEventListener('input', () => answer(o => { o.breed = $('breed').value; }, 'breed'));
 $('breed').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('breed').blur(); } });
-$('words').addEventListener('input', () => { fit($('words')); answer(o => { o.words = $('words').value; }, 'words'); });
+all('.own').forEach(box => {
+  box.addEventListener('focus', () => { lastKey = ''; });   // what is written now is one change of its own for Undo
+  box.addEventListener('input', () => answer(o => { o.words = box.value; }, 'words'));
+});
 $('phrases').addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (b) { answer(o => { o.words = [o.words.trim(), b.textContent].filter(Boolean).join(' '); }); fit($('words')); }
+  if (b) answer(o => { o.words = [o.words.trim(), b.textContent].filter(Boolean).join(' '); });
 });
 function suggest() {
   const typed = $('breed').value.trim().toLowerCase();
@@ -1229,59 +1313,78 @@ function suggest() {
   }));
 }
 $('towel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.step); });
-$('next').onclick = () => {
-  if (step < 4) return go(step + 1);
+// The second tap of a double tap is not a second step.
+let turned = -1000;
+function once(act) {
+  if (performance.now() - turned < 400) return;
+  turned = performance.now();
+  act();
+}
+$('next').onclick = () => once(() => {
+  if (step < 4 && !fromNote) return go(step + 1);
+  fromNote = false;
   $('note').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
   $('note-title').focus({ preventScroll: true });
-};
-$('back').onclick = () => go(step - 1);
-$('undo').onclick = () => { undo(); shake(); };
+});
+$('back').onclick = () => once(() => go(step - 1));
+$('undo').onclick = $('undo-here').onclick = () => { undo(); shake(); };
+$('lines').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.step, true); });
+$('days').addEventListener('change', e => {
+  const day = +e.target.value;
+  answer(o => {
+    o.days = o.days.filter(d => d !== day && (d === ANY) === (day === ANY));
+    if (e.target.checked) o.days.push(day);
+  });
+});
 $('again').onclick = () => {
   answer(o => Object.assign(o, nothing()));
   go(0);
   say('A new dog. Undo brings the last one back.');
 };
 
-// ---- the message: plain text, the customer's to change
-const area = $('text');
-let wrote = '', offered = '', refused = '';
+// ---- the message: the lines come from the answers, the box holds the customer's own words
+const area = $('text');   // the whole text in one piece, out of sight: only shown when the browser refuses to copy
 function fit(box) {
   box.style.height = 'auto';
   box.style.height = box.scrollHeight + 4 + 'px';
 }
-function write(force) {
+function write() {
+  $('hello').textContent = HELLO;
+  told().forEach((text, i) => { $('lines').children[i].firstElementChild.textContent = text; });
+  $('ask').textContent = ask();
   const text = message();
-  if (!force && area.value !== wrote) {   // the customer has written here: ask, never overwrite
-    offered = text;
-    $('changed').hidden = text === wrote || text === refused;
-    return;
-  }
-  wrote = area.value = text;
-  $('changed').hidden = true;
+  if (area.value === text) return;
+  area.value = text;
+  area.hidden = true;
   $('copied').textContent = '';
-  fit(area);
 }
-area.addEventListener('input', () => { fit(area); $('copied').textContent = ''; });
-$('renew').onclick = () => { write(true); area.focus(); };
-$('stay').onclick = () => { refused = offered; $('changed').hidden = true; area.focus(); };
-addEventListener('resize', () => { fit(area); fit($('words')); });
-document.fonts?.ready.then(() => fit(area));
+addEventListener('resize', () => all('.own').forEach(box => { if (box.offsetParent) fit(box); }));
+document.fonts?.ready.then(() => all('.own').forEach(box => { if (box.offsetParent) fit(box); }));
 
 // Who is asking stands in its own three fields, is stored nowhere and leads the message only when something was typed.
-const who = () => ['name', 'phone', 'place'].map(k => $('who-' + k).value.trim()).filter(Boolean).join(', ');
-const letter = () => (who() ? `From: ${who()}\n\n` : '') + area.value;
+const fields = ['name', 'phone', 'place'].map(k => $('who-' + k));
+const who = () => fields.map(f => f.value.trim()).filter(Boolean).join(', ');
+const letter = () => (who() ? `From: ${who()}\n\n` : '') + message();
+fields.forEach((field, i) => {
+  field.addEventListener('input', () => { $('nobody').hidden = !!(fields[0].value.trim() || fields[1].value.trim()); });
+  field.addEventListener('keydown', e => {   // the keyboard's own Next leads through the three
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (fields[i + 1]) fields[i + 1].focus(); else field.blur();
+  });
+});
 $('copy').onclick = async () => {
   let ok = false;
   try { await navigator.clipboard.writeText(letter()); ok = true; } catch {
-    area.focus();
+    area.value = letter();
+    area.hidden = false;
+    fit(area);
     area.select();
-    try { ok = !who() && document.execCommand('copy'); } catch {}
+    try { ok = document.execCommand('copy'); } catch {}
+    if (ok) { area.hidden = true; area.value = message(); }
   }
-  $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected. Use Copy on your device.';
+  $('copied').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'The text is selected above. Use Copy on your device.';
 };
-area.addEventListener('copy', e => {   // the whole message copied by hand brings the name along
-  if (area.selectionEnd - area.selectionStart === area.value.length) { e.clipboardData.setData('text/plain', letter()); e.preventDefault(); }
-});
 // Send opens the phone's own share menu with the words written; without one it copies and opens the messages app.
 // The customer picks the person and presses send there, never this page.
 const shares = !!navigator.share;
@@ -1314,7 +1417,7 @@ function spring(x, speed = 6.2, damping = .66) {
   return v;
 }
 const size = spring(1, 3.6, .7), headSize = spring(1), pose = {};
-for (const k of ['roll', 'sway', 'dip', 'body', 'squash', 'earL', 'earR', 'tuck', 'lid', 'white', 'mouth', 'brow', 'paw', 'pin', 'glum', 'lookX', 'lookY', 'foam', 'bow', 'brushed']) pose[k] = spring(0, 3.6, .72);
+for (const k of ['roll', 'sway', 'dip', 'body', 'squash', 'earL', 'earR', 'tuck', 'lid', 'white', 'mouth', 'brow', 'paw', 'pin', 'glum', 'lookX', 'lookY', 'foam', 'cape', 'bow', 'brushed']) pose[k] = spring(0, 3.6, .72);
 const fresh = {};   // jobs chosen just now: they arrive with a little show
 let dog = null, waiting = null, drops = [], wet = [], bubbles = [], clips = [];
 let shaking = -1, wagging = 0, trembling = 0, blink = -1, clock = 0, nodding = 0, nodSide = 0;
@@ -1334,7 +1437,7 @@ function dress() {
   const months = o.last === null || o.last === 8 ? 1 : o.last === 0 ? 3 : o.last;
   const look = {
     coat: o.coat === null ? 'plain' : COAT_NAMES[o.coat], grow: clamp((months - 1) / 6) * (job('tidy') ? .1 : 1), mat: step === 4 && job('clip') ? [0, 0, 0, 0, 0] : [...o.mat],
-    colour: showing?.colour || BREED_COLOUR[o.breed.trim()] || 'biscuit', old: [0, 0, .55, 1][o.age] || 0, clip: job('clip'), nails: job('nails')
+    colour: showing?.colour || coatColour(o.breed) || 'biscuit', old: [0, 0, .55, 1][o.age] || 0, clip: job('clip'), nails: job('nails')
   };
   const big = o.size === null || o.size === 4 ? 1 : o.size;
   const scale = [.58, .77, .89, 1][big] * room, close = step === 2 ? Math.max(scale, .9 * room) : scale;
@@ -1344,6 +1447,7 @@ function dress() {
   if (job('advice')) Object.assign(now, { roll: .2, earR: -.45, brow: .7 });
   if (job('nails')) now.paw = 1;
   now.foam = job('wash') ? 1 : 0;
+  now.cape = job('dry') ? 1 : 0;
   now.bow = job('tidy') ? 1 : 0;
   now.brushed = job('brush') ? 1 : 0;
   for (const k in pose) pose[k].set(now[k] || 0);
@@ -1534,7 +1638,7 @@ function table(p, next) {
     steel.addColorStop(.3, '#b7adb6');
     steel.addColorStop(1, '#5d4f5d');
     p.fillStyle = '#1f111d';
-    p.fillRect(0, front, W, H - front);
+    p.fillRect(0, front, W, H - front + 1);
     p.fillStyle = steel;
     p.fillRect(0, front, W, 14);
   }
@@ -1615,6 +1719,48 @@ function crown(p) {   // foam between the ears
     p.beginPath();
     p.arc(x - 1, y - 1, r * .62, -2.7, -1.2);
     p.stroke();
+  }
+  p.restore();
+}
+function cape(p) {   // a towel around the shoulders: dry
+  const f = pose.cape.x;
+  if (f < .02) return;
+  const next = dice(21);
+  p.save();
+  p.translate(0, -214);
+  p.scale(1, f);
+  p.lineJoin = 'round';
+  for (const s of [-1, 1]) {
+    const end = new Path2D();
+    end.moveTo(s * 10, 0);
+    end.bezierCurveTo(s * 40, -14, s * 74, -8, s * 80, 16);
+    end.bezierCurveTo(s * 86, 50, s * 82, 84, s * 86, 122);
+    end.quadraticCurveTo(s * 64, 130, s * 40, 124);
+    end.bezierCurveTo(s * 42, 84, s * 34, 48, s * 10, 34);
+    end.closePath();
+    p.fillStyle = s < 0 ? '#c9e9f6' : '#b7ddec';
+    p.fill(end);
+    p.save();
+    p.clip(end);
+    p.lineWidth = 1.2;
+    for (let i = 0; i < 260; i++) {   // terry loops
+      p.strokeStyle = next() < .55 ? 'rgba(255,255,255,.7)' : 'rgba(70,140,170,.35)';
+      p.beginPath();
+      p.arc(s * next() * 90, next() * 134 - 10, 2, next() * 6, next() * 6 + 3);
+      p.stroke();
+    }
+    p.strokeStyle = '#5fa9c9';
+    p.lineWidth = 5;
+    for (const y of [100, 110]) {
+      p.beginPath();
+      p.moveTo(s * 34, y - 2);
+      p.quadraticCurveTo(s * 62, y + 5, s * 92, y);
+      p.stroke();
+    }
+    p.restore();
+    p.strokeStyle = '#4d8fac';
+    p.lineWidth = 2;
+    p.stroke(end);
   }
   p.restore();
 }
@@ -1791,7 +1937,7 @@ function draw() {
     blur = force;
   }
   p.crown = crown;
-  p.chest = bow;
+  p.chest = p => { cape(p); bow(p); };
   pen.save();
   pen.translate(middle, floor);
   pen.scale(size.x, size.x);
