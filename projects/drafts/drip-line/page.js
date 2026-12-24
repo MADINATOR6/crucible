@@ -6,7 +6,7 @@
   const sheet = noteSheet({
     greet: 'Hi Foldfin, there is a mark on our ceiling. Could you tell me when you could have a look?',
     subject: 'A mark on the ceiling', title: 'One message for the roofer', back: 'Back to the ceiling',
-    intro: 'Tap what you know and skip the rest.', fields: LEAK.questions
+    intro: 'Tap what you know and skip the rest. Photos from the ground only: never climb onto the roof.', fields: LEAK.questions
   }, () => [{ line: mine ? DRIP.line(mark[0]) : '', miss: 'where the mark is' }]);
   function words() {
     const p = DRIP.place(mark[0]);

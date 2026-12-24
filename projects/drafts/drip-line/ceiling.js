@@ -79,9 +79,9 @@ function buildCeiling(canvas) {
   const gap = new THREE.MeshBasicMaterial({ color: '#eaf6fb' }), slit = (w, h, x, y, z, tz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 9), gap); m.position.set(x, y, z); m.rotation.z = tz; scene.add(m); };
   slit(.012, .05, L - .03, rise(L) + .16, -1.5); slit(.03, .012, W - .06, rise(W) + .19, -1.5, tilt);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(.06, .006, 8, 40), gap); halo.rotation.set(Math.PI / 2, 0, 0); halo.position.set(px, rise(px) + .095, pz); halo.rotation.y = tilt; scene.add(halo);
-  // drops under the steel, everywhere alike: they point to no place
+  // a few drops under the steel, spread alike and none beside the pipe: they point to no place
   const drop = new THREE.InstancedMesh(new THREE.SphereGeometry(.009, 10, 8), new THREE.MeshStandardMaterial({ color: '#eefaff', roughness: .02, metalness: .3, emissive: '#7fa6b8', emissiveIntensity: .3 }), 900), m = new THREE.Matrix4();
-  for (let i = 0; i < 900; i++) { const x = L + r() * (W - L), z = B - 2 + r() * 5, k = .5 + r(); m.makeScale(k, k * 1.4, k).setPosition(x, rise(x) + .183, z); drop.setMatrixAt(i, m); } scene.add(drop);
+  for (let i = 0; i < 900; i++) { const x = L + r() * (W - L), z = B - 2 + r() * 5, k = i % 3 || Math.hypot(x - px, z - pz) < .75 ? 0 : .5 + r() * .7; m.makeScale(k, k * 1.4, k).setPosition(x, rise(x) + .183, z); drop.setMatrixAt(i, m); } scene.add(drop);
   const torch = new THREE.PointLight('#f2fbff', 5, 3.2, 1.4); scene.add(torch);
 
   function at(x, z, open) { spot.value.set(x, z, open); torch.position.set(x - .1, Math.min(Y + .5, rise(x) - .12), z + .42); torch.intensity = 1.2 + 3.2 * open; }

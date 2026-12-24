@@ -2,7 +2,7 @@
 // Nothing here says where water gets in: a place on the ceiling only chooses words and a photo to take from the ground.
 const LEAK = {
   room: { left: -2.5, right: 2.5, back: -2.4, ceiling: 2.6 },
-  reach: { x: [-1.85, 1.85], z: [-1.75, -0.35] },     // where the mark can be dragged
+  reach: { x: [-1.85, 1.85], z: [-1.75, -0.6] },     // where the mark can be dragged
   roof: { eave: 2.78, pitch: 22 },
   start: [0.05, -0.75],
   places: [
