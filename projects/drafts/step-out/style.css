@@ -47,7 +47,7 @@ h1 { font: 700 clamp(34px, 3.5vw, 52px)/1.04 "Zilla Slab", Rockwell, Georgia, se
 /* the enquiry: a sheet of paper on the carpenter's plank */
 #note { margin: 0 0 0 auto; border: 0; width: min(980px, 100vw); max-width: none; height: 100%; max-height: none; padding: 30px 38px; overflow: auto; color: var(--ink); background: #e8dcc6; display: grid; grid-template: "head head" auto "fields paper" 1fr / 1fr 380px; gap: 22px 40px; }
 #note:not([open]) { display: none; }
-#note::backdrop { background: #1f2a2566; }
+#note::backdrop { background: #1f2a25c9; }
 #note[open] { animation: slide .28s cubic-bezier(.2, .8, .2, 1); }
 @keyframes slide { from { transform: translateX(60px); opacity: 0; } }
 .note-head { grid-area: head; }
@@ -88,7 +88,8 @@ h1 { font: 700 clamp(34px, 3.5vw, 52px)/1.04 "Zilla Slab", Rockwell, Georgia, se
   .read b { font-size: 24px; }
   .read { right: auto; left: 50%; top: auto; bottom: 100%; transform: translateX(-50%); }
   #who { display: block; }
-  header::before { inset: -14px -18px -34px; background: linear-gradient(#d6dfd6 70%, #d6dfd600); }
+  #tag-drop { display: none; }
+  header::before { inset: -14px -18px -46px; background: linear-gradient(#d6dfd6 82%, #d6dfd600); }
 }
 @media (max-width: 860px) {
   #note { display: block; width: 100%; padding: 14px 18px 24px; }
