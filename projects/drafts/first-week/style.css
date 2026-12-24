@@ -24,7 +24,13 @@ h1 em { display: block; font-style: normal; color: #c42520; }
 #clock svg { display: block; width: 100%; }
 #clock text { font: 400 34px "Bowlby One", Impact, sans-serif; text-anchor: middle; fill: var(--ink); }
 #clock .sub { font: 700 17px "Work Sans", sans-serif; }
-#now { position: absolute; left: 50%; top: 55.5%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #fff; font: 400 19px/1.3 "Bowlby One", Impact, sans-serif; padding: 2px 13px 3px; border-radius: 5px; }
+#runs { position: absolute; left: calc(5vw + min(44vh, 30vw) + 4vw); top: calc(4.5vh + min(44vh, 30vw) - 52px); font-size: 19px; background: #fffffff0; border-left: 8px solid #c42520; padding: 8px 18px 9px 14px; }
+#runs b { font-weight: 800; }
+/* no WebGL: the week as plain bars */
+.flat #poster { background: linear-gradient(#efe7d6 57%, #c42520 57% 59%, #2a2d31 59%) !important; }
+.flat .day .plate { top: auto !important; transform: translateX(-50%); width: 92%; text-align: center; padding: 5px 0; border-radius: 6px; overflow: hidden; }
+.flat .day .plus { top: 14px; }
+#now { position: absolute; left: 50%; top: 55.5%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #fff; font: 400 16px/1.25 "Bowlby One", Impact, sans-serif; padding: 2px 13px 3px; border-radius: 5px; }
 .day { position: absolute; left: 0; top: 0; width: 60px; height: 100px; padding: 0; border: 0; background: none; opacity: 0; border-radius: 8px; }
 .live .day { opacity: 1; }
 .day .name { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font: 400 21px/1.2 "Bowlby One", Impact, sans-serif; color: #fff; text-shadow: 0 2px 5px #000; }
@@ -81,6 +87,7 @@ h1 em { display: block; font-style: normal; color: #c42520; }
   .lede { font-size: 15.5px; line-height: 1.3; }
   #clock { left: 41%; top: 150px; width: min(34vh, 72vw); transform: translateX(-50%); }
   #now { font-size: 15px; padding: 2px 9px 3px; }
+  #runs { left: 14px; right: 82px; top: calc(160px + min(34vh, 72vw)); font-size: 15px; line-height: 1.25; padding: 5px 10px 6px; border-left-width: 6px; width: max-content; max-width: calc(100vw - 96px); }
   #slot { left: 2.5%; right: 2.5%; top: 59%; bottom: 176px; }
   .day .name { font-size: 15px; }
   .day .plate { font-size: 14px; letter-spacing: -.03em; }
@@ -89,7 +96,7 @@ h1 em { display: block; font-style: normal; color: #c42520; }
   #week b { font-size: 18px; white-space: nowrap; } #week span { font-size: 15px; line-height: 1.25; display: block; }
   #open { min-height: 50px; padding: 0 13px 2px; font-size: 15px; grid-column: 2; grid-row: 1; }
   .small { order: 4; grid-column: 1 / 3; font-size: 14px; line-height: 1.25; }
-  #undo { position: fixed; right: 10px; top: calc(106px + min(34vh, 72vw)); min-height: 44px; color: var(--ink); }
+  #undo { position: fixed; right: 10px; top: calc(156px + min(34vh, 72vw)); min-height: 44px; color: var(--ink); }
 }
 @media (max-width: 385px) { #week b { font-size: 16px !important; } #open { font-size: 14px !important; padding: 0 11px 2px !important; } .floor { gap: 7px 8px !important; padding: 11px 12px !important; } }
 @media (max-width: 860px) {
@@ -108,8 +115,9 @@ h1 em { display: block; font-style: normal; color: #c42520; }
   h1 em { display: inline; }
   .lede { font-size: 15px; line-height: 1.25; }
   #clock { left: 14px; top: 8px; width: 196px; }
-  #clock text { font-size: 38px; } #clock .sub { font-size: 25px; }
-  #now { font-size: 15px; top: 56%; padding: 1px 9px 2px; }
+  #clock text { font-size: 38px; } #clock .sub { font-size: 23px; }
+  #runs { display: none; }
+  #now { font-size: 13.5px; top: 54%; padding: 1px 9px 2px; }
   #slot { left: 226px; right: 14px; top: 41%; bottom: 92px; }
   .day .name { font-size: 15px; } .day .plate { font-size: 13.5px; }
   .day .plus { font-size: 20px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 2px solid var(--ink); }

@@ -42,6 +42,8 @@
     const n = plates.length, fit = plates.filter(p => p.session).length, w = $('week');
     w.firstElementChild.textContent = mine ? 'Your week' : 'Example week';
     w.lastElementChild.textContent = n ? `${n} free hour${n > 1 ? 's' : ''}, ${fit ? (fit === n && n > 1 ? 'a class fits in each' : `${fit} with a class that fits`) : 'no class fits yet'}` : 'No free hour yet. Tap a day.';
+    const runs = WEEK.runs(hour), line = $('runs');
+    line.replaceChildren(`At ${WEEK.hour(hour)}: `, ...(runs.length ? runs.flatMap(([t, d], i) => { const b = document.createElement('b'); b.textContent = t; return [i ? '; ' : '', b, ' on ' + d]; }) : ['no class, a free hour counts all the same']));
     $('undo').hidden = !mine || !n;
     $('now').textContent = WEEK.span(hour);
     $('clock').setAttribute('aria-valuenow', hour);
@@ -79,7 +81,7 @@
     let moves = hand.step(dt);
     spin();
     for (const p of plates) { moves = p.y.step(dt) || moves; if (rack) { p.mesh.position.y = Math.max(p.y.x, rack.level(0)); p.mesh.scale.y = rack.thick * .97; } }
-    if (!rack) return moves;
+    if (!rack) { for (let d = 0; d < 7; d++) stack(d).forEach((k, i) => { k.label.style.bottom = 30 + i * 27 + 'px'; k.label.style.background = k.session?.colour || IRON; }); return false; }
     rack.s.render();
     buttons.forEach(({ b, p }, d) => {
       const [l, q] = rack.side(d), foot = rack.at(d, 0), top = rack.at(d, rack.level(GYM.most) + .22), h = foot.y - top.y + (small() ? 24 : 34);

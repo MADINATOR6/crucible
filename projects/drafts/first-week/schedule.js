@@ -28,6 +28,8 @@ const WEEK = {
   hour: h => (h % 12 || 12) + (h % 24 < 12 ? ' am' : ' pm'),
   span: h => { const a = WEEK.hour(h), b = WEEK.hour((h + 1) % 24); return (a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a) + ' to ' + b; },
   clock: m => { const h = Math.floor(m / 60), r = m % 60; return (h % 12 || 12) + ':' + String(r).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); },
+  // which classes start within this hour, and on which days
+  runs: h => GYM.sessions.filter(s => WEEK.session(s.days[0], h) === s).map(s => [s.title, s.days.map(d => GYM.shortDays[d]).join(', ').replace(/, ([^,]*)$/, ' and $1')]),
   sort: list => [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1]),
   line: list => WEEK.sort(list).map(([d, h]) => GYM.days[d] + ' ' + WEEK.span(h)).join(', '),
   fromAngle: rad => ((Math.round(rad / (Math.PI * 2) * GYM.hourCount) % 24) + 24) % 24   // 0 at the top is midnight, clockwise
