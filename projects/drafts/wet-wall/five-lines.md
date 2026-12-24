@@ -1,10 +1,12 @@
-# Splayfin Bathrooms | Beneath the tile
+# Splayfin Bathrooms 
 
 1. **Who, then what:** A NSW homeowner sketches a bathroom idea on their phone and leaves with one editable enquiry. A renovator receives the fixture changes, known details and gaps together.
 2. **Chosen sentence:** You move the shower, toilet and basin, and the pipes under the floor show what has to move with them.
-3. **One value:** A fitting's position along its wall drives the drawing, the route back to its original outlet, the tally of changed sketch runs, the largest rectangular clear patch and the proposed changes in the enquiry.
-4. **Five seconds:** A finished tiled cutaway is already in the HTML. The shower slides, its highlighted connection follows, then the room returns to its starting position. An early touch, key or scroll cancels it. Reduced motion skips it.
-5. **World:** Glazed bottle-green finger tiles, brushed copper sections, a white ceramic basin. The project reads as a dark sample board, not a quote calculator.
+3. **One value:** The place of a fitting along its wall drives the fitting, the pipe to it, the floor blocks that lift out above that pipe, the count, and the line in the message.
+4. **Five seconds:** A finished room with a labelled example: the shower stands 0.9 m forward, its new pipe glows, a dashed line marks the old place. Once, it goes home and comes back. The first touch ends it. The example never enters the message.
+5. **World:** Glazed pink finger tiles, terrazzo, bright copper. The house is cut open so that the hall floor and the plaster fill the screen.
+
+What changed against the first draft: the floor really opens where a pipe runs; the handles sit on the fittings, so the chooser, the slider and the switch for "keep" are gone; the "largest clear patch" is no longer shown (nobody asks a renovator for it), its arithmetic stays in `data.js` and in the check; the room size is a line in the message and no longer redraws the example room.
 
 ## Other sentences considered
 
@@ -20,4 +22,6 @@
 - Toilet footprint: [Reece, LAUFEN Pro A suite](https://www.reece.com.au/product/p-9504207), pan width 360 mm, projection 650 mm.
 - Room size and fixture positions are **invented sketch inputs**, not requirements, survey data, construction drawings or a compliance check. One line per fixture represents a possible changed connection, not a count of actual supply and waste pipes. The clear patch is the largest axis-aligned rectangle avoiding all three bounding footprints, not total available area, circulation clearance or an accessibility claim.
 - The wordmark, fitting symbols, room drawing and palette are original. Web name search for “Splayfin Bathrooms”, “Splayfin Bath” and “Splayfin” renovation Australia returned no matches. Not a trade mark clearance.
-- No dependencies, storage, tracking, uploads or remote assets. Mail and text open the device's composer without recipients; the visitor chooses a real firm and attaches photos themselves.
+- `three.min.js` (three.js 0.188.0, MIT, licence at the top of the file); Rubik (SIL Open Font License 1.1, `FONT-LICENCES.txt`, from Fontsource). `kit.js` and `stage.js` are Crucible's own. `poster-*.webp` are pictures of this page's own scene; take them again after a change to `room.js`.
+- Check: `node projects/drafts/wet-wall/check.mjs`.
+- No storage, tracking, uploads or remote assets. Mail and text open the device's composer without recipients; the visitor chooses a real firm and attaches photos themselves.
