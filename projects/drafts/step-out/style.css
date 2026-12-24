@@ -1,0 +1,112 @@
+/* Reednotch Decks. Three real things: wet hardwood, a yellow tape measure, gum trees in morning mist. */
+@font-face { font-family: "Zilla Slab"; src: url(zilla-slab-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Hind Madurai"; src: url(hind-madurai-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hind Madurai"; src: url(hind-madurai-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root { --ink: #1f2a25; --mist: #d3dbd0; --tape: #ffc81f; --wood: #b4622f; --pale: #f3ead9; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--mist); color: var(--ink); font: 400 16px/1.45 "Hind Madurai", "Segoe UI", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+#yard { position: relative; height: 100vh; height: 100svh; min-height: 340px; overflow: hidden; }
+#poster, #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#poster { background: var(--mist) url(poster-desk.webp) center / cover no-repeat; }
+#scene { opacity: 0; touch-action: pan-y; }
+.live #scene { opacity: 1; }
+#slot { position: absolute; left: 29%; right: 4%; top: 24%; bottom: 6%; pointer-events: none; }
+header { position: absolute; left: clamp(20px, 3.4vw, 52px); top: clamp(16px, 3.4vh, 34px); width: min(35vw, 520px); }
+header::before { content: ""; position: absolute; inset: -60px -90px -50px -80px; z-index: -1; background: radial-gradient(closest-side, #d6dfd6e8 35%, #d6dfd600); }
+header { z-index: 1; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+.brand svg { width: 26px; fill: var(--wood); }
+.example { font-weight: 400; font-size: 14px; border: 1.5px solid currentColor; border-radius: 3px; padding: 0 7px; }
+h1 { font: 700 clamp(34px, 3.5vw, 52px)/1.04 "Zilla Slab", Rockwell, Georgia, serif; margin: 14px 0 10px; text-wrap: balance; }
+.lede { font-size: 19px; }
+#grip { position: absolute; left: 48.3%; top: 61.5%; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; }
+#grip:active { cursor: grabbing; }
+.hook { display: block; width: 52px; height: 52px; margin: 6px; border-radius: 12px; background: var(--tape); border: 3px solid var(--ink); box-shadow: 0 5px 0 #0004; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+#grip:hover .hook { transform: scale(1.08); }
+#grip:active .hook { transform: scale(.95); }
+.hook svg { width: 100%; fill: none; stroke: var(--ink); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.read { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); background: var(--tape); padding: 3px 13px 1px; white-space: nowrap; border-bottom: 8px solid; border-image: repeating-linear-gradient(90deg, #1f2a25 0 2px, #ffc81f 2px 9px) 8; }
+.read b { font: 700 30px/1.15 "Zilla Slab", Rockwell, Georgia, serif; font-variant-numeric: tabular-nums; }
+.tag { position: absolute; left: 0; top: 0; margin: -17px 0 0 -48px; padding: 4px 12px 2px; background: var(--pale); font-weight: 600; white-space: nowrap; border-radius: 2px; box-shadow: 0 3px 8px #0005; opacity: 0; pointer-events: none; }
+.live .tag { opacity: 1; }
+.offcut { position: absolute; left: 0; bottom: 0; width: min(33vw, 440px); padding: 20px 26px 20px clamp(20px, 3.4vw, 52px); background: var(--pale) repeating-linear-gradient(1deg, #b4622f00 0 7px, #b4622f12 8px 9px, #b4622f00 10px 16px); border-top: 10px solid var(--wood); }
+#sum { display: flex; flex-direction: column; font-size: 18px; line-height: 1.3; margin-bottom: 14px; }
+#sum b { font: 700 40px/1.05 "Zilla Slab", Rockwell, Georgia, serif; font-variant-numeric: tabular-nums; }
+#open, .note-copy { min-height: 54px; padding: 4px 26px 0; border: 0; border-radius: 3px; background: var(--ink); color: #fff; font-weight: 600; font-size: 18px; box-shadow: 0 5px 0 #0c120f; transition: transform .09s, box-shadow .09s, background .25s; }
+#open:hover, .note-copy:hover { background: #33463d; }
+#open:active, .note-copy:active { transform: translateY(4px); box-shadow: 0 1px 0 #0c120f; }
+.small { font-size: 14px; line-height: 1.35; margin-top: 14px; max-width: 38ch; }
+#plain { display: block; margin-bottom: 12px; }
+#plain[hidden] { display: none; }
+#range { width: 100%; height: 44px; accent-color: var(--wood); }
+.nojs { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px; background: var(--ink); color: #fff; }
+
+/* the enquiry: a sheet of paper on the carpenter's plank */
+#note { margin: 0 0 0 auto; border: 0; width: min(980px, 100vw); max-width: none; height: 100%; max-height: none; padding: 30px 38px; overflow: auto; color: var(--ink); background: #e8dcc6; display: grid; grid-template: "head head" auto "fields paper" 1fr / 1fr 380px; gap: 22px 40px; }
+#note:not([open]) { display: none; }
+#note::backdrop { background: #1f2a2566; }
+#note[open] { animation: slide .28s cubic-bezier(.2, .8, .2, 1); }
+@keyframes slide { from { transform: translateX(60px); opacity: 0; } }
+.note-head { grid-area: head; }
+.note-back { min-height: 44px; border: 0; background: none; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.note-back::before { content: "\2190\00a0"; }
+.note-head h2 { font: 700 38px/1.1 "Zilla Slab", Rockwell, Georgia, serif; outline: 0; margin: 4px 0; }
+.note-fields { grid-area: fields; display: grid; gap: 18px; align-content: start; }
+.note-field { border: 0; padding: 0; min-width: 0; }
+.note-field label, .note-field legend { display: block; font-weight: 600; padding: 0; margin-bottom: 7px; }
+.note-field input { width: 100%; min-height: 48px; padding: 4px 14px 0; font: inherit; color: inherit; background: #fffaf0; border: 2px solid #8a7a5f; border-radius: 3px; }
+.note-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-chips button { min-height: 44px; padding: 3px 15px 0; background: #fffaf0; border: 2px solid #8a7a5f; border-radius: 3px; }
+.note-chips button[aria-pressed=true] { background: var(--tape); border-color: var(--ink); font-weight: 600; }
+.note-paper { grid-area: paper; align-self: start; position: sticky; top: 0; background: #fffdf6; padding: 24px 24px 20px; border-top: 16px solid; border-image: repeating-linear-gradient(90deg, #1f2a25 0 2px, #ffc81f 2px 14px) 16; box-shadow: 0 10px 26px #0003; }
+.note-paper h3 { font: 700 22px/1.2 "Zilla Slab", Rockwell, Georgia, serif; margin-bottom: 8px; }
+.note-letter span { display: block; margin-bottom: 7px; overflow-wrap: anywhere; }
+.note-send { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+.note-copy { flex: 1 0 100%; }
+.note-send a { flex: 1; min-height: 46px; display: grid; place-items: center; padding-top: 2px; color: inherit; font-weight: 600; text-decoration: none; border: 2px solid var(--ink); border-radius: 3px; }
+.note-send a:hover { background: #f1e6d0; }
+.note-status { font-size: 14px; }
+
+@media (max-width: 1300px) and (min-width: 761px) { .offcut { width: 350px; } #sum b { font-size: 34px; } }
+/* phone, upright */
+@media (max-width: 760px) and (min-height: 500px) {
+  #poster { background-image: url(poster-phone.webp); }
+  header { left: 18px; right: 18px; top: 14px; width: auto; }
+  h1 { font-size: clamp(27px, 7.6vw, 40px); margin: 6px 0 4px; }
+  .lede { font-size: 17px; }
+  #slot { left: 9%; right: 4%; top: 29%; bottom: 26%; }
+  .offcut { left: 0; right: 0; bottom: 0; width: auto; padding: 12px 18px 14px; border-top-width: 6px; }
+  #sum { display: block; margin-bottom: 10px; font-size: 16px; }
+  #sum b { font-size: 26px; margin-right: 6px; }
+  #fits { display: block; }
+  #open { width: 100%; }
+  .small { margin-top: 10px; max-width: none; }
+  #grip { left: 31.3%; top: 53.1%; }
+  .read b { font-size: 24px; }
+  .read { right: auto; left: 50%; top: auto; bottom: 100%; transform: translateX(-50%); }
+  #who { display: block; }
+  header::before { inset: -14px -18px -34px; background: linear-gradient(#d6dfd6 70%, #d6dfd600); }
+}
+@media (max-width: 860px) {
+  #note { display: block; width: 100%; padding: 14px 18px 24px; }
+  .note-head h2 { font-size: 30px; }
+  .note-fields { margin: 18px 0 24px; }
+  .note-paper { position: static; margin: 0 -4px; }
+}
+/* phone, sideways */
+@media (max-height: 499px) {
+  header { top: 10px; left: 18px; width: 300px; }
+  h1 { font-size: 25px; margin: 5px 0 3px; }
+  .lede { font-size: 16px; }
+  .offcut { width: 312px; padding: 8px 14px 9px 18px; border-top-width: 5px; }
+  #sum { font-size: 16px; margin-bottom: 8px; }
+  #sum b { font-size: 25px; }
+  #open { min-height: 46px; }
+  .small { font-size: 13px; margin-top: 9px; }
+  #slot { left: 40%; right: 3%; top: 10%; bottom: 5%; }
+  #grip { left: 56.3%; top: 55.4%; }
+  .read b { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
