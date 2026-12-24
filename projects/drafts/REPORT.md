@@ -36,7 +36,7 @@ The seven numbers are the seven questions of the showpiece skill, in order.
 
 - `node scripts/page-check.mjs projects/drafts/<name>` for all six, in the container's Chromium. The one LOOK (`golden-side`, 28 pictures a second) was measured without a graphics chip.
 - Sizes 1440x900, 1280x720, 390x844, 360x740 and 844x390, looked at by eye.
-- Played by script with a mouse on desk and phone width: drag, tap, write the message, go back, take back. Keyboard: tried on five pages; on `wet-wall` only through `page-check`.
+- Played by script with a mouse on desk and phone width: drag, tap, write the message, go back, take back. Keyboard alone on all six at 1280x720: Tab to the control, change it, open the message with Enter, leave it with Escape.
 - One small check per page: `node projects/drafts/<name>/check.mjs`. All six pass.
 - **One file:** the team's packer (`projects/demos/tools/build.mjs`) first refused all six pages, because it took the `sms:` link for a missing file. The link is now written so that it passes. Tested on a copy: 0.49 to 1.25 MB each, no script error, no outside request, nothing stored.
 - Without WebGL a still picture stands there and the message still works.
