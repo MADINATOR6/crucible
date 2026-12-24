@@ -7,10 +7,10 @@
   const FROM = STUDY.strip.from, TO = STUDY.strip.to, phone = () => innerWidth < 760;
   const name = () => Sun.direction(now.bearing), deg = () => Sun.mod(Math.round(now.bearing), 360);
   const sheet = noteSheet({
-    greet: 'Hi, I would like photos of a home. Could you tell me how you work and when you have time?',
+    greet: 'Hi Tilt & Sill, I would like photos of a home. Could you tell me how you work and when you have time?',
     subject: 'Photos of a home', title: 'One message for the photographer', back: 'Back to the house',
     intro: 'Tap what you know and skip the rest.', fields: STUDY.questions
-  }, () => [{ line: mine ? `The front door faces: ${name().toLowerCase()} (about ${deg()} degrees)` : '', miss: 'which way the front door faces' }, { line: followed ? '' : `Time of day I like: around ${Sun.clock(now.minutes)}`, miss: 'time of day' }]);
+  }, () => [{ line: mine ? `The front door faces: ${name().toLowerCase()} (about ${deg()} degrees)` : '', miss: 'which way the front door faces' }, { line: followed ? '' : `Time of day I like: around ${Sun.clock(now.minutes)}, looked up for ${now.site === 'sydney' ? 'Sydney' : 'Mactan, Cebu'} on ${new Date(now.date + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`, miss: 'time of day' }]);
 
   function words() {
     best = Sun.windowFor(samples, deg());

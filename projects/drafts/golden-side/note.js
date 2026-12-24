@@ -84,7 +84,11 @@ function noteSheet(spec, picture) {
     make('div', { className: 'note-send' }, copy, mail, text), status);
   paper.setAttribute('aria-label', 'Your message');
   box.setAttribute('aria-labelledby', 'note-title');
-  box.append(make('div', { className: 'note-head' }, back, title, intro), fields, paper);
+  // on a phone the message lies below the questions, so Copy also stays at the foot of the screen
+  const bar = make('div', { className: 'note-bar' }), copy2 = make('button', { type: 'button', className: 'note-copy', textContent: 'Copy message' });
+  copy2.addEventListener('click', () => copy.click());
+  bar.append(copy2);
+  box.append(make('div', { className: 'note-head' }, back, title, intro), fields, paper, bar);
   let opener = null;
   back.addEventListener('click', () => box.close());
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
@@ -100,6 +104,8 @@ function noteSheet(spec, picture) {
       if (!done) { const r = document.createRange(); r.selectNodeContents(letter); getSelection().removeAllRanges(); getSelection().addRange(r); }
     }
     status.textContent = done ? 'Copied. Paste it wherever you like.' : 'The message is marked. Choose Copy on your device.';
+    copy2.textContent = done ? 'Copied' : 'Message marked';
+    setTimeout(() => { copy2.textContent = 'Copy message'; }, 2500);
   });
   refresh();
   return {

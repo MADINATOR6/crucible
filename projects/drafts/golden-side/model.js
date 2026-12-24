@@ -110,7 +110,7 @@ function gum(leafTexture, seed, tall = 7, spread = 2.2) {
   b.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   b.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const leaves = new THREE.Mesh(b, bothSides(new THREE.MeshStandardMaterial({ map: leafTexture, vertexColors: true, alphaTest: .45, side: THREE.DoubleSide, roughness: .85 })));
+  const leaves = new THREE.Mesh(b, bothSides(new THREE.MeshStandardMaterial({ map: leafTexture, vertexColors: true, alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85 })));
   leaves.castShadow = true;
   leaves.receiveShadow = true;
   g.add(leaves);

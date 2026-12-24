@@ -30,7 +30,7 @@ h1 em { font-weight: 500; }
 #dial svg { width: 100%; display: block; overflow: visible; filter: brightness(var(--day, 1)); }
 #dial text { font: 700 34px Jost, sans-serif; fill: #fff3d6; text-anchor: middle; }
 #dial text.half { font-size: 17px; fill: #e9c98a; }
-.says { position: absolute; left: calc(47% + clamp(230px, 21vw, 310px) * .5 + 14px); bottom: 76px; white-space: nowrap; background: var(--cream); color: var(--ink); padding: 3px 14px 5px; border-radius: 3px; box-shadow: 0 4px 14px #0006; }
+.says { padding: 3px 12px 5px; position: absolute; left: calc(47% + clamp(230px, 21vw, 310px) * .5 + 14px); bottom: 76px; white-space: nowrap; background: var(--cream); color: var(--ink); padding: 3px 14px 5px; border-radius: 3px; box-shadow: 0 4px 14px #0006; }
 .says b { display: block; font: italic 600 25px/1.15 "Bodoni Moda", Didot, serif; }
 .stamp { position: absolute; right: 26px; bottom: 20px; display: flex; gap: 8px; }
 .stamp select, .stamp input { min-height: 44px; background: #14110fcc; border: 0; border-radius: 3px; padding: 0 12px; color: #ffb45c; font-weight: 500; font-size: 16px; color-scheme: dark; }
@@ -41,13 +41,13 @@ h1 em { font-weight: 500; }
 .ring { display: inline-block; width: 13px; height: 17px; margin-right: 9px; vertical-align: -3px; border: 3px solid var(--pencil); border-radius: 50%; }
 .answer b { font: italic 600 34px/1.1 "Bodoni Moda", Didot, serif; color: #ffcf7a; white-space: nowrap; }
 .small { grid-area: small; align-self: start; font-size: 15px; line-height: 1.3; color: #d3c6b3; margin-top: 6px; }
-.film { grid-area: film; position: relative; height: 118px; }
+.film { grid-area: film; position: relative; height: 108px; margin-bottom: 20px; }
 #strip { width: 100%; height: 100%; display: block; background: #241d19 url(strip-desk.webp) 0 0 / 100% 100%; }
 #hour { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; }
 #frame { position: absolute; top: 9px; bottom: 9px; left: 21.9%; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 2px #14110f; pointer-events: none; }
-#frame i { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 600; font-size: 16px; line-height: 1.25; white-space: nowrap; background: #fff; color: #14110f; padding: 1px 8px 2px; border-radius: 3px; box-shadow: 0 0 0 2px #14110f; }
+#frame i { position: absolute; bottom: -31px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 600; font-size: 16px; line-height: 1.25; white-space: nowrap; background: #fff; color: #14110f; padding: 1px 8px 2px; border-radius: 3px; box-shadow: 0 0 0 2px #14110f; }
 .film:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
-#pencil { position: absolute; top: -9px; height: 118px; left: 15%; width: 11%; overflow: visible; pointer-events: none; }
+#pencil { position: absolute; top: -7px; height: 122px; left: 15%; width: 11%; overflow: visible; pointer-events: none; }
 #pencil path { fill: none; stroke: var(--pencil); stroke-width: 5; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .drawn #pencil path { animation: ring .55s ease-out; }
 @keyframes ring { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 1; } }
@@ -82,6 +82,8 @@ h1 em { font-weight: 500; }
 .note-copy { flex: 1 0 100%; }
 .note-send a { flex: 1; min-height: 46px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 30px; color: inherit; text-decoration: none; font-weight: 600; }
 .note-status { font-size: 15px; }
+.note-bar { display: none; }
+
 
 @media (max-width: 1000px) and (min-height: 500px) {
   .sheet { grid-template: "answer open" auto "film film" auto "small small" auto / 1fr auto; padding: 12px 16px 14px; gap: 10px 12px; }
@@ -91,7 +93,7 @@ h1 em { font-weight: 500; }
 @media (max-width: 760px) and (min-height: 500px) {
   #poster { background-image: url(poster-phone.webp); }
   .brand { font-size: 20px; }
-  .brand span { display: none; }
+  .brand span { font-size: 15px; margin-left: 4px; }
   header { padding: 0 14px; }
   h1 { font-size: clamp(34px, 10.4vw, 52px); margin: 5px 0 6px; }
   .lede { font-size: 16px; line-height: 1.3; }
@@ -99,12 +101,12 @@ h1 em { font-weight: 500; }
   #dial { width: 196px; margin: 0 0 -28px -98px; left: 30%; bottom: 14px; }
   #dial text { font-size: 42px; }
   #dial text.half { display: none; }
-  .says { left: auto; right: 10px; bottom: 112px; width: 142px; font-size: 15px; line-height: 1.2; }
-  .says b { font-size: 19px; }
+  .says { left: auto; right: 10px; bottom: 112px; width: 142px; padding: 3px 9px 5px; font-size: 15px; line-height: 1.2; }
+  .says b { font-size: 16.5px; letter-spacing: -.03em; }
   .stamp { bottom: 10px; right: 10px; flex-direction: column; gap: 6px; }
   .stamp select, .stamp input { width: 142px; padding: 0 9px; }
-  .film { height: 92px; }
-  #pencil { height: 92px; }
+  .film { height: 86px; margin-bottom: 20px; }
+  #pencil { height: 98px; top: -6px; }
   .answer > span { font-size: 16px; }
   .answer b { font-size: 25px; }
   #open { min-height: 50px; padding: 0 18px 2px; font-size: 17px; }
@@ -114,6 +116,10 @@ h1 em { font-weight: 500; }
   .note-head h2 { font-size: 33px; }
   .note-fields { margin: 18px 0 24px; }
   .note-paper { position: static; }
+  .note-paper .note-copy { display: none; }
+  .note-bar { display: block; position: sticky; bottom: -24px; margin: 16px -18px -24px; padding: 10px 18px 14px; background: #f7f1e6; box-shadow: 0 -8px 18px #0002; }
+  .note-bar .note-copy { width: 100%; }
+
 }
 @media (max-height: 499px) {
   header { text-align: left; right: 54%; top: 10px; padding: 0 0 0 18px; }
@@ -134,8 +140,8 @@ h1 em { font-weight: 500; }
   .small { display: none; }
   .answer > span { font-size: 14px; }
   .answer b { font-size: 21px; }
-  .film { height: 72px; }
-  #pencil { height: 74px; top: -5px; }
+  .film { height: 58px; margin-bottom: 20px; }
+  #pencil { height: 68px; top: -5px; }
   #open { min-height: 48px; padding: 0 16px 2px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

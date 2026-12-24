@@ -21,6 +21,6 @@ for (let b = 0; b < 360; b += 15) for (const site of ['sydney', 'cebu']) for (co
   if (w) for (const p of q) if (p.minutes >= w.start && p.minutes <= w.end) assert(Sun.facing(p.sun, b) > 0, 'the sun is on the front during the whole hour shown');
 }
 const spec = { greet: 'Hi', fields: STUDY.questions };
-assert(NOTE.compose(spec, {}, [{ line: '', miss: 'which way the front faces' }]).endsWith('Not said yet: which way the front faces, area, rooms, day, who opens the door, extras.'));
+assert(NOTE.compose(spec, {}, [{ line: '', miss: 'which way the front faces' }]).endsWith('Not said yet: which way the front faces, area, rooms, day for the photos, who opens the door, extras.'));
 assert(NOTE.compose(spec, { rooms: ['Kitchen', 'Garden'] }).includes('Please photograph: Kitchen, Garden'));
 console.log('golden-side: sun, hours and message right');
