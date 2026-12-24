@@ -17,7 +17,7 @@
     $('faces').textContent = `${name()}, ${deg()}°`;
     $('dial').setAttribute('aria-valuenow', deg());
     $('dial').setAttribute('aria-valuetext', `${name()}, ${deg()} degrees`);
-    $('what').textContent = (mine ? '' : 'Example: ') + (best ? 'sun on the front door' : 'no direct sun on the front');
+    $('what').textContent = (mine ? '' : 'Example: ') + (best ? 'best sun on the front' : 'no direct sun on the front');
     $('what').textContent = $('what').textContent.replace(/^./, c => c.toUpperCase());
     $('window').textContent = best ? Sun.span(best) : 'that day';
     const p = $('pencil');
@@ -91,7 +91,12 @@
   }
   $('frame').style.left = (now.minutes - FROM) / (TO - FROM) * 100 + '%';
   words();
-  if (!house) { addEventListener('resize', words); return; }
+  if (!house) {   // no WebGL: the picture stands still, compass, marker and words still work
+    const flat = () => { words(); const swing = 180 - turn.to + YAW * 57.3; $('ring').setAttribute('transform', `rotate(${swing} 150 150)`); $('sunmark').setAttribute('transform', `rotate(${swing + Sun.at(ctx, now.minutes).azimuth} 150 150)`); $('frame').style.left = (now.minutes - FROM) / (TO - FROM) * 100 + '%'; };
+    for (const t of ['pointermove', 'keyup', 'input', 'change', 'resize']) addEventListener(t, flat);
+    flat();
+    return;
+  }
 
   function draw(dt) {
     let moves = turn.step(dt);
