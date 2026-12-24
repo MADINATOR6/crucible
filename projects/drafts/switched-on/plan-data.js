@@ -69,7 +69,7 @@ const PLAN = (() => {
     for (const [a, b] of edges) { const at = Math.atan2(b - y, a - x); angles.push(at - 1e-4, at, at + 1e-4); }
     return angles.sort((a, b) => a - b).map(a => { const d = reach(x, y, a, far); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; });
   }
-  // a light stays inside its room; a power point goes to the nearest wall, beside a door and not in it
+  // a light stays inside its room; a power point goes to solid wall, never into a door or a window
   function settle(type, x, y) {
     const room = roomAt(x, y);
     if (!room) return null;
@@ -78,8 +78,9 @@ const PLAN = (() => {
     const sides = [[x - l, 'l'], [l + w - x, 'r'], [y - u, 't'], [u + g - y, 'b']].sort((a, b) => a[0] - b[0]);
     const side = sides[0][1], up = side === 't' || side === 'b';
     let px = side === 'l' ? l : side === 'r' ? l + w : keep(x, l + 14, l + w - 14), py = side === 't' ? u : side === 'b' ? u + g : keep(y, u + 14, u + g - 14);
-    const doors = (side === 'r' && room.id === 'living') || (side === 'l' && room.id !== 'living') ? planData.openings.middle : side === 'b' && room.id === 'living' ? [planData.frontDoor] : [];
-    for (const [a, b] of doors) { const v = up ? px : py, low = up ? l + 14 : u + 14, high = up ? l + w - 14 : u + g - 14; if (v > a - 12 && v < b + 12) { const to = [a - 12, b + 12].filter(q => q >= low - 8 && q <= high + 8).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; if (up) px = to; else py = to; } }
+    const O = planData.openings, right = room.id !== 'living';
+    const doors = side === 't' ? (room.id === 'study' ? [] : O.top) : side === 'b' ? (room.id === 'bedroom' ? [] : [...O.bottom, planData.frontDoor]) : side === 'l' ? (right ? O.middle : O.left) : (right ? O.right : O.middle);   // doors and windows
+    for (const [a, b] of doors) { const v = up ? px : py, low = up ? l + 14 : u + 14, high = up ? l + w - 14 : u + g - 14; if (v > a - 16 && v < b + 16) { const to = [a - 16, b + 16].filter(q => q >= low - 10 && q <= high + 10).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; if (up) px = to; else py = to; } }
     return { room: room.id, type, x: Math.round(px), y: Math.round(py) };
   }
   const count = (list, type, room) => list.filter(m => m.type === type && (!room || m.room === room)).length;

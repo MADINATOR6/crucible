@@ -76,6 +76,7 @@
   function show_(m, fresh) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = `mark ${m.type}${fresh ? ' new' : ''}`; b.append(document.createElement('i'));
+    if (m.type === 'point') b.firstChild.innerHTML = '<svg viewBox="0 0 34 24"><path d="M10 5 13 11.5M24 5 21 11.5M17 14v6.5"/></svg>';
     b.setAttribute('aria-label', `${planData.types[m.type].singular} in the ${planData.rooms.find(r => r.id === m.room).name.toLowerCase()}. Press to take it away, drag to move it.`);
     b.addEventListener('pointerdown', e => { if (held || e.button) return; held = { id: e.pointerId, m, x: e.clientX, y: e.clientY, far: false }; b.setPointerCapture(e.pointerId); });
     b.addEventListener('pointermove', e => {
@@ -118,7 +119,7 @@
   });
   canvas.addEventListener('pointerleave', () => { ghost = null; wake(); });
   canvas.addEventListener('click', e => { const c = canvas.getBoundingClientRect(); put(...view.from(e.clientX - c.left, e.clientY - c.top)); });
-  const choose = t => { type = t; for (const k of ['light', 'point']) { $(k).setAttribute('aria-checked', k === t); $(k).tabIndex = k === t ? 0 : -1; } words(); };
+  const choose = t => { type = t; for (const k of ['light', 'point']) { $(k).setAttribute('aria-checked', k === t); $(k).tabIndex = k === t ? 0 : -1; } $('thing').textContent = t === 'light' ? 'light' : 'power'; $('todo').textContent = `Tap a room to add a ${planData.types[t].singular}.`; words(); };
   for (const k of ['light', 'point']) { $(k).addEventListener('click', () => choose(k)); $(k).addEventListener('keydown', e => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const o = k === 'light' ? 'point' : 'light'; choose(o); $(o).focus(); }); }
   $('undo').addEventListener('click', () => { const m = marks.at(-1); if (m) { take(m); (marks.length ? $('undo') : $('open')).focus({ preventScroll: true }); } });
   $('open').addEventListener('click', () => sheet.open($('open')));

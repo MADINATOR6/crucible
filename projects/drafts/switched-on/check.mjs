@@ -20,7 +20,9 @@ for (let i = 0; i < 3000; i++) {
   assert(m.x >= l && m.x <= l + w && m.y >= u && m.y <= u + g, 'it stays in its room');
   if (type === 'point') {
     assert(m.x === l || m.x === l + w || m.y === u || m.y === u + g, 'a power point sits on a wall');
-    if (Math.abs(m.x - 331) < 6) for (const [a, b] of planData.openings.middle) assert(m.y <= a - 11 || m.y >= b + 11, 'and never in a doorway');
+    const O = planData.openings, up = m.y === u || m.y === u + g, wall = up ? (m.y < 60 ? O.top : m.y > 420 ? [...O.bottom, planData.frontDoor] : []) : m.x < 60 ? O.left : m.x > 550 ? O.right : O.middle;
+    const v = up ? m.x : m.y;
+    for (const [a, b] of wall) assert(v <= a - 15 || v >= b + 15, `never in a door or a window: ${m.room} ${m.x} ${m.y}`);
   }
 }
 const marks = [['light', 100, 100], ['light', 120, 300], ['point', 440, 420], ['light', 440, 300]].map(m => PLAN.settle(...m));

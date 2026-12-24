@@ -27,9 +27,7 @@ h1 { font: 400 clamp(38px, 5vw, 74px)/1.05 "Tilt Neon", "Arial Rounded MT Bold",
 .mark i { position: absolute; inset: 9px; }
 .mark.light i { border-radius: 50%; background: radial-gradient(circle at 50% 45%, #fff 30%, #ffe9b8 55%, #ffb648); box-shadow: 0 0 0 3px #3a2508, 0 0 26px 10px #ffd58a99; }
 .mark.point i { inset: 11px 7px; border-radius: 5px; background: #fff linear-gradient(#fff, #dfe4ea); box-shadow: 0 0 0 2px #1b2437, 0 3px 8px #000a; }
-.mark.point i::before, .mark.point i::after { content: ""; position: absolute; top: 6px; width: 3px; height: 8px; border-radius: 1px; background: #1b2437; }
-.mark.point i::before { left: 9px; transform: rotate(28deg); }
-.mark.point i::after { right: 9px; transform: rotate(-28deg); }
+.mark.point svg { display: block; width: 100%; height: 100%; fill: none; stroke: #1b2437; stroke-width: 3; stroke-linecap: round; }
 .mark.new i { animation: pop .34s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes pop { from { transform: scale(.2); } }
 
@@ -91,16 +89,16 @@ h1 { font: 400 clamp(38px, 5vw, 74px)/1.05 "Tilt Neon", "Arial Rounded MT Bold",
 /* upright: the house turns, so that it fills the screen */
 @media (max-width: 1000px) and (min-height: 500px) {
   #poster { background-image: url(poster-phone.webp); }
-  h1 { font-size: clamp(31px, 8.6vw, 60px); margin: 2px 0; }
+  h1 { font-size: clamp(27px, 7.9vw, 60px); margin: 3px 0; white-space: nowrap; }
   .brand { font-size: 16px; }
-  .lede { font-size: 16px; line-height: 1.3; padding: 0 16px; }
-  #slot { left: 3%; right: 3%; top: 128px; bottom: 232px; }
-  .plate { left: 12px; right: 12px; bottom: 156px; justify-content: stretch; gap: 8px; padding: 7px; border-radius: 13px; }
+  .lede { font-size: 15.5px; line-height: 1.3; padding: 0 8px; }
+  #slot { left: 3%; right: 3%; top: 112px; bottom: 246px; }
+  .plate { left: 12px; right: 12px; bottom: 172px; justify-content: stretch; gap: 8px; padding: 7px; border-radius: 13px; }
   .plate button { flex: 1; width: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 16px; text-align: left; }
   .plate i { width: 34px; height: 48px; margin: 0; padding: 3px; border-radius: 7px; flex: none; }
   .plate [aria-checked=true] b::after { top: 7px; height: 5px; }
-  .list { left: 0; right: 0; bottom: 0; width: auto; height: 148px; padding: 0 16px 10px; display: grid; grid-template: "rows open" auto "small small" auto / 1fr auto; gap: 4px 12px; align-content: end; align-items: center; background: linear-gradient(#0c132200, #0c1322 24%); }
-  .list h2 { display: none; }
+  .list { left: 0; right: 0; bottom: 0; width: auto; height: 166px; padding: 0 16px 10px; display: grid; grid-template: "head open" auto "rows open" auto "small small" auto / 1fr auto; gap: 4px 12px; align-content: end; align-items: center; background: linear-gradient(#0c132200, #0c1322 24%); }
+  .list h2 { grid-area: head; font-size: 19px; margin: 0; }
   #rows { grid-area: rows; font-size: 14.5px; line-height: 1.25; }
   #rows div { border: 0; padding: 2px 0; }
   #rows dt, #rows dd { display: inline; }
