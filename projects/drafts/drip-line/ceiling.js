@@ -57,9 +57,9 @@ function buildCeiling(canvas) {
   const wet = drawn(512, 512, [1, 1], (g, w, h) => { const q = dice(2), f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#93a8b5'); f.addColorStop(.7, '#c4d1d6'); f.addColorStop(1, '#8fa08f'); g.fillStyle = f; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(66,88,80,${.1 + q() * .15})`; g.beginPath(); g.ellipse(q() * w, h * (.85 + q() * .3), 60 + q() * 70, 40 + q() * 70, 0, 0, 7); g.fill(); } for (let i = 0; i < 260; i++) { const x = q() * w, y = q() * h; g.strokeStyle = `rgba(255,255,255,${.15 + q() * .4})`; g.lineWidth = .8 + q() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 18 + q() * 46); g.stroke(); } });
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), new THREE.MeshBasicMaterial({ map: wet })); wet.repeat.set(1, 1); pane.rotation.y = Math.PI / 2; pane.position.set(L - .03, 1.46, -.8); scene.add(pane);
   // the lamp hangs to the side, clear of the mark
-  const lampAt = [1.32, 2.0, .2], H = new Pile(paint({ roughness: .5 })); H.rod([lampAt[0], Y, lampAt[2]], [lampAt[0], lampAt[1] + .16, lampAt[2]], .006, '#22343e', 6); H.add(new THREE.CylinderGeometry(.06, .06, .025, 24), white, M4(lampAt[0], Y - .012, lampAt[2])); scene.add(H.mesh(false, false));
-  const shade = new THREE.Mesh(new THREE.SphereGeometry(.2, 36, 18, 0, 6.29, 0, 1.6), new THREE.MeshStandardMaterial({ color: '#d9f240', roughness: .4, side: THREE.DoubleSide, emissive: '#b8cc20', emissiveIntensity: .22 })); shade.position.set(...lampAt); scene.add(shade);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff1cf' })); bulb.position.set(lampAt[0], lampAt[1] + .02, lampAt[2]); scene.add(bulb);
+  const lampAt = [1.32, 2.0, .2], H = new Pile(paint({ roughness: .5 })); H.rod([lampAt[0], Y, lampAt[2]], [lampAt[0], lampAt[1] + .16, lampAt[2]], .006, '#22343e', 6); H.add(new THREE.CylinderGeometry(.06, .06, .025, 24), white, M4(lampAt[0], Y - .012, lampAt[2])); const lampAll = new THREE.Group(); lampAll.add(H.mesh(false, false)); scene.add(lampAll);
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(.2, 36, 18, 0, 6.29, 0, 1.6), new THREE.MeshStandardMaterial({ color: '#d9f240', roughness: .4, side: THREE.DoubleSide, emissive: '#b8cc20', emissiveIntensity: .22 })); shade.position.set(...lampAt); lampAll.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff1cf' })); bulb.position.set(lampAt[0], lampAt[1] + .02, lampAt[2]); lampAll.add(bulb);
   const warm = new THREE.PointLight('#ffd9a0', 1.9, 7, 1.7); warm.position.set(lampAt[0], lampAt[1] - .1, lampAt[2]); scene.add(warm);
 
   // ---- above the plaster: ties, rafters, battens and corrugated steel, all rising from the outside wall
@@ -73,7 +73,7 @@ function buildCeiling(canvas) {
   const zinc = new THREE.MeshStandardMaterial({ color: '#a9c0cb', roughness: .38, metalness: .5, side: THREE.DoubleSide });
   const sheet = new THREE.Mesh(steel, zinc); sheet.rotation.z = tilt; sheet.position.set(mid - .25, rise(mid - .25) + .2, -1.5); scene.add(sheet);
   // a vent pipe with its boot in the middle, the gutter outside the wall, the ridge at the top
-  const V = new Pile(paint({ roughness: .35 })), px = .28, pz = -.95; V.rod([px, Y - 0 + .02, pz], [px, 5, pz], .052, '#f3f5f4', 28); V.add(new THREE.CylinderGeometry(.075, .15, .1, 32), '#2b3a42', new THREE.Matrix4().makeRotationZ(tilt).setPosition(px, rise(px) + .15, pz)); V.add(new THREE.CylinderGeometry(.062, .062, .05, 28), '#d5dbda', M4(px, Y + .3, pz));
+  const V = new Pile(paint({ roughness: .35 })), px = 1.02, pz = -1.35; V.rod([px, Y - 0 + .02, pz], [px, 5, pz], .052, '#f3f5f4', 28); V.add(new THREE.CylinderGeometry(.075, .15, .1, 32), '#2b3a42', new THREE.Matrix4().makeRotationZ(tilt).setPosition(px, rise(px) + .15, pz)); V.add(new THREE.CylinderGeometry(.062, .062, .05, 28), '#d5dbda', M4(px, Y + .3, pz));
   V.box(.14, .012, 6, L - .2, rise(L) - .02, 0, '#e8edec').box(.012, .1, 6, L - .27, rise(L) + .03, 0, '#e8edec').box(.02, .18, 6, L - .12, rise(L) - .02, 0, white);
   scene.add(V.mesh(false, false));
   const gap = new THREE.MeshBasicMaterial({ color: '#eaf6fb' }), slit = (w, h, x, y, z, tz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 9), gap); m.position.set(x, y, z); m.rotation.z = tz; scene.add(m); };
@@ -86,7 +86,7 @@ function buildCeiling(canvas) {
 
   function at(x, z, open) { spot.value.set(x, z, open); torch.position.set(x - .1, Math.min(Y + .5, rise(x) - .12), z + .42); torch.intensity = 1.2 + 3.2 * open; }
   function frame(up, low) {   // desk, upright phone, phone held sideways
-    camera.fov = up ? 70 : low ? 56 : 58; camera.clearViewOffset();
+    camera.fov = up ? 70 : low ? 56 : 58; camera.clearViewOffset(); lampAll.visible = !up;
     const x = up ? 0 : low ? -1.15 : -.35; camera.position.set(x, up ? -.2 : .35, up ? 3.3 : 2.15); camera.lookAt(x, up ? 1.75 : 2.52, up ? -1.2 : -1.25); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   return { s, at, frame, handle: (x, z) => s.where(x, Y, z - .6) }   // on the rim of the opening, so that the roof stays in view;

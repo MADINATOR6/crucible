@@ -48,7 +48,10 @@
     mine = true;
     move(mark[0] + d[0], mark[1] + d[1], PRESS);
   });
-  $('open').addEventListener('click', () => sheet.open($('open')));
+  $('open').addEventListener('click', () => {
+    document.querySelector('.note-intro').textContent = `Tap what you know and skip the rest. Photo to take from the ground: ${DRIP.place(mark[0]).photo}. Never climb onto the roof.`;
+    sheet.open($('open'));
+  });
   words();
   if (!top) { const order = LEAK.places.map(p => p.id); $('mark').addEventListener('click', () => { mine = true; const i = order.indexOf(DRIP.place(mark[0]).id); move([-1.4, 0, 1.4][(i + 1) % 3], mark[1], PRESS); }); return; }   // without WebGL a press goes from place to place
 

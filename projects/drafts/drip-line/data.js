@@ -2,9 +2,9 @@
 // Nothing here says where water gets in: a place on the ceiling only chooses words and a photo to take from the ground.
 const LEAK = {
   room: { left: -2.5, right: 2.5, back: -2.4, ceiling: 2.6 },
-  reach: { x: [-1.85, 1.85], z: [-1.75, -0.6] },     // where the mark can be dragged
+  reach: { x: [-1.85, 1.85], z: [-1.75, -0.95] },     // where the mark can be dragged
   roof: { eave: 2.78, pitch: 22 },
-  start: [0.05, -0.75],
+  start: [0, -1.05],
   places: [
     { id: "wall", upTo: -0.6, name: "Near an outside wall", say: "near an outside wall", photo: "the gutter above that wall", frame: [48, 78] },
     { id: "middle", upTo: 0.6, name: "In the middle", say: "in the middle", photo: "the roof slope, with any pipe that comes through it", frame: [128, 62] },
