@@ -81,7 +81,11 @@
   });
   $('open').addEventListener('click', () => sheet.open($('open')));
   words();
-  if (!room) return;
+  if (!room) {   // no WebGL: the picture stands still, a press moves a fitting on by a quarter of its wall
+    $('room').classList.add('flat');
+    for (const k of FITS) $('g-' + k).addEventListener('click', () => { take(k); const { low, high } = BATH.fittings[k], to = state.at[k] + .25; state.at[k] = to > high + .01 ? low : to; words(); });
+    return;
+  }
 
   const seen = { ...state, at: { ...state.at } };
   function draw(dt) {
