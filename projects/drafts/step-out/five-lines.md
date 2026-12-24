@@ -21,4 +21,5 @@
 - Name check, 25 December 2026: web searches for `"Reednotch" deck OR timber OR builder Australia` and `"Reednotch Decks"`; no same-trade match found. This is not trade mark clearance.
 - Parts from others, all in this folder: `three.min.js` (three.js 0.188.0, MIT, licence at the top of the file), Zilla Slab and Hind Madurai (SIL Open Font License 1.1, `FONT-LICENCES.txt`, from Fontsource). `kit.js` and `stage.js` are Crucible's own. No storage, no sound, no outside host.
 - `poster-desk.webp` and `poster-phone.webp` are pictures of this page's own scene. They stand there until the scene is drawn, and stay when a browser has no WebGL; then a plain slider replaces the grip. After a change to `yard.js` they must be taken again.
+- The builder's sign on the lawn carries the invented name.
 - Check: `node projects/drafts/step-out/check.mjs`.

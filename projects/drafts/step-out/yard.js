@@ -124,6 +124,11 @@ function buildYard(canvas) {
     tape.scale.z = d; tape.position.set(TX, .006, d / 2);
     { const uv = tape.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, i % 2 ? 1 : 0, i < 2 ? 0 : -d); uv.needsUpdate = true; }
   }
-  const spots = d => ({ grip: s.where(TX, .02, d + .02), steps: s.where(half + .28 * (DECK.model(DECK.snap(d)).steps - 1) + .5, ground(d) + .1, d - .1), drop: s.where(.45, ground(d) * .8 - .1, d + .02) });
-  return { s, deck, sets, spots };
+  // the builder's own sign on the lawn
+  const board = drawn(1024, 512, [1, 1], (g, w, h) => { grain(15, 3)(g, w, h); g.fillStyle = '#e9cf9e90'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f2a25'; g.textAlign = 'center'; g.font = '700 168px "Zilla Slab", Rockwell, Georgia, serif'; g.fillText('Reednotch', w / 2, 232); g.fillText('Decks', w / 2, 400); }); board.repeat.set(1, 1);
+  const sign = new THREE.Group(), stake = new Pile(under); stake.box(.06, 1.05, .05, -.38, .3, -.03, '#8d4b27').box(.06, 1.05, .05, .38, .3, -.03, '#8d4b27').box(1.12, .57, .035, 0, .62, 0, '#c9954f');
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.08, .53), new THREE.MeshStandardMaterial({ map: board, roughness: .7 })); face.position.set(0, .62, .02); sign.add(stake.mesh(), face); scene.add(sign);
+  const plant = (x, z) => { sign.position.set(x, ground(z), z); sign.rotation.y = .5; };
+  const spots = d => ({ grip: s.where(TX, .02, d + .02), steps: s.where(half + .14 * DECK.model(DECK.snap(d)).steps, ground(d) * .5, d - .15), drop: s.where(.45, ground(d) * .55 - .12, d + .02) });
+  return { s, deck, sets, spots, plant };
 }

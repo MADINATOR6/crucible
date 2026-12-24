@@ -21,7 +21,8 @@ const NOTE = {
 };
 if (typeof module !== 'undefined') module.exports = NOTE;
 
-// noteSheet(spec, picture): fills <dialog id="note">. spec = { greet, subject, title, intro, back, fields: [{ id, label, say, miss, kind, options, hint }] }
+// noteSheet(spec, picture): fills <dialog id="note">. spec = { greet, subject, title, intro, back, fields: [{ id, label, say, miss, kind, options, hint, alone }] }
+// alone: in a 'many' field, the one option that excludes the others
 // kind: 'one' (default), 'many' or 'text'. picture() answers the lines from the scene. Returns { open, refresh }.
 function noteSheet(spec, picture) {
   const box = document.getElementById('note');
@@ -65,6 +66,7 @@ function noteSheet(spec, picture) {
         const on = b.getAttribute('aria-pressed') !== 'true';
         if (f.kind === 'many') {
           b.setAttribute('aria-pressed', on);
+          if (on && f.alone) for (const c of chips) if (c !== b && (o === f.alone || c.textContent === f.alone)) c.setAttribute('aria-pressed', false);
           said[f.id] = chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.textContent);
         } else {
           for (const c of chips) c.setAttribute('aria-pressed', c === b && on);

@@ -1,5 +1,5 @@
 // PAGE: one value, how far out. Everything on the screen is worked out from it.
-(() => {
+document.fonts.load('700 40px "Zilla Slab"').catch(() => {}).then(() => {
   const $ = id => document.getElementById(id), root = document.documentElement;
   const yard = buildYard($('scene')), out = spring(DECK.yard.initialDepth);
   let depth = DECK.yard.initialDepth, mine = false, held = null;
@@ -12,8 +12,8 @@
   function words() {
     const m = DECK.model(depth), far = depth.toFixed(1);
     $('out').textContent = far + ' m';
-    $('who').textContent = mine ? 'Your pull, on the example house:' : 'Example:';
-    $('size').textContent = `${m.width} × ${far} m`;
+    $('who').textContent = mine ? 'Your deck comes out' : 'Example: the deck comes out';
+    $('size').textContent = far + ' m';
     $('fits').textContent = 'Room for ' + DECK.furniture[m.fits].name;
     $('tag-steps').textContent = m.steps + ' steps';
     $('tag-drop').textContent = m.drop.toFixed(2) + ' m high';
@@ -78,6 +78,7 @@
   const frame = () => {
     const wide = innerWidth > 760 || innerHeight < 500;
     yard.s.aim({ box: wide ? [[-2.7, -1.05, 0], [3.5, 1.7, 3.9]] : [[-2.4, -1.05, 0], [3.3, 2, 4.2]], yaw: wide ? .5 : .42, pitch: wide ? .24 : .32, slot: $('slot') });
+    if (wide) yard.plant(-4.75, 2.9); else yard.plant(1.9, 6.6);
     const far = yard.s.camera.position.length();
     yard.s.scene.fog.near = far + 3;
     yard.s.scene.fog.far = far + 34;
@@ -92,4 +93,4 @@
   let showing = true;
   show([800, () => pull(3.7, SHOW)], [3100, () => { showing = false; pull(DECK.yard.initialDepth, SHOW); }]);
   for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, e => { if (showing && !e.target.closest?.('#grip')) pull(DECK.yard.initialDepth, PRESS); showing = false; }, { capture: true, passive: true, once: true });
-})();
+});
