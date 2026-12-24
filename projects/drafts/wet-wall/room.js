@@ -115,6 +115,6 @@ function buildRoom(canvas) {
     { const b = footprint(state, 'basin'); towel.visible = b.x + b.w < W - .56; }   // it makes room for the basin
     pipework(state);
   }
-  const spot = (state, k) => { const f = footprint(state, k), x = X(f.x + f.w / 2), z = f.y + f.d / 2; return k === 'shower' ? s.where(x, .02, z + .5) : k === 'basin' ? s.where(x, .3, z + .22) : s.where(x + .02, .0, z + .34); };
+  const spot = (state, k) => { const f = footprint(state, k), x = X(f.x + f.w / 2), z = f.y + f.d / 2; return k === 'shower' ? s.where(x, .02, z + .5) : k === 'basin' ? s.where(x, .62, z + .2) : s.where(x + .02, .0, z + .34); };
   return { s, place, floor, spot, fits };
 }
