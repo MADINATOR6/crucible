@@ -47,7 +47,7 @@ function noteSheet(spec, picture) {
     letter.replaceChildren(...body.split('\n').map(l => make('span', { textContent: l })));
     letter.dataset.body = body;
     mail.href = 'mailto:?subject=' + encodeURIComponent(spec.subject) + '&body=' + encodeURIComponent(body);
-    text.href = 'sms:?&body=' + encodeURIComponent(body);
+    text.setAttribute('href', 'sms:?&body=' + encodeURIComponent(body));   // as an attribute: the packer (projects/demos/tools/build.mjs) takes .href = for a file
   };
   for (const f of spec.fields) {
     if (f.kind === 'text') {
