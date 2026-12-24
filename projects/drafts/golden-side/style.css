@@ -31,13 +31,14 @@ h1 em { font-weight: 500; }
 #dial text { font: 700 34px Jost, sans-serif; fill: #fff3d6; text-anchor: middle; }
 #dial text.half { font-size: 17px; fill: #e9c98a; }
 .says { position: absolute; left: calc(47% + clamp(230px, 21vw, 310px) * .5 + 14px); bottom: 76px; white-space: nowrap; background: var(--cream); color: var(--ink); padding: 3px 14px 5px; border-radius: 3px; box-shadow: 0 4px 14px #0006; }
-.says b { display: block; font: italic 600 26px/1.15 "Bodoni Moda", Didot, serif; }
+.says b { display: block; font: italic 600 25px/1.15 "Bodoni Moda", Didot, serif; }
 .stamp { position: absolute; right: 26px; bottom: 20px; display: flex; gap: 8px; }
 .stamp select, .stamp input { min-height: 44px; background: #14110fcc; border: 0; border-radius: 3px; padding: 0 12px; color: #ffb45c; font-weight: 500; font-size: 16px; color-scheme: dark; }
 .stamp option { background: var(--film); }
 .sheet { display: grid; grid-template: "answer film open" auto "small film open" auto / minmax(250px, 20vw) 1fr auto; gap: 0 26px; align-items: center; padding: 14px 26px 16px; background: var(--film); }
 .answer { grid-area: answer; align-self: end; }
-.answer span { display: block; font-size: 17px; }
+.answer > span { display: block; font-size: 17px; }
+.ring { display: inline-block; width: 13px; height: 17px; margin-right: 9px; vertical-align: -3px; border: 3px solid var(--pencil); border-radius: 50%; }
 .answer b { font: italic 600 34px/1.1 "Bodoni Moda", Didot, serif; color: #ffcf7a; white-space: nowrap; }
 .small { grid-area: small; align-self: start; font-size: 15px; line-height: 1.3; color: #d3c6b3; margin-top: 6px; }
 .film { grid-area: film; position: relative; height: 118px; }
@@ -99,12 +100,12 @@ h1 em { font-weight: 500; }
   #dial text { font-size: 42px; }
   #dial text.half { display: none; }
   .says { left: auto; right: 10px; bottom: 112px; width: 142px; font-size: 15px; line-height: 1.2; }
-  .says b { font-size: 22px; }
+  .says b { font-size: 19px; }
   .stamp { bottom: 10px; right: 10px; flex-direction: column; gap: 6px; }
   .stamp select, .stamp input { width: 142px; padding: 0 9px; }
   .film { height: 92px; }
   #pencil { height: 92px; }
-  .answer span { font-size: 16px; }
+  .answer > span { font-size: 16px; }
   .answer b { font-size: 25px; }
   #open { min-height: 50px; padding: 0 18px 2px; font-size: 17px; }
 }
@@ -131,7 +132,7 @@ h1 em { font-weight: 500; }
   .stamp { left: 14px; right: auto; bottom: 8px; }
   .sheet { grid-template: "answer film open" auto / auto 1fr auto; padding: 8px 14px; gap: 0 14px; }
   .small { display: none; }
-  .answer span { font-size: 14px; }
+  .answer > span { font-size: 14px; }
   .answer b { font-size: 21px; }
   .film { height: 72px; }
   #pencil { height: 74px; top: -5px; }

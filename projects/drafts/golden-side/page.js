@@ -10,11 +10,11 @@
     greet: 'Hi, I would like photos of a home. Could you tell me how you work and when you have time?',
     subject: 'Photos of a home', title: 'One message for the photographer', back: 'Back to the house',
     intro: 'Tap what you know and skip the rest.', fields: STUDY.questions
-  }, () => [{ line: mine ? `The front door faces: ${name().toLowerCase()} (about ${deg()} degrees)` : '', miss: 'which way the front door faces' }]);
+  }, () => [{ line: mine ? `The front door faces: ${name().toLowerCase()} (about ${deg()} degrees)` : '', miss: 'which way the front door faces' }, { line: followed ? '' : `Time of day I like: around ${Sun.clock(now.minutes)}`, miss: 'time of day' }]);
 
   function words() {
     best = Sun.windowFor(samples, deg());
-    $('faces').textContent = name();
+    $('faces').textContent = `${name()}, ${deg()}°`;
     $('dial').setAttribute('aria-valuenow', deg());
     $('dial').setAttribute('aria-valuetext', `${name()}, ${deg()} degrees`);
     $('what').textContent = (mine ? '' : 'Example: ') + (best ? 'sun on the front door' : 'no direct sun on the front');
@@ -23,7 +23,7 @@
     const p = $('pencil');
     p.style.display = best ? '' : 'none';
     if (best) { const a = (best.start - FROM) / (TO - FROM) * 100, b = (best.end - FROM) / (TO - FROM) * 100, w = Math.max(b - a + 2.6, phone() ? 15 : 7); p.style.left = (a + b) / 2 - w / 2 + '%'; p.style.width = w + '%'; }
-    $('clock').textContent = Sun.clock(now.minutes);
+    { const sun = Sun.at(ctx, now.minutes); $('clock').textContent = Sun.clock(now.minutes) + (sun.up <= 0 ? ', dark' : Sun.facing(sun, deg()) > 0 ? ', sun' : ', shade'); }
     $('hour').setAttribute('aria-valuetext', Sun.clock(now.minutes));
   }
   function face(to, how) {   // to: degrees, not wrapped
