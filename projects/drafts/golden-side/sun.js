@@ -1,4 +1,5 @@
 /* Local-clock illumination for the two example reference sites. */
+if (typeof require === 'function') globalThis.STUDY = require('./data.js');
 const Sun = (() => {
   const rad = Math.PI / 180;
   const day = 86400000;
@@ -83,16 +84,10 @@ const Sun = (() => {
     return (sameHalf ? start.slice(0, -3) : start) + '–' + end;
   }
 
-  function order(samples, bearing) {
-    return STUDY.roomWindows.map(room => ({
-      ...room,
-      window: windowFor(samples, bearing + room.offset)
-    })).sort((a, b) => (a.window?.best ?? 1600) - (b.window?.best ?? 1600));
-  }
-
   function direction(bearing) {
     return STUDY.compass[Math.round(mod(bearing, 360) / 45) % 8];
   }
 
-  return { at, context, daySamples, windowFor, span, facing, clock, order, direction, mod, rad };
+  return { at, context, daySamples, windowFor, span, facing, clock, direction, mod, rad };
 })();
+if (typeof module !== 'undefined') module.exports = Sun;

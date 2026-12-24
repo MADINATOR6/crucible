@@ -7,14 +7,14 @@ const STUDY = {
   sample: { site: 'sydney', bearing: 90, minutes: 510, date: '2027-03-21' },
   compass: ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'],
   compassShort: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
-  roomWindows: [
-    { name: 'Living', side: 'front', offset: 0 },
-    { name: 'Bedroom', side: 'right', offset: 90 },
-    { name: 'Kitchen', side: 'rear', offset: 180 }
+  strip: { from: 300, to: 1260 },
+  questions: [
+    { id: 'area', kind: 'text', label: 'Suburb or barangay', say: 'Area', miss: 'area', hint: 'no street address needed' },
+    { id: 'rooms', kind: 'many', label: 'What should be photographed?', say: 'Please photograph', miss: 'rooms', options: ['Outside', 'Living room', 'Kitchen', 'Bedrooms', 'Bathroom', 'Garden'] },
+    { id: 'day', kind: 'text', label: 'Which day would suit?', say: 'Day', miss: 'day', hint: 'e.g. a weekday next week' },
+    { id: 'keys', label: 'Who opens the door?', say: 'Access', miss: 'who opens the door', options: ['I will be there', 'The agent has keys', 'Still to arrange'] },
+    { id: 'extras', kind: 'many', alone: 'Nothing extra', label: 'Anything extra?', say: 'Extras', miss: 'extras', options: ['Photos at dusk', 'Floor plan', 'Nothing extra'] }
   ],
-  rooms: ['Living', 'Kitchen', 'Bedroom', 'Bathroom', 'Other rooms'],
-  keys: ['I can meet you', 'Agent has keys', 'Please arrange access'],
-  extras: ['Garden', 'Twilight exterior', 'Floor plan', 'No extras'],
-  house: { halfWidth: 5.3, halfDepth: 3.2, wall: 3.1, ridge: 4.95, overhang: 0.35 },
   light: { sampleStep: 15, minElevation: 4, minFacing: 0.12, targetElevation: 19 }
 };
+if (typeof module !== 'undefined') module.exports = STUDY;
