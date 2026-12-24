@@ -2,258 +2,50 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Clock in. | Splitwhistle Gym</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eae4d6">
+  <meta name="description" content="Turn the gym clock to a free hour, tap a day, and build your first week. You leave with one message for the front desk.">
+  <title>When are you free? Build your first week · Splitwhistle Gym (example)</title>
   <link rel="stylesheet" href="style.css">
-  <script src="schedule.js" defer></script>
-  <script src="planner.js" defer></script>
 </head>
 <body>
-  <header class="mast">
-    <div class="mast-inner">
-      <div class="identity">
-        <svg class="mark" viewBox="0 0 59 42" aria-hidden="true">
-          <path d="M4 28 22 9h10L14 29l6 1 16-18h20l-6 7H39L25 35c-7 7-21 6-21-7Z" fill="currentColor"/>
-          <path d="m30 28 8-9h12L39 31Z" fill="currentColor"/>
-        </svg>
-        <span class="wordmark">Splitwhistle Gym</span><span class="example">Example</span>
-      </div>
-      <span class="mast-code">INDEPENDENT GYM</span>
-    </div>
+<main id="gym">
+  <div id="poster" aria-hidden="true"></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="slot" aria-hidden="true"></div>
+  <header>
+    <p class="brand"><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M3 7v10M9 2v20M9 12h26M35 2v20M41 7v10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>Splitwhistle Gym <span class="example">Example</span></p>
+    <h1>When are you free? <em>Build your first week.</em></h1>
+    <p class="lede">Turn the clock to a free hour, then tap a day. The front desk gets your hours in one message.</p>
   </header>
-  <main>
-    <section class="wall" aria-labelledby="title">
-      <div class="wall-inner">
-        <div class="intro">
-          <p class="kicker"><span class="tape"></span> FIRST-WEEK PLANNER</p>
-          <h1 id="title">Clock in<span>.</span></h1>
-          <p class="lead">Turn the clock to a free hour. Find a session and ask about your first visit.</p>
-        </div>
-        <div class="instrument">
-          <svg id="clock" viewBox="0 0 500 500" role="slider" tabindex="0" aria-label="Start of free hour" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7" aria-valuetext="Monday, 07:00 to 08:00" aria-describedby="clockHelp">
-            <defs>
-              <linearGradient id="rim" x2=".8" y2="1" gradientUnits="objectBoundingBox">
-                <stop stop-color="#6d858d"/><stop offset=".18" stop-color="#212d34"/><stop offset=".51" stop-color="#161d22"/><stop offset=".78" stop-color="#485760"/><stop offset="1" stop-color="#0c141d"/>
-              </linearGradient>
-              <linearGradient id="face" x2=".7" y2="1">
-                <stop stop-color="#f5f9ef"/><stop offset=".70" stop-color="#e6eddf"/><stop offset="1" stop-color="#cfdbcd"/>
-              </linearGradient>
-              <linearGradient id="cap" x2=".7" y2="1">
-                <stop stop-color="#74848b"/><stop offset=".44" stop-color="#34454a"/><stop offset="1" stop-color="#141f24"/>
-              </linearGradient>
-            </defs>
-            <circle cx="250" cy="254" r="245" fill="#142326"/>
-            <circle cx="250" cy="247" r="245" fill="url(#rim)" stroke="#182c35" stroke-width="3"/>
-            <circle cx="250" cy="247" r="230" fill="#18252a"/>
-            <circle cx="250" cy="247" r="222" fill="url(#face)" stroke="#96a7a2" stroke-width="4"/>
-            <g transform="translate(250 247)">
-              <g id="sector" transform="rotate(105)">
-                <path d="M0 -217 A217 217 0 0 1 56.17 -209.61 L50.44 -188.16 A194.8 194.8 0 0 0 0 -194.8Z" fill="#f66b35"/>
-              </g>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(0)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(3.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(7.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(11.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(15)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(18.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(22.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(26.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(30)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(33.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(37.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(41.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(45)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(48.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(52.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(56.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(60)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(63.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(67.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(71.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(78.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(82.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(86.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(90)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(93.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(97.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(101.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(105)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(108.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(112.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(116.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(120)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(123.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(127.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(131.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(135)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(138.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(142.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(146.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(150)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(153.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(157.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(161.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(165)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(168.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(172.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(176.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(180)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(183.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(187.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(191.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(195)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(198.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(202.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(206.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(210)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(213.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(217.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(221.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(225)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(228.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(232.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(236.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(240)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(243.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(247.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(251.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(255)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(258.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(262.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(266.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(270)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(273.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(277.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(281.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(285)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(288.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(292.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(296.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(300)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(303.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(307.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(311.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-194" stroke="#283932" stroke-width="4.8" transform="rotate(315)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(318.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(322.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(326.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(330)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(333.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(337.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(341.25)"/>
-              <line x1="0" x2="0" y1="-212" y2="-198" stroke="#283932" stroke-width="3.2" transform="rotate(345)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(348.75)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(352.5)"/>
-              <line x1="0" x2="0" y1="-212" y2="-205" stroke="#283932" stroke-width="1.2" transform="rotate(356.25)"/>
-              <text class="numeral" x="0.00" y="-165.00" text-anchor="middle" dominant-baseline="central">00</text>
-              <text class="numeral" x="116.67" y="-116.67" text-anchor="middle" dominant-baseline="central">03</text>
-              <text class="numeral" x="165.00" y="-0.00" text-anchor="middle" dominant-baseline="central">06</text>
-              <text class="numeral" x="116.67" y="116.67" text-anchor="middle" dominant-baseline="central">09</text>
-              <text class="numeral" x="0.00" y="165.00" text-anchor="middle" dominant-baseline="central">12</text>
-              <text class="numeral" x="-116.67" y="116.67" text-anchor="middle" dominant-baseline="central">15</text>
-              <text class="numeral" x="-165.00" y="0.00" text-anchor="middle" dominant-baseline="central">18</text>
-              <text class="numeral" x="-116.67" y="-116.67" text-anchor="middle" dominant-baseline="central">21</text>
-              <text x="0" y="-64" text-anchor="middle" class="dial-brand">SW / GYM</text>
-              <text x="0" y="86" text-anchor="middle" class="dial-scale">24 HOUR</text>
-              <g id="hand" transform="rotate(105)">
-                <path d="m-5 36 1-225 8 0 4 225Z" fill="#53614e" opacity=".25" transform="translate(3 3)"/>
-                <path d="M-6 38 -4-190 3-198 7 38Z" fill="#d94a18"/>
-                <path d="M-4-190 3-198 3 33 0 33Z" fill="#fa763c"/>
-              </g>
-              <circle r="18" fill="#2b393a"/><circle r="13" fill="url(#cap)"/><circle r="5.5" fill="#a3ada5"/>
-            </g>
-          </svg>
-          <div class="clock-tag"><span aria-hidden="true"></span><b>WALL CLOCK</b><i></i><span>24 H</span></div>
-        </div>
-        <div class="controls">
-          <div class="day-picker" aria-label="Choose day" role="group">
-            <button type="button" data-day="0" aria-label="Monday" aria-pressed="true">Mon</button>
-            <button type="button" data-day="1" aria-label="Tuesday" aria-pressed="false">Tue</button>
-            <button type="button" data-day="2" aria-label="Wednesday" aria-pressed="false">Wed</button>
-            <button type="button" data-day="3" aria-label="Thursday" aria-pressed="false">Thu</button>
-            <button type="button" data-day="4" aria-label="Friday" aria-pressed="false">Fri</button>
-            <button type="button" data-day="5" aria-label="Saturday" aria-pressed="false">Sat</button>
-            <button type="button" data-day="6" aria-label="Sunday" aria-pressed="false">Sun</button>
-          </div>
-          <div class="time">
-            <div>
-              <span class="small" id="clockHelp">FREE HOUR · <span id="contextDay">MONDAY</span></span>
-              <strong id="window">07:00–08:00</strong>
-            </div>
-            <div class="step-buttons">
-              <button type="button" id="dec" aria-label="One hour earlier">−</button>
-              <button type="button" id="inc" aria-label="One hour later">+</button>
-            </div>
-          </div>
-          <div class="match" role="status" aria-atomic="true">
-            <span class="indicator" aria-hidden="true"></span>
-            <div><span class="small">SAMPLE TIMETABLE</span>
-            <p id="fit"><b>Floor intro</b> · 07:15–07:45</p>
-            <p id="host">At the door: floor coach.</p></div>
-          </div>
-          <div class="wall-actions">
-            <button type="button" class="add" id="pin">Add this free hour <span aria-hidden="true">＋</span></button>
-            <a href="#week" class="jump">My week <span aria-hidden="true">↓</span></a>
-          </div>
-          <p id="pinFeedback" class="sr-only" role="status"></p>
-        </div>
-      </div>
-    </section>
-    <noscript><p class="nojs">The wall shows a sample hour. Turn on JavaScript to set your own hours and build a message.</p></noscript>
-    <section class="board" id="week" aria-labelledby="boardTitle">
-      <div class="board-inner">
-        <div class="section-top">
-          <div><p class="kicker ink"><span class="tape"></span> WEEK BOARD</p>
-            <h2 id="boardTitle">Your week.</h2></div>
-          <p class="board-count" id="count">0 free hours added</p>
-        </div>
-        <p class="sub">Sessions come from a sample roster. Rest means no session planned, not a training recommendation.</p>
-        <div class="week-grid" id="weekGrid"><div class="slot"><h3>Mon</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Tue</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Wed</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Thu</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Fri</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Sat</h3><span class="rest">Rest</span></div>
-          <div class="slot"><h3>Sun</h3><span class="rest">Rest</span></div></div>
-        <ul id="ledger" aria-label="Your free hours"></ul>
-      </div>
-    </section>
-    <section class="desk" aria-labelledby="deskTitle">
-      <div class="desk-inner">
-        <div class="desk-heading">
-          <p class="kicker ink"><span class="tape"></span> FRONT DESK</p>
-          <h2 id="deskTitle">Your first visit.</h2>
-          <p>What would you like the gym to know? Leave anything blank. No names or medical details needed.</p>
-        </div>
-        <div class="fields">
-          <label for="experience">What have you done before?</label>
-          <select id="experience"><option value="">Not chosen</option></select>
-          <label for="worry">Anything you’re worried about?</label>
-          <input type="text" id="worry" maxlength="240" autocomplete="off" placeholder="e.g. Not knowing where to go">
-          <label for="visit">What would you like on your first visit?</label>
-          <select id="visit"><option value="">Not chosen</option></select>
-          <button type="button" id="review" class="review">Review my message <span aria-hidden="true">→</span></button>
-          <p class="privacy">This page sends and stores nothing.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-  <dialog id="messageDialog" aria-labelledby="messageTitle">
-    <div class="dialog-inner">
-      <p class="kicker ink"><span class="tape"></span> FIRST-VISIT ENQUIRY</p>
-      <h2 id="messageTitle">Your message.</h2>
-      <p>Copy it, or open a draft and choose your own recipient.</p>
-      <div id="message" tabindex="0" aria-label="Message to the gym"></div>
-      <div class="exports">
-        <button class="review" type="button" id="copy">Copy</button>
-        <a id="mail" href="mailto:">Mail</a>
-        <a id="sms" href="sms:">Text message</a>
-      </div>
-      <p id="copyStatus" role="status">This page sends and stores nothing.</p>
-      <button class="back" type="button" id="back">← Back to planner</button>
-    </div>
-  </dialog>
+  <div id="clock" role="slider" tabindex="0" aria-label="Free hour" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7" aria-valuetext="7 to 8 am">
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <defs><radialGradient id="dial" cx=".42" cy=".34" r=".8"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#e6decd"/></radialGradient><linearGradient id="rim" x2=".7" y2="1"><stop offset="0" stop-color="#4a4d52"/><stop offset=".5" stop-color="#1b1d20"/><stop offset="1" stop-color="#34373b"/></linearGradient></defs>
+      <circle cx="200" cy="200" r="196" fill="url(#rim)"/><circle cx="200" cy="200" r="177" fill="url(#dial)"/>
+      <circle cx="200" cy="200" r="166" stroke="#cfc6b4" stroke-width="15" fill="none"/><path d="M366.0 200.0A166 166 0 0 1 361.1 240.2" stroke="#2f9e5b" stroke-width="15" fill="none"/><path d="M360.3 243.0A166 166 0 0 1 345.2 280.5" stroke="#f6c21c" stroke-width="15" fill="none"/><path d="M317.4 317.4A166 166 0 0 1 285.5 342.3" stroke="#f08a24" stroke-width="15" fill="none"/><path d="M283.0 343.8A166 166 0 0 1 245.8 359.6" stroke="#2f9e5b" stroke-width="15" fill="none"/><path d="M200.0 366.0A166 166 0 0 1 159.8 361.1" stroke="#2b6fd6" stroke-width="15" fill="none"/><path d="M39.7 243.0A166 166 0 0 1 34.0 202.9" stroke="#f4f1ea" stroke-width="15" fill="none"/><path d="M34.0 200.0A166 166 0 0 1 38.9 159.8" stroke="#d8302b" stroke-width="15" fill="none"/>
+      <path d="M200.0 50.0L200.0 65.0M238.8 55.1L236.2 64.8M275.0 70.1L270.0 78.8M306.1 93.9L299.0 101.0M329.9 125.0L321.2 130.0M344.9 161.2L335.2 163.8M350.0 200.0L335.0 200.0M344.9 238.8L335.2 236.2M329.9 275.0L321.2 270.0M306.1 306.1L299.0 299.0M275.0 329.9L270.0 321.2M238.8 344.9L236.2 335.2M200.0 350.0L200.0 335.0M161.2 344.9L163.8 335.2M125.0 329.9L130.0 321.2M93.9 306.1L101.0 299.0M70.1 275.0L78.8 270.0M55.1 238.8L64.8 236.2M50.0 200.0L65.0 200.0M55.1 161.2L64.8 163.8M70.1 125.0L78.8 130.0M93.9 93.9L101.0 101.0M125.0 70.1L130.0 78.8M161.2 55.1L163.8 64.8" stroke="#1b1d20" stroke-width="4"/><text x="200" y="91">12</text><text class="sub" x="200" y="108">midnight</text><text x="281" y="130">3</text><text x="314" y="205">6</text><text class="sub" x="314" y="222">am</text><text x="281" y="292">9</text><text x="200" y="319">12</text><text class="sub" x="200" y="336">noon</text><text x="119" y="292">3</text><text x="86" y="205">6</text><text class="sub" x="86" y="222">pm</text><text x="119" y="130">9</text>
+      <g id="hand" transform="rotate(277.5 200 200)"><path d="M192 236 189 70l11-26 11 26-3 166z" fill="#d8302b" stroke="#fff" stroke-width="3"/><circle cx="200" cy="58" r="25" fill="#d8302b" stroke="#fff" stroke-width="5"/><path d="M190 58h20M193 52l-6 6 6 6M207 52l6 6-6 6" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <circle cx="200" cy="200" r="15" fill="#1b1d20"/>
+    </svg>
+    <p id="now">6 to 7 pm</p>
+  </div>
+  <div id="days"></div>
+  <section class="floor" aria-label="Your week">
+    <p id="week" aria-live="polite"><b>Example week</b> <span>7 free hours, a class fits in each</span></p>
+    <button id="undo" type="button" hidden>Take back</button>
+    <button id="open" type="button">Write my message</button>
+    <p class="small">Example timetable, nothing is booked. Coloured plate: a class fits into that hour. Black plate: no class then.</p>
+  </section>
+</main>
+<dialog id="note"></dialog>
+<noscript><p class="nojs">This is the finished sample week. Building your own and writing the message need JavaScript.</p></noscript>
+<script src="three.min.js"></script>
+<script src="kit.js"></script>
+<script src="stage.js"></script>
+<script src="model.js"></script>
+<script src="schedule.js"></script>
+<script src="note.js"></script>
+<script src="rack.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

@@ -1,10 +1,12 @@
 # Splitwhistle Gym · First week
 
-1. **Who / then what:** Someone considering an independent gym turns a wall clock on their phone and takes a first-visit enquiry to the front desk. The desk gets chosen free hours and only the background, worries and first-visit request the visitor actually supplies.
-2. **Sentence:** You put your free hours on the wall clock, and your first week of training falls into place.
-3. **Value:** One-hour availability windows, attached to weekdays. Moving the hand previews the exact matching sample session and door greeter; adding the window pins it to the week. Unfilled days stay unplanned, never prescribed rest.
-4. **Five seconds:** A finished dial points to Monday morning in the delivered HTML. One short demonstration switches to the evening shift and back, with the face, session and door post changing together. First input cancels it. Nothing in the demo enters the enquiry.
-5. **World:** The black bezel on a sports-hall wall clock, blue painted blockwork beside the gym floor, and the printed shift board behind the desk. The orange timing hand doubles as the selected-hour marker.
+1. **Who / then what:** Someone who has never been to this gym builds a week out of their free hours on a phone and sends them to the front desk with what they have done so far and what they would like first.
+2. **Sentence:** You turn the gym clock to a free hour and tap a day, and a plate drops onto that day: your first week stands there.
+3. **Value:** The list of free hours. Each is a plate; its colour is the sample class that fits wholly into the hour, black means that none does. Count, words and message come from the same list.
+4. **Five seconds:** A finished rack with a labelled example week. Once, the clock turns to 6 pm and Wednesday gets its red plate. The first own tap clears the example, which never enters the message.
+5. **World:** Coloured bumper plates on loading pins, a big wall clock, a painted block wall over a rubber floor.
+
+What changed against the first draft: a clock beside a form became a week that builds up; the days are the pins themselves; the coloured arcs on the clock show at which hours a class runs on some day; "rest" is gone, an empty pin says enough; roles at the door ("evening coach") are no longer shown.
 
 ## Three candidates
 
@@ -19,9 +21,8 @@
 - Name collision check before building: web searches for `"Splitwhistle" gym OR fitness OR "athletic club"` and `"Split Whistle" gym OR fitness OR training` found whistle products rather than a similarly named gym. This is a web search, not trademark clearance.
 - Platform behaviour: [MDN: reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion) and [MDN: writing text to the clipboard](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText). Nothing is submitted by the page; Copy and opening a draft are visitor actions.
 
-## Checks
+## Parts and checks
 
-- Opened the actual local index.html in the installed Chromium-based Qt WebEngine on the cloud computer. Inspected real captures at 360×740, 390×844, 720×900, 1440×900 and 844×390. The sideways view fits the entire clock, time, match, greeter and Add button. Measured main controls at 44 CSS px tall or more; no horizontal document overflow at the five widths.
-- Checked the empty enquiry; pinning and merging adjacent hours; rest versus fit; changing days; removing hours; keyboard increment and wrapping; retained choices; message-to-planner focus; identical encoded email and SMS bodies. Actual Copy populated the test browser's clipboard. Separate logic checks exercised all 168 weekday/hour combinations and pointer-angle changes.
-- With JavaScript disabled the static wall remained visible. With reduced motion on the wall held at Monday 07:00; with it off the demonstration showed Monday 18:00 with its own matching session, then returned. No page JavaScript console errors in the final browser runs.
-- Not tested: physical devices, assistive technology, current standalone Chrome/Safari, native mail or messaging apps, or delivery. This directory sends no message and makes no booking. The repository's own checker was not run.
+- `three.min.js` (three.js 0.188.0, MIT, licence at the top of the file); Bowlby One and Work Sans (SIL Open Font License 1.1, `FONT-LICENCES.txt`, from Fontsource). `kit.js` and `stage.js` are Crucible's own. No storage, no sound, no outside host.
+- `poster-*.webp` are pictures of this page's own scene, shown until the scene is drawn. Take them again after a change to `rack.js`.
+- Check: `node projects/drafts/first-week/check.mjs`. It tries all 168 hours of the week against the timetable.
