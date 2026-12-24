@@ -2,235 +2,42 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111916">
-  <title>Switched on · Afterfern Electrics</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1322">
+  <meta name="description" content="Put lights and power points into a sample house at night, see the light fall, and leave with one list for an electrician.">
+  <title>Where do you want light? · Afterfern Electrics (example)</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="plan-data.js"></script>
-  <script defer src="planner.js"></script>
 </head>
 <body>
-  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <symbol id="mark" viewBox="0 0 40 42">
-        <path d="M4 37 18 5h8L12 37zm16 0 8-18 8 18h-7l-2-5-2 5z" fill="currentColor"/>
-      </symbol>
-      <symbol id="bulb" viewBox="0 0 24 24">
-        <path d="M8.3 15.3a6.6 6.6 0 1 1 7.4 0c-1 .7-1.3 1.5-1.3 2.4H9.6c0-1-.3-1.7-1.3-2.4ZM10 20h4m-3 2h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      </symbol>
-      <symbol id="outlet" viewBox="0 0 24 24">
-        <rect x="2.5" y="4" width="19" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <path d="m7.5 9 1.6 2.9m7.4-2.9-1.6 2.9M12 13.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </symbol>
-      <symbol id="arrow" viewBox="0 0 24 24">
-        <path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </symbol>
-      <symbol id="rewind" viewBox="0 0 24 24">
-        <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </symbol>
-    </defs>
-  </svg>
-  <header class="brandbar">
-    <div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg><strong>Afterfern Electrics</strong><span class="example-tag">Example</span></div>
-    <span class="location"><span class="market">Residential / </span>NSW</span>
+<main id="night">
+  <div id="poster" aria-hidden="true"></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="slot" aria-hidden="true"></div>
+  <header>
+    <p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1 4 14h7l-1 9 9-13h-7z"/></svg>Afterfern Electrics <span class="example">Example</span></p>
+    <h1>Where do you want light?</h1>
+    <p class="lede">Tap a room to put one there. Your electrician gets the list.</p>
   </header>
-
-  <main>
-    <div id="workspace" class="workspace">
-      <div class="left-stack">
-      <section class="intro" aria-labelledby="page-title">
-        <p class="kicker"><i></i> WALKTHROUGH <span>/</span> 01</p>
-        <h1 id="page-title">Switch it <em>on.</em></h1>
-        <p class="lede">Mark where you need light or power. Take one message to your electrician.</p>
-      </section>
-
-      <section class="tools" aria-label="Choose a fitting">
-        <span class="subhead">FITTING</span>
-        <div class="rocker" role="group" aria-label="Fitting to place">
-          <button id="light" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#bulb"/></svg>Light</button>
-          <button id="point" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#outlet"/></svg>Power point</button>
-        </div>
-      </section>
-
-      <section class="tally" aria-labelledby="tally-label">
-        <div class="tally-head"><p class="subhead" id="tally-label">EXAMPLE COUNT</p><button type="button" id="undo" disabled><svg aria-hidden="true"><use href="#rewind"/></svg>Undo</button></div>
-        <div class="readings">
-          <div><output id="light-count">01</output><span id="light-unit">light</span></div>
-          <div><output id="point-count">00</output><span id="point-unit">power points</span></div>
-        </div>
-      </section>
-
-      <div class="takeaway">
-        <button class="cta" id="review" type="button">Build my message <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-        <p>Nothing is sent or stored by this page.</p>
-      </div>
-      </div>
-      <section class="drawing" aria-label="Interactive sample floor plan">
-        <div class="drawing-head"><span><b class="rail-dot"></b><span id="drawing-state">Example marks</span></span><span>THREE-ROOM SKETCH</span></div>
-        <div class="map-wrap">
-          <svg id="floorplan" viewBox="0 0 620 480" role="img" aria-labelledby="plan-title plan-desc" xmlns="http://www.w3.org/2000/svg">
-            <title id="plan-title">Three-room cutaway floor plan</title>
-            <desc id="plan-desc">Living room on the left; bedroom and study on the right. The example has one living-room light.</desc>
-            <defs>
-              <linearGradient id="plank" x2=".96" y2="1" gradientUnits="objectBoundingBox">
-                <stop stop-color="#46504a"/><stop offset=".52" stop-color="#313b35"/><stop offset="1" stop-color="#26302b"/>
-              </linearGradient>
-              <pattern id="wood" width="123" height="20" patternUnits="userSpaceOnUse">
-                <path d="M0 .7h123M0 10.5h123M21 0v10M83 10.5V20" fill="none" stroke="#111a15" stroke-width="1.05" opacity=".57"/>
-                <path d="M9 6q18-1 32 0m7 10 31 .5" fill="none" stroke="#b6b49a" opacity=".1"/>
-              </pattern>
-              <pattern id="rug" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-                <rect width="5" height="5" fill="#384039"/><path d="M.5 0v5" stroke="#b5b39b" stroke-width="1" opacity=".35"/>
-              </pattern>
-              <pattern id="stitch" width="4" height="4" patternUnits="userSpaceOnUse">
-                <path d="m0 4 4-4" fill="none" stroke="#b4ac93" opacity=".32" stroke-width=".7"/>
-              </pattern>
-              <linearGradient id="window" x2="0" y2="1"><stop stop-color="#a4b7af" stop-opacity=".22"/><stop offset="1" stop-color="#a4b7af" stop-opacity="0"/></linearGradient>
-              <radialGradient id="light-field"><stop stop-color="#ffdc87" stop-opacity=".91"/><stop offset=".2" stop-color="#ffc65f" stop-opacity=".78"/><stop offset=".55" stop-color="#e4a145" stop-opacity=".54"/><stop offset=".83" stop-color="#e6a546" stop-opacity=".15"/><stop offset="1" stop-color="#e8a443" stop-opacity="0"/></radialGradient>
-              <radialGradient id="point-field"><stop stop-color="#bde5d5" stop-opacity=".5"/><stop offset="1" stop-color="#bde5d5" stop-opacity="0"/></radialGradient>
-              <clipPath id="clip-living"><rect x="53" y="46" width="275" height="384"/></clipPath>
-              <clipPath id="clip-bedroom"><rect x="336" y="46" width="225" height="204"/></clipPath>
-              <clipPath id="clip-study"><rect x="336" y="258" width="225" height="172"/></clipPath>
-              <g id="lamp-pin"><circle r="14" fill="#2c2a1a" stroke="#ffd477" stroke-width="2"/><path d="M-4 2.2a5 5 0 1 1 8 0L2 5h-4zM-1.7 7.5h3.4" fill="none" stroke="#ffdf93" stroke-width="1.8" stroke-linecap="round"/></g>
-              <g id="point-pin"><rect x="-13" y="-12" width="26" height="24" rx="5" fill="#17382c" stroke="#b2e0cf" stroke-width="2"/><path d="m-6-4 2.5 4m9.5-4L3.5 0M0 2v4" stroke="#c8edde" stroke-width="2.1" stroke-linecap="round"/></g>
-            </defs>
-
-            <!-- Registration ticks and the drawn footprint, not electrical circuits. -->
-            <g fill="none" stroke="#738178" opacity=".65" stroke-width="1">
-              <path d="M46 22h523M46 16v12m284-12v12m239-12v12M591 39v399m-6-399h12m-12 214h12m-12 185h12M45 453h523M45 447v12m523-12v12"/>
-              <path d="M23 42h13m-7-6v12M23 434h13m-7-6v12" opacity=".55"/>
-            </g>
-            <rect x="53" y="54" width="517" height="390" fill="#070d09" opacity=".66"/>
-            <rect x="49" y="42" width="516" height="392" fill="url(#plank)"/>
-            <rect x="49" y="42" width="516" height="392" fill="url(#wood)"/>
-            <g fill="url(#window)"><path d="M108 46h99l-37 141H61zM402 46h85l-37 100h-82z"/></g>
-            <g id="illumination"><g clip-path="url(#clip-living)"><circle cx="201" cy="215" r="160" fill="url(#light-field)"/></g></g>
-
-            <!-- Living room: stitched couch, woven rug and a pair of nesting tables. -->
-            <g stroke-linejoin="round">
-              <rect x="89" y="93" width="140" height="170" rx="3" fill="url(#rug)" stroke="#888d77" stroke-width="1.6"/>
-              <path d="M94 99h130v158H94z" fill="none" stroke="#a4a48c" opacity=".53" stroke-width="1.2"/>
-              <g transform="translate(66 111)" stroke="#a0a593" stroke-width="1.7">
-                <rect x="4" y="5" width="59" height="148" rx="8" fill="#141d18" stroke="none" opacity=".55"/>
-                <rect width="59" height="145" rx="7" fill="#657062"/>
-                <rect x="8" y="8" width="45" height="129" rx="5" fill="#49564b"/>
-                <path d="M13 10v125M14 52h38m-38 42h38" fill="none"/>
-                <path d="M2 11h55M2 134h55" stroke="#b5b6a4"/>
-                <path d="m17 15 20 4-3 18-20-4z" fill="#7d8372" stroke="#b8b6a1"/>
-              </g>
-              <g fill="#635e4d" stroke="#b9af96" stroke-width="1.5">
-                <ellipse cx="173" cy="178" rx="29" ry="18"/><ellipse cx="189" cy="205" rx="18" ry="11"/>
-              </g>
-              <path d="m159 169 15-2 2 9-15 2z" fill="#b5a58a"/><circle cx="183" cy="178" r="4" fill="#777965" stroke="#c3b8a2"/>
-              <g transform="translate(76 330)" stroke="#a8ad97" fill="#667465" stroke-width="1.5">
-                <circle cx="13" cy="18" r="12" fill="#3e4537"/>
-                <path d="M13 17Q-7-2 1-9 17-5 13 17Zm1 1Q14-10 24-8q7 15-10 26Zm-1 0q19-11 22 0-7 11-22 0Zm0 0q1 18-10 21-7-10 10-21Zm-1 0Q-8 27-10 16-3 7 12 18Z"/>
-              </g>
-
-              <g transform="translate(244 294) rotate(16)" stroke="#a2a58c" stroke-width="1.5">
-                <rect x="3" y="5" width="46" height="52" rx="5" fill="#172019" stroke="none" opacity=".72"/>
-                <rect x="3" y="4" width="39" height="46" rx="7" fill="#697360"/>
-                <path d="M8 37q15-5 28 0v11H8z" fill="#545f50"/>
-                <path d="M1 12v35m44-35v35" stroke="#b79e71" stroke-width="4"/>
-                <path d="m9 9 13-3 4 13-13 3z" fill="#85836a"/>
-              </g>
-
-              <!-- Bedroom: double bed, folded blanket and the side tables. -->
-              <g stroke="#a4a796" stroke-width="1.6">
-                <rect x="433" y="60" width="96" height="129" rx="3" fill="#142017" stroke="none"/>
-                <rect x="429" y="55" width="96" height="129" rx="3" fill="#5c6659"/>
-                <rect x="429" y="53" width="96" height="7" rx="2" fill="#7a7964"/>
-                <rect x="435" y="63" width="39" height="20" rx="4" fill="#8d9482"/>
-                <rect x="480" y="63" width="39" height="20" rx="4" fill="#8d9482"/>
-                <path d="M429 91Q452 87 477 91t48-1v90h-96z" fill="#526153"/>
-                <path d="M429 93q25-3 48 0t48-1m-92 77h88" fill="none"/>
-                <path d="M430 145h94v28h-94z" fill="url(#stitch)" stroke="#8a947f"/>
-                <rect x="395" y="60" width="25" height="26" rx="2" fill="#615e4d"/>
-                <circle cx="407" cy="72" r="6" fill="#888975"/>
-                <rect x="534" y="60" width="21" height="26" rx="2" fill="#615e4d"/>
-              </g>
-
-              <!-- Study: a desk, chair, notebook, shelving and a circular rug. -->
-              <circle cx="447" cy="346" r="45" fill="url(#rug)" stroke="#929781" stroke-width="1.4"/>
-              <circle cx="447" cy="346" r="40.5" fill="none" stroke="#999c87" opacity=".53"/>
-              <g stroke="#afb29d" stroke-width="1.7">
-                <rect x="429" y="354" width="36" height="31" rx="8" fill="#637166"/>
-                <path d="M426 357q20-12 42 0v7q-24-10-42 0z" fill="#44534a"/>
-                <path d="M391 385h117v40H391z" fill="#756d55"/>
-                <path d="m402 395 15 1-1 15-15-1z" fill="#adaa93"/>
-                <rect x="438" y="391" width="30" height="17" rx="1.5" fill="#394b42"/>
-                <path d="M451 410v5m-8 0h16" fill="none"/>
-                <circle cx="491" cy="398" r="5" fill="#aaa88d"/>
-              </g>
-              <path d="M535 279h22v86h-22z" fill="#585d4d" stroke="#9da28b" stroke-width="1.5"/>
-              <path d="M539 286h15m-14 5h13m-15 5h15m-12 9 12 4m-14 9h14m-12 6h11m-13 5h12m-12 14h13m-14 4h14m-14 6h13" stroke="#949c86" stroke-width="2.5"/>
-            </g>
-
-            <g id="surface-light" opacity=".32"><g clip-path="url(#clip-living)"><circle cx="201" cy="215" r="160" fill="url(#light-field)"/></g></g>
-
-            <!-- Pale wall caps catch moonlight; door arcs describe connections only. -->
-            <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
-              <path d="M48 43H565V434H263m-57 0H48V43m284 0v115m0 49v45m0 0h231m-231 0v49m0 51v82" stroke="#142019" stroke-width="12" transform="translate(2 4)"/>
-              <path d="M48 42H565V434H263m-57 0H48V42m284 0v116m0 49v45m0 0h231m-231 0v49m0 51v82" stroke="#a6aa96" stroke-width="7"/>
-              <path d="M48 40H565M46 42v392m286-391v115m2 94h231" stroke="#d2cfb9" stroke-width="1.6"/>
-              <g stroke="#a4ac94" stroke-width="1.5">
-                <path d="M263 434v-56m0 0a56 56 0 0 0-56 56m125-276h48m0 0a48 48 0 0 1-48 48m0 95h49m0 0a49 49 0 0 1-49 49"/>
-              </g>
-              <g stroke="#37483c" stroke-width="7">
-                <path d="M105 42h103m184 0h95M48 273v50m517-13v36M345 434h46"/>
-              </g>
-              <g stroke="#bfcdc0" stroke-width="1.5">
-                <path d="M104 39h105m-105 6h105m-53-7v8m235-7h97m-97 6h97m-48-7v8M45 272v52m6-52v52m511-15v38m6-38v38M344 431h48m-48 6h48"/>
-              </g>
-            </g>
-            <g id="pins"><use href="#lamp-pin" x="201" y="215"/></g>
-          </svg>
-
-          <div class="room-hit living" data-room="living">
-            <button type="button" aria-label="Add selected fitting to living room"><span>Living room</span></button>
-          </div>
-          <div class="room-hit bedroom" data-room="bedroom">
-            <button type="button" aria-label="Add selected fitting to bedroom"><span>Bedroom</span></button>
-          </div>
-          <div class="room-hit study" data-room="study">
-            <button type="button" aria-label="Add selected fitting to study"><span>Study</span></button>
-          </div>
-        </div>
-        <div class="drawing-foot"><span class="cursor-mark" aria-hidden="true">+</span><span id="hint">Tap the plan to place a light.</span></div>
-      </section>
-
-      <p class="safety"><span aria-hidden="true">/</span> Wish list only. Electrical work needs a licensed electrician.</p>
-    </div>
-
-    <section id="enquiry" hidden aria-labelledby="enquiry-title">
-      <button id="back" class="back" type="button"><svg aria-hidden="true"><use href="#arrow"/></svg>Back to my plan</button>
-      <div class="enquiry-heading"><p class="kicker"><i></i> JOB ENQUIRY</p><h2 id="enquiry-title" tabindex="-1">Your <em>message.</em></h2></div>
-      <div class="enquiry-cols">
-        <div class="fields">
-          <h3>Anything to add?</h3>
-          <p>All optional. Leave out what you don’t know.</p>
-          <label for="storeys">Number of storeys</label>
-          <select id="storeys" autocomplete="off"><option value="">Not said</option></select>
-          <label for="board">Approximate switchboard age</label>
-          <input id="board" type="text" maxlength="60" placeholder="e.g. about 15 years" autocomplete="off">
-          <label for="photos">Room photos</label>
-          <select id="photos" autocomplete="off"><option value="">Not said</option></select>
-        </div>
-        <div class="message-panel">
-          <p class="subhead">MESSAGE PREVIEW</p>
-          <p id="message" tabindex="-1"></p>
-          <div class="actions">
-            <button type="button" class="cta" id="copy">Copy message</button>
-            <a id="mail" href="mailto:">Email</a>
-            <a id="sms" href="sms:">Text</a>
-          </div>
-          <p id="copy-status" role="status"></p>
-          <p class="privacy">Nothing is sent or stored here. Email and Text open your own app; choose a recipient and send it yourself.</p>
-        </div>
-      </div>
-    </section>
-    <noscript><p class="noscript">This is a sample sketch. Turn on JavaScript to mark your rooms and build a message.</p></noscript>
-    <div class="sr-only" role="status" aria-live="polite" id="notice"></div>
-  </main>
+  <div id="rooms"></div>
+  <div id="marks"></div>
+  <div class="plate" role="radiogroup" aria-label="What do you want to place?">
+    <button type="button" role="radio" id="light" aria-checked="true"><i aria-hidden="true"><b></b></i><span>Light</span></button>
+    <button type="button" role="radio" id="point" aria-checked="false"><i aria-hidden="true"><b></b></i><span>Power point</span></button>
+  </div>
+  <section class="list" aria-label="The list">
+    <h2 id="whose">Example list</h2>
+    <dl id="rows"><div><dt>Living room</dt><dd>1 light, 1 power point</dd></div><div><dt>Bedroom</dt><dd>1 light</dd></div><div><dt>Study</dt><dd>1 light</dd></div></dl>
+    <div class="acts"><button id="open" type="button">Write my message</button><button id="undo" type="button" hidden>Take back</button></div>
+    <p class="small">A wish list on a sample house. A licensed electrician decides what goes where.</p>
+  </section>
+  <p id="say" class="hide" role="status"></p>
+</main>
+<dialog id="note"></dialog>
+<noscript><p class="nojs">This is the finished sample. Placing lights and writing the message need JavaScript.</p></noscript>
+<img id="plan" src="plan.webp" alt="" hidden>
+<script src="kit.js"></script>
+<script src="plan-data.js"></script>
+<script src="note.js"></script>
+<script src="page.js"></script>
 </body>
 </html>
