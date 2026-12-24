@@ -1,223 +1,70 @@
-"use strict";
-
-const get = (id) => document.getElementById(id);
-const stains = LEAK_GUIDE.stains;
-const fields = LEAK_GUIDE.fields;
-const spots = [...document.querySelectorAll(".spot")];
-const openButtons = [...document.querySelectorAll("[data-open]")];
-const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const state = {
-  viewed: "middle",
-  chosen: null,
-  lift: 47,
-  showing: true,
-  frame: 0,
-  timer: 0,
-  opener: null
-};
-
-function elevation(height) {
-  state.lift = height;
-  get("roofAssembly").setAttribute("transform", "translate(0 " + -height + ")");
-  const { source, waypoint, end } = stains[state.viewed];
-  const sy = source[1] - height;
-  const knee = Math.max(sy + 6, waypoint[1] - height * 0.64);
-  const trace = [
-    "M", source[0], sy,
-    "L", waypoint[0], knee,
-    "L", waypoint[0], waypoint[1],
-    "L", end[0], end[1]
-  ].join(" ");
-  get("traceBack").setAttribute("d", trace);
-  get("traceLine").setAttribute("d", trace);
-  for (const id of ["sourceRing", "sourceCore"]) {
-    get(id).setAttribute("cx", source[0]);
-    get(id).setAttribute("cy", sy);
+// PAGE: one value, where the mark is. The opening, the words, the photo and the message follow it.
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement, OPEN = .6, { reach, start } = LEAK;
+  const top = buildCeiling($('scene')), X = spring(start[0]), Z = spring(start[1]), hole = spring(OPEN);
+  let mark = [...start], mine = false, held = null, showing = true;
+  const sheet = noteSheet({
+    greet: 'Hi Foldfin, there is a mark on our ceiling. Could you tell me when you could have a look?',
+    subject: 'A mark on the ceiling', title: 'One message for the roofer', back: 'Back to the ceiling',
+    intro: 'Tap what you know and skip the rest.', fields: LEAK.questions
+  }, () => [{ line: mine ? DRIP.line(mark[0]) : '', miss: 'where the mark is' }]);
+  function words() {
+    const p = DRIP.place(mark[0]);
+    $('where').textContent = p.name;
+    $('photo').textContent = p.photo;
+    $('finder').style.transform = `translate(${p.frame[0]}px, ${p.frame[1]}px)`;
+    $('mark').setAttribute('aria-valuenow', Math.round((mark[0] - reach.x[0]) / (reach.x[1] - reach.x[0]) * 100));
+    $('mark').setAttribute('aria-valuetext', p.name);
   }
-}
-
-function liftRoof(target) {
-  cancelAnimationFrame(state.frame);
-  if (motion.matches || document.hidden) {
-    elevation(target);
-    return;
+  const narrow = () => innerWidth <= 760 && innerHeight >= 500;   // an upright phone shows less of the ceiling
+  function move(x, z, how) { mark = DRIP.hold(narrow() ? clamp(x, -1.45, 1.45) : x, z); X.set(mark[0], how); Z.set(mark[1], how); words(); }
+  const over = e => top?.s.ground(e, LEAK.room.ceiling);
+  function grab(e, el) { const p = over(e); if (held || e.button || !p) return; held = { id: e.pointerId, dx: mark[0] - p.x, dz: mark[1] - p.z, x: e.clientX, y: e.clientY, far: false }; el.setPointerCapture(e.pointerId); }
+  function follow(e) {
+    if (held?.id !== e.pointerId) return;
+    if (!(held.far ||= Math.hypot(e.clientX - held.x, e.clientY - held.y) > 5)) return;
+    const p = over(e);
+    if (!p || p.z > 4) return;
+    mine = true;
+    hole.set(.3, HAND);
+    move(p.x + held.dx, p.z + held.dz, HAND);
   }
-  const start = state.lift;
-  const when = performance.now();
-  function step(now) {
-    const t = Math.min(1, (now - when) / 490);
-    elevation(start + (target - start) * (1 - Math.pow(1 - t, 3)));
-    if (t < 1) state.frame = requestAnimationFrame(step);
-  }
-  state.frame = requestAnimationFrame(step);
-}
-
-function viewStain(key, userChoice, target) {
-  state.viewed = key;
-  if (userChoice) state.chosen = key;
-  const info = stains[key];
-  for (const spot of spots) {
-    const match = spot.dataset.stain === key;
-    spot.classList.toggle("example-spot", match && !state.chosen);
-    spot.setAttribute("aria-pressed", String(spot.dataset.stain === state.chosen));
-  }
-  const prefix = state.chosen ? "Your mark " : "Sample ";
-  get("selection").textContent = prefix + info.badge + " / " + info.name;
-  get("photoTitle").textContent = info.photo;
-  get("photoDetail").textContent = info.detail;
-  get("drawing-desc").textContent = "A blue dashed line shows an illustrative route to ceiling position " + info.badge + ", " + info.name + ".";
-  elevation(state.lift);
-  liftRoof(target);
-}
-
-// One short, explicitly marked demonstration. It never writes to the enquiry.
-function stopShow() {
-  if (!state.showing) return;
-  state.showing = false;
-  clearTimeout(state.timer);
-  cancelAnimationFrame(state.frame);
-}
-
-for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) {
-  window.addEventListener(event, stopShow, { capture: true, passive: true, once: true });
-}
-
-if (!motion.matches) {
-  state.timer = window.setTimeout(() => {
-    if (!state.showing || document.hidden) return;
-    viewStain("wall", false, 65);
-    state.timer = window.setTimeout(() => {
-      if (!state.showing) return;
-      viewStain("middle", false, 47);
-      state.showing = false;
-    }, 1500);
-  }, 740);
-} else {
-  state.showing = false;
-}
-
-motion.addEventListener("change", () => {
-  stopShow();
-  cancelAnimationFrame(state.frame);
-  elevation(state.chosen ? 65 : 47);
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopShow();
-});
-
-for (const spot of spots) {
-  spot.addEventListener("click", () => {
-    stopShow();
-    const key = spot.dataset.stain;
-    // The chosen detail determines the opening; taps are never a leak diagnosis.
-    const heights = { wall: 61, middle: 69, corner: 66 };
-    viewStain(key, true, heights[key]);
-    updateMessage();
+  const drop = e => { if (held?.id !== e.pointerId) return; held = null; hole.set(OPEN, PRESS); };
+  for (const el of [$('mark'), $('scene')]) { el.addEventListener('pointermove', follow); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, drop); }
+  $('mark').addEventListener('pointerdown', e => grab(e, $('mark')));
+  // a press anywhere on the ceiling puts the mark there
+  $('scene').addEventListener('pointerdown', e => {
+    const p = over(e);
+    if (held || e.button || !p || p.z > reach.z[1] + .8 || p.z < LEAK.room.back || Math.abs(p.x) > LEAK.room.right) return;
+    mine = true;
+    move(p.x, p.z, PRESS);
+    grab(e, $('scene'));
+    if (held) { held.dx = 0; held.dz = 0; }
   });
-}
+  $('mark').addEventListener('keydown', e => {
+    const d = { ArrowRight: [.2, 0], ArrowLeft: [-.2, 0], ArrowUp: [0, .2], ArrowDown: [0, -.2], PageUp: [.8, 0], PageDown: [-.8, 0], Home: [-9, 0], End: [9, 0] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    mine = true;
+    move(mark[0] + d[0], mark[1] + d[1], PRESS);
+  });
+  $('open').addEventListener('click', () => sheet.open($('open')));
+  words();
+  if (!top) { const order = LEAK.places.map(p => p.id); $('mark').addEventListener('click', () => { mine = true; const i = order.indexOf(DRIP.place(mark[0]).id); move([-1.4, 0, 1.4][(i + 1) % 3], mark[1], PRESS); }); return; }   // without WebGL a press goes from place to place
 
-function makeFields() {
-  const form = get("details");
-  for (const item of fields) {
-    const label = document.createElement("label");
-    label.className = "field";
-    const title = document.createElement("span");
-    title.textContent = item.label;
-    const control = document.createElement(item.choices ? "select" : "input");
-    control.id = item.id;
-    control.name = item.id;
-    if (item.choices) {
-      control.add(new Option("Leave blank", ""));
-      for (const choice of item.choices) control.add(new Option(choice, choice));
-    } else {
-      control.type = "text";
-      control.maxLength = 72;
-      control.placeholder = item.hint;
-    }
-    label.append(title, control);
-    form.append(label);
+  function draw(dt) {
+    let moves = X.step(dt); moves = Z.step(dt) || moves; moves = hole.step(dt) || moves;
+    top.at(X.x, Z.x, Math.max(0, hole.x));
+    top.s.render();
+    const p = top.handle(X.x, Z.x + .0);
+    $('mark').style.left = p.x + 'px'; $('mark').style.top = p.y + 'px';
+    return moves;
   }
-  form.addEventListener("input", updateMessage);
-  form.addEventListener("change", updateMessage);
-  form.addEventListener("submit", (event) => event.preventDefault());
-}
-
-function buildMessage() {
-  const lines = [LEAK_GUIDE.greeting];
-  const missing = [];
-  if (state.chosen) lines.push("Ceiling mark: " + stains[state.chosen].note + ".");
-  for (const item of fields) {
-    const value = get(item.id).value.trim().replace(/\s+/g, " ");
-    if (value) lines.push(item.key + ": " + value);
-    else missing.push(item.missing);
-  }
-  if (missing.length) lines.push("Not said yet: " + missing.join(", ") + ".");
-  return lines.join("\n");
-}
-
-function updateMessage() {
-  const message = buildMessage();
-  get("message").textContent = message;
-  get("emailLink").href = "mailto:?subject=Roofing%20enquiry&body=" + encodeURIComponent(message);
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  get("smsLink").href = "sms:" + (ios ? "&" : "?") + "body=" + encodeURIComponent(message);
-  get("feedback").textContent = "";
-  get("clearSpot").hidden = !state.chosen;
-}
-
-function openNote(opener) {
-  stopShow();
-  state.opener = opener;
-  get("explorer").hidden = true;
-  get("notepad").hidden = false;
-  updateMessage();
-  window.scrollTo(0, 0);
-  get("noteHeading").focus({ preventScroll: true });
-}
-
-for (const button of openButtons) {
-  button.addEventListener("click", () => openNote(button));
-}
-get("back").addEventListener("click", () => {
-  get("explorer").hidden = false;
-  get("notepad").hidden = true;
-  const visible = openButtons.find((button) => button.offsetWidth > 0);
-  const target = state.opener?.offsetWidth ? state.opener : visible;
-  window.scrollTo(0, 0);
-  target?.focus({ preventScroll: true });
-});
-get("clearSpot").addEventListener("click", () => {
-  state.chosen = null;
-  viewStain("middle", false, 47);
-  updateMessage();
-  get("room").focus();
-});
-
-function manualCopy() {
-  const range = document.createRange();
-  range.selectNodeContents(get("message"));
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
-  try {
-    if (document.execCommand("copy")) return true;
-  } catch {
-    // A denied clipboard leaves the exact text highlighted for a manual copy.
-  }
-  return false;
-}
-get("copy").addEventListener("click", async () => {
-  let copied = false;
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-    await navigator.clipboard.writeText(buildMessage());
-    copied = true;
-  } catch {
-    copied = manualCopy();
-  }
-  get("feedback").textContent = copied ? "Message copied." : "Message selected. Use your device’s Copy command.";
-});
-
-makeFields();
-updateMessage();
+  const frame = () => top.frame(innerWidth <= 1100 && innerHeight >= 500, innerHeight < 500);
+  addEventListener('resize', () => { frame(); wake(); });
+  surface($('scene'), (w, h, r) => { top.s.size(w, h, r); frame(); });
+  loop(thrift(top.s, draw));
+  document.fonts.ready.then(() => { draw(0); root.classList.add('live'); });
+  show([900, () => { hole.set(.2, SHOW); move(-1.6, -.95, SHOW); }], [2000, () => hole.set(OPEN, SHOW)], [3700, () => { showing = false; move(...start, SHOW); }]);
+  for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, e => { if (showing) { hole.set(OPEN, PRESS); if (!e.target.closest?.('#mark, #scene')) move(...start, PRESS); } showing = false; }, { capture: true, passive: true, once: true });
+})();

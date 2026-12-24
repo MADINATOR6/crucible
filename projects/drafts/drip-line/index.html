@@ -3,373 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101c29">
-  <title>Drip Line · Foldfin Roofworks</title>
-  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#15242e">
+  <meta name="description" content="Drag the stain to where yours is on the ceiling, look up into a sample roof, and leave with one message for a roofer and one photo to take from the ground.">
+  <title>Show your roofer where the ceiling is marked · Foldfin Roofworks (example)</title>
   <link rel="stylesheet" href="style.css">
-  <script src="data.js" defer></script>
-  <script src="page.js" defer></script>
 </head>
 <body>
-  <header class="mast">
-    <div class="brand">
-      <img src="mark.svg" alt="" width="42" height="36">
-      <span>Foldfin Roofworks</span>
-      <span class="example">Example</span>
-    </div>
-    <span class="jurisdiction">NSW <i></i> <span>Roofing</span></span>
+<main id="room">
+  <div id="poster" aria-hidden="true"></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <header>
+    <p class="brand"><svg viewBox="0 0 40 22" aria-hidden="true"><path d="M2 20 14 5l6 8 6-10 12 17" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg>Foldfin Roofworks <span class="example">Example</span></p>
+    <h1>Show your roofer where the ceiling is marked</h1>
+    <p class="lede"><span>Drag the stain to where yours is. You get one message, and one photo to take from the ground.</span></p>
   </header>
-  <main>
-    <section id="explorer" aria-labelledby="headline">
-      <div class="studio">
-        <div class="intro">
-          <p class="kicker"><span class="stripe"></span> Leak field guide</p>
-          <h1 id="headline" tabindex="-1">Trace the <span>drip<i>.</i></span></h1>
-          <p class="lead">Press a ceiling stain to lift the roof. See a possible water path and what to photograph from the ground.</p>
-          <button class="primary desk-action" data-open type="button">Build my message <svg class="action-arrow" aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15 15 3M5 3h10v10"/></svg></button>
-        </div>
-
-        <figure class="plate" aria-labelledby="plate-name">
-          <div class="plate-heading">
-            <span id="plate-name"><span class="datum"></span> Roof section</span>
-            <span class="trace-key"><i></i> Possible path</span>
-          </div>
-          <div class="drawing" id="drawing" aria-label="Illustrated roof and ceiling stain selector">
-            <svg class="model" viewBox="0 0 520 336" role="img" aria-labelledby="drawing-title drawing-desc">
-              <title id="drawing-title">Exploded model of a corrugated roof, cut ceiling and window wall</title>
-              <desc id="drawing-desc">A blue dashed line traces an illustrative path from the roof to the middle stain. A, B and C on the ceiling can be selected.</desc>
-              <defs>
-                <linearGradient id="sheet" x1="0" y1="0" x2="0.75" y2="1" gradientUnits="objectBoundingBox">
-                  <stop stop-color="#eff5f2"/><stop offset=".39" stop-color="#aebfc0"/><stop offset=".67" stop-color="#e2e9e4"/><stop offset="1" stop-color="#879eaa"/>
-                </linearGradient>
-                <linearGradient id="backMetal" x2=".8" y2="1">
-                  <stop stop-color="#dae3df"/><stop offset=".52" stop-color="#a4b7c1"/><stop offset="1" stop-color="#728a9a"/>
-                </linearGradient>
-                <linearGradient id="plaster" x1="0" y1="0" x2="1" y2="1">
-                  <stop stop-color="#e8e3d5"/><stop offset=".54" stop-color="#d8d1bf"/><stop offset="1" stop-color="#aba592"/>
-                </linearGradient>
-                <linearGradient id="cladding" x2=".92" y2=".88">
-                  <stop stop-color="#ebe6d7"/><stop offset=".6" stop-color="#b7b4a9"/><stop offset="1" stop-color="#8b8e89"/>
-                </linearGradient>
-                <linearGradient id="endWall" x2="1" y2=".3">
-                  <stop stop-color="#6f7c7b"/><stop offset="1" stop-color="#a5ada6"/>
-                </linearGradient>
-                <linearGradient id="glazing" x1="0" y1="0" x2="1" y2="1">
-                  <stop stop-color="#273d4c"/><stop offset=".57" stop-color="#496475"/><stop offset="1" stop-color="#8eadae"/>
-                </linearGradient>
-                <radialGradient id="stain">
-                  <stop stop-color="#c2ad7f"/><stop offset=".73" stop-color="#b99764"/><stop offset=".88" stop-color="#996f3e"/><stop offset="1" stop-color="#c9b791"/>
-                </radialGradient>
-                <radialGradient id="shadow">
-                  <stop stop-color="#07131c" stop-opacity=".83"/><stop offset="1" stop-color="#07131c" stop-opacity="0"/>
-                </radialGradient>
-                <path id="tide" d="M-29 1Q-25-4-20-5Q-19-11-7-8Q1-12 8-8Q22-9 23-4Q36-2 29 3Q32 8 18 7Q13 13 4 9Q-8 12-14 8Q-24 11-24 5Q-34 3-29 1Z"/>
-                <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r=".6" fill="#4b4e45" opacity=".38"/>
-                  <circle cx="7" cy="9" r=".48" fill="#817858" opacity=".7"/>
-                </pattern>
-                <clipPath id="nearFace"><path d="M45 193 124 83 416 141 337 252Z"/></clipPath>
-                <clipPath id="farFace"><path d="M123 83 200 121 493 179 416 141Z"/></clipPath>
-              </defs>
-              <g fill="none" stroke="#698495" opacity=".36" stroke-width=".7">
-                <path d="M21 273 331 334 508 246M51 297 62 291M336 328 344 334M499 236 508 241"/>
-                <path d="M29 201v83M498 172v65" stroke-dasharray="2 6"/>
-              </g>
-              <ellipse fill="url(#shadow)" cx="271" cy="286" rx="228" ry="37"/>
-              <!-- Stepped foundation, timber fascia, weatherboard faces and a bank of glazing. -->
-              <g stroke="#344646" stroke-width="1" stroke-linejoin="round">
-                <path d="M49 254 190 187 487 242 340 319Z" fill="#b1b6a8"/>
-                <path d="M49 254 340 311 340 321 49 263Z" fill="#858e82"/>
-                <path d="M340 311 487 242 487 250 340 321Z" fill="#53625f"/>
-                <path d="M58 195 341 251 341 311 58 255Z" fill="url(#cladding)"/>
-                <path d="M341 251 477 186 477 247 341 311Z" fill="url(#endWall)"/>
-              </g>
-              <g stroke="#4e5e58" stroke-width="1" opacity=".56">
-                <path d="M59 203 340 258M343 258 476 194"/>
-                  <path d="M59 211 340 266M343 266 476 202"/>
-                  <path d="M59 219 340 274M343 274 476 210"/>
-                  <path d="M59 227 340 282M343 282 476 218"/>
-                  <path d="M59 235 340 290M343 290 476 226"/>
-                  <path d="M59 243 340 298M343 298 476 234"/>
-              </g>
-              <g transform="matrix(1 .20 0 1 83 212)">
-                <path d="M0 0H118V33H0Z" fill="#5e665e" stroke="#e6e4d7" stroke-width="3"/>
-                <path d="M3 3H115V30H3Z" fill="url(#glazing)"/>
-                <path d="M3 27 36 3H53L16 30H3ZM58 30 97 3H112L74 30Z" fill="#b2c8ca" opacity=".21"/>
-                <path d="M40 1V31M79 1V31" stroke="#d2d2c5" stroke-width="4"/>
-                <path d="M-3 33H122V36H-3Z" fill="#7d7f70"/>
-              </g>
-              <g transform="matrix(1 .2 0 1 263 245)">
-                <path d="M0 0H42V43H0Z" fill="#727d75" stroke="#d5d6c9" stroke-width="3"/>
-                <path d="M5 5H37V22H5Z" fill="url(#glazing)"/>
-                <path d="M5 26H37V37H5Z" stroke="#9aa297" fill="none"/>
-                <path d="M32 25h4" stroke="#d7ccb3" stroke-width="2"/>
-              </g>
-              <g transform="matrix(1 -.48 0 1 376 246)">
-                <path d="M0 0H62V28H0Z" fill="#535f59" stroke="#c7d0c7" stroke-width="3"/>
-                <path d="M3 3H59V25H3Z" fill="url(#glazing)"/>
-                <path d="M31 1V27" stroke="#c5cec3" stroke-width="3"/>
-              </g>
-              <path d="M50 191 340 249 340 256 50 199Z" fill="#b77b46"/>
-              <path d="M340 249 483 181 483 188 340 256Z" fill="#8f633f"/>
-              <path d="M50 191 192 123 483 181 340 249Z" fill="url(#plaster)" stroke="#f0eee1" stroke-width="1.4"/>
-              <path d="M50 191 192 123 483 181 340 249Z" fill="url(#dots)"/>
-              <g stroke="#8d9486" fill="none" stroke-width="1" opacity=".65">
-                <path d="M151 211 291 143M246 229 386 162M121 157 411 215"/>
-              </g>
-              <g fill="url(#stain)" stroke="#977448" stroke-width=".7">
-                <use href="#tide" transform="translate(126 202) rotate(7) scale(.89 .75)"/>
-                <use href="#tide" transform="translate(259 215) rotate(-7) scale(1.15 1.02)"/>
-                <use href="#tide" transform="translate(395 192) rotate(-13) scale(.91 .82)"/>
-              </g>
-              <g stroke="#d8a46e" stroke-width="4" stroke-linecap="square">
-                <path d="M99 164 133 132 163 142M209 163 253 156M333 185 374 177"/>
-              </g>
-              <!-- Roof assembly moves as one rigid piece. -->
-              <g id="roofAssembly" transform="translate(0 -47)" stroke-linejoin="round">
-                <!-- Open end truss: a timber bottom chord, king post and two braces. -->
-                <g fill="none" stroke-linejoin="bevel" stroke-linecap="butt">
-                  <path d="M340 251 492 178M416 143 416 215M376 233 391 179M416 215 460 162" stroke="#694c37" stroke-width="7"/>
-                  <path d="M340 249 492 176M415 143 415 213M375 231 390 177M415 213 459 160" stroke="#d2a36f" stroke-width="4.5"/>
-                  <path d="M340 251 492 178" stroke="#c28b5b" stroke-width="2"/>
-                </g>
-                <path d="M45 193 124 83 201 121 201 128 126 92 51 200Z" fill="#ad754a" stroke="#715135"/>
-                <path d="M337 251 415 141 493 179 493 185 417 151 342 257Z" fill="#a87449" stroke="#735638"/>
-                <path d="M123 83 200 121 493 179 416 141Z" fill="url(#backMetal)" stroke="#e8efed"/>
-                <g clip-path="url(#farFace)" opacity=".8">
-                  <path d="M123.0 83.0l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M124.5 83.0l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M132.2 84.8l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M133.7 84.8l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M141.4 86.7l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M142.9 86.7l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M150.6 88.5l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M152.1 88.5l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M159.8 90.3l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M161.3 90.3l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M169.0 92.2l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M170.5 92.2l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M178.2 94.0l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M179.7 94.0l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M187.4 95.8l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M188.9 95.8l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M196.6 97.6l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M198.1 97.6l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M205.8 99.5l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M207.3 99.5l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M215.0 101.3l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M216.5 101.3l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M224.2 103.1l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M225.7 103.1l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M233.4 105.0l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M234.9 105.0l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M242.6 106.8l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M244.1 106.8l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M251.8 108.6l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M253.3 108.6l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M261.0 110.5l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M262.5 110.5l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M270.2 112.3l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M271.7 112.3l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M279.4 114.1l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M280.9 114.1l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M288.6 115.9l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M290.1 115.9l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M297.8 117.8l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M299.3 117.8l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M307.0 119.6l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M308.5 119.6l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M316.2 121.4l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M317.7 121.4l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M325.4 123.3l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M326.9 123.3l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M334.6 125.1l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M336.1 125.1l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M343.8 126.9l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M345.3 126.9l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M353.0 128.8l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M354.5 128.8l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M362.2 130.6l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M363.7 130.6l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M371.4 132.4l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M372.9 132.4l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M380.6 134.2l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M382.1 134.2l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M389.8 136.1l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M391.3 136.1l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M399.0 137.9l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M400.5 137.9l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M408.2 139.7l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M409.7 139.7l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                  <path d="M417.4 141.6l79 39" stroke="#768f9b" stroke-width="1.6"/>
-                  <path d="M418.9 141.6l79 39" stroke="#d7e4e3" stroke-width="1"/>
-                </g>
-                <path d="M45 193 124 83 416 141 337 252Z" fill="url(#sheet)" stroke="#f6faf4" stroke-width="1.5"/>
-                <g clip-path="url(#nearFace)">
-                  <path d="M123.0 83.0l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M122.1 82.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M132.2 84.8l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M131.3 84.7l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="66.2" cy="177.6" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="119.2" cy="103.1" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M141.4 86.7l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M140.5 86.5l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M150.6 88.5l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M149.7 88.3l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="84.6" cy="181.3" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="137.6" cy="106.8" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M159.8 90.3l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M158.9 90.2l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M169.0 92.2l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M168.1 92.0l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="103.0" cy="184.9" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="156.0" cy="110.5" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M178.2 94.0l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M177.3 93.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M187.4 95.8l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M186.5 95.7l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="121.4" cy="188.6" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="174.4" cy="114.1" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M196.6 97.6l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M195.7 97.5l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M205.8 99.5l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M204.9 99.3l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="139.8" cy="192.3" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="192.8" cy="117.8" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M215.0 101.3l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M214.1 101.1l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M224.2 103.1l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M223.3 103.0l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="158.2" cy="195.9" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="211.2" cy="121.4" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M233.4 105.0l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M232.5 104.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M242.6 106.8l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M241.7 106.6l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="176.6" cy="199.6" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="229.6" cy="125.1" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M251.8 108.6l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M250.9 108.5l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M261.0 110.5l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M260.1 110.3l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="195.0" cy="203.2" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="248.0" cy="128.8" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M270.2 112.3l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M269.3 112.1l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M279.4 114.1l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M278.5 114.0l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="213.4" cy="206.9" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="266.4" cy="132.4" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M288.6 115.9l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M287.7 115.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M297.8 117.8l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M296.9 117.6l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="231.8" cy="210.6" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="284.8" cy="136.1" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M307.0 119.6l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M306.1 119.4l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M316.2 121.4l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M315.3 121.3l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="250.2" cy="214.2" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="303.2" cy="139.7" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M325.4 123.3l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M324.5 123.1l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M334.6 125.1l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M333.7 124.9l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="268.6" cy="217.9" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="321.6" cy="143.4" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M343.8 126.9l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M342.9 126.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M353.0 128.8l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M352.1 128.6l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="287.0" cy="221.6" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="340.0" cy="147.1" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M362.2 130.6l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M361.3 130.4l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M371.4 132.4l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M370.5 132.3l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="305.4" cy="225.2" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="358.4" cy="150.7" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M380.6 134.2l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M379.7 134.1l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M389.8 136.1l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M388.9 135.9l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="323.8" cy="228.9" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="376.8" cy="154.4" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M399.0 137.9l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M398.1 137.8l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <path d="M408.2 139.7l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M407.3 139.6l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                  <ellipse cx="342.2" cy="232.5" rx=".95" ry=".7" fill="#607680"/>
-                  <ellipse cx="395.2" cy="158.0" rx=".95" ry=".7" fill="#607680"/>
-                  <path d="M417.4 141.6l-79 111" stroke="#899da6" stroke-width="4.3"/>
-                  <path d="M416.5 141.4l-79 111" stroke="#f5f8f0" stroke-width="2.2"/>
-                </g>
-                <path d="M45 192 337 250 338 258 45 200Z" fill="#526c79" stroke="#384e5c" stroke-width="1"/>
-                <path d="M44 192 337 250 337 252 44 194Z" fill="#f2f3e8"/>
-                <path d="M47 198 335 255" fill="none" stroke="#92a5ac" stroke-width="1.7"/>
-                <path d="M337 249 416 140 418 146 341 255Z" fill="#e9e4ce" stroke="#64747a" stroke-width=".8"/>
-                <path d="M119 85 124 79 419 138 416 143Z" fill="#dfe8e4" stroke="#ecede4"/>
-                <path d="M119 85 416 144" stroke="#788d97" stroke-width="2.2"/>
-                <!-- A raised pipe boot, including the folded skirt and hollow pipe end. -->
-                <path d="M246 146 253 134 279 139 272 152Z" fill="#556d76" stroke="#e0e5db" stroke-width="1.3"/>
-                <ellipse cx="262" cy="143" rx="9" ry="4" fill="#243d48" stroke="#83999f"/>
-                <path d="M256 142 256 118Q263 114 269 119V144Q262 146 256 142Z" fill="url(#backMetal)" stroke="#657b83"/>
-                <ellipse cx="262.5" cy="118" rx="6.4" ry="2.7" fill="#344a55" stroke="#d4dfdc" stroke-width="1.4"/>
-              </g>
-              <!-- The dashed overlay is a possibility, not a literal water trajectory. -->
-              <g id="traceArt" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path id="traceBack" d="M263 97 240 148 240 178 259 215" stroke="#152e3a" stroke-opacity=".7" stroke-width="6"/>
-                <path id="traceLine" d="M263 97 240 148 240 178 259 215" stroke="#85ebff" stroke-width="3.3" stroke-dasharray="5 5"/>
-                <circle id="sourceRing" cx="263" cy="97" r="8" stroke="#a1f0ff" stroke-width="2.5"/>
-                <circle id="sourceCore" cx="263" cy="97" r="2.6" fill="#d0f9ff"/>
-              </g>
-            </svg>
-            <button class="spot" data-stain="wall" type="button" aria-label="A: stain near the outside wall" aria-pressed="false"><span>A</span></button>
-            <button class="spot example-spot" data-stain="middle" type="button" aria-label="B: stain in the middle of the ceiling" aria-pressed="false"><span>B</span></button>
-            <button class="spot" data-stain="corner" type="button" aria-label="C: stain near a ceiling corner" aria-pressed="false"><span>C</span></button>
-          </div>
-          <figcaption><span id="selection">Sample B / Mid-ceiling</span><span>Not a diagnosis</span></figcaption>
-        </figure>
-        <div class="photo-note">
-          <span class="camera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.8"/></svg></span>
-          <div aria-live="polite" aria-atomic="true">
-            <p class="kicker">Ground photo</p>
-            <h2 id="photoTitle">Pipe and roof slope</h2>
-            <p id="photoDetail">If visible from the ground, include the pipe base and nearby sheets.</p>
-          </div>
-        </div>
-        <button class="primary phone-action" data-open type="button">Build my message <svg class="action-arrow" aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15 15 3M5 3h10v10"/></svg></button>
-      </div>
-      <div class="safe"><span class="warning-symbol" aria-hidden="true">!</span><p>Never climb onto the roof. If water is near power, keep clear, switch off at the board only if dry and safe, and call a licensed electrician.</p></div>
-      <noscript><p class="fallback">This is a static example. To select a stain and build your message, enable JavaScript. No information is sent or stored.</p></noscript>
-    </section>
-    <section id="notepad" aria-labelledby="noteHeading" hidden>
-      <div class="note-wrap">
-        <button class="back" id="back" type="button">← Back to roof</button>
-        <div class="note-grid">
-          <div>
-            <p class="kicker"><span class="stripe"></span> Roofing enquiry</p>
-            <h1 id="noteHeading" tabindex="-1">Your roof note<i>.</i></h1>
-            <p class="note-lead">Fill in what you know. Leave the rest for the roofer.</p>
-            <button class="back remove-mark" type="button" id="clearSpot" hidden>Remove ceiling position from note</button>
-            <form id="details" autocomplete="off"></form>
-          </div>
-          <div class="preview">
-            <p class="kicker"><span class="stripe"></span> Message preview</p>
-            <div id="message" tabindex="0" role="region" aria-label="Your message"></div>
-            <div class="message-actions">
-              <button id="copy" class="primary" type="button">Copy message</button>
-              <a id="emailLink" class="secondary" href="mailto:">Email</a>
-              <a id="smsLink" class="secondary" href="sms:">Text</a>
-            </div>
-            <p id="feedback" role="status"></p>
-            <p class="device-note">Email and Text open your own app. Add the recipient and any photos there.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-  <footer><span>Foldfin Roofworks <i>/</i> Drip Line</span><span>This page sends and stores nothing.</span></footer>
+  <button id="mark" type="button" role="slider" aria-label="The mark on the ceiling, from the outside wall to the inside wall" aria-valuemin="0" aria-valuemax="100" aria-valuenow="51"><i aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 5v30M5 20h30M20 5l-5 5M20 5l5 5M20 35l-5-5M20 35l5-5M5 20l5-5M5 20l5 5M35 20l-5-5M35 20l-5 5"/></svg></i><span id="where">In the middle</span></button>
+  <section class="shot" aria-label="The photo to take">
+    <svg viewBox="0 0 190 140" aria-hidden="true">
+      <path d="M0 0h190v140H0z" fill="#8fa5b1"/><path d="M0 118h190v22H0z" fill="#5d7358"/>
+      <path d="M26 76h138v44H26z" fill="#e8e4d9"/><path d="M40 26h110l28 50H12z" fill="#5a6d78"/><path d="M58 28 40 75M76 28 66 75M95 28v47M114 28l10 47M132 28l18 47" stroke="#73878f" stroke-width="2.5"/><path d="M38 24h114v5H38z" fill="#38474f"/><path d="M10 75h170v6H10z" fill="#38474f"/><path d="M126 36h8v24h-8z" fill="#dfe5e6"/><path d="M122 58h16v5h-16z" fill="#38474f"/>
+      <path d="M42 90h30v18H42zM118 90h30v18h-30z" fill="#34454f"/><path d="M86 88h18v32H86z" fill="#2f5d62"/>
+      <g id="finder" transform="translate(128 62)"><path d="M-34-22v-0M-34-10v-12h12M34-10v-12H22M-34 10v12h12M34 10v12H22" fill="none" stroke="#15242e" stroke-width="7"/><path d="M-34-10v-12h12M34-10v-12H22M-34 10v12h12M34 10v12H22" fill="none" stroke="#d9f240" stroke-width="4"/></g>
+    </svg>
+    <div>
+      <p aria-live="polite"><b>From the ground,</b> photograph <span id="photo">the roof slope, with any pipe that comes through it</span>.</p>
+      <button id="open" type="button">Write my message</button>
+    </div>
+  </section>
+  <p class="safe"><b>Never climb onto the roof.</b> Water near power: keep clear, switch off at the board only if it is dry and safe, and call a licensed electrician. A mark does not show where the water gets in. Your roofer finds that.</p>
+</main>
+<dialog id="note"></dialog>
+<noscript><p class="nojs">This is the finished sample. Moving the stain and writing the message need JavaScript.</p></noscript>
+<script src="three.min.js"></script>
+<script src="kit.js"></script>
+<script src="stage.js"></script>
+<script src="model.js"></script>
+<script src="data.js"></script>
+<script src="note.js"></script>
+<script src="ceiling.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

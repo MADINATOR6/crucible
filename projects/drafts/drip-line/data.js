@@ -1,80 +1,28 @@
-// Drawing coordinates belong to this example, not to a real building.
-const LEAK_GUIDE = {
-  stains: {
-    wall: {
-      badge: "A",
-      name: "Outside wall",
-      note: "near the outside wall",
-      photo: "Frame the gutter above that wall.",
-      detail: "Include the roof edge and the wall below in one ground-level photo.",
-      source: [112, 204],
-      waypoint: [119, 188],
-      end: [126, 202]
-    },
-    middle: {
-      badge: "B",
-      name: "Mid-ceiling",
-      note: "towards the middle of the ceiling",
-      photo: "Pipe and roof slope",
-      detail: "If visible from the ground, include the pipe base and nearby sheets.",
-      source: [263, 144],
-      waypoint: [240, 178],
-      end: [259, 215]
-    },
-    corner: {
-      badge: "C",
-      name: "Far corner",
-      note: "near a ceiling corner",
-      photo: "Frame the ridge above that corner.",
-      detail: "If the ridge is visible from the ground, include both sides of the roof peak.",
-      source: [387, 137],
-      waypoint: [394, 159],
-      end: [395, 192]
-    }
-  },
-  fields: [
-    {
-      id: "room",
-      label: "Which room?",
-      missing: "room",
-      key: "Room",
-      hint: "e.g. back bedroom"
-    },
-    {
-      id: "duration",
-      label: "How long has it been there?",
-      missing: "how long",
-      key: "First noticed",
-      hint: "e.g. about two weeks ago"
-    },
-    {
-      id: "weather",
-      label: "When does it appear?",
-      missing: "when it appears",
-      key: "Pattern",
-      choices: ["Only when it rains", "During and after rain", "Present even in dry weather", "Always present", "Not sure yet"]
-    },
-    {
-      id: "roof",
-      label: "Roof material",
-      missing: "roof type",
-      key: "Roof",
-      choices: ["Metal", "Tile", "Mixed materials", "Other material", "Not sure"]
-    },
-    {
-      id: "storeys",
-      label: "Storeys",
-      missing: "storeys",
-      key: "Storeys",
-      choices: ["One", "Two", "Three or more", "Split level", "Not sure"]
-    },
-    {
-      id: "photos",
-      label: "Photos from the ground",
-      missing: "ground photos",
-      key: "Ground photos",
-      choices: ["I have a photo from the ground", "I can take one from the ground", "No safe ground-level view", "No photos available"]
-    }
+// An invented room, metres. x runs from the outside wall (left) to the inside wall (right); the roof rises the same way.
+// Nothing here says where water gets in: a place on the ceiling only chooses words and a photo to take from the ground.
+const LEAK = {
+  room: { left: -2.5, right: 2.5, back: -2.4, ceiling: 2.6 },
+  reach: { x: [-1.85, 1.85], z: [-1.75, -0.35] },     // where the mark can be dragged
+  roof: { eave: 2.78, pitch: 22 },
+  start: [0.05, -0.75],
+  places: [
+    { id: "wall", upTo: -0.6, name: "Near an outside wall", say: "near an outside wall", photo: "the gutter above that wall", frame: [48, 78] },
+    { id: "middle", upTo: 0.6, name: "In the middle", say: "in the middle", photo: "the roof slope, with any pipe that comes through it", frame: [128, 62] },
+    { id: "inside", upTo: 9, name: "Near an inside wall", say: "near an inside wall", photo: "the top line of the roof", frame: [92, 26] }
   ],
-  greeting: "Hi, could you advise on a ceiling stain or arrange a roofing visit?"
+  questions: [
+    { id: "room", kind: "text", label: "Which room?", say: "Room", miss: "room", hint: "e.g. back bedroom" },
+    { id: "since", label: "When did you first see it?", say: "First seen", miss: "since when", options: ["This week", "This month", "Longer ago"] },
+    { id: "when", label: "When does it get wet?", say: "Gets wet", miss: "when it gets wet", options: ["Only when it rains", "Also in dry weather", "It is dry now"] },
+    { id: "roof", label: "What is the roof made of?", say: "Roof", miss: "roof material", options: ["Metal", "Tiles", "I do not know"] },
+    { id: "storeys", label: "How many storeys?", say: "Storeys", miss: "storeys", options: ["One", "Two", "Three or more"] },
+    { id: "photos", label: "Photos?", say: "Photos", miss: "photos", options: ["Of the ceiling", "Of the roof, from the ground", "None yet"], kind: "many", alone: "None yet" }
+  ]
 };
+const DRIP = {
+  place: x => LEAK.places.find(p => x <= p.upTo),
+  hold: (x, z) => [Math.min(LEAK.reach.x[1], Math.max(LEAK.reach.x[0], x)), Math.min(LEAK.reach.z[1], Math.max(LEAK.reach.z[0], z))],
+  roofAt: x => LEAK.roof.eave + (x - LEAK.room.left) * Math.tan(LEAK.roof.pitch * Math.PI / 180),
+  line: x => "Place of the mark on the ceiling: " + DRIP.place(x).say
+};
+if (typeof module !== "undefined") module.exports = { LEAK, DRIP };
