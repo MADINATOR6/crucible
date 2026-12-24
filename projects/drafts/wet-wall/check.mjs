@@ -9,8 +9,10 @@ near(R.clearPatch(s).area, 2.34, 'free floor of the example, 2.6 x 0.9 m... or a
 R.shift(s, 'shower', .5);
 near(R.travel(s, 'shower').metres, .6, 'half of 2.1 - 0.9 m');
 assert.equal(R.travel(s, 'shower').way, 'towards the front');
-const far = R.defaultState();
+const far = R.defaultState(), t0 = R.defaultState();
 R.shift(far, 'basin', 0);
+R.shift(t0, 'basin', 1);
+assert(R.footprint(t0, 'basin').x + .5 <= R.footprint(t0, 'toilet').x + .03, 'the basin stays clear of the toilet');
 assert(R.FITS.every(a => R.FITS.every(b => a === b || !R.intersects(R.footprint(far, a), R.footprint(far, b)))), 'the basin stops at the shower');
 let seed = 7; const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const t = R.defaultState();

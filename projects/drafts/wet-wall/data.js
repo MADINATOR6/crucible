@@ -10,8 +10,8 @@ const BATH = {
   ],
   fittings: {
     shower: { name: "Shower", size: [0.9, 0.9], wall: "right wall", axis: "y", start: 0, low: 0, high: 1 },
-    basin: { name: "Basin", size: [0.5, 0.4], wall: "back wall", axis: "x", start: 0.68, low: 0.02, high: 1 },
-    toilet: { name: "Toilet", size: [0.65, 0.36], wall: "left wall", axis: "y", start: 0.58, low: 0.02, high: 1 }
+    basin: { name: "Basin", size: [0.5, 0.4], wall: "back wall", axis: "x", start: 0.68, low: 0, high: 0.7 },
+    toilet: { name: "Toilet", size: [0.65, 0.36], wall: "left wall", axis: "y", start: 0.58, low: 0.3, high: 1 }
   }
 };
 const FITS = Object.keys(BATH.fittings);
@@ -45,7 +45,7 @@ function fitsHere(state, key, fraction) {
 }
 function shift(state, key, target) {
   const start = state.at[key];
-  const desired = within(target, 0, 1);
+  const desired = within(target, BATH.fittings[key].low, BATH.fittings[key].high);   // the basin stays clear of the toilet, so nobody is shown a layout that cannot be used
   const steps = Math.max(1, Math.ceil(Math.abs(desired - start) / 0.015));
   for (let i = 1; i <= steps; i++) {
     const value = fixed(start + (desired - start) * i / steps);

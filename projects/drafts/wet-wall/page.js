@@ -8,7 +8,7 @@
   const name = k => BATH.fittings[k].name.toLowerCase(), far = k => travel(state, k), changed = () => FITS.filter(k => touched.has(k) && moved(state, k));
   const sentence = k => `${name(k)} about ${far(k).metres.toFixed(1)} m ${far(k).way}`;
   const sheet = noteSheet({
-    greet: 'Hi, I would like to change our bathroom. Could you tell me if a visit would help?',
+    greet: 'Hi Splayfin, I would like to change our bathroom. Could you tell me if a visit would help?',
     subject: 'Our bathroom', title: 'One message for the renovator', back: 'Back to the room',
     intro: 'Tap what you know and skip the rest.', fields: BATH.questions
   }, () => [{ line: changed().length ? 'I would like to move, tried on a sketch: ' + changed().map(sentence).join('; ') : '', miss: 'what should move' }]);
