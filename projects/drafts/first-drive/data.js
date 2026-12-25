@@ -1,0 +1,5 @@
+/* Content and map geometry; no network or storage. */
+const FD_MAP = {"wide":{"w":1180,"h":394,"lane":"M 264 98 H 350 Q 362 98 370 88 C 383 66 422 66 436 88 Q 442 98 458 98 H 650 C 718 98 726 56 798 56 H 929 Q 1007 56 1007 134 V 218 Q 1007 289 933 289 H 799 C 730 289 722 346 652 346 H 261 Q 172 346 172 263 V 180 Q 172 98 264 98 Z","marker":[[403,41],[547,153],[864,19],[901,325],[320,284]],"stops":[[390,65],[548,98],[864,56],[903,289],[320,346]],"start":[269,98]},"small":{"w":420,"h":350,"lane":"M 102 79 H 109 Q 115 79 119 73 C 127 60 150 60 158 73 Q 162 79 170 79 H 251 C 277 79 288 53 315 53 Q 367 53 367 107 V 209 Q 367 259 324 259 H 276 C 241 259 233 293 193 293 H 102 Q 42 293 42 236 V 144 Q 42 79 102 79 Z","marker":[[103,34],[211,124],[337,19],[331,293],[93,243]],"stops":[[139,58],[220,79],[321,54],[318,259],[100,293]],"start":[73,88]}};
+const FD_STOPS = ["Roundabout","Reverse park","Hill start","Merging","Night driving"];
+const FD_DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+if(typeof module !== "undefined") module.exports={FD_MAP,FD_STOPS,FD_DAYS};
