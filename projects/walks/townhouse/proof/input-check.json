@@ -1,0 +1,21 @@
+{
+  "startup": {
+    "mode": "pictures",
+    "threeLoaded": false,
+    "firstPicture": 1170,
+    "reduce": false,
+    "exampleVisible": true
+  },
+  "drag": {
+    "dragChanged": true,
+    "stillPosition": "4100,1600,8320",
+    "mode": "software3d"
+  },
+  "copy": {
+    "message": "Enquiry copied.",
+    "preview": "Wattlefold Mews \u00b7 Example townhouse enquiry\nRooms that matter: Bathroom\nNot said yet: bedrooms needed, car space, move timing, good time to talk.",
+    "box": 311,
+    "selected": false
+  },
+  "clipboardMatches": true
+}

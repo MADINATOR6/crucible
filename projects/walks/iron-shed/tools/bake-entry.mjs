@@ -1,0 +1,3 @@
+// After changing the plan, keep first paint available before deferred JavaScript.
+import fs from 'node:fs';import walk from '../walk.js';import project from '../projection.js';const dir=new URL('../',import.meta.url),p=JSON.parse(fs.readFileSync(new URL('plan.json',dir))),w=walk(p),path=new URL('index.html',dir),src=fs.readFileSync(path,'utf8');
+const still=project(p,w,'entry','first',w.route('first'));fs.writeFileSync(path,src.replace(/(<script id="plan" type="application\/json">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(p)+b).replace(/<g id="paint">[\s\S]*?<\/g>/,'<g id="paint">'+still+'</g>'))

@@ -1,0 +1,141 @@
+{
+  "checked": "2026-12-25 UTC",
+  "entry": "Local index.html, no HTTP server",
+  "actual_browser": "Qt WebEngine / Chromium 83, no WebGL2; local still fallback, not live GPU pixels",
+  "entry_viewports": [
+    {
+      "w": 360,
+      "h": 740,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 231
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 270
+    },
+    {
+      "w": 720,
+      "h": 900,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 340
+    },
+    {
+      "w": 1440,
+      "h": 900,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 769
+    },
+    {
+      "w": 1200,
+      "h": 560,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 461
+    },
+    {
+      "w": 1920,
+      "h": 940,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 809
+    },
+    {
+      "w": 844,
+      "h": 390,
+      "state": "still",
+      "mode": 0,
+      "picture": 1040,
+      "edge": [],
+      "small": [],
+      "xOverflow": false,
+      "heroH": 302
+    }
+  ],
+  "room_screens": [
+    {
+      "zone": 0,
+      "name": "Entrance",
+      "image": 1040,
+      "mode": 0
+    },
+    {
+      "zone": 1,
+      "name": "Counter",
+      "image": 1040,
+      "mode": 0
+    },
+    {
+      "zone": 2,
+      "name": "Kitchen",
+      "image": 1040,
+      "mode": 0
+    },
+    {
+      "zone": 3,
+      "name": "Footpath",
+      "image": 1040,
+      "mode": 0
+    },
+    {
+      "zone": 4,
+      "name": "Tables",
+      "image": 1040,
+      "mode": 0
+    }
+  ],
+  "decoded": {
+    "viewsVerified": 10,
+    "mode": 1,
+    "insideOutside": "8 + 4",
+    "carry": "2.0 m",
+    "externalResources": 0
+  },
+  "debug_console_page_errors": [],
+  "system_log_note": "Qt platform printed its sandboxed network-monitor, udev and locale diagnostics, unrelated to the page.",
+  "note_test": {
+    "result": "PASS: fallback, two arrangement totals, zone jump, blank/privacy, six provided fields, optional picked reference, recipient-free drafts, copy/selection, two Back stages. No mail or SMS opened."
+  },
+  "pre_js": "JavaScript disabled using QWebEngineSettings on original file: rendered entrance, initial plan and labels remained visible.",
+  "reduced_motion": "Native Qt flag did not expose the preference. Actual production app and markup were separately tested with an injected matching media query: stayed at street end during the intro window.",
+  "first_input": "A real UI click injected before the demonstration held its selected kitchen-end bay beyond the automatic reset time.",
+  "geometry": "Both modes and both heights pass the 100 mm connectivity checks. See check.mjs.",
+  "three_cpu": "Production controller and real Three 188 camera / BufferGeometry / raycasts tested; WebGL renderer and texture I/O were doubles. See verify-three.mjs.",
+  "draw_budget": "44 material / motion batches; 40,698 and 42,828 base triangles. Even a full second shadow pass remains under 88/85,656; these are conservative CPU bounds, not GPU measurements.",
+  "repository_page_checker": "Exit 3, Chrome executable not installed. No package downloaded.",
+  "untested": [
+    "GPU pixels and GPU frame timings",
+    "Physical handset/touch",
+    "Mobile Safari, external mail or SMS app launch",
+    "Register / trademark clearance or code approval"
+  ]
+}

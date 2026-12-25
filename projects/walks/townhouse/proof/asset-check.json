@@ -1,0 +1,19 @@
+{
+  "count": 27,
+  "decoded": 27,
+  "roomAndHourEndpointsPass": true,
+  "networkEntries": [],
+  "onlyLocalAppRequests": true,
+  "threeNotLoaded": true,
+  "meanAbsoluteRgbDifferenceEarlyVsLate": {
+    "living": 7.73,
+    "entry": 5.44,
+    "kitchen": 5.73,
+    "garden": 5.79,
+    "laundry": 5.62,
+    "stairs": 6.36,
+    "bed1": 6.9,
+    "bath": 5.59,
+    "bed2": 11.6
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "simulatedReducedPreference": true,
+    "clockValues": [
+      "5:00 pm"
+    ]
+  },
+  {
+    "samples": 25,
+    "firstInputClockValues": [
+      "9:15 am"
+    ]
+  }
+]
