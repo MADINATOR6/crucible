@@ -1,0 +1,122 @@
+{
+  "rooms": {
+    "living": {
+      "mode": "software3d",
+      "room": "living",
+      "eye": "4100,1600,8320",
+      "frames": "3",
+      "label": "Living room"
+    },
+    "entry": {
+      "mode": "software3d",
+      "room": "entry",
+      "eye": "3610,1600,1130",
+      "frames": "4",
+      "label": "Entry"
+    },
+    "kitchen": {
+      "mode": "software3d",
+      "room": "kitchen",
+      "eye": "3620,1600,7330",
+      "frames": "5",
+      "label": "Kitchen"
+    },
+    "garden": {
+      "mode": "software3d",
+      "room": "garden",
+      "eye": "4090,1600,13020",
+      "frames": "6",
+      "label": "Walled garden"
+    },
+    "laundry": {
+      "mode": "software3d",
+      "room": "laundry",
+      "eye": "1740,1600,1080",
+      "frames": "7",
+      "label": "Laundry"
+    },
+    "stairs": {
+      "mode": "software3d",
+      "room": "stairs",
+      "eye": "5250,1600,1420",
+      "frames": "8",
+      "label": "Stair & landing"
+    },
+    "bed1": {
+      "mode": "software3d",
+      "room": "bed1",
+      "eye": "2780,4480,3230",
+      "frames": "9",
+      "label": "Front bedroom"
+    },
+    "bath": {
+      "mode": "software3d",
+      "room": "bath",
+      "eye": "2010,4480,5560",
+      "frames": "10",
+      "label": "Bathroom"
+    },
+    "bed2": {
+      "mode": "software3d",
+      "room": "bed2",
+      "eye": "3810,4480,8920",
+      "frames": "11",
+      "label": "Garden bedroom"
+    }
+  },
+  "tests": {
+    "keyboardClimb": {
+      "eye": [
+        5306,
+        4480,
+        6062
+      ],
+      "heights": [
+        1600,
+        1780,
+        1960,
+        2140,
+        2320,
+        2500,
+        2680,
+        2860,
+        3040,
+        3220,
+        3400,
+        3580,
+        3760,
+        3940,
+        4120,
+        4300,
+        4480
+      ],
+      "passed": true
+    },
+    "sunAndRest": {
+      "sunChangesPixels": true,
+      "idleFrames": 0
+    },
+    "tapFloor": {
+      "before": "4100,1600,8320",
+      "after": "3500,1600,9200",
+      "feedback": "Walking. Tap elsewhere to change course.",
+      "changed": true
+    },
+    "enquiry": {
+      "empty": "Wattlefold Mews \u00b7 Example townhouse enquiry\nNot said yet: rooms that matter, bedrooms needed, car space, move timing, good time to talk.",
+      "partial": "Wattlefold Mews \u00b7 Example townhouse enquiry\nRooms that matter: Kitchen\nBedrooms needed: Two\nNot said yet: car space, move timing, good time to talk.",
+      "hrefs": [
+        "mailto:?subject=Townhouse%20enquiry&body=Wattlefold%20Mews%20%C2%B7%20Example%20townhouse%20enquiry%0ARooms%20that%20matter%3A%20Kitchen%0ABedrooms%20needed%3A%20Two%0ANot%20said%20yet%3A%20car%20space%2C%20move%20timing%2C%20good%20time%20to%20talk.",
+        "sms:?body=Wattlefold%20Mews%20%C2%B7%20Example%20townhouse%20enquiry%0ARooms%20that%20matter%3A%20Kitchen%0ABedrooms%20needed%3A%20Two%0ANot%20said%20yet%3A%20car%20space%2C%20move%20timing%2C%20good%20time%20to%20talk."
+      ],
+      "notSaidLines": 1
+    },
+    "backAndFull": {
+      "kept": [
+        "Kitchen",
+        "Two"
+      ],
+      "full": "Wattlefold Mews \u00b7 Example townhouse enquiry\nRooms that matter: Kitchen\nBedrooms needed: Two\nCar space: Space for one car\nMove timing: 6\u201312 months\nGood time to talk: Evening\nNot said yet: nothing."
+    }
+  }
+}

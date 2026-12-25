@@ -1,0 +1,11 @@
+Living room 92 × 100 mm steps from front porch, height 0 mm
+Entry 15 × 100 mm steps from front porch, height 0 mm
+Kitchen 77 × 100 mm steps from front porch, height 0 mm
+Walled garden 139 × 100 mm steps from front porch, height 0 mm
+Laundry 64 × 100 mm steps from front porch, height 0 mm
+Stair & landing 35 × 100 mm steps from front porch, height 0 mm
+Front bedroom 144 × 100 mm steps from front porch, height 2880 mm
+Bathroom 122 × 100 mm steps from front porch, height 2880 mm
+Garden bedroom 119 × 100 mm steps from front porch, height 2880 mm
+Conservative full scene + one shadow pass: 296256 triangles.
+8623 grid nodes; 173248 visible-geometry triangles, 29 batched material meshes. PASS.

@@ -1,0 +1,22 @@
+/* Offline CPU integration test: real bundled Three geometry, camera, raycasts and walk controller.
+   Only the canvas renderer/texture IO/DOM are stand-ins. This is NOT a WebGL frame test. */
+import fs from 'node:fs';import assert from 'node:assert/strict';import M from './model.js';import G from './geometry.js';import N from './nav.js';
+const read=f=>fs.readFileSync(new URL(f,import.meta.url),'utf8'),p=JSON.parse(read('plan.json'));
+const T=new Function(read('three.min.js')+';return THREE;')();assert.equal(T.REVISION,'188');
+let rafNext=1,rafs=new Map(),timeouts=new Map(),clock=0,draws=0,dprs=[],currentCam,currentScene,frameCalls=0,lost=0,position=[];
+function el(){let f={};return {style:{},addEventListener(n,h){(f[n]||(f[n]=[])).push(h)},fire(n,v={}){(f[n]||[]).forEach(h=>h({type:n,preventDefault(){},...v}))},focus(){}}}
+const host=Object.assign(el(),{clientWidth:960,clientHeight:640,appendChild(c){c.parentElement=this},parentElement:el()}),canvas=Object.assign(el(),{getBoundingClientRect(){return {left:0,top:0,width:960,height:640}},setPointerCapture(){}}),work={hidden:false};
+const window=el(),document={getElementById(id){return id==='canvasHost'?host:work},createElement(){return {getContext(){return {createRadialGradient(){return {addColorStop(){}}},fillRect(){}}}}}};
+const fakeRenderer=class{constructor(){this.shadowMap={};this.info={render:{calls:0,triangles:0}}}setClearColor(){}setSize(){}setPixelRatio(d){dprs.push(d)}render(s,c){s.updateMatrixWorld(true);c.updateMatrixWorld();draws++;currentCam=c;currentScene=s;let calls=0,tris=0;s.traverse(o=>{if(o.isMesh){calls++;tris+=o.geometry.index.count/3}});Object.assign(this.info.render,{calls,triangles:tris})}};
+window.THREE={...T,WebGLRenderer:fakeRenderer,TextureLoader:class{load(){return new T.Texture()}}};window.devicePixelRatio=1;
+function tick(){clock+=16;let batch=[...rafs.values()];rafs.clear();for(let f of batch){frameCalls++;f(clock)}for(const [id,[at,f]] of [...timeouts])if(at<=clock){timeouts.delete(id);f()}}function run(n){while(n--)tick()}
+new Function('window','document','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout','CafeModel','CafeGeometry','CafeNav',read('walk.js'))(window,document,f=>{let id=rafNext++;rafs.set(id,f);return id},id=>rafs.delete(id),(f,ms)=>{let id=rafNext++;timeouts.set(id,[clock+ms,f]);return id},id=>timeouts.delete(id),M,G,N);
+const g=M.build(p,0),g1=M.build(p,1);
+const api=window.createCafeWalk(canvas,{},p,g,g.zones[0],(x,z)=>position=[x,z],()=>lost++);run(20);const a=draws;run(40);assert.equal(draws,a,'redrawn at rest');assert(currentCam.fov<=65);assert.equal(currentCam.position.y,1.6);assert.equal(api.stats().triangles,40698);
+window.fire('keydown',{code:'KeyW'});run(24);window.fire('keyup',{code:'KeyW'});run(25);assert(Math.hypot(position[0]-7000,position[1]-420)>100);assert(M.can(p,g,...position));assert(dprs.some(v=>v<.8)&&dprs.at(-1)===1);
+const origYaw=currentCam.getWorldDirection(new T.Vector3());canvas.fire('pointerdown',{pointerId:3,clientX:500,clientY:250});canvas.fire('pointermove',{pointerId:3,clientX:530,clientY:160});run(1);canvas.fire('pointerup',{pointerId:3,clientX:530,clientY:160});run(15);assert(currentCam.getWorldDirection(new T.Vector3()).distanceTo(origYaw)>.1);
+const start=position.slice();let clickWorked=false;
+for(let yy of [.62,.73,.85,.48]){for(let xx of [.39,.58,.53,.69,.32]){const x=960*xx,y=640*yy;canvas.fire('pointerdown',{pointerId:4,clientX:x,clientY:y});canvas.fire('pointerup',{pointerId:4,clientX:x,clientY:y});run(160);if(Math.hypot(position[0]-start[0],position[1]-start[1])>120){clickWorked=true;break}}if(clickWorked)break}assert(clickWorked,'Floor ray did not move the visitor');
+for(const z of g1.zones){api.jump(z);run(3);assert.deepEqual(position,z.point)}api.layout(g1);run(20);assert.equal(api.stats().triangles,42828);assert(api.stats().draws<250);const stat=api.stats();run(40);assert(!api.stats().running&&api.stats().frames===stat.frames);
+api.pause(true);window.fire('keydown',{code:'KeyW'});run(10);assert.equal(draws,stat.frames);api.pause(false);run(4);canvas.fire('webglcontextlost');assert.equal(lost,1);
+console.log('PASS: actual Three '+T.REVISION+' math / BufferGeometry / Raycaster + the production walk controller under a no-GPU renderer double. Keyboard, drag, floor-click travel, all jump poses, dynamic layout, low resolution while moving, sharp rest and zero idle frames. GPU shaders and live pixels remain untested.');

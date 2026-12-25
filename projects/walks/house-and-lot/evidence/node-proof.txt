@@ -1,0 +1,11 @@
+couple reachable 100mm body cells 6243
+PASS 9 destinations, 6 open doors, 16 stair levels; model/plan agree.
+family reachable 100mm body cells 6133
+PASS 9 destinations, 6 open doors, 16 stair levels; model/plan agree.
+grandparents reachable 100mm body cells 5914
+PASS 9 destinations, 6 open doors, 16 stair levels; model/plan agree.
+couple 2 visible scene meshes; 97730 geometry triangles
+family 2 visible scene meshes; 101342 geometry triangles
+grandparents 2 visible scene meshes; 99350 geometry triangles
+PASS actual Three scene, room rays, camera eye heights, keyboard walk and idle RAF. GPU not used.
+PASS floor-hit -> legal 100mm path, drag look and one-thumb turn handlers. No GPU claim.
