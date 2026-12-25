@@ -1,0 +1,33 @@
+{
+  "node": "24.24.0",
+  "playwright": "1.62.1",
+  "testCommand": "node --test test.mjs",
+  "testSummary": {
+    "passed": 9,
+    "failed": 0,
+    "skippedLiveAcceptance": 1,
+    "elapsedMs": 560.981003,
+    "includesGenericAssetRefusalChecks": true,
+    "initialStateRegression": {
+      "before": "failed: Missing expected exception",
+      "after": "passed: omitted initial state rejected"
+    }
+  },
+  "entryCommand": "node finish.mjs fixture --out <new-directory>",
+  "exit": 3,
+  "run": {
+    "status": "no-browser",
+    "elapsedMs": 253,
+    "plannedViewports": 8,
+    "completedViewports": 0,
+    "gesturesPassed": 0,
+    "pictures": 0
+  },
+  "browserFaults": [
+    "Bundled headless Chromium executable absent.",
+    "System Chromium wrapper exists; its executable was not found."
+  ],
+  "newDependencies": 0,
+  "externalServices": 0,
+  "cashOrCreditSpend": 0
+}

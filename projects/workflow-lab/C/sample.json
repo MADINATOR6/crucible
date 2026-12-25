@@ -1,0 +1,50 @@
+{
+  "probe": "probe.mjs",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "fixtureBytes": 1048576,
+  "tasks": 249,
+  "workloads": [
+    {
+      "worktrees": 1,
+      "nestedRowVisits": 249,
+      "indexedRowVisits": 249,
+      "lookupCount": 1,
+      "totalCandidateIds": 10,
+      "identicalOrderedGroups": true,
+      "nodeMedianMs": {
+        "scan": 0.11,
+        "indexed": 0.13,
+        "samplesPerMethod": 21
+      }
+    },
+    {
+      "worktrees": 8,
+      "nestedRowVisits": 1992,
+      "indexedRowVisits": 249,
+      "lookupCount": 8,
+      "totalCandidateIds": 81,
+      "identicalOrderedGroups": true,
+      "nodeMedianMs": {
+        "scan": 0.5,
+        "indexed": 0.087,
+        "samplesPerMethod": 21
+      }
+    },
+    {
+      "worktrees": 24,
+      "nestedRowVisits": 5976,
+      "indexedRowVisits": 249,
+      "lookupCount": 24,
+      "totalCandidateIds": 229,
+      "identicalOrderedGroups": true,
+      "nodeMedianMs": {
+        "scan": 1.212,
+        "indexed": 0.069,
+        "samplesPerMethod": 21
+      }
+    }
+  ],
+  "scope": "Synthetic Node grouping only; not CCX, PowerShell, a lock test, or an end-to-end speedup."
+}

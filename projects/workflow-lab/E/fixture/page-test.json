@@ -1,0 +1,12 @@
+{
+  "scene":"#scene", "message":"#note",
+  "states":[
+    {"name":"bench","open":[],"controls":[
+      {"target":"#rail","tap":{"at":[0.75,0.5],"expect":{"target":"#level","field":"text","equals":"High light"}},"drag":{"from":[0.25,0.5],"to":[0.75,0.5],"expect":{"target":"#level","field":"text","equals":"High light"}},"key":{"press":"ArrowRight","expect":{"target":"#level","field":"text","equals":"High light"}}},
+      {"target":"#open","tap":{"expect":{"target":"#detail","field":"visible","equals":true}},"key":{"press":"Enter","expect":{"target":"#detail","field":"visible","equals":true}}}
+    ]},
+    {"name":"note","open":["#open"],"message":true,"controls":[
+      {"target":"#back","tap":{"expect":{"target":"#home","field":"visible","equals":true}},"key":{"press":"Enter","expect":{"target":"#home","field":"visible","equals":true}}}
+    ]}
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "status": "PUBLIC-MAIN PROPOSAL ONLY; not an archive patch",
+  "repository": "MADINATOR6/crucible",
+  "commit": "53507dd01dd94fa48330b218e89d6d2f32c74663",
+  "baseline_git_blobs": {
+    "AGENTS.md": "0494988d9cc15a32182719d622edd791b11a5d80",
+    "CLAUDE.md": "1c1d189156e371a8cfd378774a24e6800be3b33c",
+    "ccx/TEAM-RULES.md": "9ff2b741ed1a80747290c33e6b8909a4872309e4",
+    "LESSONS.md": "5aeacc1c6017ec4a8ea1b546929888079ab20efe",
+    "Reference/Dots draft, team polish.md": "229edc1e228c46eaf23ee176d6304c6fb2e5c02f"
+  },
+  "line_replacements": [
+    {
+      "finding": "D1",
+      "path": "ccx/TEAM-RULES.md",
+      "line": 94,
+      "replacement": "  - Historical: Claude took over after two Codex failures (`maxDispatches`: 2; `task escalate`). Current rule: if any implementer fails twice, stop and ask the user (AGENTS.md, Unattended Sessions). Usage-limit exits do not count."
+    },
+    {
+      "finding": "D2",
+      "path": "LESSONS.md",
+      "line": 25,
+      "replacement": "- 2026-12-22 [claude] [3d] For camera matching, walk-grid clearance, room lighting, exposure and shadows, see Reference/Dots draft, team polish.md (source: Caravel Street site; A real place from design pictures)"
+    },
+    {
+      "finding": "D2",
+      "path": "LESSONS.md",
+      "line": 31,
+      "replacement": null
+    },
+    {
+      "finding": "D2",
+      "path": "LESSONS.md",
+      "line": 32,
+      "replacement": null
+    },
+    {
+      "finding": "D2",
+      "path": "LESSONS.md",
+      "line": 37,
+      "replacement": null
+    },
+    {
+      "finding": "D2",
+      "path": "LESSONS.md",
+      "line": 40,
+      "replacement": null
+    },
+    {
+      "finding": "D3",
+      "path": "ccx/TEAM-RULES.md",
+      "line": 156,
+      "replacement": "External tools: AGENTS.md gives the shared summary; ccx/TOOL-RULES.md owns per-tool commands and detail. CLAUDE.md imports AGENTS.md. Do not repeat long shared lines there; keep scripts/test-external-tools.ps1 passing."
+    },
+    {
+      "finding": "D4",
+      "path": "AGENTS.md",
+      "line": 28,
+      "replacement": "- Lifting tracker and research-quote checks: see ccx/TEAM-RULES.md, Commands in full."
+    },
+    {
+      "finding": "D4",
+      "path": "AGENTS.md",
+      "line": 29,
+      "replacement": null
+    },
+    {
+      "finding": "D4",
+      "path": "CLAUDE.md",
+      "line": 5,
+      "replacement": "Playbooks: follow AGENTS.md, Playbooks. Add any new skill or playbook to Reference/Playbooks.md in the same commit."
+    }
+  ],
+  "guide_adjustments": {
+    "finding": "D2",
+    "path": "Reference/Dots draft, team polish.md",
+    "line": 118,
+    "old": "10 cm floor cells, A* between rooms",
+    "replacement": "10 cm floor cells, solids between knee and head height, A* between rooms",
+    "append_after_eof": {
+      "begin": "\n## 3D lighting notes\n\n",
+      "verbatim_LF_lines_from": "LESSONS.md",
+      "line_numbers": [
+        31,
+        32,
+        40
+      ]
+    }
+  }
+}
