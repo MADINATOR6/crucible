@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#182424">
+<title>Load the skip | Wattle Lug</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="site">
+<header class="mast">
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 50 32" width="43" height="30"><path fill="#ffca29" d="M1 4h8l6 16h5L13 4h8l7 16h5L25 4h8l7 16 3-8h7l-8 17H12z"/></svg>
+    <b>WATTLE LUG</b><span class="badge">Example</span>
+  </div>
+  <span class="region"><i></i> NSW <span>/ SKIP HIRE</span></span>
+</header>
+<main id="planner">
+  <div class="lead">
+    <div class="eyebrow"><span class="index-tag">01</span> LOAD PLANNER</div>
+    <h1>Load the skip<span>.</span></h1>
+    <p>Build your pile for a rough skip quote.</p>
+  </div>
+  <div class="bay">
+    <section class="plate" aria-label="Interactive skip cutaway">
+      <div class="plate-head"><span class="mono">YARD VIEW <b>/</b> CUTAWAY</span><span id="scene-state">Example load</span></div>
+      <div class="scene" id="drop-zone" role="img" aria-label="Example load: boxes and an armchair in a yellow steel skip">
+        <img class="apron" src="apron.webp" alt="" draggable="false">
+        <div class="world" id="world">
+          <img class="yard" src="yard.webp" alt="" draggable="false">
+          <div id="objects" aria-hidden="true">
+            <div class="piece" style="left:32%;top:55%;width:18%"><img src="boxes.webp" alt="" draggable="false"></div>
+            <div class="piece" style="left:51%;top:61%;width:22%"><img src="chair.webp" alt="" draggable="false"></div>
+          </div>
+          <img class="front" src="front.webp" alt="" draggable="false">
+        </div>
+      </div>
+      <div class="scales">
+        <div><span>Rough load</span><strong id="volume">1 m³</strong></div>
+        <div><span>Skip by space</span><strong id="capacity">2 m³</strong></div>
+        <div class="gauge" aria-hidden="true"><div id="fill-bar" style="width:50%"></div></div>
+      </div>
+    </section>
+    <section class="control">
+      <div class="subhead"><span class="eyebrow">LOADING BENCH</span><button type="button" id="undo" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20"><path d="M3 8h9a5 5 0 0 1 0 10M7 3 2 8l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg> Undo</button></div>
+      <h2>What’s going in?</h2>
+      <p class="hint" id="instruction">Tap an item or drag it into the skip.</p>
+      <div class="switch" aria-label="Material group">
+        <button type="button" data-group="Household" aria-pressed="true">Household</button>
+        <button type="button" data-group="Heavy" aria-pressed="false">Soil &amp; bricks</button>
+      </div>
+      <div class="rack">
+        <button type="button" class="item" data-id="chair" aria-label="Add one armchair, rough volume 0.6 cubic metres"><img src="chair.webp" alt="" draggable="false"><span>Armchair<small>0.6 m³</small></span><b>+</b></button>
+        <button type="button" class="item" data-id="boxes" aria-label="Add one box bundle, rough volume 0.4 cubic metres"><img src="boxes.webp" alt="" draggable="false"><span>Boxes<small>0.4 m³</small></span><b>+</b></button>
+        <button type="button" class="item" data-id="timber" aria-label="Add one offcut bundle, rough volume 0.3 cubic metres"><img src="timber.webp" alt="" draggable="false"><span>Offcuts<small>0.3 m³</small></span><b>+</b></button>
+        <button type="button" class="item" data-id="bricks" hidden aria-label="Add one brick pile, rough volume 0.25 cubic metres"><img src="bricks.webp" alt="" draggable="false"><span>Bricks<small>0.25 m³</small></span><b>+</b></button>
+        <button type="button" class="item" data-id="soil" hidden aria-label="Add one soil pile, rough volume 0.5 cubic metres"><img src="soil.webp" alt="" draggable="false"><span>Soil<small>0.5 m³</small></span><b>+</b></button>
+      </div>
+      <p class="caution" id="caution"><b>Keep out:</b> paint, batteries, gas bottles and asbestos. Ask about separate disposal.</p>
+      <button type="button" class="cta" id="read">Read my message <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="m4 19 14-14M6 5h12v12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+      <span class="privacy">Nothing is sent or stored by this page.</span>
+    </section>
+  </div>
+  <noscript><p>This is a sample load. Enable JavaScript to build your own.</p></noscript>
+</main>
+<main id="docket" hidden>
+  <div class="lead docket-head">
+    <button type="button" id="back">← Back to my skip</button>
+    <div class="eyebrow"><span class="index-tag">02</span> QUOTE ENQUIRY</div>
+    <h1>Load docket<span>.</span></h1>
+  </div>
+  <div class="docket-grid">
+    <section class="tear">
+      <div class="tear-heading"><span class="mono">WATTLE LUG <b>/</b> LOAD NOTE</span><span class="stamp">DRAFT</span></div>
+      <h2 id="note-title" tabindex="-1">Your message</h2>
+      <div id="note" class="note"></div>
+      <div class="handoffs">
+        <button class="cta" type="button" id="copy">Copy message</button>
+        <a id="mail">Email draft</a><a id="sms">Text draft</a>
+      </div>
+      <p class="small">Choose a recipient in your own app. This page sends and stores nothing.</p>
+      <p class="small" id="copy-status" role="status"></p>
+    </section>
+    <section class="fields" aria-label="Optional details">
+      <span class="eyebrow">DETAILS FOR THE OPERATOR</span>
+      <h2>Fill the gaps.</h2>
+      <p class="hint">Optional. Your message changes as you type.</p>
+      <label id="heavy-field" class="check"><input id="no-heavy" type="checkbox"> No soil, bricks or other heavy items</label>
+      <label for="ask">Anything to ask about separately?</label>
+      <input id="ask" maxlength="180" placeholder="e.g. paint tins, or none">
+      <label for="spot">Where can the skip stand?</label>
+      <input id="spot" maxlength="180" placeholder="e.g. driveway in Wyong">
+      <label for="day">Preferred day</label>
+      <input id="day" maxlength="80" placeholder="e.g. Friday, or flexible">
+      <label for="photos">Photos of the pile or access</label>
+      <select id="photos"><option value="">Not said yet</option><option value="I can provide photos">I can provide photos</option><option value="not available">Not available</option></select>
+    </section>
+  </div>
+</main>
+</div>
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
