@@ -1,29 +1,36 @@
-# Oblique Folio / Placement study
+# Oblique Folio: lay a drawing on the arm
 
-1. A prospective adult visitor tries a stencil on a phone and leaves with one editable-by-choice consultation enquiry. An owner can see its text before deciding whether to use it.
-2. You lay the drawing on the arm, and it bends with it.
-3. One transfer state (motif, longitudinal station, position around the cast, centimetres, rotation, and finish) drives its projected lines, readout and the choices the visitor actually includes.
-4. A fern is already on a side-lit plaster cast in the first HTML picture. A single scripted example gently moves the plotted mark and rests. A press, key, scroll or reduced-motion preference ends the demonstration.
-5. Bone-white plaster, a soft-black registration bed, and vermilion proofing marks; a folio wordmark and the tall italic of an atelier specimen label.
+1. **Who, and then what.** An adult thinking about a tattoo, mostly on a phone. They try where a drawing could sit and leave with one message to the tattooer. The studio's owner sees at once that nothing is booked, promised or collected.
+2. **The sentence.** You lay the drawing on the arm, and it bends with it.
+3. **The one value.** The stencil on the arm: which drawing, where along and round the arm, how many centimetres, how far turned, line or shaded. The violet lines, the measure beside the handle, the sentence "Goes in the message: ..." and the message all come from it.
+4. **The first five seconds.** 0 s: the finished picture with our fern, marked "Example". 1 s: a gloved hand slides it to the forearm and back, then turns and sizes it by the handle, with a caption headed "Example" that says what the hand does. About 9 s: it rests on the same fern. The first touch, key or wheel ends it for good. With less motion there is no show.
+5. **The world.** The flash sheet taped to the bench, the violet stencil that a tattooer lays on before any ink, the plaster cast under one hard lamp. Bone, near-black, and violet as the only colour.
 
-## Three candidate sentences
-- You change a rough idea into a line for the studio.
-- You turn an archive plate until its drawing faces you.
-- **You lay the drawing on the arm, and it bends with it.** This moves the actual object in the brief.
+## The rule for the message
 
-## Sources and scope
-- Owner's “Six trades” job 4 brief, tattoo studio section and common quality bar: original artwork choices and sample studio policy (“Adults only. Bring ID. The studio decides.”). This is the invented studio's policy, not a statement of law. No advice on health. No artist or customer is depicted.
-- [Fabi Olaya, tattoo consultation](https://www.viveolaya.com/book), read for the categories of a real enquiry: placement, approximate size, idea, reference images, first tattoo and cover-up. No prices, designs, names or policy were borrowed.
-- [BIPM, SI prefixes](https://www.bipm.org/en/measurement-units/si-prefixes), read for metric scale. The cast has an illustrative **9 image units per centimetre**, not a measurement of the user's body. Screen size and an arm's curvature affect the apparent size.
-- Web search for [“Oblique Folio” tattoo studio](https://www.google.com/search?q=%22Oblique+Folio%22+tattoo+studio) returned generic design and unrelated results; no close same-trade business appeared. Not a trademark clearance.
-- Four marks, custom folio monogram and plaster relief are original drawings/modelled surfaces for this sample. No stock imagery, real-person photo, artist portfolio or third-party runtime library.
-- Kit.js principles adapted: reduced-motion check and one cancellable demonstration. No storage, downloads, external resources, mail recipient or SMS number. Sharing opens a draft only; the visitor chooses a recipient and sends it in their own app.
+Until the visitor changes something, the drawing is our example and never goes in; the page says "Nothing yet: this is our example." From their first own change the whole stencil is theirs, and one button, "Keep this placement", takes it over. Undo back to the example takes it out again. What is missing is named once ("Not said yet: ...").
 
-## Run and verification
-- Open `index.html` directly. `node check.mjs` checks centimetres, curved projection, line/shaded differences and the never-assume message rules. To make one portable document: `node pack.mjs > placement-study.html`.
-- Opened the real entry point in Qt WebEngine/Chromium 83 and inspected the eight requested cast views and two message screenshots at their native sizes. In the complete test case the visitor explicitly selected Swallow, forearm, 7 cm, 15°, shaded; confirmed the setup; then answered first tattoo, cover-up, talk day and references. Also checked the untouched and partly answered versions.
-- Exercised a native press/drag/release from upper arm to forearm, keyboard movement, all controls used in that case, page/back focus, and the generated mail/SMS bodies. Both URI bodies exactly matched the visible note and specified no recipient. No outside application was opened.
-- Tested the one-file version inside an opaque-origin iframe with `sandbox="allow-scripts"`: artwork present, message tests passed, zero captured application errors, and zero animation frames when the reduced-motion preference was emulated. Verified the complete initial plate separately with both author scripts withheld.
-- No new Chromium binary was available (system launcher has no payload; Playwright cache empty; shared approved download was refused). The fallback emitted host locale/network-monitor warnings, not page-script errors. No WebGL is required. Physical phone touch, current Chromium, Safari, assistive technology, native mail/SMS handoff and physical dimensional fit were not verified.
-- The main visual limitation is the idealised single-pose shoulder/arm; its curved stencil is a studio placement study, not a photoreal prediction.
-- After independent phone review, added an explicit note adjacent to the early mobile/short-viewport action: "Only the details you choose go in the message." The lower action likewise states that unchosen details stay out. Re-captured and checked all ten views. The unchanged sample-omission test and complete-enquiry test passed again.
+## Sources and boundaries
+
+- "Adults only. Bring ID. The studio decides." is the invented studio's own rule from the owner's brief, not a statement of law. No health advice, no promised result, no prices.
+- The questions (first tattoo, cover-up, day to talk, references) follow what a real consultation form asks: [Fabi Olaya, consultation](https://www.viveolaya.com/book), read for an earlier version of this page. Nothing was copied.
+- The arm is an imaginary plaster cast, modelled by script (muscles as blended round cones) and rendered in Blender. Its hand, and the gloved hand of the example, are changed from the MIT licensed `generic-hand` in `@webxr-input-profiles/assets` 1.0.20 (model-licence.txt).
+- The centimetres were measured on that cast, every 1.5 cm along it (`arm` in data.js). They are not the visitor's arm, and a screen does not show life size.
+- The four drawings are made for this page in flash.js. `node make-drawings.mjs` writes the still pictures from the same data.
+- Letters: Shrikhand and Schibsted Grotesk, SIL Open Font Licence (font-licence.txt).
+- The name was searched for an earlier version without finding a tattoo studio called that; this is no trademark clearance.
+- The page sends and stores nothing. Mail and text drafts carry no recipient.
+
+## Checked on 26 December 2026
+
+- `node check.mjs`: measured arm, centimetres in every place and all four pictures, bending, limits, still pictures equal to the script's, and what may enter the message.
+- `node scripts/page-check.mjs projects/drafts/ink-place`: 0 failed, 0 to look at.
+- Packed to one file (`node pack.mjs <file outside this folder>`, about 0.7 MB) and opened in Chromium in a scripts-only sandbox with every other host blocked: eight sizes, without scripts, without fonts.
+- Played with a real mouse at four sizes, with touch and with keys: drag, handle, undo, sheets, message, answers, drafts, copy, way back, the show and its end, less motion, no frames at rest.
+- The handle and its measure at 96 placements in eight sizes: nothing overlaps.
+
+## Limits
+
+- Not tried: a real phone, Safari, Firefox, a screen reader, and whether a mail or text app opens from the drafts.
+- One arm in one pose, seen from the outer side only. The inside of the arm cannot be reached.
+- Near the elbow the skin folds more than the measure knows, so a drawing laid across it is only a rough idea.
