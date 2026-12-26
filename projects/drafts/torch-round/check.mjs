@@ -84,7 +84,9 @@ fields.forEach(([key, label, short]) => {
 assert(html.includes('data-field="other"'));
 
 // 4. No cause is named and no pest is accused.
-const words = html.replace(/<[^>]+>/g, ' ') + spots.map(s => s.sign + s.phrase + s.short).join(' ');
+// One name for a sign: the close-up, the list and the tag on the house agree.
+spots.forEach(s => assert(html.includes('<span>' + s.sign + '</span>'), 'no tag on the house says ' + s.sign));
+const words = html.replace(/<[^>]+>/g, ' ') + spots.map(s => s.sign + s.phrase).join(' ');
 assert(!/\b(termites?|rats?|mice|mouse|wasps?|possums?|borers?|cockroach\w*|infestation|diagnosis)\b/i.test(words));
 assert(html.includes('These are only signs. An inspector finds out what made them.'));
 

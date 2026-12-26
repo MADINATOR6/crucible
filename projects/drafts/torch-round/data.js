@@ -4,27 +4,27 @@
   // camera of the 3D scene, once for the wide picture and once for the tall one.
   const spots = [
     {
-      room: 'Roof space', sign: 'Chewed timber edge', short: 'Chewed edge',
+      room: 'Roof space', sign: 'Chewed timber',
       phrase: 'a chewed timber edge in the roof space',
       wide: [0.6212, 0.4393], tall: [0.5389, 0.5683]
     },
     {
-      room: 'Kitchen', sign: 'Small dark droppings', short: 'Droppings',
+      room: 'Kitchen', sign: 'Dark droppings',
       phrase: 'small dark droppings on the kitchen floor',
       wide: [0.3678, 0.7401], tall: [0.3044, 0.7149]
     },
     {
-      room: 'Wall', sign: 'Notched skirting', short: 'Notches',
+      room: 'Wall', sign: 'Notched skirting',
       phrase: 'a notched edge on the skirting near the wall',
       wide: [0.7941, 0.7180], tall: [0.7231, 0.6970]
     },
     {
-      room: 'Under the floor', sign: 'Mud-like tube', short: 'Mud tube',
+      room: 'Under the floor', sign: 'Mud-like tube',
       phrase: 'a mud-like tube on an underfloor pier',
       wide: [0.4357, 0.8531], tall: [0.4557, 0.7750]
     },
     {
-      room: 'Eave', sign: 'Papery nest', short: 'Nest',
+      room: 'Eave', sign: 'Papery nest',
       phrase: 'a papery nest beneath the eave',
       wide: [0.8345, 0.4954], tall: [0.7470, 0.5973]
     }

@@ -144,14 +144,14 @@
     example = false;
     timers.forEach(clearTimeout);
     el('stamp').hidden = true;
-    tags[0].removeAttribute('data-example');
-    tags[0].lastElementChild.textContent = spots[0].short;
+    el('turn').style.visibility = 'hidden';
     showTags();
   }
 
   function show() {
     if (!example || calm.matches || document.hidden) return;
     const later = (ms, run) => timers.push(setTimeout(run, ms));
+    el('turn').textContent = 'Example: the torch looks around by itself.';
     look(-1);
     later(120, () => shine(upright.matches ? [0.52, 0.62] : [0.60, 0.62]));
     later(620, () => shine(at(4)));
@@ -160,6 +160,7 @@
     later(3000, () => shine(upright.matches ? [0.55, 0.70] : [0.62, 0.72]));
     later(3500, () => shine(at(1)));
     later(3950, () => look(1));
+    later(4700, () => { el('turn').textContent = 'Your turn: move the torch.'; });
   }
 
   /* ---- hand and keys ---- */
