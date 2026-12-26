@@ -2,96 +2,131 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101b29">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060c17">
 <title>Torch round | Nightjoist</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#round">Skip to torch round</a>
-<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-<symbol id="mark" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-linecap="square"><path stroke-width="3.2" d="M3 19 20 6l17 13M8 21l12-9 12 9M14 23l6-5 6 5"/><path stroke-width="2.5" d="M8 28h24M12 33h16"/></g></symbol>
-<symbol id="pellets" viewBox="0 0 84 64"><g stroke="#d2a165" fill="#6e5139" stroke-width="1.4"><ellipse cx="24" cy="40" rx="10" ry="4" transform="rotate(-23 24 40)"/><ellipse cx="49" cy="47" rx="8" ry="3.6" transform="rotate(12 49 47)"/><ellipse cx="45" cy="24" rx="9" ry="3.8" transform="rotate(-36 45 24)"/><ellipse cx="65" cy="34" rx="6" ry="2.8" transform="rotate(28 65 34)"/></g><g stroke="#e3c49a" fill="none"><path d="m19 40 7-4m18-10 4-3m-3 22 8 1"/></g></symbol>
-<symbol id="timber" viewBox="0 0 84 64"><path d="m10 28 47-14 17 9-4 5-7 1-1 5-9 1-4 6-24 9-15-9z" fill="#67503a" stroke="#d2a165" stroke-width="1.5"/><path fill="none" stroke="#d2a165" d="m11 28 16 9 45-14M26 37v12m-11-17 6 4m8 5 20-7m-1-12-28 9m22-6 9-3m-20 9 26-8m-3 9 9-3"/></symbol>
-<symbol id="tube" viewBox="0 0 84 64"><path d="m28 58 5-14 8-8-1-11 9-9 2-12 8 1-4 14-8 9 1 11-9 9-4 11z" fill="#796043" stroke="#d2a165" stroke-width="1.4"/><path d="m32 52 5-12 8-5-2-10 9-11 2-7m-9 32 6-3 7-9" fill="none" stroke="#c69b69" stroke-width="2"/></symbol>
-<symbol id="nest" viewBox="0 0 84 64"><g stroke="#d2a165" fill="#6d553e" stroke-width="1.5"><path d="M42 9v9M18 31q3-16 24-16 20 1 26 14l-4 11q-24 19-43-1z"/><path d="m19 31 7 3 6-6-7-3zm8 5 7 4 7-6-7-4zm13 0 7 4 7-6-7-4zm14-2 7 3 6-6-8-3zm-16 9 7 4 7-6-7-3z"/></g></symbol>
-</defs></svg>
-<header class="mast">
-  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg><strong>Nightjoist</strong><span class="example">Example</span></div>
-  <div class="mastside"><span class="lampdot"></span><span><span class="trade">Pest inspections <i>/</i> </span>NSW</span></div>
-</header>
-<main>
-<section id="round" aria-labelledby="round-title">
-  <div class="opening">
-    <div class="sectioncode"><b></b> Home pest observation guide</div>
-    <h1 id="round-title">Torch round<span>.</span></h1>
-    <p>Shine the torch. Mark what you saw.</p>
-  </div>
-  <div class="field">
-    <div class="figurehead"><span>FIG. 01 <i>/</i> House section</span><span class="legend"><i></i> Torch point</span></div>
-    <div id="model" class="model" aria-label="Illustrated house section. Tap the numbered torch points, or use the area selector.">
-      <img class="plate" src="house.webp" width="1100" height="904" alt="A cutaway timber house at night, from the exposed roof trusses through the kitchen to the brick piers beneath the floor." draggable="false">
-      <img id="warm" class="plate lit" src="torch.webp" width="1100" height="904" alt="" draggable="false">
-      <svg id="beam" viewBox="0 0 1100 904" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="spill" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#ffca79" stop-opacity=".39"/><stop offset=".55" stop-color="#ffca79" stop-opacity=".09"/><stop offset="1" stop-color="#ffca79" stop-opacity="0"/></linearGradient><linearGradient id="knurl" x2="0" y2="1"><stop stop-color="#b0c3cc"/><stop offset=".3" stop-color="#455962"/><stop offset=".75" stop-color="#17212b"/><stop offset="1" stop-color="#70828c"/></linearGradient></defs>
-        <g id="torchBody" transform="translate(175 800) rotate(-61.3)"><path id="cone" d="M0 -6 L259 -64 L259 64 L0 6Z" fill="url(#spill)"/><g fill="url(#knurl)" stroke="#17212b" stroke-width="2"><path d="M-65-7h39l12-7h12v28h-12l-12-7h-39z"/><path stroke="#b3baba" d="M-56-7v14m5-14v14m6-14v14m6-14v14"/><path d="M-13-14h10v28h-10z"/></g><path d="M0-12q5 11 0 24" fill="#ffcd78" stroke="#ffdc9e" stroke-width="3"/></g>
-      </svg>
-      <button type="button" class="pin" data-pin="0" aria-label="Look in the roof space" aria-pressed="false" style="left:61.12%;top:40.21%">1</button>
-      <button type="button" class="pin active" data-pin="1" aria-label="Look in the kitchen" aria-pressed="true" style="left:24.29%;top:69.88%">2</button>
-      <button type="button" class="pin" data-pin="2" aria-label="Look at the wall" aria-pressed="false" style="left:78.42%;top:65.72%">3</button>
-      <button type="button" class="pin" data-pin="3" aria-label="Look under the floor" aria-pressed="false" style="left:47.56%;top:84.51%">4</button>
-      <button type="button" class="pin" data-pin="4" aria-label="Look beneath the eave" aria-pressed="false" style="left:86.57%;top:46.32%">5</button>
-    </div>
-    <div class="figurefoot"><span class="cross">⌖</span> Drag the beam or tap a point.</div>
-  </div>
-  <div class="log">
-    <div class="rulehead"><span>In the beam</span><span id="tag">Sample sign</span></div>
-    <div class="observation">
-      <div class="specimen"><svg aria-hidden="true" viewBox="0 0 84 64"><use id="spec-use" href="#pellets"/></svg></div>
-      <div class="readout" role="status" aria-atomic="true"><span id="room">02 / Kitchen</span><h2 id="sign">Small dark droppings</h2></div>
-    </div>
-    <div class="selectors"><label for="area">Look elsewhere</label><select id="area"><option value="0">1 · Roof space</option><option value="1" selected>2 · Kitchen</option><option value="2">3 · Wall</option><option value="3">4 · Underfloor</option><option value="4">5 · Eave</option></select></div>
-    <button type="button" class="keep" id="keep"><b aria-hidden="true">+</b> <span>Add this sign</span></button>
-    <div class="notebook"><span>My field notes</span><strong id="count" aria-live="polite">0 signs</strong></div>
-    <ul id="notelist" aria-label="Signs included in your message"></ul>
-    <button type="button" class="primary" id="read">Read my message <svg class="arrow" aria-hidden="true" viewBox="0 0 20 20"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
-    <p class="hint">Observations only, not a diagnosis.</p>
-  </div>
-</section>
-<section id="message" hidden aria-labelledby="msg-title">
-  <button type="button" class="back" id="back"><svg class="arrow prev" aria-hidden="true" viewBox="0 0 20 20"><path d="M18 10H3m6-6-6 6 6 6"/></svg> Back to the house</button>
-  <div class="msghead"><div class="sectioncode"><b></b> Outgoing field note</div><h1 id="msg-title" tabindex="-1">Your message<span>.</span></h1><p>Read it here, then choose how to share it.</p></div>
-  <div class="msggrid">
-    <div class="dispatch">
-      <div class="rulehead"><span>Inspection enquiry</span><svg aria-hidden="true"><use href="#mark"/></svg></div>
-      <div id="draft" tabindex="0" aria-label="Your message preview"></div>
-      <a class="detail-link" id="detail-link" href="#visit-details">Add visit details (optional) <svg class="arrow" aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></a>
-      <div class="send"><button type="button" id="copy" class="primary">Copy message</button><a id="mail" href="mailto:">Email draft</a><a id="sms" href="sms:">Text draft</a></div>
-      <p id="share-status" role="status">No recipient is filled in. You decide whether to send.</p>
-    </div>
-    <div class="details" id="visit-details" tabindex="-1">
-      <div class="rulehead"><span>Visit details</span><span>Optional</span></div>
-      <p>Leave any field blank to leave it unanswered.</p>
-      <div class="wide"><label for="other">Another sign and its location</label><textarea id="other" maxlength="250" rows="2" placeholder="What did you see, and where?"></textarea></div>
-      <div class="formrow"><label for="since">First noticed</label><input id="since" maxlength="90" placeholder="e.g. last weekend"></div>
-      <fieldset><legend>In the house</legend>
-      <div class="formrow"><label for="children">Children</label><select id="children"><option value="">Not said</option><option>Yes</option><option>No</option></select></div>
-      <div class="formrow"><label for="pets">Pets</label><select id="pets"><option value="">Not said</option><option>Yes</option><option>No</option></select></div>
-      <div class="formrow"><label for="pregnancy">Pregnancy</label><select id="pregnancy"><option value="">Not said</option><option>Yes</option><option>No</option></select></div>
-      </fieldset>
-      <fieldset><legend>For the visit</legend>
-      <div class="formrow"><label for="roof">Roof access</label><select id="roof"><option value="">Not said</option><option>Available</option><option>Not available</option><option>Unsure</option></select></div>
-      <div class="formrow"><label for="floor">Underfloor access</label><select id="floor"><option value="">Not said</option><option>Available</option><option>Not available</option><option>Unsure</option></select></div>
-      <div class="formrow"><label for="day">Preferred day</label><input id="day" maxlength="80" placeholder="Day or date"></div>
-      <div class="formrow"><label for="photos">Photos</label><select id="photos"><option value="">Not said</option><option>Can share later</option><option>No photos</option></select></div>
-      </fieldset><button type="button" id="review" class="keep">Review my message</button>
+
+<main id="house">
+  <div id="world" data-sign="1" data-open="yes">
+    <picture>
+      <source media="(max-aspect-ratio: 5/4)" srcset="house-tall-night.webp">
+      <img class="plate" src="house-night.webp" alt="A timber house at night, open like a doll's house: roof space with boxes, kitchen, sitting room, and brick piers under the floor." draggable="false">
+    </picture>
+    <picture>
+      <source media="(max-aspect-ratio: 5/4)" srcset="house-tall-torch.webp">
+      <img class="plate lit" src="house-torch.webp" alt="" draggable="false">
+    </picture>
+    <div class="cone" aria-hidden="true"></div>
+
+    <button type="button" class="pin" data-pin="0" aria-label="Shine into the roof space"></button>
+    <button type="button" class="pin" data-pin="1" aria-label="Shine on the kitchen floor"></button>
+    <button type="button" class="pin" data-pin="2" aria-label="Shine along the wall of the sitting room"></button>
+    <button type="button" class="pin" data-pin="3" aria-label="Shine under the floor"></button>
+    <button type="button" class="pin" data-pin="4" aria-label="Shine under the eave"></button>
+
+    <div class="tied" data-tag="0" data-example="yes"><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M3 3c2 12 8 9 13 15s9 9 19 8"/></svg><span>Example</span></div>
+    <div class="tied" data-tag="1" hidden><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M3 3c2 12 8 9 13 15s9 9 19 8"/></svg><span>Droppings</span></div>
+    <div class="tied" data-tag="2" hidden><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M3 3c2 12 8 9 13 15s9 9 19 8"/></svg><span>Notches</span></div>
+    <div class="tied" data-tag="3" hidden><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M3 3c2 12 8 9 13 15s9 9 19 8"/></svg><span>Mud tube</span></div>
+    <div class="tied" data-tag="4" hidden><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M3 3c2 12 8 9 13 15s9 9 19 8"/></svg><span>Nest</span></div>
+
+    <div id="lens">
+      <div class="glass">
+        <img data-close="0" src="sign-timber.webp" alt="" draggable="false">
+        <img data-close="1" src="sign-droppings.webp" alt="" draggable="false">
+        <img data-close="2" src="sign-skirting.webp" alt="" draggable="false">
+        <img data-close="3" src="sign-tube.webp" alt="" draggable="false">
+        <img data-close="4" src="sign-nest.webp" alt="" draggable="false">
+      </div>
+      <div class="label">
+        <div class="paper">
+          <p id="name">Small dark droppings</p>
+          <button type="button" id="keep">I have seen this</button>
+        </div>
+        <span class="stamp" id="stamp">Example</span>
+      </div>
     </div>
   </div>
-</section>
+
+  <img class="hand" src="torch.webp" alt="" draggable="false">
+
+  <header>
+    <p class="firm"><b>Nightjoist</b> Pest inspections in NSW</p>
+    <h1>Move the torch through the house.</h1>
+    <p class="lead">Tag what you have seen at home, and take the list to a pest inspector.</p>
+    <p class="care">These are only signs. An inspector finds out what made them.</p>
+  </header>
+
+  <button type="button" id="collect">
+    <i></i><i></i><i></i><i></i><i></i>
+    <span class="paper"><b>Collect my tags</b><span id="count">none yet</span></span>
+  </button>
+  <p id="say" class="unseen" role="status"></p>
+  <noscript><p class="noscript">The torch needs JavaScript to move. This picture is an example.</p></noscript>
 </main>
-<footer><span>Nightjoist <i>/</i> NSW</span><span>This page sends and stores nothing.</span></footer>
-<noscript><p class="noscript">This is a sample house section. Turn on JavaScript to aim the torch and prepare a message.</p></noscript>
-<script src="data.js"></script>
-<script src="app.js"></script>
+
+<section id="board" hidden aria-labelledby="board-title">
+  <div class="top">
+    <button type="button" id="back">Back to the house</button>
+    <h2 id="board-title" tabindex="-1">Your message for the inspector</h2>
+  </div>
+
+  <div class="hang">
+    <article class="tag big">
+      <i></i><i></i><i></i><i></i><i></i>
+      <div class="paper">
+        <div id="draft" tabindex="0" role="region" aria-label="Your message"></div>
+        <div class="send">
+          <button type="button" id="copy">Copy message</button>
+          <a id="mail" href="mailto:">Email draft</a>
+          <a id="sms" href="sms:">Text draft</a>
+        </div>
+        <p id="status" role="status">This page sends and stores nothing. You choose who gets it.</p>
+      </div>
+    </article>
+
+    <div class="blanks">
+      <h3>Six blank tags for the visit. Fill in what you like and skip the rest.</h3>
+      <div>
+        <div class="tag"><div class="paper">
+          <label for="since">When did you first notice it?</label>
+          <input id="since" data-field="since" maxlength="90" autocomplete="off">
+        </div></div>
+        <div class="tag"><div class="paper">
+          <p class="ask">Who lives in the house?</p>
+          <div class="row" role="group" aria-label="Children in the house"><span>Children</span><button type="button" data-field="children" data-value="Yes">Yes</button><button type="button" data-field="children" data-value="No">No</button></div>
+          <div class="row" role="group" aria-label="Pets in the house"><span>Pets</span><button type="button" data-field="pets" data-value="Yes">Yes</button><button type="button" data-field="pets" data-value="No">No</button></div>
+          <div class="row" role="group" aria-label="Pregnancy in the house"><span>Pregnancy</span><button type="button" data-field="pregnancy" data-value="Yes">Yes</button><button type="button" data-field="pregnancy" data-value="No">No</button></div>
+        </div></div>
+        <div class="tag"><div class="paper">
+          <p class="ask">Do you have photos?</p>
+          <div class="row" role="group" aria-label="Photos"><button type="button" data-field="photos" data-value="I can send some">I can send some</button><button type="button" data-field="photos" data-value="None">None</button></div>
+        </div></div>
+      </div>
+      <div>
+        <div class="tag"><div class="paper">
+          <p class="ask">Is there a way in?</p>
+          <div class="row" role="group" aria-label="Way into the roof space"><span>Roof</span><button type="button" data-field="roof" data-value="Yes">Yes</button><button type="button" data-field="roof" data-value="No">No</button><button type="button" data-field="roof" data-value="Not sure">Not sure</button></div>
+          <div class="row" role="group" aria-label="Way in under the floor"><span>Floor</span><button type="button" data-field="floor" data-value="Yes">Yes</button><button type="button" data-field="floor" data-value="No">No</button><button type="button" data-field="floor" data-value="Not sure">Not sure</button></div>
+        </div></div>
+        <div class="tag"><div class="paper">
+          <label for="day">Which day suits you?</label>
+          <input id="day" data-field="day" maxlength="80" autocomplete="off">
+        </div></div>
+        <div class="tag"><div class="paper">
+          <label for="other">Seen something else? What, and where?</label>
+          <textarea id="other" data-field="other" maxlength="250" rows="2"></textarea>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <p class="sample">A sample page. Nightjoist is an invented firm.</p>
+</section>
+
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

@@ -1,222 +1,328 @@
 (function () {
   'use strict';
-  const { spots, fields, toggle, closest, message } = window.TorchData;
+  const { spots, toggle, resting, message } = window.TorchData;
   const el = id => document.getElementById(id);
-  const model = el('model');
+  const house = el('house');
+  const board = el('board');
+  const world = el('world');
+  const lens = el('lens');
+  const keep = el('keep');
+  const collect = el('collect');
+  const draft = el('draft');
   const pins = Array.from(document.querySelectorAll('[data-pin]'));
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let active = 1;
-  let included = [];
-  let gesture = null;
-  let timer = 0;
-  let restoring = 0;
-  let guided = true;
+  const tags = Array.from(document.querySelectorAll('[data-tag]'));
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const upright = window.matchMedia('(max-aspect-ratio: 5/4)');
+
+  const answers = {};
+  let kept = [];          // the signs this visitor tagged, in their order
+  let open = 1;           // the sign in the close-up, or -1
+  let answered = -1;      // a sign just answered: it stays closed until the beam has left it
+  let example = true;     // until the first touch, key or wheel
+  let beam = at(1);       // where the light is
+  let goal = at(1);       // where it is going
   let frame = 0;
-  let beamX = spots[1].x;
-  let beamY = spots[1].y;
-  function moveBeam(x, y) {
-    beamX = x;
-    beamY = y;
-    model.style.setProperty('--x', x + '%');
-    model.style.setProperty('--y', y + '%');
-    const dx = 1100 * x / 100 - 175;
-    const dy = 904 * y / 100 - 800;
-    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    const length = Math.hypot(dx, dy) + 66;
-    el('torchBody').setAttribute('transform', 'translate(175 800) rotate(' + angle + ')');
-    el('cone').setAttribute('d', 'M0 -6 L' + length + ' -64 L' + length + ' 64 L0 6Z');
+  let last = 0;
+  let timers = [];
+
+  function layout() {
+    return upright.matches ? 'tall' : 'wide';
   }
-  function focusSpot(id, direct) {
-    active = id;
-    const spot = spots[id];
-    if (direct !== false) moveBeam(spot.x, spot.y);
-    pins.forEach((pin, i) => {
-      pin.classList.toggle('active', i === id);
-      pin.setAttribute('aria-pressed', String(i === id));
-    });
-    el('room').textContent = '0' + (id + 1) + ' / ' + spot.room;
-    el('sign').textContent = spot.sign;
-    el('spec-use').setAttribute('href', '#' + spot.glyph);
-    el('area').value = String(id);
-    const saved = included.indexOf(id) >= 0;
-    el('keep').lastElementChild.textContent = saved ? 'Remove this sign' : 'Add this sign';
-    el('keep').firstElementChild.textContent = saved ? '−' : '+';
-    el('tag').textContent = saved ? 'In my notes' : guided ? 'Sample sign' : 'Not yet added';
+
+  function at(id) {
+    return spots[id][layout()].slice();
   }
-  function sweep(id) {
-    if (!guided || document.hidden || media.matches) return;
-    const fromX = beamX;
-    const fromY = beamY;
-    const target = spots[id];
-    const start = performance.now();
-    const bounds = model.getBoundingClientRect();
-    function paint(now) {
-      if (!guided || document.hidden || media.matches) return;
-      const t = Math.min((now - start) / 470, 1);
-      const q = t * t * (3 - 2 * t);
-      const x = fromX + (target.x - fromX) * q;
-      const y = fromY + (target.y - fromY) * q;
-      const nearest = closest(x, y, bounds.width, bounds.height);
-      if (nearest !== active) focusSpot(nearest, false);
-      moveBeam(x, y);
-      if (t < 1) frame = requestAnimationFrame(paint);
-      else focusSpot(id);
+
+  /* ---- the light ---- */
+
+  function paint() {
+    world.style.setProperty('--bx', beam[0].toFixed(4));
+    world.style.setProperty('--by', beam[1].toFixed(4));
+    // The torch stands outside the picture, so it gets the same two numbers.
+    house.style.setProperty('--bx', beam[0].toFixed(4));
+    house.style.setProperty('--by', beam[1].toFixed(4));
+  }
+
+  function step(now) {
+    // A frame may carry a time from before the last call: never step backwards.
+    const seconds = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    const share = 1 - Math.exp(-13 * seconds);
+    last = now;
+    beam = beam.map((value, i) => value + (goal[i] - value) * share);
+    const arrived = Math.abs(goal[0] - beam[0]) + Math.abs(goal[1] - beam[1]) < 0.0008;
+    if (arrived) beam = goal.slice();
+    paint();
+    frame = arrived ? 0 : requestAnimationFrame(step);
+  }
+
+  function shine(point) {
+    goal = point.map(value => Math.min(1, Math.max(0, value)));
+    if (calm.matches) {
+      beam = goal.slice();
+      paint();
+      return;
     }
-    frame = requestAnimationFrame(paint);
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(step);
   }
-  function stopShow() {
-    if (!guided) return;
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    clearTimeout(restoring);
-    guided = false;
-    focusSpot(active);
-    for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
-      window.removeEventListener(type, stopShow, true);
+
+  /* ---- the close-up ---- */
+
+  function look(id) {
+    open = id;
+    if (id >= 0) {
+      world.dataset.sign = id;
+      el('name').textContent = spots[id].sign;
+      keep.textContent = kept.includes(id) ? 'Take it off' : 'I have seen this';
     }
+    world.dataset.open = id >= 0 ? 'yes' : 'no';
   }
-  function renderNotes() {
-    el('notelist').textContent = '';
-    included.forEach(id => {
-      const item = document.createElement('li');
-      item.textContent = spots[id].room + ': ' + spots[id].sign.toLowerCase();
-      el('notelist').appendChild(item);
-    });
-    el('count').textContent = included.length + (included.length === 1 ? ' sign' : ' signs');
-    pins.forEach((pin, i) => pin.classList.toggle('kept', included.indexOf(i) >= 0));
-    focusSpot(active);
+
+  // Light falls on a point of the picture; near a sign it settles on the sign.
+  function aim(x, y) {
+    const box = world.getBoundingClientRect();
+    const id = resting(x, y, box.width, box.height, layout());
+    if (id !== answered) answered = -1;
+    if (id >= 0 && id !== answered) {
+      shine(at(id));
+      if (id !== open) look(id);
+      return;
+    }
+    shine([x, y]);
+    if (open >= 0) look(-1);
   }
-  pins.forEach((pin, id) => {
-    pin.addEventListener('click', () => {
-      stopShow();
-      focusSpot(id);
-    });
-    pin.addEventListener('keydown', event => {
-      const direction = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
-      if (!direction) return;
-      event.preventDefault();
-      stopShow();
-      const next = (id + direction + pins.length) % pins.length;
-      pins[next].focus();
-      focusSpot(next);
-    });
-  });
-  el('area').addEventListener('change', () => {
-    stopShow();
-    focusSpot(Number(el('area').value));
-  });
+
   function aimAt(event) {
-    const bounds = model.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, 100 * (event.clientX - bounds.left) / bounds.width));
-    const y = Math.max(0, Math.min(100, 100 * (event.clientY - bounds.top) / bounds.height));
-    const id = closest(x, y, bounds.width, bounds.height);
-    if (id !== active) focusSpot(id, false);
-    moveBeam(x, y);
+    const box = world.getBoundingClientRect();
+    aim((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
   }
-  model.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || gesture !== null) return;
-    stopShow();
-    gesture = { id: event.pointerId, button: event.target.closest('.pin'), x: event.clientX, y: event.clientY, moved: false };
-    if (!gesture.button) {
-      model.setPointerCapture(event.pointerId);
-      aimAt(event);
-    }
-  });
-  model.addEventListener('pointermove', event => {
-    if (!gesture || event.pointerId !== gesture.id) return;
-    if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) {
-      gesture.moved = true;
-      if (!model.hasPointerCapture(event.pointerId)) model.setPointerCapture(event.pointerId);
-      aimAt(event);
-    }
-  });
-  model.addEventListener('pointerup', event => {
-    if (!gesture || event.pointerId !== gesture.id) return;
-    if (gesture.moved || !gesture.button) focusSpot(active);
-    gesture = null;
-  });
-  model.addEventListener('pointercancel', () => {
-    gesture = null;
-    focusSpot(active);
-  });
-  el('keep').addEventListener('click', () => {
-    stopShow();
-    included = toggle(included, active);
-    renderNotes();
-  });
-  function draft() {
-    const answers = { other: el('other').value };
-    fields.forEach(([key]) => { answers[key] = el(key).value; });
-    const body = message(included, answers);
-    el('draft').textContent = body;
-    el('mail').setAttribute('href', 'mailto:?subject=Home%20pest%20inspection%20enquiry&body=' + encodeURIComponent(body));
-    el('sms').setAttribute('href', 'sms:?body=' + encodeURIComponent(body));
-    return body;
+
+  function visit(id) {
+    answered = -1;
+    shine(at(id));
+    look(id);
   }
-  el('read').addEventListener('click', () => {
-    stopShow();
-    draft();
-    el('round').hidden = true;
-    el('message').hidden = false;
-    el('msg-title').focus({ preventScroll: true });
+
+  /* ---- the tags ---- */
+
+  function showTags() {
+    tags.forEach((tag, id) => {
+      const on = kept.includes(id);
+      tag.hidden = !on;
+      world.style.setProperty('--k' + id, on ? 'calc(var(--beam) * .62)' : '0px');
+      pins[id].setAttribute('aria-pressed', String(on));
+    });
+    const many = kept.length;
+    const words = many ? many + (many === 1 ? ' tag' : ' tags') : 'none yet';
+    el('count').textContent = words;
+    collect.dataset.count = many;
+    document.querySelector('.big').dataset.count = many;
+  }
+
+  function answer() {
+    const id = open;
+    if (id < 0) return;
+    kept = toggle(kept, id);
+    const on = kept.includes(id);
+    showTags();
+    if (on && !calm.matches) tags[id].animate(
+      [{ transform: 'rotate(-26deg)' }, { transform: 'rotate(15deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'none' }],
+      { duration: 900, delay: 90, fill: 'backwards', easing: 'ease-in-out' }
+    );
+    el('say').textContent = (on ? 'Tagged: ' : 'Taken off: ') + spots[id].phrase + '. ' + el('count').textContent + '.';
+    const hadFocus = document.activeElement === keep;
+    answered = id;
+    look(-1);
+    if (hadFocus) pins[id].focus({ preventScroll: true });
+  }
+
+  /* ---- the example, once ---- */
+
+  function begin() {
+    if (!example) return;
+    example = false;
+    timers.forEach(clearTimeout);
+    el('stamp').hidden = true;
+    tags[0].removeAttribute('data-example');
+    tags[0].lastElementChild.textContent = spots[0].short;
+    showTags();
+  }
+
+  function show() {
+    if (!example || calm.matches || document.hidden) return;
+    const later = (ms, run) => timers.push(setTimeout(run, ms));
+    look(-1);
+    later(120, () => shine(upright.matches ? [0.52, 0.62] : [0.60, 0.62]));
+    later(620, () => shine(at(4)));
+    later(1050, () => look(4));
+    later(2900, () => look(-1));
+    later(3000, () => shine(upright.matches ? [0.55, 0.70] : [0.62, 0.72]));
+    later(3500, () => shine(at(1)));
+    later(3950, () => look(1));
+  }
+
+  /* ---- hand and keys ---- */
+
+  let finger = false;
+  house.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' && !finger) return;
+    if (event.pointerType === 'mouse' && !event.movementX && !event.movementY) return;
+    begin();
+    if (event.target.closest('#lens') || event.target.closest('#collect')) return;
+    aimAt(event);
+  });
+  house.addEventListener('pointerdown', event => {
+    begin();
+    if (event.target.closest('#lens') || event.target.closest('#collect')) return;
+    finger = true;
+    // A second tap on a place that was just answered opens it again.
+    answered = -1;
+    aimAt(event);
+    const tag = event.target.closest('[data-tag]');
+    if (tag && open < 0) visit(Number(tag.dataset.tag));
+  });
+  window.addEventListener('pointerup', () => { finger = false; });
+  window.addEventListener('pointercancel', () => { finger = false; });
+  window.addEventListener('wheel', begin, { passive: true });
+  document.addEventListener('dragstart', event => event.preventDefault());
+
+  pins.forEach((pin, id) => {
+    pin.addEventListener('focus', () => {
+      if (!pin.matches(':focus-visible') || id === answered) return;
+      begin();
+      visit(id);
+    });
+    pin.addEventListener('click', event => {
+      if (event.detail) return;   // a finger or mouse: pointerdown has answered already
+      begin();
+      visit(id);
+      keep.focus({ preventScroll: true });
+    });
+  });
+  keep.addEventListener('click', () => {
+    begin();
+    answer();
+  });
+
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  document.addEventListener('keydown', event => {
+    if (house.hidden) return;
+    begin();
+    if (event.key === 'Escape' && open >= 0) {
+      const id = open;
+      answered = id;
+      look(-1);
+      if (lens.contains(document.activeElement)) pins[id].focus({ preventScroll: true });
+    }
+    const way = arrows[event.key];
+    if (!way) return;
+    event.preventDefault();
+    const box = world.getBoundingClientRect();
+    const stride = box.height * 0.045;
+    const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+    // The light stays on the screen, also where the picture is cut off.
+    const x = clamp(goal[0] * box.width + way[0] * stride, -box.left, window.innerWidth - box.left);
+    const y = clamp(goal[1] * box.height + way[1] * stride, -box.top, window.innerHeight - box.top);
+    // From a sign, one stride must lead out of its reach.
+    if (open >= 0) {
+      const id = open;
+      answered = id;
+      look(-1);
+      if (lens.contains(document.activeElement)) pins[id].focus({ preventScroll: true });
+      shine([x / box.width, y / box.height]);
+      return;
+    }
+    aim(x / box.width, y / box.height);
+  });
+
+  // The two pictures have their signs in different places.
+  upright.addEventListener('change', () => {
+    goal = open >= 0 ? at(open) : [0.5, 0.6];
+    beam = goal.slice();
+    paint();
+  });
+
+  /* ---- the message ---- */
+
+  function write() {
+    const text = message(kept, answers);
+    draft.textContent = text;
+    const body = encodeURIComponent(text);
+    el('mail').href = 'mailto:?subject=' + encodeURIComponent('Pest inspection') + '&body=' + body;
+    el('sms').href = 'sms:?&body=' + body;
+  }
+
+  function status(text) {
+    el('status').textContent = text;
+  }
+
+  const home = 'This page sends and stores nothing. You choose who gets it.';
+
+  collect.addEventListener('click', () => {
+    begin();
+    write();
+    status(home);
+    house.hidden = true;
+    board.hidden = false;
     window.scrollTo(0, 0);
+    el('board-title').focus({ preventScroll: true });
   });
   el('back').addEventListener('click', () => {
-    el('message').hidden = true;
-    el('round').hidden = false;
-    el('read').focus();
+    board.hidden = true;
+    house.hidden = false;
+    look(-1);
+    window.scrollTo(0, 0);
+    collect.focus({ preventScroll: true });
   });
-  el('detail-link').addEventListener('click', event => {
-    event.preventDefault();
-    el('visit-details').focus();
-    el('visit-details').scrollIntoView({ block: 'start' });
+
+  board.addEventListener('input', event => {
+    const key = event.target.dataset.field;
+    if (!key) return;
+    answers[key] = event.target.value;
+    write();
+    status(home);
   });
-  el('review').addEventListener('click', () => el('draft').focus());
-  [el('other')].concat(fields.map(([key]) => el(key))).forEach(input => {
-    input.addEventListener('input', draft);
-    input.addEventListener('change', draft);
+  board.addEventListener('click', event => {
+    const button = event.target.closest('button[data-field]');
+    if (!button) return;
+    const { field, value } = button.dataset;
+    // A second press takes the answer back.
+    answers[field] = answers[field] === value ? '' : value;
+    board.querySelectorAll('button[data-field="' + field + '"]').forEach(other => {
+      other.setAttribute('aria-pressed', String(answers[field] === other.dataset.value));
+    });
+    write();
+    status(home);
   });
-  function selectDraft() {
+
+  function select() {
     const range = document.createRange();
-    range.selectNodeContents(el('draft'));
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
+    range.selectNodeContents(draft);
+    const chosen = window.getSelection();
+    chosen.removeAllRanges();
+    chosen.addRange(range);
   }
+
   el('copy').addEventListener('click', async () => {
-    const body = draft();
     try {
-      if (!navigator.clipboard) throw new Error('Use selection');
-      await navigator.clipboard.writeText(body);
-      el('share-status').textContent = 'Message copied. Paste it into an enquiry when ready.';
-    } catch (_) {
-      selectDraft();
-      let copied = false;
-      try { copied = document.execCommand('copy'); } catch (_) {}
-      el('share-status').textContent = copied ? 'Message copied. Paste it into an enquiry when ready.' : 'Message selected. Use your device’s Copy command.';
+      await navigator.clipboard.writeText(draft.textContent);
+      status('Copied. Paste it wherever you write to your inspector.');
+      return;
+    } catch (refused) {
+      select();
     }
+    let done = false;
+    try {
+      done = document.execCommand('copy');
+    } catch (refused) {
+      done = false;
+    }
+    if (done) status('Copied. Paste it wherever you write to your inspector.');
+    else status('Copying is blocked here. The message is selected: press Ctrl+C, or hold it and choose Copy.');
   });
-  // One short demonstration, never recorded as an observation. No idle frame loop.
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
-    window.addEventListener(type, stopShow, { capture: true, passive: true });
-  }
-  if (!media.matches) {
-    timer = setTimeout(() => sweep(0), 670);
-    restoring = setTimeout(() => sweep(1), 1740);
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden || !guided) return;
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    clearTimeout(restoring);
-    focusSpot(1);
-  });
-  media.addListener(() => {
-    if (!media.matches) return;
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    clearTimeout(restoring);
-    if (guided) focusSpot(1);
-  });
-  focusSpot(1);
+
+  board.querySelectorAll('button[data-field]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+  pins.forEach(pin => pin.setAttribute('aria-pressed', 'false'));
+  setTimeout(show, 1000);
 })();
