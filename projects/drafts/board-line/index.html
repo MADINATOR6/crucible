@@ -24,7 +24,7 @@
   <div class="words">
     <h1 id="say">Pull the edge of this foam blank until it is your board.</h1>
     <p>Then take the measurements to the shaper.</p>
-    <noscript><p>Shaping the blank needs JavaScript.</p></noscript>
+    <noscript><p>Switch on JavaScript to pull the blank.</p></noscript>
   </div>
 
   <div id="board" class="board">
@@ -35,15 +35,17 @@
     <canvas id="foam" aria-hidden="true"></canvas>
 
     <div class="pencil sizes" id="sizes">
-      <span class="one"><i class="example" id="example">example</i><b id="pLength">6' 0"</b> <s>x</s> <b id="pWidth">20"</b> <s>x</s> <b id="pThick">2 1/2"</b></span>
+      <span class="one"><i class="example" id="example">our example</i><b id="pLength">6' 0"</b> <s>x</s> <b id="pWidth">20"</b> <s>x</s> <b id="pThick">2 1/2"</b></span>
       <span class="two"><span id="cLength">182.9</span> <s>x</s> <span id="cWidth">50.8</span> <s>x</s> <span><span id="cThick">6.4</span> cm<em>,</em></span> <span class="vol">about <span id="pLitres">33</span> litres</span></span>
     </div>
     <div class="pencil maker"><span><b>Shoal</b> <b>Vernier</b></span> <span class="what">custom surfboards, NSW</span></div>
     <span class="pencil station" style="--x:24;--y:6"><i>nose</i> <b id="sNose">12"</b></span>
     <span class="pencil station" style="--x:-24;--y:7.25"><i>tail</i> <b id="sTail">14 1/2"</b></span>
 
+    <span class="pencil station only" style="--x:0;--y:10"><i id="sWidth">width</i></span>
+
     <button type="button" class="grip side" id="gTail" data-key="tailWidth" role="slider" aria-label="Tail width" aria-valuemin="12" aria-valuemax="17.25" aria-valuenow="14.5" aria-valuetext="14 1/2 inches, 36.8 cm" style="--x:-24;--y:7.25"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C11 16 13 28 12 39M5 13C8 11 11 8 12 4C14 8 16 11 20 13M5 31C8 33 11 36 12 40C14 36 17 33 20 30"/></svg><span>tail</span></button>
-    <button type="button" class="grip side" id="gWidth" data-key="width" role="slider" aria-label="Width" aria-valuemin="18" aria-valuemax="23" aria-valuenow="20" aria-valuetext="20 inches, 50.8 cm" style="--x:0;--y:10"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C13 16 11 28 12 39M4 13C8 11 11 8 12 4C14 8 16 11 19 13M5 30C8 33 11 36 12 40C14 36 17 33 20 31"/></svg><span>width</span></button>
+    <button type="button" class="grip side" id="gWidth" data-key="width" role="slider" aria-label="Width" aria-valuemin="18" aria-valuemax="23" aria-valuenow="20" aria-valuetext="20 inches, 50.8 cm" style="--x:0;--y:10"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C13 16 11 28 12 39M4 13C8 11 11 8 12 4C14 8 16 11 19 13M5 30C8 33 11 36 12 40C14 36 17 33 20 31"/></svg><span>width</span><svg class="hand-show" viewBox="0 0 40 46" aria-hidden="true"><path d="M13 44C8 37 4 31 3 27C3 23 7 23 9 26L13 31V6C13 1 20 1 20 6V21C21 17 27 18 27 22C28 19 33 20 33 24C34 22 38 23 38 27V35C38 39 36 42 34 44Z"/></svg></button>
     <button type="button" class="grip side" id="gNose" data-key="noseWidth" role="slider" aria-label="Nose width" aria-valuemin="9.5" aria-valuemax="17" aria-valuenow="12" aria-valuetext="12 inches, 30.5 cm" style="--x:24;--y:6"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C11 16 13 28 12 39M5 12C8 11 11 8 12 4C14 8 16 11 20 14M4 31C8 33 11 36 12 40C14 36 17 33 19 31"/></svg><span>nose</span></button>
     <button type="button" class="grip end" id="gLength" data-key="length" role="slider" aria-label="Length" aria-valuemin="62" aria-valuemax="78" aria-valuenow="72" aria-valuetext="6 foot 0 inches, 182.9 cm" style="--x:36;--y:0"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C13 16 11 28 12 39M4 13C8 11 11 8 12 4C14 8 16 11 19 13M5 30C8 33 11 36 12 40C14 36 17 33 20 31"/></svg><span>length</span></button>
   </div>

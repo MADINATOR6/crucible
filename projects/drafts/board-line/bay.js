@@ -95,6 +95,7 @@
     place(get('gTail'), 12 - half, now.tailWidth / 2);
     place(get('sNose').parentNode, half - 12, now.noseWidth / 2);
     place(get('sTail').parentNode, 12 - half, now.tailWidth / 2);
+    place(get('sWidth').parentNode, data.widePoint(now), now.width / 2);
 
     // The mark on the tape slides from the first outline to the last.
     const at = data.steepness(now) * 2;
@@ -334,18 +335,25 @@
   /* ---- It shows itself once ---- */
 
   let timers = [];
+  /* While it pulls itself, a hand is on the edge and the pencil says so. */
+  function label(on) {
+    get('gWidth').classList.toggle('shown', on);
+    put('example', on ? 'our example, pulling the width' : 'our example');
+  }
   function stopShow() {
     timers.forEach(clearTimeout);
     timers = [];
     grips.forEach(g => g.classList.remove('held'));
     if (!showing) return;
     showing = false;
+    label(false);
     target = pick(example);
     go();
   }
   function show() {
     if (chosen || hold || document.hidden || !get('order').hidden) return;
     showing = true;
+    label(true);
     get('gWidth').classList.add('held');
     target.width = 22;
     feel = [4.6, 0.9];
@@ -356,6 +364,7 @@
     }, 1150));
     timers.push(setTimeout(() => {
       showing = false;
+      label(false);
       get('gWidth').classList.remove('held');
     }, 2300));
   }
