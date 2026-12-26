@@ -283,6 +283,16 @@
     say(title, text);
   }
 
+  // How many of each thing are in: some lie hidden under others.
+  function count() {
+    for (const item of m.items) {
+      const n = load.filter(p => p.id === item.id).length;
+      const thing = thingFor(item.id);
+      if (n) thing.dataset.in = n + ' in';
+      else delete thing.dataset.in;
+    }
+  }
+
   // ---------- changing the load ----------
   function change(next, head, from) {
     finishFlights();
@@ -305,6 +315,7 @@
       paint(true);
     }
     el('undo').disabled = !past.length;
+    count();
     sayLoad(head, before);
   }
   function add(id, from) {
