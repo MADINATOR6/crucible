@@ -357,6 +357,7 @@ h1 {
   transform: translateX(-50%);
   white-space: nowrap;
   line-height: 22px;
+  text-shadow: 0 0 5px #d9cfb9, 0 0 8px #d9cfb9;
 }
 .chair { --g: .09; --l: -.841; --b: -.573; --t: 1.131; --w: 2.544; --u: -3.3; --v: -.95; }
 .boxes { --g: .02; --l: -.797; --b: -.539; --t: .91; --w: 2.169; --u: -1.7; --v: -1.3; }
@@ -365,11 +366,22 @@ h1 {
 .soil { --g: -.06; --l: -.761; --b: -.549; --t: .92; --w: 2.097; --u: 3.35; --v: -1.1; }
 
 .say {
+  isolation: isolate;
   position: absolute;
   left: 36px;
   top: calc(var(--oy) - 1.36 * var(--m));
   width: calc(var(--ox) - 2.0 * var(--m) - 36px);
   max-width: 19rem;
+}
+/* Swept concrete: no leaves behind the words. */
+.say::before {
+  content: "";
+  position: absolute;
+  inset: -6px -14px -4px -20px;
+  z-index: -1;
+  background: #d3c9b3;
+  opacity: .88;
+  filter: blur(12px);
 }
 .say p {
   margin: 0;
@@ -603,6 +615,8 @@ h1 {
 
 /* ---------- low and wide: a phone held sideways, a short window ---------- */
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  /* Here the words stand on the house wall. */
+  .say::before { display: none; }
   .yard {
     --m: max(min(100vw / 10.2, var(--full) / 4.7), 100vw / 12.9);
     --ox: calc(2.45 * var(--m));
@@ -859,7 +873,7 @@ h1 {
   }
   .chair { --u: -2.1; --v: -.95; }
   .chair span {
-    left: calc(50% + 66px);
+    left: calc(50% + 8px);
   }
   .boxes { --u: -.45; --v: -1.35; }
   .bricks { --u: 2.15; --v: -1.5; }

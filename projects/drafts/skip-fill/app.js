@@ -275,7 +275,7 @@
       if (load.some(isHeavy)) {
         text = 'Bricks and soil are heavy. Ask if they need their own skip.';
       } else if (load.length === 1) {
-        text += ' The dashed line shows it lying level.';
+        text += ' The dashed line shows how full that is.';
       } else if (load.length === 2) {
         text += ' Tap a thing in the skip to take it out.';
       }
