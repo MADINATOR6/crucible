@@ -3,98 +3,147 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#113e3c">
-<title>Morning Spoke Refill · Water at your gate</title>
+<meta name="theme-color" content="#cf6a51">
+<meta name="description" content="Put your empty water bottles at the gate and leave with a written order for the refilling station. A sample page with an invented firm.">
+<title>Morning Spoke Refill, water refilling station in Cebu</title>
 <link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
 </head>
 <body>
-<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <symbol id="spoke" viewBox="0 0 48 48"><path d="M24 2C21 8 8 19 8 29a16 16 0 0 0 32 0C40 19 27 8 24 2Z" fill="none" stroke="currentColor" stroke-width="3.6"/><circle cx="24" cy="29" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M24 18v22m-10-11h20m-17.1-7.1 14.2 14.2M17 36l14-14" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="24" cy="29" r="2.7" fill="currentColor"/></symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-</svg>
-<header class="mast">
-  <div class="mast-inner">
-    <div class="brand"><svg aria-hidden="true"><use href="#spoke"/></svg><span>Morning Spoke <span class="name-end">Refill</span></span><b class="example">Example</b></div>
-    <span class="location"><i></i>Cebu<span class="country">, Philippines</span></span>
+
+<main id="scene" class="scene" aria-labelledby="name">
+
+  <div class="world">
+    <picture class="street">
+      <source media="(max-aspect-ratio: 9/10)" srcset="street-tall.webp">
+      <img src="street-wide.webp" alt="A coral wall on a wet street in the early sun. A green steel gate stands half open, with hibiscus in old tins beside it.">
+    </picture>
   </div>
-</header>
-<main>
-  <section id="build" aria-labelledby="heading">
-    <div class="heading">
-      <div><div class="eyebrow"><i></i> Neighbourhood water round</div><h1 id="heading">Water at your gate<span>.</span></h1></div>
-      <p><b lang="ceb">Maayong buntag!</b> Good morning. <br>Plan a stop on the next water round.</p>
-    </div>
-    <div class="workbench">
-      <figure id="scene" aria-label="Morning street. Add a container to bring the cycle to your stop.">
-        <div class="scene-pic" id="picture">
-          <div class="artboard">
-          <img class="backdrop" src="backdrop.webp" alt="Sunlit pink and aqua walls, a metal gate and hibiscus in tins on a Cebu street." draggable="false">
-          <div class="bike" id="bike"><img src="tricycle.webp" alt="A yellow three-wheel cargo cycle loaded with ribbed blue water jugs." draggable="false"></div>
-          <div id="landing" aria-hidden="true"><img class="bottle r0" src="round-swap.webp" alt=""></div>
-          </div>
-        </div>
-        <figcaption><span><i></i><strong id="frame-label">Street example</strong></span><span id="scene-caption">1 round empty at the gate</span></figcaption>
-      </figure>
-      <section class="order" aria-labelledby="load-heading">
-        <div class="order-top"><span class="eyebrow">Load sheet</span><span class="count-dot" id="load-total">Your load: 0</span></div>
-        <h2 id="load-heading">Set out your gallons.</h2>
-        <div class="modes" role="group" aria-label="Add containers as">
-          <button type="button" aria-pressed="true" data-mode="swap">Swap empties</button><button type="button" aria-pressed="false" data-mode="new">Get new ones</button>
-        </div>
-        <p class="instruction">Tap + or drag a bottle to the street.</p>
-        <div class="bottle-row">
-          <button class="bottle-handle" data-bottle="round" type="button" aria-label="Add one round five-gallon container. Or drag to the street."><img src="round.webp" alt="" draggable="false"><span>Round <small>5 gal</small></span></button>
-          <div class="step"><button type="button" data-minus="round" aria-label="Remove one round container" disabled>−</button><output id="round-count" aria-label="Round quantity">0</output><button type="button" data-plus="round" aria-label="Add one round container">+</button></div>
-        </div>
-        <div class="bottle-row">
-          <button class="bottle-handle" data-bottle="slim" type="button" aria-label="Add one slim five-gallon container. Or drag to the street."><img src="slim.webp" alt="" draggable="false"><span>Slim <small>5 gal</small></span></button>
-          <div class="step"><button type="button" data-minus="slim" aria-label="Remove one slim container" disabled>−</button><output id="slim-count" aria-label="Slim quantity">0</output><button type="button" data-plus="slim" aria-label="Add one slim container">+</button></div>
-        </div>
-        <button type="button" id="read" class="primary">Read my message <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-        <a href="#delivery" id="details-link" class="details-link">Add delivery details <span aria-hidden="true">↓</span></a>
-      </section>
-    </div>
-    <noscript><p>The street is a visual example. Enable JavaScript locally to build your request. Nothing was sent.</p></noscript>
-    <section class="delivery" id="delivery" aria-labelledby="detail-heading">
-      <div class="delivery-copy">
-        <div class="eyebrow"><i></i> Stop instructions</div>
-        <h2 id="detail-heading">Where should <br>the cycle stop?</h2>
-        <p>Only add what you want the station to know. A preferred day is a request, not a booking.</p>
-        <p id="route-summary" hidden></p><span class="privacy">Nothing is sent or stored by this page.</span>
-      </div>
-      <div class="inputs">
-        <label>Street <input id="street" type="text" maxlength="140" placeholder="Your street" autocomplete="off"></label>
-        <label>Nearby landmark <input id="landmark" type="text" maxlength="140" placeholder="What should the rider look for?" autocomplete="off"></label>
-        <label>Handover <select id="drop"><option value="">Not chosen</option><option>At the gate</option><option>Upstairs</option></select></label>
-        <label>Who to look for <input id="person" type="text" maxlength="100" placeholder="Name or description" autocomplete="off"></label>
-        <label>Preferred day <select id="day"><option value="">Not chosen</option></select></label>
-        <label>Preferred time <input id="time" type="text" maxlength="90" placeholder="e.g. before noon" autocomplete="off"></label>
-        <label>How often <select id="repeat"><option value="">Not chosen</option><option>Once</option><option>Every week</option></select></label>
-        <button type="button" class="primary" id="read-bottom">Read my message <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-      </div>
-    </section>
-  </section>
-  <section id="preview" hidden aria-labelledby="message-heading">
-    <button type="button" id="back" class="back">← Back to my stop</button>
-    <div class="preview-grid">
-      <div class="dispatch-intro"><div class="eyebrow"><i></i> Outgoing · unsent</div><h1 id="message-heading" tabindex="-1">Your delivery <br>message<span>.</span></h1><p>Check the note before you share it with your chosen station.</p>
-        <div class="route-line" aria-hidden="true"><svg><use href="#spoke"/></svg><span></span><b></b></div>
-      </div>
-      <article class="slip" aria-label="Delivery request">
-        <div class="slip-head"><div><span>Morning Spoke Refill</span><b>Delivery request</b></div><svg aria-hidden="true"><use href="#spoke"/></svg></div>
-        <div class="slip-body"><p id="message" tabindex="0"></p></div>
-        <div class="slip-foot">Private draft <span>Not sent</span></div>
-      </article>
-      <div class="share">
-        <button type="button" id="copy" class="primary">Copy message <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-        <div class="share-links"><a href="mailto:" id="mail">Email draft</a><a href="sms:" id="sms">Text draft</a></div>
-        <p id="share-note" role="status">Nothing is sent or stored here. Email and text open your app for you to choose a recipient.</p>
+
+  <!-- the sign painted on the wall -->
+  <header class="sign">
+    <h1 id="name">Morning <span>Spoke Refill</span></h1>
+    <p class="trade">Water refilling station, Cebu</p>
+    <p class="line">Put your empty bottles at the gate. Leave with a written order to send to the station.</p>
+  </header>
+
+  <div class="world">
+
+    <!-- inside the gate: the household's own empties -->
+    <p class="inside" id="inside"><b>Swap your empties</b> <span>Tap one to put it out</span></p>
+    <button type="button" class="source door" id="swap-round" data-method="swap" data-type="round" style="--x:.40" aria-label="Put one round empty out at the kerb">
+      <img class="shade" src="round-empty-shade.webp" alt="">
+      <img class="body" src="round-empty.webp" alt="">
+      <span class="tag">+ Round</span>
+    </button>
+    <button type="button" class="source door" id="swap-slim" data-method="swap" data-type="slim" style="--x:1.06" aria-label="Put one slim empty out at the kerb">
+      <img class="shade" src="slim-empty-shade.webp" alt="">
+      <img class="body" src="slim-empty.webp" alt="">
+      <span class="tag">+ Slim</span>
+    </button>
+
+    <!-- the order slip, tucked behind the top bar of the closed leaf -->
+    <button type="button" class="slip" id="open">
+      <span class="stamp"><b id="count">0</b><i id="count-word">bottles</i></span>
+      <strong>Read my order</strong>
+      <em id="slip-example" hidden>Example</em>
+    </button>
+    <div class="bar" aria-hidden="true"></div>
+
+    <!-- bottles that stand out at the kerb are drawn here -->
+    <div class="kerb" id="kerb"></div>
+
+    <i class="mark" id="mark"></i>
+    <p class="chalk hint" id="hint">No bottles yet? Tap a full one.</p>
+
+    <!-- the delivery cycle: the wheels, cranks and legs are pictures of their own -->
+    <div class="cycle" id="cycle">
+      <picture class="cycle-shade">
+        <source media="(max-aspect-ratio: 9/10)" srcset="cycle-shade-tall.webp">
+        <img src="cycle-shade-wide.webp" alt="">
+      </picture>
+      <div class="rig" id="rig">
+        <div class="part dim" style="--x:-.62;--y:.4469"><img class="spokes" src="spokes.webp" alt=""></div>
+        <div class="part" style="--x:.95;--y:.3101"><img class="spokes" src="spokes.webp" alt=""></div>
+        <div class="part dim" style="--x:.42;--y:.3588"><img class="crank far" src="crank-far.webp" alt=""></div>
+        <div class="part dim" style="--x:0;--y:.0342"><img class="shin far" src="shin.webp" alt=""><img class="thigh far" src="thigh.webp" alt=""></div>
+        <img class="frame" src="cycle.webp" alt="A rider in a straw hat on a yellow cargo cycle loaded with full blue water bottles.">
+        <div class="part" style="--x:-.62;--y:.1733"><img class="spokes" src="spokes.webp" alt=""></div>
+        <div class="part" style="--x:.42;--y:.3144"><img class="crank near" src="crank.webp" alt=""></div>
+        <div class="part" style="--x:0;--y:-.0410"><img class="shin near" src="shin.webp" alt=""><img class="thigh near" src="thigh.webp" alt=""></div>
+        <button type="button" class="source load" id="new-round" data-method="new" data-type="round" style="--x:-.85" aria-label="Order one new full round bottle from the cycle"><span class="tag">+ Round</span></button>
+        <button type="button" class="source load" id="new-slim" data-method="new" data-type="slim" style="--x:-.33" aria-label="Order one new full slim bottle from the cycle"><span class="tag">+ Slim</span></button>
       </div>
     </div>
-  </section>
+
+    <!-- the example that plays once -->
+    <p class="plate" id="plate" hidden></p>
+    <noscript><p class="plate">Switch on JavaScript to put bottles out and write your order.</p></noscript>
+    <svg class="hand" id="hand" viewBox="0 0 120 150" aria-hidden="true" hidden>
+      <g stroke="#14204f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#b9764a" d="M22 9c6-5 13-2 16 4l21 43c4-5 11-6 16-1 4-5 12-5 16 1 5-3 12-1 14 5l7 24c4 14 1 23-5 33l-44 18-14-15C36 113 22 104 13 92c-5-7 2-15 10-12l19 9L19 24c-2-6-1-11 3-15Z"/>
+        <path fill="none" d="M59 56l8 17M75 55l8 17M91 56l7 15"/>
+        <path fill="#fff3d6" d="M56 131l55-24 7 17-54 24z"/>
+      </g>
+    </svg>
+  </div>
+
 </main>
-<div class="sr" id="status" role="status" aria-live="polite"></div>
-<div hidden aria-hidden="true"><img id="round-swap" src="round-swap.webp" alt=""><img id="round-new" src="round-new.webp" alt=""><img id="slim-swap" src="slim-swap.webp" alt=""><img id="slim-new" src="slim-new.webp" alt=""></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
-</body></html>
+
+<!-- the same slip, taken off the gate -->
+<section id="sheet" class="sheet" aria-labelledby="sheet-title" hidden>
+  <div class="paper">
+    <button type="button" class="back" id="back">Back to the gate</button>
+
+    <div class="order">
+      <h2 id="sheet-title" tabindex="-1">Your order</h2>
+      <p class="how">Read it, then send it to the station yourself.</p>
+      <p id="message" class="message" tabindex="0"></p>
+      <p id="missing" class="missing"></p>
+    </div>
+
+    <div class="send">
+      <button type="button" id="copy" class="copy">Copy the order</button>
+      <a id="mail" href="mailto:">Email</a>
+      <a id="sms" href="sms:">Text</a>
+    </div>
+    <p id="note" class="note" role="status">This page sends nothing and keeps nothing.</p>
+
+    <div class="stop" role="group" aria-labelledby="stop-title">
+      <h2 id="stop-title">Where should the cycle stop?</h2>
+      <p class="how">Fill in what you like. It goes straight into the order.</p>
+      <label class="wide">Street
+        <input id="street" type="text" maxlength="140" autocomplete="off" placeholder="e.g. house number and street">
+      </label>
+      <label class="wide">Landmark
+        <input id="landmark" type="text" maxlength="140" autocomplete="off" placeholder="e.g. green gate beside the chapel">
+      </label>
+      <div class="pick" role="group" aria-labelledby="drop-name">
+        <span id="drop-name">Hand over</span>
+        <button type="button" data-key="drop" data-value="At the gate" aria-pressed="false">At the gate</button>
+        <button type="button" data-key="drop" data-value="Upstairs" aria-pressed="false">Upstairs</button>
+      </div>
+      <div class="pick" role="group" aria-labelledby="repeat-name">
+        <span id="repeat-name">How often</span>
+        <button type="button" data-key="repeat" data-value="Once" aria-pressed="false">Once</button>
+        <button type="button" data-key="repeat" data-value="Every week" aria-pressed="false">Every week</button>
+      </div>
+      <label>Day
+        <select id="day"><option value="">Choose a day</option></select>
+      </label>
+      <label>Time
+        <input id="time" type="text" maxlength="90" autocomplete="off" placeholder="e.g. before noon">
+      </label>
+      <label class="wide">Who to look for
+        <input id="person" type="text" maxlength="100" autocomplete="off" placeholder="e.g. my neighbour in the shop">
+      </label>
+    </div>
+
+    <p class="sample">Sample page. Morning Spoke Refill is an invented firm.</p>
+  </div>
+</section>
+
+<div class="spoken" id="status" role="status" aria-live="polite"></div>
+</body>
+</html>
