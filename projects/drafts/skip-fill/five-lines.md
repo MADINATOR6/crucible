@@ -1,26 +1,41 @@
 # Wattle Lug / skip-fill
 
-1. A NSW householder on a phone builds a rough load and leaves with a message a skip operator can use to discuss a price or a visit. The operator needs the actual materials, placement and timing, not a fake booking.
+1. A NSW householder, mostly on a phone, builds a rough load and leaves with a list a skip operator can answer. The operator gets the materials, the place and the day, not a fake booking.
 2. You throw your old things into the skip, and it grows to the size your pile suggests.
-3. The chosen load drives the cutaway contents, estimated cubic metres, next size by space and heavy-waste warning. “Ask separately” items are never tossed into the skip.
-4. First paint is a labelled example with a real cutaway skip. One sample object drops into its place. The figures and sample contents update together; the show stops on first input. A first addition starts a fresh personal load, never a hidden sample basket.
-5. The world comes from worn yellow marrel steel, orange rust along welded seams and the sheen of a wet concrete driveway. The message is the matching load docket, not an unrelated contact form.
+3. The one value is the load. What lies in the skip, the skip's size, the stencil on its wall, the dashed line inside, the note about heavy waste and the message all follow it.
+4. At 0 s a full 2 m³ skip stands on the driveway, labelled as an example. After about 1 s the boxes fly in and it grows to a 4 m³ skip. The first touch, key or wheel ends the show. The first thing a visitor throws in starts their own empty load.
+5. The world: a worn yellow skip with lifting lugs, a suburban driveway in afternoon sun, and a pink carbon-copy docket on a wire. The docket is the way to the message.
 
 ## Three sentences considered
 - You throw your old things into the skip, and it grows to the size your pile suggests. **Chosen.**
 - You weigh up loose piles against a steel bin and leave with its load docket.
 - You peel back a skip wall to see where the weight is hiding.
 
+## How the pieces pack
+`data.js` packs whole boxes, in metres. No two share space, all stay within the walls, none floats. Heavy things go in first. The order in which things were thrown is kept while the pile stays low; otherwise other orders are tried. The size rule goes by volume alone, so a load can fit by volume and still stand above the rim. The dashed line shows the volume as if it lay level.
+
+The renders and the arithmetic use one camera without perspective, so a piece looks right wherever it lies. Sun or shade on a piece is worked out from the walls and the other pieces. Pieces do not cast drawn shadows on the skip's walls.
+
 ## Sources and boundaries
-- [7 Skip Bins' size and waste guide](https://www.7skipbins.com.au/skip-bin-guide/): length × width × height gives rough volume; an operator distinguishes mixed, heavy and soil loads; driveway, street and access are useful details.
-- [Ezi-Bin's own range and FAQ](https://www.ezibin.com.au/): example NSW capacities of 2, 4, 6 and 8 cubic metres; heavy loads may hit a weight limit before filling the available space. The operator, not this demonstration, decides the actual bin and whether loads must be separated.
-- [NSW EPA's household problem waste page](https://www.epa.nsw.gov.au/Your-environment/Recycling-and-reuse/household-recycling-overview/find-crcs-or-hcco) and the operators above: batteries, paint and gas bottles do not belong in the sample mixed skip. No handling, chemical or legal advice is given.
-- Sample object dimensions are deliberately invented bounding boxes for these illustrated pieces, not measurements of a visitor’s property, a weight estimate or a manufacturer specification. The data file gives every length, width and height in metres. Each handful/button adds one modelled piece or bundle. Real packing varies.
-- Searched “Wattle Lug” with “skip”, “skip hire”, “rubbish removal” and “NSW”. No near-name same-trade firm surfaced in returned results; not a registration or trademark search. Wattle Lug is fictional. All scene assets and the welded-lug mark were made for this example. Barlow Condensed uses its bundled SIL Open Font Licence.
+These pages were read for the first draft and not opened again for the rebuild.
+- [7 Skip Bins' size and waste guide](https://www.7skipbins.com.au/skip-bin-guide/): length × width × height gives rough volume; an operator tells mixed, heavy and soil loads apart; driveway, street and access are useful details.
+- [Ezi-Bin's range and FAQ](https://www.ezibin.com.au/): example NSW capacities of 2, 4, 6 and 8 cubic metres; heavy loads may reach a weight limit before the space is full.
+- [NSW EPA on household problem waste](https://www.epa.nsw.gov.au/Your-environment/Recycling-and-reuse/household-recycling-overview/find-crcs-or-hcco): batteries, paint and gas bottles do not belong in a mixed skip. The page gives no handling or legal advice.
+- The size of each piece is an invented box for the picture, not a measurement. The four skips hold their named volume to the low loading edge; their shape is illustrative, not a maker's drawing.
+- Wattle Lug is invented. The first draft's search found no skip firm of that name; it was not a trademark search.
+- Every picture was modelled and rendered by script in Blender for this page. Letters: Barlow Condensed, Libre Franklin and Saira Stencil One (`font-licence.txt`).
 
 ## Verification
-Open `index.html` directly. Run `node check.mjs` from this folder. No install, server, external image service or network call is required. Blender was an offline authoring tool only; the delivered scene is layered local WebP, not WebGL.
+Run on 26 December 2026 with Chromium through Playwright:
+- `node check.mjs`: volumes, size limits, message wording, the four skips, 305 packed loads (no shared space, inside the walls, nothing floating, same load packed the same way), and the first picture against the arithmetic.
+- The page packed into one file by `pack.mjs` (1.9 MB) and opened in a scripts-only sandbox with every host blocked: eight sizes, without scripts, without fonts.
+- A play test with a real mouse, touch and keyboard: the show and its end, drag in, drop beside, fast taps, take out, undo to empty, message with two choices, copy, way back, reduced motion, over 8 m³, the 10 m³ stop, no drawing at rest.
+- `scripts/page-check.mjs`.
+- Contrast of the words measured against the darkest 5% of the picture behind them at all eight sizes: 4.7 or more, except "Armchair" at 720x900 (4.3, one letter crosses a shadow). The slanted size on the steel could not be measured this way.
+- `shots/`: eight sizes of the first screen after the show, and the message at two sizes.
 
-Ten full-viewport pictures in `shots/` cover all eight requested scene sizes and the two message sizes. In Qt/Chromium 83 the real file entry point passed image-decode and scene-bounds checks, no horizontal overflow, sample exclusion, additions, size thresholds, undo, heavy material wording, HTML escaped as text, and address-free handoff drafts. Qt native Space/Enter and a native mouse drag tested the reachable controls. A temporary one-file pack also ran in an opaque-origin iframe with only `allow-scripts`. The pre-script baseline displayed its labelled load. A simulated reduced-motion preference left the sample still and disabled the fall; the engine did not expose a reliable native OS preference switch. No page JavaScript errors appeared; Qt itself printed platform and locale warnings.
-
-The example has no commercial availability, weight allowance, recipient or automatic sending. A current Chromium download was refused. Real phone hardware, OS clipboard and mail/SMS apps, a screen reader, a real operator and real-world volume/weight suitability were not verified. The illustration layers a crowd of pieces rather than simulating how a real skip packs.
+## Limits
+- Chromium only. Not tried: the "message is selected" fallback (the older copy command always worked), a real phone, a screen reader, real mail and message apps, a real operator.
+- The page stops at 10 m³ and says so. Above 8 m³ it points to a second skip.
+- Pieces that cover each other in a ring can be painted in the wrong order; `check.mjs` keeps this under 0.2% of pairs.
+- Only five kinds of things, one size each.
