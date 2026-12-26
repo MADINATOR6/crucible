@@ -161,6 +161,7 @@
     window.cancelAnimationFrame(showFrame);
     if (showing) {
       showing = false;
+      $('corner').classList.remove('demoing');
       s.mount = D.example.mount;
       display();
     }
@@ -168,6 +169,7 @@
   function show() {
     if (shown || calm.matches || document.hidden) return;
     showing = true;
+    $('corner').classList.add('demoing');
     const start = performance.now();
     const frame = now => {
       if (!showing) return;

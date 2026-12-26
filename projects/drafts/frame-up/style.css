@@ -246,6 +246,43 @@ button.corner svg {
   box-shadow: 3px 3px 7px rgba(30, 5, 8, .5);
   transition: scale .18s;
 }
+/* During the example a hand holds the corner and a line says what it does. */
+.demo {
+  position: absolute;
+  right: -10px;
+  top: 30px;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.demoing .demo { opacity: 1; }
+button.corner .demo svg {
+  position: absolute;
+  right: -8px;
+  top: 0;
+  width: 42px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  scale: 1;
+}
+button.corner .demo path { fill: #fff; stroke: #2b1210; stroke-width: 2; }
+.demo span {
+  position: absolute;
+  right: 44px;
+  top: 16px;
+  padding: 6px 12px;
+  background: var(--card, #fbf8f1);
+  color: #1d1a17;
+  font-size: 16px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
 button.corner:hover svg { scale: 1.08; }
 button.corner:active svg { scale: .94; }
 
