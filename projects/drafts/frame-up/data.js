@@ -1,24 +1,66 @@
 // Centimetres. These are the four invented sample mouldings, not a catalogue.
 const FrameData = (() => {
   const profiles = {
-    walnut: { name: 'Walnut', face: 2.8, colours: ['#331a12', '#af7344', '#6c3b25', '#42251a', '#cd9365'] },
-    black: { name: 'Black', face: 2, colours: ['#111115', '#6c6b69', '#353637', '#1c1d20', '#83817b'] },
-    oak: { name: 'Raw oak', face: 3.5, colours: ['#795633', '#f1d5a6', '#bc935c', '#987246', '#f5dfaf'] },
-    gold: { name: 'Gold leaf', face: 4.2, colours: ['#634117', '#ffedb3', '#c39649', '#8b632a', '#ffe9a2'] }
+    walnut: { name: 'Walnut', face: 2.8 },
+    black: { name: 'Black', face: 2 },
+    oak: { name: 'Raw oak', face: 3.5 },
+    gold: { name: 'Gold leaf', face: 4.2 }
   };
   const example = { profile: 'walnut', width: 45, height: 30, mount: 4, glass: 'Glass' };
-  const limits = { mount: [0, 12], piece: [1, 300] };
+  // The wall in the picture has room for pieces up to 200 by 150.
+  const limits = { mount: [0, 12], piece: [1, 300], width: [1, 200], height: [1, 150] };
   const sofa = 200;
+  // The room was rendered with the middle of the picture this far above the sofa back.
+  const centre = 44;
+  // A frame never hangs lower than this above the sofa back.
+  const air = 12;
+  const widest = Math.max(...Object.values(profiles).map(p => p.face));
   const tidy = n => +n.toFixed(1);
+
   function outside(s) {
     const edge = profiles[s.profile].face + s.mount;
     return [tidy(s.width + 2 * edge), tidy(s.height + 2 * edge)];
   }
-  function fitWall(w, h) {
-    const floor = h + 27;
-    const span = Math.max(sofa + 20, w + 15);
-    return { x: -(span - w) / 2, y: -12, span, height: floor + 58, sofaX: (w - sofa) / 2, sofaY: floor };
+
+  // How far a tall frame is hung above the usual height, so that it clears the sofa.
+  function lift(h) {
+    return tidy(Math.max(0, h / 2 + air - centre));
   }
+
+  // The room around a frame, measured from the frame's top left corner.
+  function fitWall(w, h) {
+    const floor = h / 2 + lift(h) + centre;
+    const span = Math.max(sofa + 20, w + 15);
+    return { x: -(span - w) / 2, span, sofaX: (w - sofa) / 2, sofaY: floor };
+  }
+
+  // The space kept free around a piece: its widest mount in the widest moulding.
+  function reach(s) {
+    const edge = widest + limits.mount[1];
+    return [tidy(s.width + 2 * edge), tidy(s.height + 2 * edge)];
+  }
+
+  function clampMount(n) {
+    return Math.min(limits.mount[1], Math.max(limits.mount[0], Math.round(n * 2) / 2));
+  }
+
+  // The middle stays, so a corner pulled outwards by (dx, dy) cm widens the mount by their mean.
+  function pull(start, dx, dy, sideX, sideY) {
+    return clampMount(start + (dx * sideX + dy * sideY) / 2);
+  }
+
+  // A tap on a corner: one centimetre more, and from the widest back to none.
+  function step(mount) {
+    return mount >= limits.mount[1] ? 0 : clampMount(mount + 1);
+  }
+
+  // A photo keeps its own proportions; its long side takes the example's 45 cm.
+  function likePhoto(w, h) {
+    const long = Math.max(example.width, example.height);
+    const k = long / Math.max(w, h);
+    return [Math.max(1, tidy(w * k)), Math.max(1, tidy(h * k))];
+  }
+
   function draft(s, picked) {
     const rows = [];
     const missing = [];
@@ -40,6 +82,7 @@ const FrameData = (() => {
     if (missing.length) rows.push('Not said yet: ' + missing.join(', ') + '.');
     return ['Hello, could you give me a rough framing quote?', ...rows].join('\n');
   }
-  return { profiles, example, limits, outside, fitWall, tidy, draft, sofa };
+
+  return { profiles, example, limits, outside, lift, fitWall, reach, clampMount, pull, step, likePhoto, tidy, draft, sofa, centre, air };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FrameData;
