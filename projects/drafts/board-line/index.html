@@ -1,36 +1,108 @@
 <!doctype html>
-<html lang="en-AU"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light"><title>Board line · Shoal Vernier</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script src="data.js" defer></script><script src="room.js" defer></script></head><body>
-<header class="mast"><div class="mastin"><div class="brand"><svg class="logo" width="36" height="33" viewBox="0 0 39 35" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 26Q5 15 20 5Q12 15 11 19Q23 9 36 7Q24 13 15 26L5 31L11 21ZM18 29Q25 16 38 12Q30 19 25 26Z"/></svg><strong>Shoal Vernier</strong><span class="example">Example</span></div><span class="mastnote">Custom surfboards</span></div></header>
-<main><section id="bay" aria-labelledby="headline">
-<div class="intro"><div><p class="eyebrow"><i></i> The shaping bay</p><h1 id="headline">Find your <em>line.</em></h1></div><p class="lede">Pull the rail of a blank, then take your outline and dimensions to a shaper.</p></div>
-<div class="workbench"><div class="stage" id="stage"><div class="pictures"><picture class="plate" data-plate="0" hidden><source media="(max-width: 650px) and (orientation: portrait)" srcset="art/phone-soft.webp"><img src="art/desk-soft.webp" alt="Full-nosed swallow-tail white surfboard blank on two cork-padded stands in a blue, side-lit shaping bay." draggable="false"></picture><picture class="plate" data-plate="1"><source media="(max-width: 650px) and (orientation: portrait)" srcset="art/phone-clean.webp"><img src="art/desk-clean.webp" alt="Balanced-nose squash-tail white surfboard blank on two cork-padded stands in a blue, side-lit shaping bay." draggable="false"></picture><picture class="plate" data-plate="2" hidden><source media="(max-width: 650px) and (orientation: portrait)" srcset="art/phone-steep.webp"><img src="art/desk-steep.webp" alt="Narrow-nosed round-pin white surfboard blank on two cork-padded stands in a blue, side-lit shaping bay." draggable="false"></picture></div>
-<div class="stage-caption"><span class="signal"></span><span id="caption">Example outline</span><span class="serial" id="serial">02 / 03</span></div>
-<button type="button" id="grip" class="grip" aria-label="Pull the rail to change the outline. Tap for next; use left and right arrow keys." title="Drag sideways, tap or use the arrow keys"><span aria-hidden="true">↔</span><span>Pull rail</span></button>
-</div>
-<section class="instruments" aria-label="Outline tools"><div class="wave-group"><div class="deck-label"><b>Wave study</b><span>Choose an outline</span></div><div class="choices"><button type="button" class="preset" data-preset="0" aria-label="Choose Small &amp; soft outline" aria-pressed="false"><span class="wave"><svg viewBox="0 0 70 38" aria-hidden="true"><path d="M3 30 C14 30 17 29 23 25 C32 19 42 17 49 20 C45 20 42 22 44 25 C48 30 58 30 66 30" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span>Small &amp; soft</span></button><button type="button" class="preset is-view" data-preset="1" aria-label="Choose Clean &amp; medium outline" aria-pressed="false"><span class="wave"><svg viewBox="0 0 70 38" aria-hidden="true"><path d="M3 30 C14 31 21 26 29 18 C37 9 45 8 50 13 C45 12 42 15 43 20 C46 28 56 31 66 30" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span>Clean &amp; medium</span></button><button type="button" class="preset" data-preset="2" aria-label="Choose Steep outline" aria-pressed="false"><span class="wave"><svg viewBox="0 0 70 38" aria-hidden="true"><path d="M3 30 C12 31 21 30 28 19 C35 4 45 3 51 10 C43 8 40 14 43 21 C47 28 55 31 66 30" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span>Steep</span></button></div></div>
-<div class="spec-group"><div class="deck-label"><b id="model">Open face</b><span id="features">Balanced nose · Squash tail</span></div>
-<dl class="specs"><div><dt>Length</dt><dd id="length">6′ 0″</dd><dd class="metric" id="lengthcm">182.9 cm</dd></div><div><dt>Width</dt><dd id="width">20″</dd><dd class="metric" id="widthcm">50.8 cm</dd></div><div><dt>Volume</dt><dd id="volume">33 L</dd><dd class="metric">Rough est.</dd></div></dl></div></section></div>
-<div class="handoff"><p>Start with an outline, not an order.</p><button type="button" class="primary" id="read">Read my message <svg class="ctaArrow" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 15 15 4M5 4h10v10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
-<p class="privacy">This example sends and stores nothing.</p><noscript><p>The example blank is ready to view. Enable JavaScript to shape it and prepare a message.</p></noscript>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06263d">
+<title>Pull your board to shape: Shoal Vernier surfboards</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="foam.js" defer></script>
+<script src="bay.js" defer></script>
+</head>
+<body>
+<picture class="room">
+  <source media="(max-aspect-ratio: 1/1)" srcset="art/room-tall.webp">
+  <source media="(min-aspect-ratio: 19/10)" srcset="art/room-wide.webp">
+  <img src="art/room-desk.webp" alt="" draggable="false">
+</picture>
+
+<main>
+<section id="bay" aria-labelledby="say">
+  <div class="words">
+    <h1 id="say">Pull the edge of this foam blank until it is your board.</h1>
+    <p>Then take the measurements to the shaper.</p>
+    <noscript><p>Shaping the blank needs JavaScript.</p></noscript>
+  </div>
+
+  <div id="board" class="board">
+    <picture class="still" id="still">
+      <source media="(max-aspect-ratio: 1/1)" srcset="art/blank-standing.webp">
+      <img src="art/blank-lying.webp" alt="A white foam surfboard blank on two padded racks, seen from above, lit from one side." draggable="false">
+    </picture>
+    <canvas id="foam" aria-hidden="true"></canvas>
+
+    <div class="pencil sizes" id="sizes">
+      <span class="one"><i class="example" id="example">example</i><b id="pLength">6' 0"</b> <s>x</s> <b id="pWidth">20"</b> <s>x</s> <b id="pThick">2 1/2"</b></span>
+      <span class="two"><span id="cLength">182.9</span> <s>x</s> <span id="cWidth">50.8</span> <s>x</s> <span><span id="cThick">6.4</span> cm<em>,</em></span> <span class="vol">about <span id="pLitres">33</span> litres</span></span>
+    </div>
+    <div class="pencil maker"><span><b>Shoal</b> <b>Vernier</b></span> <span class="what">custom surfboards, NSW</span></div>
+    <span class="pencil station" style="--x:24;--y:6"><i>nose</i> <b id="sNose">12"</b></span>
+    <span class="pencil station" style="--x:-24;--y:7.25"><i>tail</i> <b id="sTail">14 1/2"</b></span>
+
+    <button type="button" class="grip side" id="gTail" data-key="tailWidth" role="slider" aria-label="Tail width" aria-valuemin="12" aria-valuemax="17.25" aria-valuenow="14.5" aria-valuetext="14 1/2 inches, 36.8 cm" style="--x:-24;--y:7.25"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C11 16 13 28 12 39M5 13C8 11 11 8 12 4C14 8 16 11 20 13M5 31C8 33 11 36 12 40C14 36 17 33 20 30"/></svg><span>tail</span></button>
+    <button type="button" class="grip side" id="gWidth" data-key="width" role="slider" aria-label="Width" aria-valuemin="18" aria-valuemax="23" aria-valuenow="20" aria-valuetext="20 inches, 50.8 cm" style="--x:0;--y:10"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C13 16 11 28 12 39M4 13C8 11 11 8 12 4C14 8 16 11 19 13M5 30C8 33 11 36 12 40C14 36 17 33 20 31"/></svg><span>width</span></button>
+    <button type="button" class="grip side" id="gNose" data-key="noseWidth" role="slider" aria-label="Nose width" aria-valuemin="9.5" aria-valuemax="17" aria-valuenow="12" aria-valuetext="12 inches, 30.5 cm" style="--x:24;--y:6"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C11 16 13 28 12 39M5 12C8 11 11 8 12 4C14 8 16 11 20 14M4 31C8 33 11 36 12 40C14 36 17 33 19 31"/></svg><span>nose</span></button>
+    <button type="button" class="grip end" id="gLength" data-key="length" role="slider" aria-label="Length" aria-valuemin="62" aria-valuemax="78" aria-valuenow="72" aria-valuetext="6 foot 0 inches, 182.9 cm" style="--x:36;--y:0"><svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 5C13 16 11 28 12 39M4 13C8 11 11 8 12 4C14 8 16 11 19 13M5 30C8 33 11 36 12 40C14 36 17 33 20 31"/></svg><span>length</span></button>
+  </div>
+
+  <div class="below">
+  <div class="tails" role="group" aria-label="Tail shape">
+    <button type="button" class="tail" data-tail="swallow" aria-pressed="false"><img src="art/tail-swallow.webp" alt="" draggable="false"><span>swallow</span></button>
+    <button type="button" class="tail" data-tail="squash" aria-pressed="true"><img src="art/tail-squash.webp" alt="" draggable="false"><span>squash</span></button>
+    <button type="button" class="tail" data-tail="round pin" aria-pressed="false"><img src="art/tail-pin.webp" alt="" draggable="false"><span>round pin</span></button>
+  </div>
+
+  <div class="waves">
+    <p>Often drawn for <strong id="waveWords">clean waves, waist to head high</strong></p>
+    <div class="tape" id="tape" role="group" aria-label="Start from an outline drawn for these waves">
+      <button type="button" data-start="0" aria-pressed="false">small, soft</button>
+      <button type="button" data-start="1" aria-pressed="true">clean, waist to head high</button>
+      <button type="button" data-start="2" aria-pressed="false">steep, hollow</button>
+      <svg id="mark" viewBox="0 0 30 26" aria-hidden="true"><path d="M15 24C11 17 7 11 3 5C11 7 19 7 27 4C23 11 19 17 15 24ZM8 8L14 18M13 8L16 17M18 8L17 14"/></svg>
+    </div>
+  </div>
+
+  <div class="desk">
+    <div class="ways">
+      <button type="button" class="plain" id="undo" hidden>Undo</button>
+      <button type="button" class="plain" id="again" hidden>Start again</button>
+    </div>
+    <button type="button" class="slip" id="write">Write my order card</button>
+  </div>
+  </div>
 </section>
-<section id="message" hidden aria-labelledby="msgtitle"><button class="back" type="button" id="back">← Back to shaping bay</button>
-<div class="intro msgintro"><div><p class="eyebrow"><i></i> Workshop correspondence</p><h1 id="msgtitle" tabindex="-1">Your shape <em>note.</em></h1></div><p class="lede">Read it here first. Only the details you choose go into your enquiry.</p></div>
-<div class="docket"><div class="letter"><div class="letterhead"><div><svg class="logo" width="36" height="33" viewBox="0 0 39 35" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 26Q5 15 20 5Q12 15 11 19Q23 9 36 7Q24 13 15 26L5 31L11 21ZM18 29Q25 16 38 12Q30 19 25 26Z"/></svg><b>Shaper’s copy</b></div><span>Board line</span></div><div id="note" class="note"></div>
-<div class="sendrow"><button class="primary" id="copy" type="button">Copy message</button><a id="mail" href="mailto:">Open email</a><a id="sms" href="sms:">Open text</a></div><p class="sendhint" id="copyStatus" role="status">Drafts open without a recipient. Nothing is sent here.</p></div>
-<aside class="settings"><h2>Make it yours</h2><p>Any detail can be left blank.</p>
-<details id="extra"><summary>Add or edit details</summary><div class="formfields">
-<label>Time surfing<input id="surfed" type="text" maxlength="100" placeholder="e.g. Two summers" autocomplete="off"></label>
-<label>Waves you ride<input id="water" type="text" maxlength="140" placeholder="e.g. Soft beach breaks" autocomplete="off"></label>
-<label>Your current board<input id="current" type="text" maxlength="140" placeholder="Shape and size, if known" autocomplete="off"></label>
-<label>Finish colour<input id="colour" type="text" maxlength="80" placeholder="e.g. Clear" autocomplete="off"></label>
-<label>Date wanted<input id="when" type="date"></label>
-<label>Height in cm (optional)<input id="height" type="number" min="1" max="300" step="0.1" inputmode="decimal"></label>
-<label>Weight in kg (optional)<input id="weight" type="number" min="1" max="700" step="0.1" inputmode="decimal"></label>
-<button id="done" class="primary" type="button">Read updated note ↑</button></div></details>
-<div class="mini-profile" aria-hidden="true"><svg viewBox="0 0 70 38" aria-hidden="true"><path d="M3 30 C14 31 21 26 29 18 C37 9 45 8 50 13 C45 12 42 15 43 20 C46 28 56 31 66 30" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></div></aside></div>
-<p class="privacy">This example sends and stores nothing. Closing it clears your choices.</p></section>
-<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div></main></body></html>
+
+<section id="order" hidden aria-labelledby="cardTitle">
+  <button type="button" class="plain" id="back">Back to the board</button>
+  <div class="card">
+    <span class="strip a" aria-hidden="true"></span>
+    <span class="strip b" aria-hidden="true"></span>
+    <div class="mine">
+      <h2 id="cardTitle" tabindex="-1">Order card for Shoal Vernier</h2>
+      <p class="hand" id="greeting"></p>
+      <svg id="drawing" viewBox="-42 -13 84 26" aria-hidden="true"><path id="dOutline"/><path id="dLines" class="thin"/></svg>
+      <ul class="hand" id="boardLines"></ul>
+      <p class="hand" id="noBoard">No outline yet. Go back and pull the blank, or leave it for the talk.</p>
+    </div>
+    <div class="yours">
+      <p class="hint" id="hint">Write what you know. Leave the rest empty.</p>
+      <div id="lines"></div>
+    </div>
+    <p class="hand missing" id="missing"></p>
+    <div class="take">
+      <button type="button" class="stamp" id="copy">Copy my card</button>
+      <a class="plainInk" id="mail" href="mailto:">Open as an email</a>
+      <a class="plainInk" id="sms" href="sms:">Open as a text</a>
+      <p id="status" role="status">You choose who gets it. This page sends and stores nothing.</p>
+      <textarea id="plain" readonly hidden aria-label="The text of my card" rows="9"></textarea>
+    </div>
+  </div>
+  <p class="sample">A sample page. Shoal Vernier is an invented workshop. Litres and waves are a rough start for a talk, not a promise.</p>
+</section>
+<div id="live" class="unseen" aria-live="polite"></div>
+</main>
+</body>
+</html>
