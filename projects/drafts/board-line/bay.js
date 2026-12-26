@@ -376,7 +376,7 @@
 
   /* ---- The order card ---- */
 
-  const hints = {surfed: 'two summers', water: 'soft beach breaks', current: 'shape and size', colour: 'clear, or a tint', when: 'before Easter', height: 'cm', weight: 'kg'};
+  const hints = {surfed: 'e.g. two summers', water: 'e.g. soft beach breaks', current: 'its shape and size', colour: 'e.g. clear, or a tint', when: 'e.g. before Easter', height: 'in cm', weight: 'in kg'};
   for (const field of data.fields) {
     const label = document.createElement('label');
     const name = document.createElement('span');
