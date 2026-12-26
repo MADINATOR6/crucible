@@ -3,7 +3,7 @@
 1. **Who, and then what.** Somebody in NSW who found something odd at home, mostly on a phone. They leave with a short list of what they saw, ready to send to a pest inspector. The inspector gets observations and visit details, not guesses.
 2. **The sentence.** You shine a torch through a cutaway house, and keep the signs you recognise in a message for an inspector.
 3. **The one value.** Where the beam is. It decides what is lit, how the torch and its cone turn, and which close-up opens. Only the button "I have seen this" changes the list.
-4. **The first five seconds.** A finished night picture with the beam on the kitchen floor, the close-up open and one tag that says "Example". After a second the beam visits the nest under the eave and comes back. The first touch, key or wheel ends it and removes the example. With reduced motion nothing moves.
+4. **The first five seconds.** A finished night picture with the beam on the kitchen floor, the close-up open and stamped "Example". After a second the beam visits the nest under the eave and comes back. The first touch, key or wheel ends it and removes the example; a line in words says "Example", then "Your turn". With reduced motion nothing moves.
 5. **The world.** A torch beam in the dark; a timber house on brick piers with a corrugated roof, open like a doll's house; the manila tags an inspector ties to a find. Typewriter letters stand on the tags only.
 
 ## Sources and boundaries
