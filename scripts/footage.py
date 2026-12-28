@@ -235,7 +235,14 @@ def load(folder):
     if d['stamp'] != stamp(Path(d['media'])):
         raise SystemExit('the recording was moved or changed since `words`: run `words` again')
     cuts = folder / 'cuts.json'
-    return d, dropped(json.loads(cuts.read_text(encoding='utf-8')), len(d['words'])) if cuts.exists() else []
+    return d, dropped(cut_rows(cuts.read_text(encoding='utf-8-sig')), len(d['words'])) if cuts.exists() else []      # Windows PowerShell puts a mark at the start
+
+
+def cut_rows(text):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise SystemExit(f'cuts.json, line {e.lineno}: {e.msg}. A comma after the last entry? It looks like [[12, 15, "said twice"], [40, 40, "um"]]')
 
 
 def dropped(rows, count):
@@ -564,6 +571,12 @@ def selftest():
     assert srt(W(('Hi.', 0, .5), ('Now', 61.25, 62))).count('-->') == 2 and '00:01:01,250' in srt(W(('Now', 61.25, 62)))
     chair = srt([{'text': x, 'start': n / 5, 'end': n / 5 + .2} for n, x in enumerate('Today we repair an old wooden chair.'.split())])
     assert chair.count('-->') == 2 and '\nchair.\n' not in chair                        # no word left alone
+    assert cut_rows('[[1, 2, "um"]]') == [[1, 2, 'um']]
+    try:
+        cut_rows('[[1, 2, "um"],\n]')
+        raise AssertionError('a broken cuts.json passes')
+    except SystemExit as e:
+        assert 'cuts.json, line' in str(e), e
     print('footage selftest OK')
 
 

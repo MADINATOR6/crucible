@@ -11,7 +11,7 @@ One brief per pair (upright clip from a phone recording with planted slips, capt
 | Easy, 70 s | first version | without the guide, 2 of 2, narrow |
 | Two minutes, rotated, uneven frame rate, sound late, second silent track | first version | without the guide, 2 of 2, narrow |
 
-Both sides kept every word, removed every slip, hit the loudness and kept the lips in sync. The guide lost on the picture: about 27 framing changes against 12, some inside a phrase, each spoken word lit up ("and" and "the" too), no large promise in the first frame, and a finished graphic that stayed 1.2 to 2 s. The first two came from HANDOFF.md, Vertical social format; the others the guide simply did not mention.
+Both sides kept every word, removed every slip, hit the loudness and kept the lips in sync. The guide lost on the picture: about 27 framing changes against 12, some inside a phrase, each spoken word lit up ("and" and "the" too), no large promise in the first frame, and a finished graphic that stayed 1.2 to 2 s. The first two came from an old rule in HANDOFF.md, taken out on 29 December; the others the guide simply did not mention.
 
 **Second round, same day, stills only (motion and sound not judged):**
 
@@ -20,7 +20,7 @@ Both sides kept every word, removed every slip, hit the loudness and kept the li
 | Bicycle, new to everybody, second version of the guide | 3 | first version, 3 of 3 | no guide, 3 of 3 | second version, 3 of 3 |
 | Cooking, the two-minute file from the table above, third version (this one) | 4 | third version, 4 of 4 (2 clear, 2 narrow) | no guide, 4 of 4 | first version, 4 of 4 |
 
-The second version lost through a nearly black second with the graphic pushed to the left, no lasting names for the three noises the speaker compares, and a last caption of four lines. The first version won there with one large cost comparison ("$145 more") and big labels. Those findings made the third version. It won on a recording the guide had already been corrected on, so the win may be partly practice; a recording nobody has seen is the next honest test.
+The second version lost through a nearly black second with the graphic pushed to the left, no lasting names for the three noises the speaker compares, and a last caption of four lines. The first version won there with one large cost comparison ("$145 more") and big labels. Those findings made the third version. It won on a recording the guide had already been corrected on, so the win may be partly practice.
 
 **Third round, the honest test:** a plumber's 100 s, filmed sideways, 11 dB quieter in the middle, six planted slips, new to everybody. With this guide against no guide, six judges, three for each order: **6 of 6 for the guide, all "clear".** Both films kept every word, lost every slip and hit the loudness (measured), so the picture decided: a "$200 a year" from the first frame, three drops that fill while they are counted, water that turns blue on "it leaks", a cost graphic that grows with the words and returns in the summary. The rival showed the graphic only at the end. Wanted from ours: captions covered the bowl for 5 s, the last state of the graphic was crowded. The point "Show it when it is said" was written after this trial and is not tested. Nobody has listened to either film; the speaker is a drawn figure with a computer voice, so a real person is still untried.
 
@@ -35,7 +35,7 @@ The second version lost through a nearly black second with the graphic pushed to
 
 Not found: tests of titles in the first frame, of zoom size, of pause length, and a current figure for people who watch without sound.
 
-## Four videos about AI and editing (seen 22 December 2026)
+## Two videos about AI and editing (seen 22 December 2026)
 
 - Evan Burger, [motion graphics drawn by a C++ program](https://www.youtube.com/watch?v=Lsiz7mzwrRM) (sponsored by Higgsfield): good-looking motion graphics came without any instruction, but "nothing like my actual channel"; a one-page look (type, sizes, colours with a meaning, movement, never-rules) fixed that. Side by side they preferred the slower edit, 50 minutes for one minute of film. Their notes go in all at once, because every note renders again.
 - Nate Herk, [a test of one new model](https://www.youtube.com/watch?v=e_7gMyGeM1Q): the best result came from one reference film and a sentence on what was good about it; "impress me" gave the weakest. A film about facts still held a wrong one: check every claim.

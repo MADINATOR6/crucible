@@ -2,7 +2,7 @@
 
 How to use ChatGPT Dots (the always-on ChatGPT agent) alongside Crucible. Dots watches, reminds and answers on your phone. Since 20 December 2026 it also builds the big jobs, because its limit is separate from Codex's (section 4). It never merges, publishes or approves anything; ccx stays the only authority for done.
 
-Set it up in this order: paste the standing rules once, then add one job at a time. Each job prompt ends with a test check: confirm it before you let the job run.
+Set it up in this order, always by pasting into your Dots chat: the standing rules once, then the AI updates watch, and the tutorial scout a week later when the first one has proven itself. Each job prompt ends with a test check: confirm it before you let the job run.
 
 ## 1. Standing rules (paste once)
 
@@ -24,7 +24,7 @@ Never:
 
 How to talk to me: short and plain. Say when something is wrong or I'm wrong, with the evidence. No hype words, no flattery. When you're not sure, say what you don't know.
 
-Stay quiet when there's nothing worth my attention. Use this ChatGPT thread for normal updates; only use a phone notification or text when something needs me today.
+Stay quiet when there's nothing worth my attention. Use this ChatGPT thread for normal updates; only use a phone notification when something needs me today.
 ```
 
 ## 2. AI updates watch
@@ -103,7 +103,7 @@ Before turning this on, run one check now and show me what you'd send, so I can 
 ### What happens to a pick
 
 1. Paste the link into a Claude session in this repo.
-2. Claude runs `scripts\gemini-video.ps1 -Source <link> -Out media-out/<file>.md` (one video at a time), checks the result and decides if it's worth keeping.
+2. Claude runs `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\gemini-video.ps1 -Source <link> -Out media-out/<file>.md` (one video at a time), checks the result and decides if it's worth keeping.
 3. Useful lessons go into the matching skill (`veo`, `higgsfield`, `animate-2d`, `blender`) and memory; Codex reads them by path for briefs.
 4. Videos that teach nothing new get a one-line memory note so they are not studied twice.
 
@@ -114,16 +114,9 @@ Before turning this on, run one check now and show me what you'd send, so I can 
 - Dots has its own daily limit. OpenAI has raised it for now and says it may go down again. At the limit you can still chat with Dots, but it starts no new tasks until the reset. Parts that are open then go to Claude, on the same `dot/` branch ([Takeover](Takeover.md)); Dots does not get them back meanwhile.
 - What Dots does itself currently does not use up your ChatGPT and Codex allowance. That includes its own coding helpers, the "Codex" inside Dots. Only a task it starts in the Codex or ChatGPT app, or in a Codex cloud environment, counts.
 
-Measured on 20 December 2026, with no Codex work running and the meter read every minute:
+Measured on 20 December 2026 with no Codex work running: a 12-second Blender film, then six helpers at once on Astra 6.2 at Ultra (a web page, a game, two Blender pictures, two videos) moved neither the five-hour nor the weekly Codex allowance. Two Codex checks on the same day cost 8% and 7%.
 
-| What Dots did | Codex five-hour allowance before | after |
-| --- | --- | --- |
-| A 12-second Blender film (11:37 to 11:43) | 90% left | 90% left |
-| Six helpers at once, Astra 6.2 at Ultra (12:08 to 12:12): a web page, a browser game, two Blender pictures, two videos | 76% left | 76% left |
-
-The weekly allowance did not move either. OpenAI lists 6 to 50 Astra 6.2 messages per five hours on Plus ([pricing](https://learn.chatgpt.com/docs/pricing)), so six jobs on the Codex allowance would have cost at least 12%. Two Codex checks on the same day cost 8% and 7%.
-
-Dots could not use Astra 6.3 that day: "The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account." The Codex program on its computer was version 0.172.0-alpha.2, and this PC gave the same refusal until its own was updated to 0.177.4. So Dots builds with Astra 6.2 at Ultra effort, and Codex checks with Astra 6.3.
+Astra 6.3 does not run in Dots yet. On 26 December 2026 the user wanted it; Dots lists it, but three launches were refused, because the Codex program on its computer (0.172.0-alpha.2, managed by OpenAI) is too old: this PC needed 0.177.4. So the user went back to 6.2. Ask Dots for one test helper on 6.3 now and then, and change the briefs only after it really ran. Look at the meter again at the first 6.3 job: the measurement above was with 6.2.
 
 | Work | Who |
 | --- | --- |
@@ -137,9 +130,9 @@ Claude or Gemini checks what Dots built, because Codex runs models of the same m
 
 How a job goes:
 
-1. Tell Claude "make this a Dots job". Claude writes the brief and splits the job into parts that touch different files.
-2. Paste the brief into your Dots chat yourself. That is your yes to its `dot/` branches and one draft pull request, and to nothing else. If Claude types it for you, Dots asks you to confirm.
-3. When Dots says it is done, tell Claude. Claude reads the branch, tests it, and fixes or sends back what is wrong.
+1. Tell Claude "make this a Dots job". Claude writes the brief, saves it as `handoffs/DOTS-<job>-brief.md` and splits the job into parts that touch different files.
+2. Paste the brief into your Dots chat yourself. That is your yes to its `dot/` branches and one draft pull request, and to nothing else. Claude typing it is not enough. A changed order (another model, a wider job) also counts only in your own words in that chat; a night was lost on 26 December because it came by mail. Two other ways to start a job: a mail from your address, after your yes to that mail; or a job named on the AI Team Desk for its shift at 10 PM, only within [what you approved for the shifts](Team%20map.md#where-the-ais-meet).
+3. To see how far it is, look at its card (Recent activity, Outputs) before you ask. When Dots says it is done, tell Claude. Claude looks for the result in all three places, the branch, the mailbox (mails from Dots; its address stands only in Claude's own notes, because this repository is public) and the Drive folder 06 DOTS PROJECTS: on 26 December 2026 six finished walks lay in the mail for a day while Claude watched the branch. "Done" is no proof: Claude tests it, and fixes or sends back what is wrong.
 4. You decide about the merge, as always.
 
 When Dots makes a first version that Claude and the other AIs then improve, follow [Dots draft, team polish](Dots%20draft%2C%20team%20polish.md): the five lines and quality bar go in the brief before Dots starts.
@@ -147,37 +140,30 @@ When Dots makes a first version that Claude and the other AIs then improve, foll
 Every brief starts with these lines:
 
 ```text
-Use your own background agents, at most six, with GPT-6.2 Astra at Ultra effort. Do not create tasks in my Codex or ChatGPT app or in a Codex cloud environment: those use up my Codex allowance.
+Use your own background agents, at most six, with GPT-6.2 Astra at Ultra effort. One of them builds nothing and only checks the others. If that model is refused, tell me before you start; do not switch to an older one. Do not create tasks in my Codex or ChatGPT app or in a Codex cloud environment: those use up my Codex allowance.
 Work on your own cloud computer, not on my PC.
 Work only in the repository this brief names, on new branches that start with dot/. If it names none, give me the files in this chat.
-One part for each helper, and only the files listed for that part. No two helpers change the same file.
+One part for each helper, and only the files listed for that part. No two helpers change the same file. Helpers do not see all of this chat: put what they need into their order.
+If a file or a permission is missing, tell me, and go on with sample data that is clearly marked as sample.
 Never change AGENTS.md, CLAUDE.md, GEMINI.md, HANDOFF.md, ccx/, tasks/, a script that starts an AI, or any file or folder whose name starts with a dot.
 Test only what you changed.
 Do not merge, push to main, deploy, publish, spend money or credits, or message anyone. Do not open other branches, private folders such as nursing-a2, a training workbook, passwords or keys.
-When you are done, open one draft pull request if there is a repository. Say what you built, what you tested and what you did not test.
-```
-
-If a client, customer or guest will see the result as a web page, attach `.claude/skills/showpiece/SKILL.md` and its `template/kit.js` to the brief and add these lines:
-
-```text
-Read the attached method and follow it. Before any code, write its five lines into five-lines.md, with the three sentences you chose from.
-Take what the job needs from the attached kit.js. It has no look on purpose: layout, colours and controls come from the job.
-Give me plain files with relative paths that open without a build step. Claude checks them on the PC with page-check, and another AI judges the pictures without knowing who made them.
+When you are done, push your dot/ branch and open one draft pull request if there is a repository: both are allowed here and do not count as publishing. If either is refused, put a zip in my Google Drive. Always answer the message that brought this brief: the link, what you built, what you tested and what you did not test.
 ```
 
 ### Which guide goes with which job
 
-Dots knows only what its brief gives it. Give it the one guide for the job, never the whole collection: long or many instructions help an AI less than one short page (measured on other tasks: [SkillsBench](https://arxiv.org/abs/2602.12670)). This repository is public, so a link is enough. The start of every link is `https://raw.githubusercontent.com/MADINATOR6/crucible/main/.claude/skills/`.
+Dots knows only what its brief gives it. Give it the one guide for the job, never the whole collection: long or many instructions help an AI less than one short page (measured on other tasks: [SkillsBench](https://arxiv.org/abs/2602.12670)). This repository is public, so a link is enough; attach the file only when Dots cannot open the link. The start of every link is `https://raw.githubusercontent.com/MADINATOR6/crucible/main/.claude/skills/`.
 
 | Job for Dots | Rest of the link | Dots hands back | The team then |
 | --- | --- | --- | --- |
-| A page, demo or small tool that a client or guest will see | `showpiece/SKILL.md` and `showpiece/template/kit.js` | plain files, `five-lines.md`, pictures at 390 and 1440 px | runs `page-check`, judges the pictures blind, tries it on a phone |
+| A page, demo or small tool that a client or guest will see | `showpiece/SKILL.md` and `showpiece/template/kit.js` | plain files with relative paths that open without a build step, `five-lines.md`, pictures at 360, 720 and 1440 px and at 844 x 390 | runs `node scripts/page-check.mjs <folder>`, judges the pictures blind, tries it on a phone |
 | A short clip from a recording | `edit-video/SKILL.md` | the film, the cut list with reasons, one script per graphic, a picture of the first frame and every finished graphic | listens to every joint, checks section 3 of the guide, changes single beats |
 | An edit to music: cars, travel, sport, phonk | `beat-edit/SKILL.md` and `beat-edit/beat.py` | the film, `edit.json`, the sheet with one picture for each beat, where every clip and the song come from | runs `beat.py check`, listens once with headphones, checks the rights |
 | An advert | `video-ad/SKILL.md`, and the one guide for how it is made | the film with three openings, the script table, the list of claims with proof | checks every claim and price with the client, looks muted and at second 3 |
 | A 2D loop or short film drawn by code | `animate-2d/SKILL.md` | the source, the film, one strip of frames | measures the loop point, looks at weight and staging |
 | A Blender picture or scene | `blender/SKILL.md` and `blender/pitfalls.md` | the build script, the `.blend`, the picture at full size | runs `audit` before opening the file, compares with a photo |
-| Study notes | `nursing-notes/SKILL.md` | one file | compares every fact with the source |
+| Study notes, only from text that may be shared, never `nursing-a2/` | `nursing-notes/SKILL.md` | one file | compares every fact with the source |
 | AI video with Flow or Higgsfield | none: it spends credits | | stays with Claude and the user |
 
 Put these lines under the standard lines of the brief:
@@ -189,24 +175,18 @@ Look at your result at full size, fix the worst fault, look again, two rounds at
 Hand back what the guide lists for the first version, and say what you did not test.
 ```
 
+For a page whose brief does not hold the five lines yet, add: `Before any code, write the guide's five lines into five-lines.md, with the three sentences you chose from. kit.js has no look on purpose: layout, colours and controls come from the job.`
+
 - **A recording, photo or voice of a person** goes to Dots only with that person's yes. **Course text** goes there only if you paste it yourself; nothing from `nursing-a2/`.
 - **A home for sale or rent:** read [Property pages](Property%20pages.md) before the brief: whose pictures, what must be labelled, no scraping.
 - The look of a channel or client is one page, too: typefaces and sizes, colours and what each one means, how things move, what never happens. Send it with the guide. Without it every AI falls back on its own taste.
-- **Not proven yet:** the guides were tested with Claude as the builder (results: Team map, Measured). Whether they help Dots as much is unknown until one job has run with the guide and once without.
+- **Does the guide help Dots?** Yes, modestly: 6 to 2 with judges who saw pictures, 3 to 1 with testers who used the pages (23 December 2026, two trades, each built with and without it; Team map, Measured). It did not cure the look: all seven pages wore the same template, so the quality bar in [Dots draft, team polish](Dots%20draft%2C%20team%20polish.md) now names it.
+- **Dots opens the raw GitHub links by itself,** but its cloud computer had no working browser that day. It tests the code and the drawings, not the page: Claude opens every page at 320, 360 and 1280 px before anybody judges it.
 
-To see where the usage goes, look at AI usage in Crucible OS before and after. If Codex's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
+Look at the PC's own Codex number in Crucible OS before and after; the meter "Work/Codex" that Dots reports is its own and no reason to stop. If the PC's number falls while only Dots is working, Dots is starting Codex tasks: tell it to stop them and use its own helpers.
 
 ## 5. General use
 
 Good jobs for Dots: questions on the go, nursing quizzes from material you paste in yourself, reminders and planning, research you'll bring back to Crucible as a brief, and checking on something later ("tell me Friday if X shipped").
 
-Keep in Crucible instead: this repo's rules, `ccx/` and launch scripts, anything that spends Higgsfield or Flow credits, approvals, and private files. Dots starts no Codex session for a building job. Any other Codex run in this repo goes through a brief and `scripts\crucible.ps1 launch`, never a loose session.
-
-## Responsibilities sheet (if you keep one)
-
-| Responsibility | Scope | Cadence | Key result | Channel | Term | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| AI updates watch | Official sources first; read only | Sunday 6 PM digest; same day for deadlines | At most 7 items with "what this means for you", action items on top | Thread; urgent only by notification | Ongoing, monthly review | Proposed |
-| Tutorial scout | YouTube, X, Reddit; read only | Mon and Thu 7 PM | At most 3 ranked picks showing the real tool, never repeated | Thread; silent when none | Ongoing, fortnightly review | Proposed |
-
-Start with the AI updates watch, add the tutorial scout a week later once the first one has proven itself.
+Keep in Crucible instead: this repo's rules, `ccx/` and launch scripts, anything that spends Higgsfield or Flow credits, approvals, and private files. Dots starts no Codex session for a building job. Any other Codex run in this repo goes through a brief that you launch, never a loose session.

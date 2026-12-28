@@ -1,8 +1,8 @@
 // Visits a web page like a guest would and fails on what a guest would notice (SHOWPIECE-1).
 //   node scripts/page-check.mjs <folder | page.html | http://localhost:PORT/> [--out <folder>] [--wait <seconds until the page has settled, default 5>]
 //   node scripts/page-check.mjs --test
-// Up to six visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
-// on the way, a phone held sideways, a guest who asked for less motion and then makes the window half as wide, and a guest whose network
+// Up to eight visits in an invisible Chrome, one after the other: a desk, a small phone, the same phone while its script files are still
+// on the way, a phone held sideways, a guest who asked for less motion and then halves the window, a small laptop, a big window, and a guest whose network
 // blocks every other host. Writes look.jpg (all pictures on one sheet) and look.json into --out (default media-out/look/<name>).
 // FAIL must be repaired; LOOK is for a person or an AI to judge on the sheet.
 // It cannot see whether a page is beautiful, true or useful. Exit: 0 nothing failed, 1 something failed, 2 usage or a page that cannot be opened, 3 no browser here.
@@ -98,7 +98,7 @@ const FACTS = width => {   // width: the screen's; innerWidth grows when Chrome 
     sound: controls.some(e => /sound|mute|music|audio|volume|quiet/i.test(name(e) + ' ' + (e.getAttribute('aria-label') || '') + ' ' + e.title)),
   };
 };
-const CLASH = () => {   // placed words (fixed or absolute) that lie on other placed words, as a guest sees them. It scrolls and changes the page, so it comes last
+const CLASH = () => {   // placed words (fixed or absolute) that lie on other placed words, as a guest sees them. It scrolls and changes the page, so it comes last in a visit
   const css = getComputedStyle, texts = [], found = [], known = new Map(), home = scrollY, walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let spot = home;
   for (let n = walk.nextNode(); n && texts.length < 3000; n = walk.nextNode()) {
     const e = n.parentElement, words = n.data.trim().replace(/\s+/g, ' ').slice(0, 40), range = document.createRange(); if (!words || !e.checkVisibility({ checkOpacity: true })) continue;
@@ -148,7 +148,7 @@ function known(target) {   // an address, or a page or folder that is there
   if (stat.isDirectory() && !fs.existsSync(path.join(dir, 'index.html'))) usage(`${target} has no index.html; give the page itself`);
   return { web, stat, dir };
 }
-async function check(chromium, target, { out, wait = 5, limit = 105, shared } = {}) {
+async function check(chromium, target, { out, wait = 5, limit = 125, shared } = {}) {
   const t0 = Date.now(), { web, stat, dir } = known(target);
   const own = web ? null : await serve(dir), url = web ? target : new URL(stat.isDirectory() ? '' : encodeURIComponent(path.basename(target)), own.url).href, inside = new URL(url).host;
   const fail = [], look = [], ok = [], pictures = []; let d = {}, fps, hosts = [], bytes = 0, open, late = false; const few = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
@@ -239,6 +239,8 @@ async function check(chromium, target, { out, wait = 5, limit = 105, shared } = 
     // the same guest makes the window half as wide, like a page beside a chat or on a small tablet: nothing was pressed here, and nothing is still sliding in
     await v.page.setViewportSize({ width: 720, height: 900 }); await v.page.waitForTimeout(700); await v.shot('half a window'); const half = await v.page.evaluate(FACTS, 720);
     sticksOut('half a window', half); verdict('half a window: no cut words', half.cut.length > 0 && 'look', few(half.cut)); throws('less motion and half a window', v); await v.close();
+    // a small laptop, and a big window: a bar at the bottom covered the day names of a page that was already public. A visit each, because CLASH changes the page
+    for (const [name, width, height] of [['small laptop', 1366, 700], ['big window', 1920, 940]]) { v = await visit({ viewport: { width, height }, reducedMotion: 'reduce' }); await v.page.waitForTimeout(wait * 1000); await v.shot(name); sticksOut(name, await v.page.evaluate(FACTS, width)); const hit = await v.page.evaluate(CLASH); verdict(`${name}: no words on each other`, hit.length > 0 && 'look', few(hit)); throws(name, v); await v.close(); }
 
     // 6. a guest whose network blocks other hosts
     if (hosts.length) {
@@ -350,10 +352,10 @@ async function selfTest(chromium) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-')), other = path.join(dir, 'other'); fs.mkdirSync(other); fs.writeFileSync(path.join(other, 'lib.js'), 'window.lib=1'); fs.writeFileSync(path.join(other, 'ears.html'), '<!doctype html><title>Ears</title><audio id="m" autoplay muted loop></audio><button id="a">a</button>');
   const second = await serve(other), shared = await start(chromium); let wrong = 0; const say = (name, good, note = '') => { if (!good) wrong++; console.log(`${good ? 'PASS' : 'FAIL'}: ${name}${good ? '' : ' - ' + note}`); };
   try {
-    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`).replace('<style>', '<style>html{overflow:hidden}'), strip: STRIP, side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>'), half: HALF };
+    const pages = { good: GOOD, bad: BAD, waits: WAITS, late: LATE, early: LATE.replace('<body>', '<body class="phone">'), one: LATE.replace(' src="last.js">', `>${LAST}`).replace('<style>', '<style>html{overflow:hidden}'), strip: STRIP, side: SIDE, aside: SIDE.replace('</style>', '@media(max-height:500px){div{left:auto;right:24px}}</style>'), half: HALF, low: SIDE.replace('</style>', '@media(width:1366px) and (height:700px),(width:1920px) and (height:940px){div{height:calc(100vh - 80px)}}@media(height:390px){div{left:auto;right:24px}}</style>') };
     for (const [name, html] of Object.entries(pages)) { fs.mkdirSync(path.join(dir, name)); fs.writeFileSync(path.join(dir, name, 'index.html'), html.replaceAll('OTHER/', second.url)); fs.writeFileSync(path.join(dir, name, 'last.js'), LAST); }
     const kit = fs.existsSync(kitFile); if (kit) { fs.writeFileSync(path.join(other, 'index.html'), KIT); fs.copyFileSync(kitFile, path.join(other, 'kit.js')); }
-    const [good, bad, waits, late, early, one, strip, side, aside, half] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
+    const [good, bad, waits, late, early, one, strip, side, aside, half, low] = await Promise.all([...Object.keys(pages).map(n => check(chromium, path.join(dir, n), { out: path.join(dir, n + '-look'), wait: 2, shared })), partsTest(shared, dir, second, say), kit && kitTest(shared, second.url, say)]);
     const faults = [...good.fail, ...good.look.filter(f => !f.startsWith('smooth:'))]; say('a page without faults passes', !faults.length, faults.join(' | '));   // how smooth it runs is up to this PC at this moment
     for (const what of ['title, language, phone width', 'every control has a name', 'no script error', 'no missing file', 'sound switch', 'phone: nothing sticks out', 'phone sideways: nothing sticks out', 'phone: controls fit a finger', 'words are big enough', 'words stand out', 'less motion is respected', 'says something when other hosts fail']) say(`finds: ${what}`, bad.fail.some(f => f.startsWith(what + ':')), 'not found in ' + bad.fail.join(' | '));
     say('finds: a screen with nothing but a waiting line', waits.fail.some(f => f.startsWith('something to see at once:')), waits.fail.join(' | '));
@@ -367,6 +369,7 @@ async function selfTest(chromium) {
     const meet = 'phone sideways: no words on each other';
     say('notices a card on a heading that meet only on a phone held sideways, and shows the picture', side.labels.includes('phone sideways') && !side.fail.length && side.look.includes(`${meet}: "Open every day from six" on "Harbour Baths"`), [...side.labels, ...side.fail, ...side.look].join(' | '));
     say('the same page passes once the card steps aside, onto the box of the heading but not onto its words', !aside.fail.length && ['phone sideways: nothing sticks out', meet].every(f => aside.ok.includes(f)), [...aside.fail, ...aside.look].join(' | '));
+    say('notices a card on a heading that meet only on a small laptop and in a big window, and shows both pictures', !low.fail.length && ['small laptop', 'big window'].every(w => low.labels.includes(w) && low.look.includes(w + ': no words on each other: "Open every day from six" on "Harbour Baths"')) && low.look.filter(f => f.includes('no words on each other')).length === 2, [...low.labels, ...low.fail, ...low.look].join(' | '));
     say('finds: a page that fits a desk and a phone but not half a window, and shows the picture', half.labels.includes('half a window') && half.fail.length === 1 && half.fail[0].startsWith('half a window: nothing sticks out: 108px wider'), [...half.labels, ...half.fail].join(' | '));
     say('notices a scene cut off sideways and in half a window, where html and body both hide it', ['phone sideways: nothing sticks out: 304px', 'half a window: nothing sticks out: 428px'].every(w => one.look.some(f => f.startsWith(w) && f.includes('out of reach'))), one.look.join(' | '));
     say('holds the phone at 844 px', bad.fail.some(f => f.startsWith('phone sideways: nothing sticks out: 456px')), bad.fail.join(' | '));

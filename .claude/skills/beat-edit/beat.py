@@ -3,11 +3,12 @@
 motion blur, hits, look, lettering, sound, and a check of the finished film.
 
 Needs Python 3.10+, numpy, opencv-python-headless, pillow and ffmpeg on PATH. Nothing is sent anywhere.
+Without OpenCV: track, beats, check, and render --plain (a rough cut: places, speed, crop, black, flash, lettering).
 
   beat.py track  --out track.wav [--bpm 130 --build 8 --drop 16 --seed 1]   own practice track, free of rights
   beat.py beats  song.wav --out beats.json                                  tempo, grid, drop, kicks, claps
   beat.py shots  film.mp4 [more.mp4] --out shots/                           cuts, movement, numbered picture sheets
-  beat.py render edit.json --out film.mp4 [--draft]                         one file per clip, only changed ones again
+  beat.py render edit.json --out film.mp4 [--draft] [--plain] [--jobs 1]    one file per clip, only changed ones again
   beat.py check  film.mp4 --edit edit.json                                  cuts against beats, stutter, black, loudness
   beat.py test                                                              builds and checks a small film by itself
 """
@@ -46,6 +47,14 @@ def probe(path):
         w, h = h, w
     return dict(w=w, h=h, fps=float(n) / float(m or 1), dur=min(length), sound=any(x['codec_type'] == 'audio' for x in d['streams']),
                 hdr=s.get('color_transfer') in ('arib-std-b67', 'smpte2084'), guess709=s['height'] >= 720 and s.get('color_space', 'unknown') == 'unknown')
+
+
+def have_cv2():
+    try:
+        import cv2  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def save_jpg(path, im, quality=84):  # cv2.imwrite fails without a word on Windows when the path holds an accent
@@ -92,7 +101,15 @@ def peaks(v, least=0.35, gap=9):
     return [round(i * HOP / SR + LAG, 3) for i in got]
 
 
+def check_tempo(bpm):
+    # Explicit tempo is for a short music edit, not an unbounded sample-buffer allocation.
+    if not math.isfinite(bpm) or not 20 <= bpm <= 400:
+        raise SystemExit('--bpm must be a finite number from 20 to 400')
+
+
 def find_beats(path, bpm=None):
+    if bpm is not None:
+        check_tempo(bpm)
     x = audio(path)
     b = bands(x)
     env = sum(b[k] / (b[k].std() + 1e-9) * w for k, w in (('low', 1.3), ('clap', 1.0), ('high', .5), ('bell', .5)))
@@ -141,6 +158,7 @@ def find_beats(path, bpm=None):
 
 def make_track(out, bpm=130, build=8, drop=16, seed=1):
     """A plain drift-phonk pattern of our own: two square waves as cowbell, distorted gliding 808, claps, hats."""
+    check_tempo(bpm)
     sr = 44100
     rng = np.random.default_rng(seed)
     beat = 60 / bpm
@@ -333,6 +351,12 @@ def look_of(g):
     """A name, or an own look: any of its values, on top of a named one with "base"."""
     if isinstance(g, str):
         g = {'base': g}
+    if not isinstance(g, dict):
+        raise ValueError('look: use a named look or an object of look values')
+    allowed = {'base', 'contrast', 'gamma', 'saturation', 'black', 'shadows', 'lights', 'glow', 'grain', 'vignette', 'accent'}
+    unknown = set(g) - allowed
+    if unknown:
+        raise ValueError('unknown look option: ' + ', '.join(sorted(unknown)))
     if g.get('base', 'clean') not in LOOKS:
         raise ValueError(f'unknown look {g["base"]!r}; there are {", ".join(LOOKS)}')
     return {**LOOKS.get(g.get('base'), {}), **{k: v for k, v in g.items() if k != 'base'}}
@@ -391,15 +415,25 @@ def load_edit(path):
             if k not in d:
                 problems.append(f'{where}: {k!r} is missing')
     known(e, 'film', 'edit.json', ('track', 'beats', 'clips'))
+    if not isinstance(e.get('clips'), list) or not e['clips']:
+        raise SystemExit('edit.json: clips must be a non-empty list')
     for name, kind, needs in (('clips', 'clip', ('src', 'at')), ('hits', 'hit', ('do',)), ('text', 'text', ('at', 'text')), ('sounds', 'sound', ('kind', 'at'))):
         for k, d in enumerate(e.get(name, [])):
             known(d, kind, f'{kind} {k + 1}', needs)
     for k, h in enumerate(e.get('hits', [])):
         if ('on' in h) == ('at' in h) or h.get('on', 'kick') not in ('kick', 'clap', 'bell') or not isinstance(h.get('do'), list) or set(h['do']) - set(HITS):
             problems.append(f'hit {k + 1}: either "at": beat or "on": kick, clap or bell, and "do": a list of {", ".join(HITS)}')
+    for k, t in enumerate(e.get('text', [])):
+        if t.get('style', 'slam') not in ('slam', 'fade'):
+            problems.append(f'text {k + 1}: style {t["style"]!r}; there are slam and fade')
     e['fps'] = e.get('fps', 30); e['size'] = e.get('size', [1080, 1920])
-    if any(q % 2 or q < 16 for q in e['size']):
-        problems.append(f'size {e["size"]}: two even numbers')
+    if type(e['fps']) not in (float, int) or not math.isfinite(e['fps']) or e['fps'] <= 0:
+        problems.append('fps must be a positive number')
+    if not isinstance(e['size'], list) or len(e['size']) != 2 or any(type(q) is not int or q % 2 or q < 16 for q in e['size']):
+        problems.append(f'size {e["size"]}: two even whole numbers, at least 16')
+    shutter = e.get('shutter', .5)
+    if type(shutter) not in (int, float) or not 0 <= shutter <= 1:
+        problems.append('shutter must be a number from 0 (no blur) to 1')
     try:
         look_of(e.get('look', 'clean'))
     except ValueError as x:
@@ -429,6 +463,9 @@ def load_edit(path):
             problems.append(f'{who} at beat {c["at"]} does not come before the next one at {nxt}')
             continue
         c['f0'], c['f1'], c['len'] = fr(c['at']), fr(nxt), nxt - c['at']
+        if c['f1'] <= c['f0']:
+            problems.append(f'{who}: shorter than one output frame; move the next cut later')
+            continue
         if c['src'] not in infos:
             infos[c['src']] = probe(c['src'])
             if infos[c['src']]['hdr']:
@@ -609,7 +646,9 @@ def render_clip(job):
     if draft:
         W, H = round(W / 6) * 2, round(H / 6) * 2  # a third of the size
     n = c['f1'] - c['f0']
-    g = {**look_of(e.get('look', 'clean')), **look_of(c.get('look', {}))}
+    custom = c.get('look', {})
+    # A named clip look is a replacement. An unnamed dict adjusts the film's look.
+    g = look_of(custom) if isinstance(custom, str) or 'base' in custom else {**look_of(e.get('look', 'clean')), **look_of(custom)}
     lut, sat = look_tables(g)
     zoom = c.get('zoom', 1); zoom = zoom if isinstance(zoom, list) else [zoom, zoom]
     zmax = max(zoom)
@@ -734,7 +773,9 @@ def render_clip(job):
         level = poster.get('level') or subject(cv2.warpAffine(pic, M, (W, H), borderMode=cv2.BORDER_REFLECT_101), poster['keep'])[1]
         flat = np.array([int(poster['color'].lstrip('#')[q:q + 2], 16) for q in (4, 2, 0)], np.float32) if 'color' in poster else None
     for f in range(n):
-        shutter = 1.0 if (enter and f < arrive) or (leave and f >= n - go) else e.get('shutter', .5)
+        shutter = e.get('shutter', .5)
+        if shutter and ((enter and f < arrive) or (leave and f >= n - go)):
+            shutter = 1.0
         M0, s0 = matrix(f); M1, s1 = matrix(f + shutter)
         far = np.abs(M1 @ corners - M0 @ corners).max()
         passed = (s1 - s0) * i['fps']
@@ -745,7 +786,8 @@ def render_clip(job):
         for j in range(N):
             M, s = matrix(f + shutter * j / N) if N > 1 else (M0, s0)
             q = s * i['fps']
-            slow = (s1 - s0) * i['fps'] / shutter < .95
+            rate = (s1 - s0) / shutter if shutter else matrix(f + 1)[1] - s0
+            slow = rate * i['fps'] < .95
             pic = between(int(q), q - int(q)) if fast or slow and N <= 4 else frame(one)
             w = cv2.warpAffine(pic, M, (W, H), flags=cv2.INTER_CUBIC if N == 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
             acc = w.astype(np.float32) if acc is None else cv2.accumulate(w, acc)
@@ -806,6 +848,74 @@ def render_clip(job):
     return n
 
 
+def cut_near(d, s, starts, hit=lambda j: False):
+    """The picture where the cut planned at s really comes, or None. d = change of each picture against the one before."""
+    lo = max(1, s - 12); q = d[lo:s + 13].copy()
+    # a flash is not this cut, and neither is what lies nearer to another planned one (halfway: it belongs to the first)
+    q[[j for j in range(len(q)) if hit(lo + j) or any(abs(lo + j - o) < 2 or (abs(lo + j - o), o) < (abs(lo + j - s), s) for o in starts if o != s)]] = 0
+    if not len(q):
+        return None
+    top = int(q.argmax()); rest = max((v for j, v in enumerate(q) if abs(j - top) > 1), default=0)
+    return lo + top if q[top] > max(4, 2 * rest) else None
+
+
+def left_out(e):
+    """What this edit asks for and a rough cut without OpenCV does not show."""
+    c, t = e['clips'], e.get('text', [])
+    asked = {k for x in c for k in ('enter', 'leave', 'turn', 'follow', 'poster', 'look') if x.get(k)} | {k for x in t for k in ('tall', 'slant', 'behind') if x.get(k)}
+    asked |= {'bars'} if e.get('bars') else set()
+    asked |= {'style ' + x.get('style', 'slam') for x in t} | {'place' for x in c if x.get('place', [.5, .5]) != [.5, .5]}
+    return sorted(asked | {d for h in e['hit_list'] for d in h['do'] if d not in ('black', 'flash')} | ({'look'} if e.get('look', 'clean') != 'clean' else set()))
+
+
+def plain_clip(job):
+    """The rough cut, without OpenCV: the recorded pictures, mixed where it runs slower than they do, cropped; black, flash and upright lettering."""
+    from PIL import Image
+    e, k, out, draft = job
+    c = e['clips'][k]; fps = e['fps']; i = c['info']; W, H = e['size']
+    if draft:
+        W, H = round(W / 6) * 2, round(H / 6) * 2
+    n = c['f1'] - c['f0']; fb = e['music']['beat'] * fps; track = np.array(c['track'])
+    zoom = c.get('zoom', 1); zoom = zoom if isinstance(zoom, list) else [zoom, zoom]
+    box = c.get('follow')
+    focus = np.array([[box[0] + box[2] / 2, box[1] + box[3] / 2]] if box else c.get('focus', [.5, .5]), float).reshape(-1, 2)
+    fill = max(W / i['w'], H / i['h']); scale = min(1.0, fill * max(zoom) * 1.02)
+    sw, sh = round(i['w'] * scale / 2) * 2, round(i['h'] * scale / 2) * 2; fill = max(W / sw, H / sh)
+    source = read_frames(c['src'], c['in'], track[-1] + 3 / i['fps'], sw, sh, i['fps'], guess709=i['guess709'])
+    texts = [(t, lettering({q: v for q, v in t.items() if q not in ('tall', 'slant')}, W, H)) for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'veryfast',
+                            '-threads', '1', '-crf', '20' if draft else '14', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
+    last, pic, have = None, None, -1
+    for f in range(n):
+        p = f / n; at = float(np.interp(p, np.linspace(0, 1, len(track)), track)) * i['fps']; want = math.ceil(at - .06)
+        while have < want and (new := next(source, None)) is not None:
+            last, pic = pic, new; have += 1
+        if pic is None or want > have + 3:
+            enc.stdin.close(); enc.wait()
+            raise SystemExit(f'clip {k + 1}: {c["src"]} has no picture at {c["in"] + want / i["fps"]:.2f} s')
+        z = fill * zoom[0] * (zoom[1] / zoom[0]) ** p; w, h = W / z, H / z
+        x, y = (focus[0] + (focus[-1] - focus[0]) * (p * p * (3 - 2 * p))) * [sw, sh] - np.array([w, h]) / 2
+        x, y = min(max(x, 0), max(0, sw - w)), min(max(y, 0), max(0, sh - h))
+        part = have - at  # how far this moment lies before the newest picture
+        now_pic = pic if last is None or part < .06 else (last * min(1., part) + pic * (1 - min(1., part))).astype(np.uint8)
+        im = np.asarray(Image.fromarray(now_pic).resize((W, H), Image.BICUBIC, box=(x, y, min(sw, x + w), min(sh, y + h)))).astype(np.float32)
+        now = f + c['f0']
+        for q in e['hit_list']:
+            d = now - q['f']
+            if 'flash' in q['do'] and 0 <= d < 6 * fps / 30:
+                im += 255 * q['amount'] * math.exp(-d / (1.5 * fps / 30)) * .85
+            if 'black' in q['do'] and 0 <= d < q['hold']:
+                im *= 0
+        for t, art in texts:
+            if t['at'] * fb - .5 <= now < t.get('until', 1e9) * fb:
+                im = im * (1 - art[..., 3:]) + art[..., :3] * 255 * art[..., 3:]
+        enc.stdin.write(np.clip(im, 0, 255).astype(np.uint8).tobytes())
+    enc.stdin.close(); enc.wait(); source.close()
+    if enc.returncode:
+        raise SystemExit(f'clip {k + 1} was not written')
+    return n
+
+
 def sounds(e, length):
     """Risers, impacts and whooshes of our own, and the sound of the recordings, on the same clock as the music."""
     sr = 44100
@@ -845,8 +955,10 @@ def sounds(e, length):
     return mix
 
 
-def render(edit, out, draft=False, jobs=None):
+def render(edit, out, draft=False, jobs=None, plain=False):
     e, notes = load_edit(edit)
+    if plain and left_out(e):
+        notes.append('rough cut without OpenCV, not shown: ' + ', '.join(left_out(e)))
     out = Path(out)
     if str(out.resolve()) in {str(Path(edit).resolve()), e['track'], e['beats'], *[c['src'] for c in e['clips']]}:
         raise SystemExit(f'{out} is one of the files this film is made from: choose another name')
@@ -863,14 +975,14 @@ def render(edit, out, draft=False, jobs=None):
     for k, c in enumerate(e['clips']):
         near = [h for h in e['hit_list'] if reaches(h, c, e['fps'])]
         texts = [t for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
-        key = json.dumps([me, c, near, texts, e['size'], e['fps'], e.get('look'), e.get('bars'), e.get('shutter'), draft], sort_keys=True)
+        key = json.dumps([me, c, near, texts, e['size'], e['fps'], e.get('look'), e.get('bars'), e.get('shutter'), draft, plain], sort_keys=True)
         f = keep / (hashlib.sha1(key.encode()).hexdigest()[:16] + '.mp4')
         files.append(f)
         if not f.exists():
             todo.append((e, k, f.with_suffix(f'.{os.getpid()}.part.mp4'), draft))
     # spawn: a forked child inherits OpenCV's threads and hangs
     with ProcessPoolExecutor(jobs or min(4, os.cpu_count() or 2), mp_context=multiprocessing.get_context('spawn')) as ex:
-        for job, _ in zip(todo, ex.map(render_clip, todo)):
+        for job, _ in zip(todo, ex.map(plain_clip if plain else render_clip, todo)):
             os.replace(job[2], files[job[1]])
     length = e['frames'] / e['fps']
     lst = keep / 'list.txt'; lst.write_text(''.join(f"file '{f.name}'\n" for f in files))
@@ -890,7 +1002,7 @@ def render(edit, out, draft=False, jobs=None):
 
 
 def check(film, edit=None):
-    import cv2
+    from PIL import Image, ImageDraw
     i = probe(film); bad, info = [], []
     W = 180; H = round(W * i['h'] / i['w'] / 2) * 2
     pics = [f.astype(np.int16) for f in read_frames(film, 0, i['dur'] + 1, W, H, None, True)]
@@ -915,6 +1027,17 @@ def check(film, edit=None):
     if edit:
         info += notes
         fps, b = e['fps'], e['music']['beat'] * e['fps']
+        final_size = tuple(e['size']); draft_size = tuple(round(v / 6) * 2 for v in final_size)
+        actual_size = (i['w'], i['h'])
+        if actual_size in (final_size, draft_size):
+            info.append('size matches the edit: ' + ('final' if actual_size == final_size else 'one-third draft (not final size)'))
+        else:
+            bad.append(f'size {i["w"]}x{i["h"]}, planned final {final_size[0]}x{final_size[1]} or draft {draft_size[0]}x{draft_size[1]}')
+        if not math.isclose(i['fps'], fps, rel_tol=.0001, abs_tol=.001):
+            bad.append(f'frame rate {i["fps"]:.4g} fps, planned {fps:g} fps')
+        expected_length = e['frames'] / fps
+        if abs(i['dur'] - expected_length) > 1 / fps + .001:
+            bad.append(f'picture duration {i["dur"]:.3f} s, planned {expected_length:.3f} s')
         if len(pics) != e['frames']:
             bad.append(f'{len(pics)} pictures, planned {e["frames"]}')
         starts = [c['f0'] for c in e['clips'][1:]]
@@ -923,13 +1046,18 @@ def check(film, edit=None):
             bad.append(f'cuts beside the beat, at {loose}: whole, half or quarter beats only')
         # are the cuts in the film where they were planned? Only hard cuts show it: no move, no flash, no black
         near_hit = lambda s: any(h['f'] - 3 < s < h['f'] + max(8, h['hold']) + 3 for h in e['hit_list'] if set(h['do']) & {'black', 'flash', 'negative', 'shake'})
-        shift = []
+        shift, hard, gone, found = [], 0, [], {}
         for c, n in zip(e['clips'], e['clips'][1:]):
-            s = n['f0']; lo = max(1, s - 12); q = d[lo:s + 13]
-            top = int(q.argmax()) if len(q) else 0
-            rest = max((v for j, v in enumerate(q) if abs(j - top) > 1), default=0)
-            if not c.get('leave') and not n.get('enter') and not near_hit(s) and len(q) and q[top] > max(4, 2 * rest):
-                shift.append(lo + top - s)
+            s = n['f0']; lo = max(1, s - 12)
+            if c.get('leave') or n.get('enter') or near_hit(s) or lo >= len(d):
+                continue
+            hard += 1; real = cut_near(d, s, starts, near_hit)
+            if real is not None:
+                shift.append(real - s); found[s] = real  # where the picture really changes
+            elif d[max(1, s - 1):s + 2].max(initial=0) <= 1.3 * np.median(d[lo:s + 13]):
+                gone.append(s)  # nothing at all happens in the picture there
+        if gone:
+            (bad if len(gone) > 2 and len(gone) >= .25 * hard else info).append(f'no cut to be seen where one was planned, at {[round(s / fps, 2) for s in gone]} s: missing, or two shots that look the same?')
         if shift:
             info.append(f'{len(starts)} cuts; {len(shift)} hard ones can be measured, {sum(abs(q) <= 1 for q in shift)} of them sit where they were planned')
             if len(shift) > 2 and (abs(np.median(shift)) > 1 or sum(abs(q) <= 1 for q in shift) < .6 * len(shift)):
@@ -949,9 +1077,9 @@ def check(film, edit=None):
         drop = e['music'].get('drop_time')
         if drop is not None and e['t0'] < drop < e['t0'] + i['dur']:
             f = (drop - e['t0']) * fps
-            nearest = min(starts, key=lambda s: abs(s - f), default=None)
-            info.append(f'drop at {f / fps:.2f} s, nearest cut {(nearest - f) if nearest is not None else 0:+.1f} pictures away')
-            if nearest is None or abs(nearest - f) > 1.5:
+            nearest = min(starts, key=lambda s: abs(s - f), default=None); real = found.get(nearest, nearest)
+            info.append(f'drop at {f / fps:.2f} s, nearest cut {(real - f) if real is not None else 0:+.1f} pictures away' + ('' if nearest in found else ' in the plan; the picture does not show it, so look'))
+            if nearest is None or abs(real - f) > 1.5 or nearest in gone:
                 bad.append('no cut on the drop')
             q = int(f); before, after = len([s for s in starts if s < q - 1]) / max(.1, q / fps), len([s for s in starts if s >= q - 1]) / max(.1, i['dur'] - q / fps)
             info.append(f'{before:.1f} cuts a second before the drop, {after:.1f} after')
@@ -959,17 +1087,15 @@ def check(film, edit=None):
                 bad.append('the picture does not get faster at the drop')
         n = int(e['beats_long']); cols = 8; w = 216; h = round(w * i['h'] / i['w'])
         big = list(read_frames(film, 0, i['dur'] + 1, w, h))
-        sheet = np.zeros((math.ceil(n / cols) * (h + 18), cols * w, 3), np.uint8)
+        sheet = Image.new('RGB', (cols * w, math.ceil(n / cols) * (h + 18))); pen = ImageDraw.Draw(sheet)
         for k in range(n):
             f = min(len(big) - 1, int((k + .35) * b)); y, xx = k // cols * (h + 18), k % cols * w
-            sheet[y + 18:y + 18 + h, xx:xx + w] = big[f]
-            cv2.putText(sheet, f'beat {k}  {f / fps:.2f}s', (xx + 4, y + 13), cv2.FONT_HERSHEY_SIMPLEX, .42, (90, 230, 255), 1, cv2.LINE_AA)
-        p = Path(film).with_suffix('.sheet.jpg'); save_jpg(p, sheet); info.append(f'one picture a beat: {p}')
+            sheet.paste(Image.fromarray(big[f][..., ::-1]), (xx, y + 18)); pen.text((xx + 4, y + 3), f'beat {k}  {f / fps:.2f}s', fill=(255, 230, 90))
+        p = Path(film).with_suffix('.sheet.jpg'); sheet.save(p, quality=84); info.append(f'one picture a beat: {p}')
     return bad, info
 
 
 def test():
-    import cv2
     with tempfile.TemporaryDirectory() as td:
         td = Path(td); fails = []
 
@@ -982,6 +1108,48 @@ def test():
             off = (b['first'] % (60 / bpm)); off = min(off, 60 / bpm - off)
             ok(f'{bpm} bpm: tempo, grid, drop', abs(b['bpm'] - bpm) < .05 and off < .02 and b['drop_time'] is not None and abs(b['drop_time'] - t['drop_time']) < .03,
                f'{b["bpm"]} bpm, grid {off * 1000:.0f} ms off, drop {b["drop_time"]} (true {t["drop_time"]:.3f})')
+        # Both explicit-tempo commands should reject bad input before allocation/analysis.
+        for mode, tempo in [('track', '0'), ('track', 'nan'), ('track', '-1'), ('beats', '999999')]:
+            cmd = [sys.executable, __file__, mode] + ([str(td / '130.wav')] if mode == 'beats' else [])
+            cmd += ['--bpm', tempo, '--out', str(td / ('rejected.' + ('json' if mode == 'beats' else 'wav')))]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            ok(f'{mode} --bpm {tempo} gives an input error, not a traceback',
+               r.returncode != 0 and '--bpm' in r.stderr and 'Traceback' not in r.stderr)
+        # the rough cut, which needs no OpenCV: a recording whose middle band gets lighter by the second between a dark and a bright one, so its moment can be read back
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '320x180', '-r', '30', '-i', '-', '-pix_fmt', 'yuv420p', '-crf', '8', str(td / 'p.mp4')], stdin=subprocess.PIPE)
+        rough = np.random.default_rng(1).integers(0, 60, (18, 32)).astype(np.uint8).repeat(10, 0).repeat(10, 1)
+        for k in range(360):
+            q = np.roll(rough, k * 3, 1) + 40; q[60:80, 120:200] = 30; q[80:100, 120:200] = 30 + k * 200 // 360; q[100:120, 120:200] = 230; p.stdin.write(q.astype(np.uint8).tobytes())
+        p.stdin.close(); p.wait(); b = find_beats(td / '130.wav'); (td / 'pb.json').write_text(json.dumps(b))
+        cut = dict(size=[270, 480], track='130.wav', beats='pb.json', from_beat=8, beats_long=16, look='night', hits=[dict(at=7.5, do=['black'])], text=[dict(at=0, until=2, text='GO', pos=[.5, .15], tall=1.7)],
+                   clips=[dict(src='p.mp4', at=0, land=[5.0, 4], speed='ramp'), *[dict(src='p.mp4', at=8 + k / 2, zoom=[1, 1.2], **{'in': k * 3.0}, **({} if k else {'enter': 'spin'})) for k in range(4)]])
+        (td / 'p.json').write_text(json.dumps(cut)); notes = render(td / 'p.json', td / 'plain.mp4', plain=True)[1]; bad, info = check(td / 'plain.mp4', td / 'p.json')[:2]
+        pics = list(read_frames(td / 'plain.mp4', 0, 99, 270, 480, None, True)); dark, band, bright = (float(np.median(pics[int(4 * b['beat'] * 30)][y:y + 25, 115:155])) for y in (175, 227, 280)); seen = (band - dark) / (bright - dark) * 12
+        ok('rough cut without OpenCV: right moment on the beat, black, passes the check', abs(seen - 5) < .15 and pics[int(7.7 * b['beat'] * 30)].mean() < 3 and not bad, f'recording at {seen:.2f} s, wanted 5.00 ' + '; '.join(bad))
+        ok('cuts half a beat apart are not mistaken for each other', any('3 hard ones can be measured, 3 of them' in q for q in info), '; '.join(q for q in info if 'cuts;' in q))
+        full = {**cut, 'hits': [], 'clips': [dict(src='p.mp4', at=k * 2 + j / 2, **{'in': (k * 2 + j) % 9}) for k in range(8) for j in range(2)]}
+        (td / 'f.json').write_text(json.dumps(full)); render(td / 'f.json', td / 'f.mp4', plain=True); some = {**full, 'clips': [c for c in full['clips'] if not (c['at'] % 2 == 0 and c['at'] >= 6)]}
+        (td / 's.json').write_text(json.dumps(some)); render(td / 's.json', td / 's.mp4', plain=True); whole, less = check(td / 'f.mp4', td / 'f.json')[0], check(td / 's.mp4', td / 'f.json')[0]
+        ok('cuts that are missing are reported although the next one is there', any('no cut to be seen' in q for q in less) and 'no cut on the drop' in less and not any('no cut' in q or 'planned' in q for q in whole), '; '.join(q for q in less + ['| whole film:'] + whole))
+        slow = {**full, 'clips': [{**c, 'at': c['at'] + 5 / (b['beat'] * 30)} if c['at'] == 8 else c for c in full['clips']]}
+        (td / 'd.json').write_text(json.dumps(slow)); render(td / 'd.json', td / 'd.mp4', plain=True); one = check(td / 'd.mp4', td / 'f.json')
+        ok('one late cut on the drop is caught, although all others sit right', 'no cut on the drop' in one[0] and 'no cut on the drop' not in whole, '; '.join(one[0] + one[1]))
+        (td / 'w.json').write_text(json.dumps({**cut, 'text': [dict(at=0, text='GO', style='fdae')]}))
+        try:
+            load_edit(td / 'w.json'); said = 'nothing'
+        except SystemExit as x:
+            said = str(x)
+        ok('a misspelt text style is refused', 'fdae' in said, said)
+        jumps, one = np.zeros(120), np.zeros(120); jumps[60], jumps[68], one[63] = 8, 30, 9
+        ok('one change in the picture counts for one cut only', [[cut_near(d, s, [60, 66]) for s in (60, 66)] for d in (jumps, one)] == [[60, 68], [63, None]])
+        ok('the rough cut names bars and faded letters as left out', left_out({'clips': [{'place': [.2, .8]}], 'hit_list': [], 'bars': .1, 'text': [{'style': 'fade'}]}) == ['bars', 'place', 'style fade'])
+        cut['clips'] = [*cut['clips'][:1], *[dict(src='p.mp4', at=8 + k * 2, **{'in': k * 3.0}) for k in range(4)]]; (td / 'q.json').write_text(json.dumps(cut)); render(td / 'q.json', td / 'q.mp4', plain=True)
+        run(['ffmpeg', '-v', 'error', '-y', '-i', str(td / 'q.mp4'), '-vf', 'tpad=start=8:start_mode=clone', '-t', '7.37', str(td / 'qlate.mp4')])
+        ok('a rough cut that runs late is caught', any('planned' in q for q in check(td / 'qlate.mp4', td / 'q.json')[0]))
+        ok('it says what it leaves out', any('enter, look, style slam, tall' in q for q in notes))
+        if not have_cv2():
+            print(f'{len(fails)} FAILED' if fails else 'music, check and rough cut ok. NOT TESTED: shots, moves, looks and real renders, because OpenCV (opencv-python-headless) is missing'); return 1 if fails else 2
+        import cv2
         # a recording whose picture number can be read back from its brightness blocks
         w, h, fps = 640, 360, 60
         p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-pix_fmt', 'yuv420p', '-crf', '8', str(td / 'a.mp4')], stdin=subprocess.PIPE)
@@ -1005,6 +1173,51 @@ def test():
         pics = list(read_frames(td / 'out.mp4', 0, 99, 270, 480, None, True))
         f = int(4 * e['music']['beat'] * 30); seen = (np.median(pics[f][200:280, 100:170]) - 30) / 200 * 12
         ok('the chosen moment lands on its beat', abs(seen - 5.0) < .12, f'recording at {seen:.2f} s, wanted 5.00')
+        # Both render sizes are legitimate; the right number of pictures alone does not prove geometry or pace.
+        render(td / 'edit.json', td / 'draft.mp4', draft=True)
+        draft_bad, draft_info = check(td / 'draft.mp4', td / 'edit.json')
+        ok('a true one-third draft passes and is labelled as a draft',
+           not draft_bad and any('one-third draft' in msg for msg in draft_info), '; '.join(draft_bad))
+        run(['ffmpeg', '-v', 'error', '-y', '-i', str(td / 'out.mp4'), '-vf', 'scale=480:270,setsar=1',
+             '-c:a', 'copy', str(td / 'wrong-size.mp4')])
+        wrong_size = check(td / 'wrong-size.mp4', td / 'edit.json')[0]
+        ok('a flattened landscape file with the right picture count is refused', any('size 480x270' in msg for msg in wrong_size))
+        run(['ffmpeg', '-v', 'error', '-y', '-i', str(td / 'out.mp4'), '-vf', 'setpts=1.25*PTS', '-r', '24',
+             '-af', 'atempo=0.8', str(td / 'wrong-rate.mp4')])
+        wrong_rate = check(td / 'wrong-rate.mp4', td / 'edit.json')[0]
+        ok('wrong delivery frame rate and duration are reported', any('frame rate' in msg for msg in wrong_rate)
+           and any('picture duration' in msg for msg in wrong_rate))
+        # Common first edits: fail before the encoder, with a field name, not a Python traceback.
+        cases = [('no shots', {'clips': []}, 'non-empty'), ('quoted fps', {'fps': '30'}, 'fps'),
+                 ('one size number', {'size': [270]}, 'size'), ('negative shutter', {'shutter': -.1}, 'shutter'),
+                 ('misspelt look setting', {'look': {'base': 'mono', 'saturaton': .8}}, 'saturaton'),
+                 ('two cuts in one output frame', {'clips': [dict(src='a.mp4', at=0, land=[1, 0]),
+                                                             dict(src='a.mp4', at=.01)]}, 'one output frame')]
+        for label, overrides, message in cases:
+            path = td / 'invalid.json'; path.write_text(json.dumps({**edit, **overrides}))
+            try:
+                load_edit(path); ok(label + ' refused before render', False)
+            except SystemExit as err:
+                ok(label + ' refused before render', message in str(err))
+        pin = dict(edit, size=[96, 144], beats_long=2, shutter=0, hits=[], sounds=[],
+                   clips=[dict(src='a.mp4', at=0, speed=.5, enter='whip-up')])
+        (td / 'pin.json').write_text(json.dumps(pin)); pin_e, _, _ = render(td / 'pin.json', td / 'pin.mp4')
+        count = sum(1 for _ in read_frames(td / 'pin.mp4', 0, 3, 96, 144))
+        ok('zero shutter makes a full real render with a move and slow motion', count == pin_e['frames'])
+        # Inspect actual decoded frames. A clean override cannot inherit night grain or tint.
+        styles = {}
+        for name, film_look, clip_look in (('clean', 'clean', {}), ('night', 'night', {}), ('hot', 'hot', {}),
+                                           ('mono', 'mono', {}), ('override', 'night', 'clean'),
+                                           ('partial', 'night', {'grain': 0}), ('named', 'night', {'base': 'clean'})):
+            z = dict(pin, shutter=.5, beats_long=1, look=film_look,
+                     clips=[dict(src='a.mp4', at=0, **{'in': 2}, look=clip_look)])
+            (td / 'styles.json').write_text(json.dumps(z)); style_file = td / ('style-' + name + '.mp4')
+            render(td / 'styles.json', style_file, jobs=1)
+            styles[name] = np.stack(list(read_frames(style_file, 0, 1, 96, 144)))
+        ok('four preset looks visibly differ on real encodes', len({styles[k].tobytes() for k in ('clean','night','hot','mono')}) == 4)
+        ok('a named clean clip replaces night; unnamed grain adjustment retains the rest',
+           np.array_equal(styles['override'], styles['clean']) and np.array_equal(styles['named'], styles['clean'])
+           and not np.array_equal(styles['partial'], styles['night']) and not np.array_equal(styles['partial'], styles['clean']))
         edit['clips'][4]['speed'] = 1; (td / 'edit.json').write_text(json.dumps(edit))
         ok('a change renders only its own clip', render(td / 'edit.json', td / 'out.mp4')[2] == 1)
         edit['clips'][4]['in'] = 11.9; (td / 'edit.json').write_text(json.dumps(edit))
@@ -1072,7 +1285,7 @@ def main():
     p = s.add_parser('track'); p.add_argument('--out', required=True); p.add_argument('--bpm', type=float, default=130); p.add_argument('--build', type=int, default=8); p.add_argument('--drop', type=int, default=16); p.add_argument('--seed', type=int, default=1)
     p = s.add_parser('beats'); p.add_argument('song'); p.add_argument('--out', required=True); p.add_argument('--bpm', type=float)
     p = s.add_parser('shots'); p.add_argument('films', nargs='+'); p.add_argument('--out', required=True)
-    p = s.add_parser('render'); p.add_argument('edit'); p.add_argument('--out', required=True); p.add_argument('--draft', action='store_true'); p.add_argument('--jobs', type=int)
+    p = s.add_parser('render'); p.add_argument('edit'); p.add_argument('--out', required=True); p.add_argument('--draft', action='store_true'); p.add_argument('--jobs', type=int); p.add_argument('--plain', action='store_true')
     p = s.add_parser('check'); p.add_argument('film'); p.add_argument('--edit')
     s.add_parser('test')
     o = a.parse_args()
@@ -1081,6 +1294,8 @@ def main():
     for tool in ('ffmpeg', 'ffprobe'):
         if not shutil.which(tool):
             raise SystemExit(f'{tool} is not installed or not on PATH')
+    if (o.cmd == 'shots' or o.cmd == 'render' and not o.plain) and not have_cv2():
+        raise SystemExit(f'{o.cmd} needs OpenCV (opencv-python-headless), which this Python does not have. Ask before installing it. Without it: track, beats, check, and render --plain for a rough cut')
     if o.cmd == 'track':
         if o.build < 2 or o.drop < 1:
             raise SystemExit('the build-up needs 2 bars or more, the drop 1')
@@ -1095,7 +1310,7 @@ def main():
     elif o.cmd == 'shots':
         r = shots(o.films, o.out); print(f'{len(r)} shots: {o.out}/shots.json and sheet-*.jpg')
     elif o.cmd == 'render':
-        e, notes, n = render(o.edit, o.out, o.draft, o.jobs)
+        e, notes, n = render(o.edit, o.out, o.draft, o.jobs, o.plain)
         print(f'{o.out}: {e["frames"] / e["fps"]:.2f} s, {n} of {len(e["clips"])} clips made again' + ''.join('\nlook: ' + x for x in notes))
     elif o.cmd == 'check':
         bad, info = check(o.film, o.edit); print('\n'.join(info + ['FAIL ' + x for x in bad] or ['ok'])); return 1 if bad else 0

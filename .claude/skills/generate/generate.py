@@ -9,7 +9,7 @@
 Keys come from the environment or the repo-root .env (gitignored): KIE_API_KEY, FAL_KEY, WAVESPEED_API_KEY.
 Output and log go to media-out/generations/ (gitignored). Never prints keys.
 """
-import argparse, base64, json, mimetypes, os, subprocess, sys, time, urllib.request, urllib.error
+import argparse, base64, json, math, mimetypes, os, subprocess, sys, time, urllib.request, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -166,8 +166,16 @@ def route(model, models, want=None, local_image=False):
     return sorted(ps, key=lambda p: p.get("cost", p.get("cost_s")))
 
 
+def usd(v):
+    """Whole cents as $0.05, a fraction of a cent in full: $1.452 is over a cap of $1.45."""
+    v = round(v, 6)
+    return f"${v:.2f}" if v == round(v, 2) else "$" + f"{v:.6f}".rstrip("0")
+
+
 def run(a, models):
     m = get_model(models, a.model)
+    if not (math.isfinite(a.budget) and a.budget >= 0):
+        raise SystemExit("--budget must be an ordinary amount in dollars")
     validate(m, a)
     local = is_local(a.image)
     ps = route(a.model, models, a.provider, local)
@@ -177,19 +185,25 @@ def run(a, models):
         need = " or ".join(KEYS[p["p"]] for p in models[a.model]["providers"])
         raise SystemExit(f"no provider available for {a.model}: set {need} in the environment or repo .env")
     best = ps[0]
-    total = unit_cost(best, m, a.duration) * a.n
+    total = round(unit_cost(best, m, a.duration) * a.n, 6)  # 3 x 0.05 is 0.15, not a hair more
     tag = " (estimate)" if best.get("est") else ""
     what = f"{a.n} x {a.model}" + (f" {a.duration}s" if is_video(m) else "")
-    print(f"quote: {what} via {best['p']} = ${total:.2f}{tag}; budget ${a.budget:.2f}", file=sys.stderr)
+    print(f"quote: {what} via {best['p']} = {usd(total)}{tag}; budget {usd(a.budget)}", file=sys.stderr)
     if total > a.budget:
-        raise SystemExit(f"refusing: quote ${total:.2f} exceeds budget ${a.budget:.2f} (raise --budget to allow)")
+        raise SystemExit(f"refusing: quote {usd(total)} exceeds budget {usd(a.budget)} (raise --budget to allow)")
     if a.dry_run:
         return
     OUT.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    spent = 0.0  # what this run may have been charged so far; a failed job counts, because some providers charge it
     for i in range(a.n):
         urls, used, errs = None, None, []
         for p in ps:  # fall back to the next-cheapest provider on error
+            cost = unit_cost(p, m, a.duration)
+            if round(spent + cost, 6) > a.budget:
+                errs.append(f"{p['p']}: not asked, {usd(cost)} on top of {usd(spent)} is over the budget of {usd(a.budget)}")
+                continue
+            spent += cost
             try:
                 inp = build_input(p, m, a.prompt, a.aspect, a.duration, a.image)
                 urls, used = PROVIDERS[p["p"]](p, model_id(p, a.image), inp), p
@@ -198,7 +212,7 @@ def run(a, models):
                 errs.append(f"{p['p']}: {e}")
                 print(f"{p['p']} failed, trying next: {e}", file=sys.stderr)
         if not urls:
-            raise SystemExit("all providers failed:\n" + "\n".join(errs))
+            raise SystemExit("no picture or film:\n" + "\n".join(errs) + f"\nup to {usd(spent)} may have been charged; look at the provider's page before you try again")
         for j, u in enumerate(urls):
             ext = Path(u.split("?")[0]).suffix or (".mp4" if is_video(m) else ".png")
             f = OUT / f"{stamp}-{a.model}-{i + 1}{'-' + str(j + 1) if j else ''}{ext}"

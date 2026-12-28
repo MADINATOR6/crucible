@@ -1,7 +1,9 @@
 <!-- Gemini (Pro plan) research, 2026-12-02, checked by Claude; referenced from SKILL.md. -->
 # 2D Cut-Out Serpent Animation Playbook (Python / PIL, 24 fps)
 
-Built from industry 2D cut-out pipelines (Toon Boom Harmony curve/envelope rigs, Spine path + physics constraints, After Effects Duik springs, Moho bone dynamics, and Lotte Reiniger’s jointed silhouettes) adapted for a code-driven Bakunawa spline/ribbon rig.
+For a long creature that swims or flies: serpent, dragon, eel. Written for the Bakunawa, the moon-eating sea serpent of Philippine folklore. The numbers are researched starting values from cut-out animation; for walking animals only the parts on biting, holds and follow-through apply.
+
+**Start here:** the rig exists, [scripts/ribbon_rig.py](../../../scripts/ribbon_rig.py). Give it a straight side view, head to the right, on flat green; `python scripts/ribbon_rig.py <strip.png> <out.mp4> [ffmpeg]` writes a figure-8 as a test (numpy, Pillow and ffmpeg needed). Its top explains how to call it with your own path. Then use sections 1 and 3; section 2 says how the rig works and is needed only to change it.
 
 ---
 
@@ -39,11 +41,11 @@ Built from industry 2D cut-out pipelines (Toon Boom Harmony curve/envelope rigs,
 * **Continuous Angle Unwrapping:** Never feed raw `atan2(dy, dx)` directly into rotation interpolators—crossing $\pm\pi$ causes a 360° whip. Track persistent angles and add the wrapped shortest delta:
   `delta = (target - prev + pi) % (2*pi) - pi`
 * **Zero-Tangent Guard:** If $\|\mathbf{T}\| < 10^{-4}$, reuse the previous frame’s normalized tangent.
-* **Consistent Dorsal Side:** Define the normal $\mathbf{N} = (-T_y, T_x)$ smoothly along the spine instead of flipping by `sign(T_x)`. If the serpent must reverse facing (left ↔ right), execute an intentional **6–8 frame head-turn/roll** (squash scale-X through a 3/4 or front-facing swap sprite), never a 1-frame horizontal mirror flip.
-* **Curvature Clamping:** Keep minimum path turn radius $R_{\min} \ge 1.5\times$ local body half-width to prevent self-intersecting ribbon quads.
+* **Consistent Dorsal Side:** Define the normal $\mathbf{N} = (-T_y, T_x)$ smoothly along the spine instead of flipping by `sign(T_x)`. If the serpent must reverse facing (left ↔ right), turn it over in several frames, never in one. The rig's `Roll` takes 0.14 s (3–4 frames); 6–8 frames read calmer (`turn=0.3`).
+* **Curvature Clamping:** Keep minimum path turn radius $R_{\min} \ge 1.5\times$ local body half-width, or the ribbon crosses itself.
 
 ### C. Body Ribbon & Cut-Out Segment Architecture
-* **Hybrid Ribbon ("Curvelope"):** Build the main torso as a continuous tapered mesh/polygon strip sampled at **24–40 spine stations** (evaluated per pixel/quad via PIL `Image.transform(..., Image.MESH)` or antialiased polygon strip) using a thickness profile $w(s)$. Add **+5–10% width compensation** at high-curvature crests so bends do not pinch thin.
+* **Ribbon:** each pixel of the canvas reads the straight strip from its nearest point on the spine, drawn in pieces from tail to head. Warped quads (`Image.MESH`) failed here: saw-tooth steps on every edge, wings crumpled in bends, and the user rejected it.
 * **Paper-Cut Overlap:** If using discrete painted cut-out plates (Reiniger style), round both ends of each plate around its pivot with **20–30% overlap** so tight S-bends never expose gaps. Add a subtle **1–2 px dark drop shadow** between overlapping layers for paper-craft depth.
 
 ### D. Head, Jaw & Rigid Fin Hierarchy
@@ -56,7 +58,7 @@ SpineStation[0] (HeadPivot, smoothed look-ahead tangent 2-3% ahead of s_head)
 SpineStation[k] (Body stations)
  └── Dorsal / Pectoral Fins (RotateMix 0.65-0.85 + damped spring lag ±8° to ±15° from local curvature)
 ```
-* **Spring Lag for Rigid Fins:** Even if fins are rigid cut-out sprites, never lock them 1:1 to spine tangent. Drive fin angle with a critically-damped or lightly under-damped spring ($\zeta \approx 0.6\text{–}0.8$) targeting the parent tangent so fins feather backward during fast surges and fan out on deceleration.
+* **Spring Lag for Rigid Fins:** Even if fins are rigid cut-out sprites, never lock them 1:1 to spine tangent. The rig takes each fin's angle from a point slightly behind it (`lag=0.07` of the body length), which was enough here; a damped spring ($\zeta \approx 0.6\text{–}0.8$) is the untested next step.
 
 ### E. Strict Compositing Stack (Back to Front)
 1. Painted sky, moon(s), distant hills (slow multiplane parallax, 0.1–0.3×).
@@ -84,30 +86,6 @@ Scrub the rendered sequence in a frame-stepper (1 frame at a time, plus 0.5× an
 
 ---
 
-## 4. Common Beginner Mistakes
+## 4. Sources
 
-1. **Stepping raw spline `t` uniformly:** Causes erratic acceleration around uneven control points; always use an arc-length LUT.
-2. **Unwrapped `atan2` & vertical-tangent flips:** Causes violent 1-frame spinning or belly-up inversions whenever the serpent swims straight up/down or crosses the $\pm 180^\circ$ seam.
-3. **In-phase ("marching") motion:** Updating every segment and fin on the same sine phase makes a serpent look like a bent metal wire instead of a swimming creature.
-4. **Rigidly welded fins:** Locking fin rotation 100% to body tangent kills fluid feel; fins need 2–5 f spring drag.
-5. **Slow, linear bites with undersized gapes:** A 10-frame linear jaw close reads as yawning, not snapping; a mouth narrower than the moon ruins staging.
-6. **Flat water compositing & sliding FX:** Drawing the entire serpent on top of the sea or translating splash sprites along with the serpent breaks physical weight instantly.
-7. **Dead holds & uniform speed:** Constant velocity from frame 1 to frame 240 feels mechanical; rhythm needs slow stalking holds, fast snaps, and subtle idle drift.
-8. **Sharp knots on Catmull-Rom/Bézier paths:** $C^1$ breaks or tight curvature ($R < 1.5\times$ width) cause ribbon twisting and sudden angular velocity spikes.
-
----
-
-## 5. Sources
-
-1. Toon Boom Harmony — Curve Deformations: https://docs.toonboom.com/help/harmony-20/premium/Deformations/014_R_Curve.html
-2. Toon Boom Learn — About Curve Deformation Rigging: https://learn.toonboom.com/modules/deformation-rigging/topic/about-curve-deformation
-3. Esoteric Software — Spine Path Constraints: https://esotericsoftware.com/spine-path-constraints
-4. Esoteric Software — Spine Physics Constraints: https://esotericsoftware.com/spine-physics-constraints
-5. RxLaboratorio — Duik Ángela (2D Rigging & Spring Automation): https://rxlaboratorio.org/tools/duik-angela/
-6. Lost Marble — Moho Manual (Bone Dynamics): https://www.lostmarble.com/moho/manual/index.html?bone_dynamics.htm
-7. BFI Sight & Sound — Lotte Reiniger’s Silhouette Animation Technique: https://www.bfi.org.uk/sight-and-sound/features/lotte-reiniger-scissors-make-films-silhouette-animations
-8. Pomax — A Primer on Bézier Curves (Arc Length Parameterization): https://pomax.github.io/bezierinfo/#arclength
-9. Freya Holmér — The Continuity of Splines: https://www.youtube.com/watch?v=jvPPXbo87ds
-10. Animation Mentor — Follow-Through and Overlapping Action: https://www.animationmentor.com/blog/follow-through-and-overlapping-action-the-12-basic-principles-of-animation/
-11. Wikipedia — Twelve Basic Principles of Animation: https://en.wikipedia.org/wiki/Twelve_basic_principles_of_animation
-12. Wikipedia — Fish Locomotion (Anguilliform Swimming): https://en.wikipedia.org/wiki/Fish_locomotion
+Curve and path rigs: [Toon Boom Harmony](https://docs.toonboom.com/help/harmony-20/premium/Deformations/014_R_Curve.html), [Spine paths](https://esotericsoftware.com/spine-path-constraints) and [physics](https://esotericsoftware.com/spine-physics-constraints), [Moho bone dynamics](https://www.lostmarble.com/moho/manual/index.html?bone_dynamics.htm), [arc length on curves](https://pomax.github.io/bezierinfo/#arclength). Movement: [follow-through](https://www.animationmentor.com/blog/follow-through-and-overlapping-action-the-12-basic-principles-of-animation/), [how eels swim](https://en.wikipedia.org/wiki/Fish_locomotion), [silhouette films with joints](https://www.bfi.org.uk/sight-and-sound/features/lotte-reiniger-scissors-make-films-silhouette-animations).

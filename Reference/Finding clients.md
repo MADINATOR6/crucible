@@ -11,7 +11,7 @@
 - Not for: Making the thing itself. Another demo is not a step towards a client.
 - Cost: Free. Your own hours, about two a week.
 
-1. You: Check once that you may do this work, and get the ABN
+1. You: Check once that you may do this work, and get the ABN (the free Australian business number)
 2. You: Choose one kind of project from section 4, and leave the others
 3. Claude: Prepare a list of ten people, first those who know you, with one checked gap each
 4. You: Talk to them: in person, by phone, or in a chat they are already in
@@ -23,13 +23,13 @@ User request, 23 Dec 2026: for every kind of project a plan for selling it and f
 
 **Which part you need:** a new kind of work: section 4, only its block. A message or post: sections 3 and 5. Email, calls, group rules: section 6. "Is it working?": section 7.
 
-**This file is public.** No real prospect, client, price for a named person or message to one goes in here. Those stay in the seller's own private page or Drive.
+**This file is public.** No real prospect, client, price for a named person or message to one goes in here. Those stay in the seller's own private page or Drive, on this PC in `media-out/sales/`.
 
 ## 1. Four corrections first
 
 1. **Not every niche at once.** Section 4 has a plan for each kind, so that the next job finds one. The seller works on one of them at a time. Two hours a week spread over twelve trades means nobody hears from you twice.
 2. **Not mass messages.** Unasked sales email in bulk is against Australian law, the platforms block repeated posts and automatic messages, and it hardly works: a company that sells such campaigns counted 0.45% real replies to 7.5 million emails.
-3. **Not more demos.** A demo opens a talk with somebody who already has the problem. It does not find that person.
+3. **Not more demos.** A demo opens a talk; it does not find the person.
 4. **The people who know you come first.** Not because it is polite, but because it is where work comes from (next table).
 
 How 566 Australian freelancers said they get work (Freelance Jungle survey, 2019, several answers allowed; a selection):
@@ -51,8 +51,8 @@ INTERPRETATION: these people were mostly established already, chose to answer, a
 
 ## 2. The way to a client, for every kind
 
-1. **May I?** Before the first offer: the right to do this work (visa, contract with the employer), the ABN, the tax put aside. Section 6.
-2. **Ten names.** First the people who know you, then the people they name, then strangers near you. For each: name, kind of work, where you know them from, the one gap you saw, the date you looked.
+1. **May I?** Before the first offer: the right to do this work (visa, contract with the employer), the ABN, the tax put aside (section 6), and insurance (not researched here: ask an insurer whether you need one).
+2. **Ten names.** Claude's helper `client-finder` prepares strangers with one gap each (other AIs: `.claude/agents/client-finder.md` as the order). Look at each gap yourself, also whether they already use a booking service: one of its first twenty was wrong. First come the people who know you, then the people they name, then strangers near you. For each: name, kind of work, where from, the gap, the date you looked.
 3. **One question, no pitch.** "How do people book with you at the moment?" Listen for time lost, money lost or annoyance. No problem: thank them and ask who has it.
 4. **The demo in their hand.** Say that the business in it is invented. Then be quiet and watch where they tap.
 5. **One small paid job, one price, one date.** What they get, what it costs, when it is finished, one round of changes. Half before the start (our own rule, no study found).
@@ -97,7 +97,7 @@ Work from the top. Two ways at a time are enough: the first, and one more.
 
 "Others charge" are published prices read on 23 December 2026 (list in section 9). "Test price" is our own ESTIMATE for a first client, not a market price. AUD unless it says ₱. Where the buyers are, the free rival and the risk are our judgement.
 
-The order follows the buyer: who decides alone, pays soon and finds clear prices elsewhere. The [income research](../handoffs/INCOME-1-report.md) put short adverts first, by published prices and the work of making them; it left open who buys.
+The order follows the buyer: who decides alone, pays soon and finds clear prices elsewhere. The [income research](../handoffs/INCOME-1-report.md) put short adverts first, by published prices and the work of making them; how to reach a buyer it left open.
 
 **Cebu:** only the website and the invitation have a price in ₱. For every other kind ask three local sellers before you name one. Philippine tax, billing and privacy rules are not settled here: ask an adviser there.
 
@@ -107,22 +107,23 @@ The order follows the buyer: who decides alone, pays soon and finds clear prices
 
 - **Who pays:** the owner of a trade or service business who works alone or with a few people. They decide themselves.
 - **Offer:** one page that answers what customers ask on the phone, plus one tool: a rough price, a booking request, a size calculator. Then care by the month.
-- **Test price:** $900 to $1,500 once, $49 a month. Only the tool, put into the site they have: $490. Cebu ₱15,000.
+- **Test price:** $900 to $1,500 once, $49 a month. Only the tool, put into the site they have: $490. Only a page, without a tool (a menu, a map, the hours): $490 too, below the $900 because the tool is missing. Cebu ₱15,000.
 - **Others charge:** one page from $399 (no GST) to $1,699 + GST; connecting a booking tool $490 + $29 a month; care or hosting $30 to $50 a month. Cebu guide: basic site ₱15,000 to ₱35,000, care ₱2,000 to ₱8,000 a month.
 - **Where they are:** at the counter in a quiet hour, at a chamber or business breakfast, in the vans of the trade your friends just hired.
 - **First step:** ask one question about their enquiries, then hand over the phone with the demo of their trade.
-- **Free rival:** a Facebook page, Google Business Profile, Wix, and the quoting built into job software. Ask which software they use before you show anything.
+- **Free rival:** a Facebook page, Google Business Profile, Wix, and the quoting built into job software. Ask which software they use before you show anything; how our work gets into a site they have: [Existing sites](Existing%20sites.md).
 - **Leave it if:** they already get enough work, or the tool they have does it.
 
-**Page for one property or holiday home** (`property-pages` first, then `client-demos`)
+**Page for one property or holiday home** (`property-pages` first, then `showpiece`; `client-demos` section 4 for a walk)
 
 - **Who pays:** a holiday host or a private seller, who decides alone. An agent only through somebody who knows you, because agents have suppliers.
 - **Offer:** one address with the best pictures, a plan, a walk through and the answers guests keep asking.
-- **Test price:** $249 for one home, two weeks, one round of changes.
+- **Test price:** $249 for one home, ready within two weeks, one round of changes.
 - **Others charge:** listing packages with photos mostly $299 to $749, some $1,299 and more; video from $230; a drawn plan from $40. A page for a holiday home: UNKNOWN.
 - **Where they are:** hosts you or your friends know, the cleaners and managers of short stays, host groups on Facebook.
 - **First step:** ask which question every guest asks them. Offer to build the page around it.
 - **Free rival:** the portal's or Airbnb's own listing.
+- **Careful:** the rules for holiday and other short stays have not been read (Property pages, last section). Ask the host what the council and the platform demand of the page.
 - **Leave it if:** they will not give their own pictures and a written yes.
 
 **Invitation or event page** (`showpiece`)
@@ -138,7 +139,7 @@ The order follows the buyer: who decides alone, pays soon and finds clear prices
 
 ### Second, when one of the three pays
 
-**Lists, dashboards and small office tools** (`dashboard-design`, a Claude plugin; otherwise `showpiece`)
+**Lists, dashboards and small office tools** (`showpiece`)
 
 - **Who pays:** an owner or office manager who types the same thing twice.
 - **Offer:** one list or one screen that replaces one repeated job, with a page of instructions.
@@ -184,7 +185,7 @@ The order follows the buyer: who decides alone, pays soon and finds clear prices
 
 ### Only when somebody asks
 
-Real plans, but not the first one: the reason stands last.
+Real plans, but not the first one: the reason stands last. Study notes are not for sale: the course text belongs to others, and universities have rules on shared work.
 
 | Kind | Who pays, and where they are | First step | Test price | Others charge | Why not first |
 | --- | --- | --- | --- | --- | --- |
@@ -193,11 +194,10 @@ Real plans, but not the first one: the reason stands last.
 | Drawn explainer (`animate-2d`) | The person who explains the same thing daily: council, association, clinic | Ask for the question they answer most often | $499 for 60 seconds | $299 for 30 seconds up to $2,500 + GST for 60 to 90 | Slow approvals by several people |
 | Product pictures, 3D (`blender`, `veo`) | Online sellers and makers; your website clients | One product, their own photo beside it | Only inside a website or advert | From $9.95 a picture; 3D in Australia UNKNOWN | The price falls to nothing, and a made picture can show the product wrongly |
 | Setting up or teaching AI | An owner you already work for | One hour on one real task of theirs | Inside another job | Half a day from $3,500 + GST for up to 12; workshops from $29 + GST, some free from the government | Needs proof that you did it for somebody |
-| Study notes (`nursing-notes`) | Nobody | None | Do not sell | None | The course text belongs to others, and universities have rules on shared work |
 
 ## 5. The words
 
-Put your own words in the brackets and leave out what is not true. Read it aloud once. If it sounds like an advert, shorten it. **Under every written sales message:** your name, business name, phone or email, and "Reply no and I stop." The law asks for both.
+Put your own words in the brackets and leave out what is not true. Read it aloud once. If it sounds like an advert, shorten it. **Under every sales email, text or private message, also to somebody who asked:** your name, business name, phone or email, and "Reply no and I stop." The law asks for both.
 
 **To somebody who knows you** (message or call)
 
@@ -209,7 +209,7 @@ Put your own words in the brackets and leave out what is not true. Read it aloud
 
 **Ringing:** name, business and reason in the first sentence, your number visible
 
-> Hello, this is [first name] from [business name]. I am ringing because I make [one thing] for [kind of business] and would like to know whether you need it. May I ask one question?
+> Hello, this is [first name] from [business name]. I am ringing because I make [one thing] for [kind of business] and would like to know whether you need it. Is this a bad moment, or may I ask one question?
 
 After the answer: *"I made an example with an invented business. May I show you, one minute?"* Afterwards: *"May I send you the link? Which number is best?"* That is a clear yes to one message; write down the date.
 
@@ -223,13 +223,13 @@ After the answer: *"I made an example with an invented business. May I show you,
 
 **Email to one published work address** (all five conditions in section 6)
 
-> Subject: One thing on your [booking page]
+> Subject: [Trade] bookings in [place]
 >
 > Hello [name or role],
 >
-> On your page I could not find [the gap, seen today]. I make [one thing] for [kind of business] and have an example of how that could look: [link, invented business].
+> On your page I could not find [the gap, seen today]. I make [one thing] for [kind of business] and have a 15-second example with an invented business.
 >
-> Would ten minutes on [two days] suit you? If not, reply "no" and I will not write again.
+> May I send it to you? If not, reply "no" and I will not write again.
 >
 > [first and last name, business name and ABN, town, phone, email]
 
@@ -247,7 +247,7 @@ After the answer: *"I made an example with an invented business. May I show you,
 
 ## 6. Rules, checked on 23 December 2026
 
-General information, not legal advice. FACT = read in the law or the platform's rules. Read them again after six months.
+General information, not legal advice. FACT = read in the law or the platform's rules. Read them again after six months, the calling times before 1 April 2027: that standard is due to end then.
 
 **Email and direct messages in Australia**
 
@@ -270,14 +270,14 @@ General information, not legal advice. FACT = read in the law or the platform's 
 - FACT: Marketplace listings may not offer services. Collecting data from Meta by automatic tools is forbidden, as are bots on LinkedIn.
 - FACT: a page may answer for usually 24 hours after somebody writes. Some pages may send up to 10 new requests a day. The platform allowing it does not make a sales message lawful.
 - FACT: realistic AI scenes and people need the AI label on TikTok, in adverts too. Instagram shows them to fewer people without it.
-- FACT: a Google Business Profile needs contact with customers in person. No gifts or discounts for reviews, and no asking only the happy ones.
+- FACT: a Google Business Profile needs contact with customers in person (how to put one right: [Google listing](Google%20listing.md)). No gifts or discounts for reviews, and no asking only the happy ones.
 
 **What you make for them**
 
 - FACT: whoever knowingly helps with a misleading advert can be liable too. No invented reviews, numbers, customers or before-and-after pictures.
 - FACT: a business licence from APRA AMCOS does not cover songs in social media videos. For a business use music with a licence for exactly that place.
-- Philippine advertising, tax and privacy rules: not checked.
-- Health, property, finance and building have their own advertising rules. Read them before the first draft (Client demos, section 8).
+- Philippines: homes, licences and personal data are in [Property pages](Property%20pages.md); other advertising rules and tax are not checked.
+- Health, property, finance and building have their own advertising rules. Before the first draft: `.claude/skills/video-ad/SKILL.md`, section 5, [Property pages](Property%20pages.md), and the search in [Client demos](Client%20demos.md), section 2.
 
 **Money**
 
@@ -299,7 +299,7 @@ Our own working numbers (ESTIMATE; no study gives better ones):
 
 **What an hour really pays:** (price − costs − platform fee) ÷ all hours, with the talks, the drives and the changes. Example: a website for $900 and twelve months at $49 is $900 + $588 = $1,488. At 20 hours that is $74.40 an hour, at 40 hours $37.20, before tax.
 
-**The tracker** needs seven columns: date, who, kind, way, minutes, what they said, next date. No email addresses and no private details of people who said no.
+**The tracker** needs seven columns, in a private sheet and never in this repository: date, who, kind, way, minutes, what they said, next date. No email addresses and no private details of people who said no.
 
 ## 8. Who does what
 
@@ -307,7 +307,7 @@ Our own working numbers (ESTIMATE; no study gives better ones):
 - **AIs never:** send, post, comment, ring or log in for the seller; collect group members or addresses with tools; buy lists; write reviews; promise a result; put a real prospect into this repository.
 - **Only the seller:** every contact, the price, the yes to a job, the visa and tax questions.
 
-An AI that is asked for another demo looks first at how many talks there were since the last one. None: say so, and offer the list of ten people instead.
+Asked for another demo, an AI first counts the talks since the last one. None: say so, and offer the list of ten people instead.
 
 ## 9. Sources
 
@@ -319,4 +319,4 @@ Read 23 December 2026. **(e)** = seen only as a search result, not opened.
 - **Prices, websites and tools:** [Webcraft](https://webcraftstudio.com.au/pricing), [Visualweb](https://visualweb.com.au/web-design-for-tradies/), [Jezweb](https://jezweb.com/locations/orange), [Reactive](https://www.reactiveweb.com.au/blog/online-booking-systems-for-small-business), [Cebu guide](https://betatest.springhive.co/blog/website-cost-cebu-2026/) (e), [spreadsheet work](https://www.thequoteyard.com.au/services/spreadsheet-data-entry-cost-vic), [dashboards](https://www.roardata.com.au/power-bi-consultant-brisbane) (e), [AI training](https://mindiam.com/nsw/newcastle/ai-training), [AI workshops](https://obelisktraining.edu.au/nsw-small-business-month/) (e), [free ones](https://business.gov.au/events-and-training/practical-ai-strategies-for-small-business) (e).
 - **Prices, property, events and film:** [Menangle](https://menanglephotography.com.au/pricing/), [Uberre](https://www.uberre.com.au/real-estate-photography-service-in-mid-north-coast), [Little Hinges](https://littlehinges.com.au/pricing/); [Wedvite](https://wedvite.net/au/digital-wedding-invitations), [Motionstamp](https://motionstamp.com/en-au), [Kaganapn](https://kaganapn.com/digital-rsvp) (e); [Leap Films](https://www.leapfilms.com.au/content-creation), [creator prices](https://www.fueler.io/blog/ugc-pricing-in-australia-rates-packages), [Influee](https://influee.co/au/solutions/tiktok-video-ads), [Beerandy](https://beerandytechsupport.com/video-social/), [Creatir](https://www.creatir.com.au/brisbane-video-editor), [Tassie Cars](https://tassiecars.com/), [Rocksolid](https://rocksolidmarketing.com.au/explainer-videos/), [Webhaus](https://australianwebhaus.com.au/explainer-videos/) (e), [product pictures](https://productphotographerbrisbane.com/product-photography-pricing.html).
 
-Before you quote a price to somebody, open two of these again: prices change and every page is a seller's own claim.
+Before you quote a price or rely on an (e), open it again: prices change and every page is a seller's own claim.
