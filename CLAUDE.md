@@ -21,7 +21,7 @@ Only what Claude alone needs stands here. The full notes with their dates: ccx/T
 - Take the smallest helper that has the tools: `ccx-scout` (find and extract), `generalist` (small jobs), `ccx-reviewer` (independent check). A `general-purpose` helper starts with more than three times their load. Big or parallel work that needs the files on the PC may go to your own helpers, Opus rather than Fable while Fable's week is nearly used up.
 - Your own chat can hit its limit too, and then only the user can start the next AI. Save as Reference/Takeover.md, section 1, says; when another AI hits its limit, take over by section 3.
 - One job per session. `/clear`, or a new session, before an unrelated job.
-- The team's cloud side and the Gemini app: Reference/Team map.md.
+- The team's cloud side and the Gemini app: Reference/Team map.md. In a cloud container: ccx/TEAM-RULES.md, Team router.
 
 **Checking and finishing**
 

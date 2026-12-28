@@ -1,0 +1,1 @@
+{"id":"20261220T154421Z-000003-8ba74660","at":"2026-12-20T15:44:21.725Z","type":"alert","key":"stale:claude-code-pc:null","level":"info","text":"claude-code-pc: verified, but no date: counts as untested","rule":"registryStaleness"}

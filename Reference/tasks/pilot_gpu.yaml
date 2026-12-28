@@ -1,0 +1,17 @@
+# Test B: a compute job with checkpoints, a simulated lost runtime and the fallback chain.
+# Run: node scripts/team-route.mjs colab run Reference/tasks/pilot_gpu.yaml [--runtime auto|colab|local] [--simulate-disconnect-at 120]
+# compute "gpu" asks for Colab (A100, L4, T4, then CPU high-RAM); allowCpuFallback lets the job run on the local CPU
+# when Colab is unavailable (not signed in, units at the gate, or every accelerator refused). The job is the PILOT-A
+# synthetic trainer, which needs no GPU, so the fallback is honest for it; a real GPU job sets allowCpuFallback false.
+{
+  "id": "TEST-B",
+  "compute": "gpu",
+  "allowCpuFallback": true,
+  "script": "colab/jobs/synthetic_train.py",
+  "args": ["--steps", "400", "--checkpoint-every", "50", "--seed", "7", "--lr", "0.05"],
+  "checkpointEvery": 50,
+  "checkpointDir": "media-out/colab/TEST-B/ckpt",
+  "outDir": "media-out/colab/TEST-B/out",
+  "maxAttempts": 4,
+  "env": {}
+}

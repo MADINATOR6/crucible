@@ -1,0 +1,15 @@
+# SCAN-1 review 2: Codex's second review of the SCAN-1 slice (Codex, gpt-6.3-astra, effort high, workspace-write sandbox in a scratch clone)
+
+Slice branch claude/scan-google-tokens at d7ea5fa (commit d7ea5fa6380dbd42ccd5b015767d0d60953c4a33), built by Claude (claude-code-cloud). Run through the run hook as job SCAN-1-review2 (run cor-dffb17b12fa4). Review cycle 2 of the cap of two (AGENTS.md, Caps): the cap is now reached, so a third check needs the owner's yes. All six findings were read in the code and reproduced in JavaScript and in .NET. Five are fixed with tests in c984133 (fix round 2, listed in handoffs/SCAN-1-report.md on the slice branch). Finding 3 is not fixed there: `guard diff` reads one added line at a time, and that code (scripts/team/guard.mjs) is part of the merge gate, outside this slice, so it is left to the owner. The whole-text scans, `guard scan` and ccx's secrets stage, do catch a key and its value on two lines. Codex's line numbers are those of d7ea5fa. Codex's text is unedited.
+
+Findings:
+1. **High — ccx/policy.json:218.** Pattern 10 mishandles doubled apostrophes in PowerShell and YAML single-quoted values. A quoted password containing `it''s a long one` produces zero hits in both engines. With eight characters before the apostrophe, the remainder leaks. Python raw and triple-quoted strings also escape detection.
+2. **High — tools/codex-mcp/src/redact.js:30.** The bridge can match across JSON fields because the closing delimiter is independent of the opening delimiter. With an empty password followed by a secret containing `it's a long one`, the first pass exposes `'s a long one`. The second pass removes it. This contradicts handoffs/SCAN-1-report.md:40.
+3. **High — scripts/team/guard.mjs:334.** `scanDiff` scans each added line independently. Valid JSON with a quoted key and colon on one line and its quoted value on the next passes. Whole-text scanning catches it. The `guard diff` claim at handoffs/SCAN-1-report.md:36 is too broad.
+4. **Medium — ccx/policy.json:218.** The marker exemption accepts arbitrary alphabetic labels, including `[REDACTED:fiction]`, and lowercase `[redacted]`. Neither is an emitted marker. Also, `\s` still differs between engines. After the colon, U+0085 matches only .NET and U+FEFF only JavaScript.
+5. **Medium — scripts/test-team-route.mjs:79–99.** No fixture combines a quoted key with a Google-shaped token. Moving pattern 10 behind the token patterns would still pass this test while leaving the quoted key and marker intact.
+6. **Low — handoffs/SCAN-1-report.md:33.** Ledger settling exists on the separate CAPS-1 branch. This checkout performs one pass at scripts/team/core.mjs:113.
+
+Untested: Windows PowerShell 5.1, live credentials and older history. Linux passed 23/23. Both new Node tests passed. Sandbox restrictions prevented a clean full Node rerun. Independent scans found zero matches across 991 eligible files and 202 visible commits. New regexes handled 900 KB hostile inputs promptly.
+
+Verdict for SCAN-1: REQUEST_CHANGES

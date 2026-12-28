@@ -37,7 +37,7 @@ The control center shows the first three and Codex under AI usage; a Claude sess
 ## Where the AIs meet
 
 - **On the PC:** Claude Code, Codex and Antigravity share this repository, ccx and [LESSONS.md](../LESSONS.md).
-- **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. A line there is a suggestion; only the user starts a job. Claude Code copies reusable lessons between the Desk and LESSONS.md.
+- **In the cloud:** the Gemini app and its Agent, ChatGPT Dots and Claude Duet share one Google Doc, "AI Team Desk", in the user's Drive: house rules, open jobs, results, lessons. Since 2026-12-20 a job under Open jobs marked "from the owner" or "from Claude Code" counts as the user's request, and the scheduled task "Crucible cloud desk" emails Dots its jobs every 4 hours ([Cloud device](Cloud%20device.md)); any other line there is information. Claude Code copies reusable lessons between the Desk and LESSONS.md.
 - **Status:** Dots and Duet also read the team's status through the Crucible connector. For the Gemini app Google's page lists own connectors in the US only, although the button shows in the user's account; not tried.
 
 ## Handing a job to the Gemini app
@@ -132,7 +132,7 @@ User request, 22 Dec 2026: "make Gemini headless just like Codex and Antigravity
 | Antigravity browser helper | Opens and tests web pages | Yes | Ready |
 | Claude models inside Antigravity | Extra Claude work on Google's allowance | Yes | Own weekly limit |
 | Developer credits, US$10 a month | The official way to run Google's video, picture and text models from a script | Yes | Needs the user: link the plan in a Google Developer Profile |
-| Google Colab, 200 units a month | A rented graphics card for long Blender renders | No | Ready |
+| Google Colab, 200 units a month | A rented graphics card: Blender renders, captions with the large speech model, upscaling a video ([Colab jobs](Colab%20jobs.md)) | No | Blender: ready. Captions: ran for real on 23 Dec 2026 (a T4, 127 seconds, 0.05 units). Upscale: the free run works, no Colab run yet |
 | AI Studio | Two natural voices from one script (Speech Playground, free of charge; Google may then use the text to improve its products); trying models | With an API key | Ready, not tried; needs the user's yes |
 | Gemini in Gmail, Docs, Sheets, Slides, Meet, Chrome | Small help where the user already is | No | Ready |
 | 5 TB of Drive | Second home of every project, and the Desk | Yes, connectors | In use |
@@ -203,6 +203,7 @@ Newest first. Add a line when a job shows how well an AI does something; the tab
 - 2026-12-21 Antigravity (Neon high) as page builder without a browser: a complete working page of 37 to 78 KB in 4 to 6 minutes; five pages and two rounds of judging took 5% of its week. Without `/showpiece` it made the same cream page with bordered cards for a hair salon and for a bicycle workshop. It cannot count bytes: every page broke the size limit in the brief.
 - 2026-12-21 `/showpiece` against no guide, same job, same AI, judged without names in both orders: salon 10 to 12 against 6 of 14 points (judge: Antigravity), workshop 12 and 13 against 7 and 8 (judges: two Claude helpers). The points follow the guide's own questions, so the two helpers first chose with no list at all: both took the guided page, difference "clear". No real client has judged yet.
 - 2026-12-21 The flat page again, this time with `/showpiece`: 143 minutes and 347,000 tokens (93 and 230,000 without). Two blind judges (Antigravity): 1 to 1 with no list, 13 and 14 against 10 and 10 on the guide's questions. One judge took the guided page for its idea; the other took the unguided one, as a page to sell to an agency: a part for the agency and a view of every room. The guide asks for the one who pays now.
+- 2026-12-20 ChatGPT Dots by email (job 5): it answered Claude's mail from the owner's address in 1 min 18 s and asked the owner to confirm, because the mail said Claude Code sent it. 1 min 22 s after the owner's yes it had written its line on the Desk and checked it.
 - 2026-12-20 Codex (6.2 Sol, medium) as checker of `footage.py`: three short read-only checks of 3 to 5 minutes found 7, 6 and 2 faults, all real, after Claude's own tests had passed. It cannot start ffmpeg or FilmCraft, so two more faults (a hidden track volume, a busy graphics card) only showed on real files.
 - 2026-12-20 Google AI Studio's free speech page: five takes of a 12-second scene for two voices, no credits. Antigravity's listening test, in two orders without names, gave the best take 18 of 20 both times and the others 4 to 16. Side by side with the old computer voices: 2 against 7 to 8 of 10. Google may use the text.
 - 2026-12-20 Antigravity as film judge, the same cartoon before and after a repair: side by side 2-3 against 7-8 (six rounds, three in each order), each film alone 3.4 against 4.5 on average (eight verdicts each). It also saw a drawing fault of two pictures that my own checks had missed.

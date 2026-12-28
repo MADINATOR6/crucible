@@ -1,0 +1,16 @@
+# SCAN-1 review 1: Codex's review of the SCAN-1 slice (Codex, gpt-6.3-astra, effort high, workspace-write sandbox in a scratch clone)
+
+Slice branch claude/scan-google-tokens at ce27d70 (commit ce27d706f48c751a873cb8252d2bc1478125a599), built by Claude (claude-code-cloud). Run through the run hook as job SCAN-1-review. Review cycle 1 of the cap of two (AGENTS.md, Caps); the owner approved building SCAN-1 and its reviews on Mon 21 Dec 2026. All seven findings were read in the code, reproduced and held; the fix is d7ea5fa (fix round 1, listed in handoffs/SCAN-1-report.md on the slice branch). Codex's numbers are those of ce27d70, where the quoted-key pattern was index 12; fix round 1 moved it to 10, before the two token patterns. Codex's text is unedited except three examples in findings 2, 3 and 6, written in the tests' notation (`q` is `'"'`, `pw` is `['pass', 'word'].join('')`, `sec` is `['sec', 'ret'].join('')`), because the new pattern 10 refuses a quoted key before a value as typed in an added line.
+
+Findings:
+1. **High — tools/codex-mcp/src/redact.js:20–23.** The new patterns run before Bearer redaction. A synthetic `Bearer ya29.` followed by 24 letters and `+suffix` previously redacted completely. It now exposes `+suffix`. Run Bearer redaction first and add a regression test.
+2. **High — ccx/policy.json:220.** Pattern 12 misses quoted passwords containing spaces or apostrophes, such as `q + pw + q + ': "four blue birds"'`. Both engines report zero hits. Longer first words cause partial redaction. Match quoted values through their corresponding closing delimiter.
+3. **High — ccx/policy.json:220.** In `'{' + q + pw + q + ':12345678,' + q + sec + q + ':"abcdefghijk"}'`, pattern 12 consumes the comma and the next key’s opening quote. Both engines leave the second secret visible.
+4. **Medium — ccx/policy.json:219 and tools/codex-mcp/src/redact.js:21.** Requiring `1//0` misses bare refresh tokens shaped like `1//x…`, which [Google’s OAuth documentation](https://developers.google.com/identity/protocols/oauth2/web-server) explicitly illustrates.
+5. **Medium — ccx/policy.json:218–220.** JavaScript catches `é` immediately followed by a synthetic access token, while .NET misses it because `\b` treats Unicode letters differently. Turkish .NET culture also misses uppercase `API_KEY`.
+6. **Medium — ccx/policy.json:220.** The lookahead exempts `[REDACTED]extra`. Idempotence also fails for `pw + '=' + q + sec + q + ': "abcdefgh"'` in both engines.
+7. **Low — handoffs/SCAN-1-report.md:35.** Zero matches across 990 eligible files was independently confirmed. This cannot establish that no token was previously committed.
+
+Untested: Windows PowerShell 5.1 and live credentials. Both team-route redaction tests and all 13 PowerShell samples passed. Bridge passed 32/40, with eight HTTP tests blocked by sandbox `EPERM`. The new patterns handled long inputs promptly. The existing email matcher at scripts/team/guard.mjs:296 exhibited quadratic slowdown.
+
+Verdict for SCAN-1: REQUEST_CHANGES

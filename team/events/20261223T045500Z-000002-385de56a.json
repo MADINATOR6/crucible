@@ -1,0 +1,1 @@
+{"id":"20261223T045500Z-000002-385de56a","at":"2026-12-23T04:55:00.023Z","type":"result","job":"COLAB-USE-1-review4","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":24.5,"correlation_id":"cor-fd5897a3f294","resetAt":null,"attempt":1}

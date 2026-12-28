@@ -1,8 +1,82 @@
-# Dot-sourced CCX library. Windows PowerShell 5.1 / .NET Framework only.
-Add-Type -AssemblyName System.Web.Extensions
+# Dot-sourced CCX library. Windows PowerShell 5.1 / .NET Framework, or PowerShell 7 on Linux (CLOUD-CCX-1).
 $script:CcxUtf8 = New-Object Text.UTF8Encoding $false
-$script:CcxJson = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-$script:CcxJson.MaxJsonLength = [int]::MaxValue
+# Windows decides path rules and tool names; the PowerShell edition decides the JSON library.
+$script:CcxIsWindows = [IO.Path]::DirectorySeparatorChar -eq '\'
+$script:CcxPathCompare = if ($script:CcxIsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+if ($PSVersionTable.PSEdition -ne 'Core') {
+    Add-Type -AssemblyName System.Web.Extensions
+    $script:CcxJson = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $script:CcxJson.MaxJsonLength = [int]::MaxValue
+} else {
+    # Same two methods as JavaScriptSerializer: case-sensitive dictionaries, object[] arrays, dates kept as text.
+    # ponytail: escaping and the key order of plain hashtables differ from JavaScriptSerializer (PowerShell 7 seeds string
+    # hashes per process). Readers accept both and nothing hashes serialised JSON; state files are per device.
+    $script:CcxJson = New-Object PSObject
+    $script:CcxJson | Add-Member -MemberType ScriptMethod -Name DeserializeObject -Value {
+        param([string]$Text)
+        # ConvertFrom-Json also takes NaN, comments and trailing commas, which JavaScriptSerializer refuses: a NaN
+        # credit would pass the credit cap and {"v":1,} the json stage, so strict JSON is checked first.
+        if (-not [string]::IsNullOrWhiteSpace($Text)) {
+            $options = New-Object System.Text.Json.JsonDocumentOptions
+            $options.MaxDepth = 1024
+            [System.Text.Json.JsonDocument]::Parse($Text, $options).Dispose()
+        }
+        ConvertFrom-Json -InputObject $Text -AsHashtable -DateKind String -NoEnumerate -ErrorAction Stop
+    }
+    $script:CcxJson | Add-Member -MemberType ScriptMethod -Name Serialize -Value {
+        param($Value)
+        ConvertTo-Json -InputObject $Value -Depth 100 -Compress -ErrorAction Stop -WarningAction Stop
+    }
+}
+function Get-CcxTool([string]$Name) { if ($script:CcxIsWindows) { $Name + '.exe' } else { $Name } }
+# The Windows names in ccx/policy.json, as Linux calls them. Any other name is used as written.
+$script:CcxLinuxCommands = @{ 'git.exe'='git'; 'codex.cmd'='codex'; 'agy.exe'='agy'; 'claude.exe'='claude'; 'powershell.exe'='pwsh' }
+function Resolve-CcxCommandName([string]$Name) {
+    if (-not $script:CcxIsWindows -and $Name -and $script:CcxLinuxCommands.ContainsKey($Name)) { return $script:CcxLinuxCommands[$Name] }
+    return $Name
+}
+function Get-CcxHomeDir { if ($script:CcxIsWindows) { $env:USERPROFILE } else { $HOME } }
+function Get-CcxTempDir { if ($script:CcxIsWindows) { $env:TEMP } else { [IO.Path]::GetTempPath() } }
+function Resolve-CcxRealPath([string]$Path) {
+    # Linux: follows every link in the path, so a checkout named through a link (or /proc/<pid>/cwd) is the same
+    # checkout and keeps its baseline. '..' after a link goes to the link target's parent, as the kernel does.
+    $pending = [Collections.Generic.List[string]]::new()
+    $pending.AddRange([string[]]@([IO.Path]::GetFullPath($Path).Split('/') | Where-Object { $_ }))
+    $current = '/'; $hops = 0
+    while ($pending.Count) {
+        $part = $pending[0]; $pending.RemoveAt(0)
+        if ($part -eq '.') { continue }
+        if ($part -eq '..') { $current = [IO.Path]::GetDirectoryName($current); if (-not $current) { $current = '/' }; continue }
+        $next = if ($current -eq '/') { '/' + $part } else { $current + '/' + $part }
+        $target = [IO.FileInfo]::new($next).LinkTarget
+        if ($null -eq $target) { $current = $next; continue }
+        if (++$hops -gt 40) { throw (New-CcxError "Too many links in $Path." 2) }
+        if ($target.StartsWith('/')) { $current = '/' }
+        $pending.InsertRange(0, [string[]]@($target.Split('/') | Where-Object { $_ }))
+    }
+    return $current
+}
+function Get-CcxRootKey([string]$Root) {
+    if ($script:CcxIsWindows) { return [IO.Path]::GetFullPath($Root).TrimEnd('\','/').ToLowerInvariant() }
+    return (Resolve-CcxRealPath $Root).TrimEnd('/')
+}
+# -ieq and -in are what the Windows code compared with before CLOUD-CCX-1. Linux compares ordinally: names differ
+# by case there, and a composed and a decomposed accent (U+00E9, e + U+0301) are two files that culture rules equate.
+function Test-CcxSamePath([string]$A, [string]$B) { if ($script:CcxIsWindows) { $A -ieq $B } else { [string]::Equals($A, $B, [StringComparison]::Ordinal) } }
+function Test-CcxPathIn([string]$Path, $List) {
+    if ($script:CcxIsWindows) { return $Path -in @($List) }
+    foreach ($item in @($List)) { if ([string]::Equals($Path, [string]$item, [StringComparison]::Ordinal)) { return $true } }
+    return $false
+}
+function Select-CcxUniquePath {
+    if ($script:CcxIsWindows) { return ($input | Sort-Object -Unique) }
+    $set = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($item in $input) { if ($null -ne $item) { $null = $set.Add([string]$item) } }
+    $set
+}
+function Assert-CcxWindowsCommand([string]$Name) {
+    if (-not $script:CcxIsWindows) { throw (New-CcxError ("$Name runs on Windows only for now (CLOUD-CCX-1); run it on the PC.") 2) }
+}
 $script:CcxLockState = $null
 # Per-process caches: each lookup spawns git or re-validates the policy.
 $script:CcxRootCache = @{}
@@ -28,7 +102,7 @@ function Invoke-CcxGit {
     foreach ($name in @('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE')) {
         [void]$info.EnvironmentVariables.Remove($name)
     }
-    $info.FileName = 'git.exe'
+    $info.FileName = Get-CcxTool 'git'
     # Never run a repository-configured fsmonitor helper (.git/config is agent-writable in some routes).
     $info.Arguments = '-c core.fsmonitor=false ' + (@($Arguments | ForEach-Object { ConvertTo-CcxArgument $_ }) -join ' ')
     $info.WorkingDirectory = $Root
@@ -176,7 +250,8 @@ function Protect-CcxValue {
     if ($null -eq $Value) { return $null }
     if ($Value -is [string]) { return (Protect-CcxText -Text $Value -Policy $Policy) }
     if ($Value -is [Collections.IDictionary]) {
-        $clean = [ordered]@{}
+        # Linux keeps /tmp/W and /tmp/w apart (two checkouts' baselines), so its keys compare by case.
+        $clean = if ($script:CcxIsWindows) { [ordered]@{} } else { [Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal) }
         foreach ($key in $Value.Keys) {
             $safeKey = Protect-CcxText -Text ([string]$key) -Policy $Policy
             if ($clean.Contains($safeKey)) { throw (New-CcxError 'Redaction would produce duplicate keys.') }
@@ -358,6 +433,8 @@ function Split-CcxList {
 }
 function ConvertTo-CcxOwnedPath {
     param([string]$Path, $Policy = (Get-CcxPolicy))
+    # On Linux a backslash is part of a file name: rewriting it to / would name, and read, a different file.
+    if (-not $script:CcxIsWindows -and $Path.Contains('\')) { throw (New-CcxError 'A path with a backslash names a different file on Linux: rename it, or use / between folders.' 2) }
     $pathValue = $Path.Replace('\','/')
     if ([string]::IsNullOrWhiteSpace($pathValue) -or $pathValue.StartsWith('/') -or $pathValue.Contains(':') -or $pathValue -match '(^|/)\.\.(/|$)' -or $pathValue -match '[\x00-\x1f*?"<>|]' -or $pathValue -match '(^|/)\.(/|$)' -or $pathValue.Contains('//')) {
         throw (New-CcxError 'Owned paths must be nonempty, literal repo-relative paths without parent segments.' 2)
@@ -483,6 +560,7 @@ function Find-CcxOwnAccess([string]$Agent, [string[]]$Subjects) {
 function Find-CcxGeminiProtected([string[]]$Subjects) { return (Find-CcxOwnAccess -Agent 'gemini' -Subjects $Subjects) }
 
 function Test-CcxPathOverlap {
+    # Case-insensitive on every system on purpose: more overlap means more conflicts and protected-access refusals.
     param([string]$A, [string]$B)
     ($A.Equals($B, [StringComparison]::OrdinalIgnoreCase) -or
      ($A.EndsWith('/') -and $B.StartsWith($A, [StringComparison]::OrdinalIgnoreCase)) -or
@@ -492,7 +570,7 @@ function Test-CcxPathOverlap {
 function Test-CcxPathOwned {
     param([string]$Path, [string[]]$Owns)
     foreach ($owned in $Owns) {
-        if ($Path.Equals($owned, [StringComparison]::OrdinalIgnoreCase) -or ($owned.EndsWith('/') -and $Path.StartsWith($owned, [StringComparison]::OrdinalIgnoreCase))) { return $true }
+        if ($Path.Equals($owned, $script:CcxPathCompare) -or ($owned.EndsWith('/') -and $Path.StartsWith($owned, $script:CcxPathCompare))) { return $true }
     }
     return $false
 }
@@ -501,7 +579,7 @@ function Get-CcxSafeFile {
     $relative = ConvertTo-CcxOwnedPath $Path
     $basePath = [IO.Path]::GetFullPath($Root).TrimEnd('\','/')
     $fullPath = [IO.Path]::GetFullPath((Join-Path $basePath $relative))
-    if (-not $fullPath.StartsWith($basePath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw (New-CcxError 'Path escaped task root.' 2) }
+    if (-not $fullPath.StartsWith($basePath + [IO.Path]::DirectorySeparatorChar, $script:CcxPathCompare)) { throw (New-CcxError 'Path escaped task root.' 2) }
     $cursor = $basePath
     foreach ($segment in $relative.TrimEnd('/').Split('/')) {
         $cursor = Join-Path $cursor $segment
@@ -525,10 +603,16 @@ function Get-CcxChangedPaths {
     for ($i = 0; $i -lt $entries.Count; $i++) {
         if (-not $entries[$i]) { continue }
         $status = $entries[$i].Substring(0,2)
-        $paths += $entries[$i].Substring(3).Replace('\','/')
-        if ($status -match '[RC]') { $i++; $paths += $entries[$i].Replace('\','/') }
+        $names = @($entries[$i].Substring(3))
+        if ($status -match '[RC]') { $i++; $names += $entries[$i] }
+        foreach ($name in $names) {
+            # Git writes / everywhere. On Linux a backslash belongs to the name, and every later Join-Path would turn
+            # it into a folder and name another file (tasks/.\B.md read as the brief tasks/B.md), so it is refused here.
+            if (-not $script:CcxIsWindows -and $name.Contains('\')) { throw (New-CcxError ("A changed path with a backslash names a different file on Linux: rename $name, or use / between folders.") 2) }
+            $paths += $(if ($script:CcxIsWindows) { $name.Replace('\','/') } else { $name })
+        }
     }
-    $paths | Sort-Object -Unique
+    $paths | Select-CcxUniquePath
 }
 function Get-CcxFingerprint {
     param($Task, [string]$Root = (Get-CcxRepoRoot))
@@ -540,14 +624,14 @@ function Get-CcxFingerprint {
     }
     if ($specs.Count -eq 0) { throw (New-CcxError 'Task owns no paths.' 2) }
     $raw = Invoke-CcxGit -Root $Root -Arguments (@('ls-files','-z','--cached','--others','--exclude-standard','--') + $specs)
-    $paths = @($raw.Split([char]0) | Where-Object { $_ } | Sort-Object -Unique)
+    $paths = @($raw.Split([char]0) | Where-Object { $_ } | Select-CcxUniquePath)
     foreach ($owned in $Task.owns) {
         if (-not $owned.EndsWith('/') -and -not [IO.File]::Exists((Get-CcxSafeFile -Root $Root -Path $owned))) { $paths += $owned }
     }
     $lines = @()
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
-        foreach ($path in @($paths | Sort-Object -Unique)) {
+        foreach ($path in @($paths | Select-CcxUniquePath)) {
             $fullPath = Get-CcxSafeFile -Root $Root -Path $path
             if ([IO.File]::Exists($fullPath)) {
                 $stream = [IO.File]::OpenRead($fullPath)
@@ -564,11 +648,11 @@ function Test-CcxScope {
     # The baseline of the checkout being checked, never another checkout's (no laundering between worktrees).
     # Legacy tasks without a baselines map keep their single baselineDirty.
     $baseline = if ($Task.baselines -is [Collections.IDictionary]) {
-        $key = [IO.Path]::GetFullPath($Root).TrimEnd('\','/').ToLowerInvariant()
+        $key = Get-CcxRootKey $Root
         @($Task.baselines[$key] | Where-Object { $_ })
     } else { @($Task.baselineDirty) }
     foreach ($path in @(Get-CcxChangedPaths -Root $Root)) {
-        if (-not (Test-CcxPathOwned -Path $path -Owns $Task.owns) -and $path -notin $baseline -and -not (Test-CcxBrief -Root $Root -Path $path)) { $path }
+        if (-not (Test-CcxPathOwned -Path $path -Owns $Task.owns) -and -not (Test-CcxPathIn $path $baseline) -and -not (Test-CcxBrief -Root $Root -Path $path)) { $path }
     }
 }
 function Get-CcxProtectedHashes {
@@ -576,12 +660,13 @@ function Get-CcxProtectedHashes {
     # Agent deny rules are a first line; this before/after comparison is what decides.
     param([string]$Root, $Policy = (Get-CcxPolicy))
     $Root = [IO.Path]::GetFullPath($Root).TrimEnd('\')
-    $hashes = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
+    $hashes = New-Object 'System.Collections.Generic.Dictionary[string,string]' ($(if ($script:CcxIsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
     foreach ($protected in @($Policy.agentProtectedPaths | Where-Object { $_ })) {
         $full = Join-Path $Root $protected.TrimEnd('/')
         $files = if ([IO.Directory]::Exists($full)) { @(Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue) } elseif ([IO.File]::Exists($full)) { @(Get-Item -LiteralPath $full -Force) } else { @() }
         foreach ($file in $files) {
-            $relative = $file.FullName.Substring($Root.Length + 1).Replace('\', '/')
+            $relative = $file.FullName.Substring($Root.Length + 1)
+            if ($script:CcxIsWindows) { $relative = $relative.Replace('\', '/') }
             # Obsidian saves this ignored tab layout during runs. Agent write rules still cover .obsidian/.
             if ($relative -ieq '.obsidian/workspace.json') { continue }
             $hashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
@@ -599,6 +684,12 @@ function Test-CcxBrief {
     if ($Path -notmatch '^tasks/[^/]+\.md$') { return $false }
     $file = Join-Path $Root $Path
     if (-not [IO.File]::Exists($file)) { return $false }
+    # Linux: a link is never a brief (reading it would follow it out of the checkout), nor is a name with a backslash.
+    # Windows keeps reading linked briefs as before CLOUD-CCX-1.
+    if (-not $script:CcxIsWindows) {
+        if ($Path.Contains('\')) { return $false }
+        foreach ($item in @((Join-Path $Root 'tasks'), $file)) { if (([IO.File]::GetAttributes($item) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return $false } }
+    }
     $head = [IO.File]::ReadAllText($file, $script:CcxUtf8).TrimStart([char]0xFEFF)
     return [regex]::IsMatch($head.Substring(0, [Math]::Min(400, $head.Length)), '^---\r?\n(?:.*\r?\n)*?crucible:\s*brief\s*(?:#.*)?\r?\n')
 }
@@ -895,7 +986,7 @@ function Get-CcxProviderBlocker {
     if (-not $provider.enabled) { return 'disabled in policy' }
     if ($State -and $State.ContainsKey('providerLimits') -and $State.providerLimits.ContainsKey($Name) -and
         [DateTime]::Parse($State.providerLimits[$Name]).ToUniversalTime() -gt [DateTime]::UtcNow) { return 'at its usage limit until ' + $State.providerLimits[$Name] }
-    if ($provider.command -and -not (Get-Command $provider.command -CommandType Application -ErrorAction SilentlyContinue)) { return $provider.command + ' not on PATH' }
+    if ($provider.command -and -not (Get-Command (Resolve-CcxCommandName $provider.command) -CommandType Application -ErrorAction SilentlyContinue)) { return (Resolve-CcxCommandName $provider.command) + ' not on PATH' }
     # auth account: the CLI holds the user's own sign-in (agy); a cloud API provider needs its key set.
     if ($provider.kind -eq 'cloud' -and $provider.auth -ne 'account' -and -not (Get-CcxProviderKey $provider.envKey)) { return $provider.envKey + ' is not set' }
     # Installed is not running: a local server that does not answer would waste an attempt.
@@ -1058,7 +1149,7 @@ function Invoke-CcxRoute {
                     $preferred = @($policy.models.codex.default) + $preferred
                 }
                 $decision.model = $preferred[0]
-                $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+                $catalogHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path (Get-CcxHomeDir) '.codex' }
                 try {
                     $catalog = $script:CcxJson.DeserializeObject([IO.File]::ReadAllText((Join-Path $catalogHome $policy.models.codex.catalogFile), $script:CcxUtf8))
                     if (-not $catalog.ContainsKey('models')) { throw 'Invalid catalog' }
@@ -1382,12 +1473,12 @@ function Start-CcxTaskInState {
         # legacy task keeps its old one, so a reset to planned cannot re-baseline (CCX-4c). Fails closed.
         $Task.baselines = @{}
         $pristine = $Task.status -eq 'planned' -and [string]$Task.updated -eq [string]$Task.created
-        if (-not $pristine) { $Task.baselines[[IO.Path]::GetFullPath($previousRoot).TrimEnd('\','/').ToLowerInvariant()] = @($Task.baselineDirty) }
+        if (-not $pristine) { $Task.baselines[(Get-CcxRootKey $previousRoot)] = @($Task.baselineDirty) }
     }
     if ($Worktree) { Assert-CcxExactField $Worktree 'Worktree'; Clear-CcxReviewBaseOnRepoint $Task 'worktree' $Worktree; $Task.worktree = $Worktree }
     if ($Branch) { Assert-CcxExactField $Branch 'Branch'; Clear-CcxReviewBaseOnRepoint $Task 'branch' $Branch; $Task.branch = $Branch }
     $root = if ($Task.worktree) { $Task.worktree } else { Get-CcxRepoRoot }
-    $key = [IO.Path]::GetFullPath($root).TrimEnd('\','/').ToLowerInvariant()
+    $key = Get-CcxRootKey $root
     # One baseline per worktree, taken the first time the task is there: restarts, resets to planned,
     # naming the same root explicitly, and moving away and back never re-baseline (no laundering).
     if (-not $Task.baselines.ContainsKey($key)) {
@@ -1464,7 +1555,7 @@ function Invoke-CcxCmdTask {
                     [double]::IsNaN($parsedCap) -or [double]::IsInfinity($parsedCap) -or $parsedCap -le 0) { throw (New-CcxError 'task add requires -CreditCap to be a finite number above 0.' 2) }
                 $creditCap = $parsedCap
             } elseif ($Parameters.ContainsKey('CreditCap')) { throw (New-CcxError '-CreditCap is only valid for paid-action task types.' 2) }
-            if ($typePolicy.ledger -and -not @($owns | Where-Object { $_.StartsWith($typePolicy.ledger, [StringComparison]::OrdinalIgnoreCase) -and $_.Length -gt $typePolicy.ledger.Length -and $_.EndsWith('/') }).Count) {
+            if ($typePolicy.ledger -and -not @($owns | Where-Object { $_.StartsWith($typePolicy.ledger, $script:CcxPathCompare) -and $_.Length -gt $typePolicy.ledger.Length -and $_.EndsWith('/') }).Count) {
                 throw (New-CcxError ('Task must own a project folder under ' + $typePolicy.ledger) 2)
             }
             if ($Parameters.ContainsKey('Key')) {
@@ -1484,7 +1575,7 @@ function Invoke-CcxCmdTask {
             # Baseline at registration: files already dirty here belong to other work, so verify can run on a
             # task that is never dispatched. task start keeps it for this checkout; another worktree takes its own.
             $addRoot = Get-CcxRepoRoot
-            $addKey = [IO.Path]::GetFullPath($addRoot).TrimEnd('\','/').ToLowerInvariant()
+            $addKey = Get-CcxRootKey $addRoot
             $addDirty = @(Get-CcxChangedPaths -Root $addRoot | Where-Object { -not (Test-CcxPathOwned -Path $_ -Owns $owns) })
             # Main's HEAD at registration: the earliest point ccx can tie to the task, so commits made between add and
             # the first start stay in a Gemini review's range (independent verifier). Unreadable: none, so ineligible.
@@ -1642,12 +1733,17 @@ function Invoke-CcxCmdTask {
                     if (-not @($state.approvals.Values | Where-Object { $_.action -ceq 'paid-action' -and ($_.taskId -ceq $task.id -or $_.target -ceq $task.id) -and $_.status -in @('approved','used') }).Count) { $missing += 'paid-action approval' }
                     $total = 0.0
                     try {
-                        foreach ($owned in @($task.owns | Where-Object { $typePolicy.ledger -and $_.StartsWith($typePolicy.ledger, [StringComparison]::OrdinalIgnoreCase) -and $_.EndsWith('/') })) {
+                        foreach ($owned in @($task.owns | Where-Object { $typePolicy.ledger -and $_.StartsWith($typePolicy.ledger, $script:CcxPathCompare) -and $_.EndsWith('/') })) {
                             $ledger = Get-CcxSafeFile -Root $root -Path ($owned + 'log.jsonl')
                             if ([IO.File]::Exists($ledger)) {
                                 foreach ($line in [IO.File]::ReadLines($ledger, $script:CcxUtf8)) {
                                     $row = $script:CcxJson.DeserializeObject($line)
-                                    if ($row.task -ceq $task.id) { $total += [double]$row.credits }
+                                    if ($row.task -ceq $task.id) {
+                                        # [double] also reads the text NaN or Infinity, and a negative row would lower the total.
+                                        $credits = [double]$row.credits
+                                        if ([double]::IsNaN($credits) -or [double]::IsInfinity($credits) -or $credits -lt 0) { throw (New-CcxError 'Ledger row without valid credits.') }
+                                        $total += $credits
+                                    }
                                 }
                             }
                         }

@@ -1,0 +1,1 @@
+{"id":"20261220T163146Z-000001-098c2703","at":"2026-12-20T16:31:46.892Z","type":"review","job":"PILOT-B","reviewer":"antigravity-cli","maker":"google","verdict":"REQUEST_CHANGES","commit":"28e13f6","file":"handoffs/PILOT-B-review-2.md","fileSha256":"f5c95cd90d8b9ffd5077a761e3578e0d8fa4c2ce3482a183ccffc0eaee883308","findings":["owner action 8 still sent the phone to Obsidian"]}

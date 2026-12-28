@@ -1,0 +1,1 @@
+{"id":"20261220T152212Z-f1397e3e","at":"2026-12-20T15:22:12.078Z","type":"job","job":"TEST-B","status":"running","worker":"local_cpu","phase":"build","correlation_id":"cor-e4266010c6bb","reason":"fallback to the local CPU: Colab CLI is not signed in (the owner signs in once)"}

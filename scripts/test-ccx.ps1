@@ -918,7 +918,10 @@ try {
       ('xo' + 'xb-' + ('a' * 16)),
       ('AI' + 'za' + ('a' * 35)),
       ('ey' + 'J' + ('a' * 12) + '.ey' + 'J' + ('b' * 12) + '.' + ('c' * 12)),
-      ('pass' + 'word=' + ('a' * 12))
+      ('pass' + 'word=' + ('a' * 12)),
+      ('"access_' + 'token": "' + ('a' * 12) + '"'),
+      ('ya' + '29.' + ('a' * 24)),
+      ('1' + '//' + ('a' * 24))
     )
     for ($i = 0; $i -lt $samples.Count; $i++) {
       Assert ((Protect-CcxText $samples[$i]) -eq '[REDACTED]') "redaction pattern $i failed"
@@ -1255,6 +1258,15 @@ try {
       $strict = New-Object Text.UTF8Encoding($false,$true)
       $null = $strict.GetString($bytes)
     }
+  }
+  Case 'Windows PowerShell keeps JavaScriptSerializer and Windows tool names (CLOUD-CCX-1)' {
+    $command = ". $(Quote-Ps $core); `$script:CcxJson.GetType().FullName; Get-CcxTool 'git'; Resolve-CcxCommandName 'agy.exe'; Test-CcxSamePath 'C:\Repo\A.md' 'c:\repo\a.md'; `$sample = @{ b = 1; a = @('x', [string][char]0x2192, `$null); c = @{ d = 'C:\Repo' } }; [string](`$script:CcxJson.Serialize(`$sample) -ceq (New-Object System.Web.Script.Serialization.JavaScriptSerializer).Serialize(`$sample))"
+    $lines = @(& $powershell -NoProfile -ExecutionPolicy Bypass -Command $command)
+    Assert ($lines.Count -eq 5) "unexpected output: $($lines -join ' | ')"
+    Assert ($lines[4] -eq 'True') "state JSON bytes differ from JavaScriptSerializer's: $($lines[4])"
+    Assert ($lines[0] -eq 'System.Web.Script.Serialization.JavaScriptSerializer') "state JSON library is $($lines[0])"
+    Assert ($lines[1] -eq 'git.exe' -and $lines[2] -eq 'agy.exe') "Windows tool names changed: $($lines[1]), $($lines[2])"
+    Assert ($lines[3] -eq 'True') "paths no longer compare case-insensitively: $($lines[3])"
   }
 } finally {
   Stop-CliWorker

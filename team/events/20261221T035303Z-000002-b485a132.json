@@ -1,0 +1,1 @@
+{"id":"20261221T035303Z-000002-b485a132","at":"2026-12-21T03:53:03.007Z","type":"job","job":"AUTH-DEMO","status":"queued","needs":"reauth","worker":"codex-cli","host":"5bce98f73f3e","reason":"re-auth needed: codex-cli is not signed in in this container (codex login status: not signed in); steps: Reference/Re-auth.md#codex-cli"}

@@ -1,0 +1,1 @@
+{"id":"20261221T023601Z-000002-1c454579","at":"2026-12-21T02:36:01.934Z","type":"result","job":"CAPS-1","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":77.8,"correlation_id":"cor-5dbaccddb483","resetAt":null,"attempt":1}

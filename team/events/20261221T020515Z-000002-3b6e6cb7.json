@@ -1,0 +1,1 @@
+{"id":"20261221T020515Z-000002-3b6e6cb7","at":"2026-12-21T02:05:15.982Z","type":"result","job":"AUTH-1-review-4","provider":"OpenAI","worker":"codex-cli","outcome":"success","exit":0,"spawned":true,"runtime_seconds":32.6,"correlation_id":"cor-4b5f548382e6","resetAt":null,"attempt":1}

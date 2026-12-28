@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
+# Append-only usage ledger: a session and the cloud watcher both append, and union keeps both sides' rows (readers sort by
+# time). Not the experience log: it is hash-chained, so a conflict there is redone on the new tip, never unioned.
+Reference/Usage_Ledger.jsonl merge=union

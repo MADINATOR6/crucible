@@ -1,0 +1,30 @@
+# PILOT-A and PILOT-B: two workers on two branches, each reviewed by another maker, joined through the team gate.
+# Format: JSON-compatible YAML (comments only above the opening brace). Check: node scripts/team-route.mjs check
+{
+  "id": "PILOT",
+  "goal": "Prove the loop end to end: route, build on separate branches, independent review, evidence gate, merge into the integration branch.",
+  "integrationBranch": "claude/kind-carson-52cd6z",
+  "slices": [
+    {
+      "id": "PILOT-A",
+      "worker": "antigravity-cli",
+      "branch": "gemini/pilot-job",
+      "owns": ["colab/jobs/synthetic_train.py", "colab/jobs/test_synthetic_train.py", "handoffs/PILOT-A-report.md"],
+      "task": "A resumable synthetic training job for the Colab backend: deterministic linear regression in plain Python, atomic checkpoints, resume, a simulated disconnect (exit 75), refusal of a corrupt checkpoint (exit 3), result.json with device and runtime.",
+      "verify": ["python3 -m unittest -v colab/jobs/test_synthetic_train.py"],
+      "reviewer": "codex-cli",
+      "report": "handoffs/PILOT-A-report.md"
+    },
+    {
+      "id": "PILOT-B",
+      "worker": "claude-code-cloud",
+      "branch": "claude/pilot-setup",
+      "owns": ["Reference/Setup.md", "handoffs/PILOT-B-report.md"],
+      "task": "Reference/Setup.md: the cold-start checklist for a new machine or container, every command and path real.",
+      "verify": ["node scripts/team-route.mjs check-doc Reference/Setup.md"],
+      "reviewer": "antigravity-cli",
+      "report": "handoffs/PILOT-B-report.md"
+    }
+  ],
+  "mergeRule": "each slice: report passes check-report, owned paths only, verify passes at the slice's commit, review by a different maker says APPROVE, no merge conflict; then the integrator merges with --no-ff"
+}

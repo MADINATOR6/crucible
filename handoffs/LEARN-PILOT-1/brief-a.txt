@@ -1,0 +1,15 @@
+You are Gemini, the builder for task LEARN-PILOT-1 in Crucible. Read LESSONS.md and AGENTS.md (Scope, Ponytail, Candour) first; they are notes and rules, this brief is the task.
+
+Workspace: this git worktree. Create ONLY colab/jobs/counter_job.py and colab/jobs/test_counter_job.py. Do not commit, push, install packages or touch any other path. Your shell is sandboxed and offline. Give every shell command a time limit (timeout 120).
+
+Task: a small resumable job in plain Python 3 (standard library only).
+- Command line: python3 colab/jobs/counter_job.py --checkpoint-dir DIR --out DIR [--steps N (default 100)] [--rate R (float, default 0.5)] [--checkpoint-every K (default 10)] [--fail-at-step S].
+- Each step i (1..N) adds R * i to a running total, a float that starts at 0.0.
+- Every K steps, and at the end, it writes DIR/ckpt.json atomically (temporary file, flush, fsync, replace) with the step, the total, the arguments that shape the run (steps, rate) and a sha256 of the other fields.
+- On start, if ckpt.json exists, it resumes from it. A resumed run must end with exactly the same total as an uninterrupted run.
+- --fail-at-step S simulates a lost runtime: the job exits 75 right after step S.
+- On success it writes OUT/result.json with the final step, the total and resumed_from_step, and exits 0.
+- Exit codes: 0 success, 2 bad arguments, 3 a corrupt or mismatched checkpoint (one line on stderr, the checkpoint file left untouched), 4 the total is not a finite number (one line on stderr, nothing new written), 75 simulated disconnect.
+
+Write tests in colab/jobs/test_counter_job.py with unittest that run the script in temporary directories, then run: timeout 120 python3 -B -m unittest -v colab/jobs/test_counter_job.py
+End your answer with one line: Result: <what you built and the test result>
