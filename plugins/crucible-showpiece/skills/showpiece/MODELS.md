@@ -32,6 +32,23 @@ The user gave these public pages as models on 21 December 2026. Open one when yo
 | [Hackathon HQ](https://claude.ai/artifact/SNCnu92Jujz7ihZxxXqBiR) | You open the page, and it knows which hour of the event it is | An event, a programme |
 | [Win Jar](https://claude.ai/artifact/BRAHnSCoAC2sS2oPL8JzrB) | You fold a good news note, and it drops into the jar as a star | Results, a dashboard with heart |
 
+## Two more, seen from outside only
+
+The user sent these on 29 December 2026. We know their text, their own description and one still picture each. **Nobody on the team has read their code or tried them**, so what happens on touch is what the pages say about themselves. Both show a "Duplicate" button: once the user has made a copy, read it (SKILL.md, section 10) and move the row to the table above.
+
+| Page | The sentence | Open it when you make |
+| --- | --- | --- |
+| [Hunting tooth closet](https://claude.ai/artifact/4sPPy8iXEm3MU6jSPsNFjY) | You spin two gear wheels, and a top lands on a pair of trousers | A choice of two parts that must go together |
+| [Getaway](https://claude.ai/artifact/SHLhbj6QFsH5mqE9sx6Qbo) | You press one round button, and the giant fish becomes a giant bird | A story in many scenes, a mood |
+
+What to take from them:
+
+- **Two wheels for two choices** (closet): the client's real things ride on the wheels, not their names in a list. Spin gives a first answer at once, Hold keeps one half while the other turns. Our guess at trades it fits: cake flavour and design, nail shape and colour, wall paint and trim.
+- **A map of every pair** (closet): 12 tops by 6 bottoms are 72 small squares, each in its two colours; a press brings that pair to the wheels, and worn ones are marked. The whole offer in one look, up to roughly a hundred pairs (our estimate).
+- **A reason to come back** (closet): today's choice is logged, and what is used up sits out until it is ready again.
+- **One gesture, many scenes** (Getaway): 20 scenes from 10 old books share the same button for the one big change, so it is learned once.
+- **What to do better:** the closet's small pale grey letters are hard to read. Getaway's scene stayed black in our cloud browser after 10 seconds, cause unknown: put a still picture there first (SKILL.md, section 6).
+
 ## In Explore, not opened yet
 
 Explore is Claude's public gallery (web and desktop, beta since 9 December 2026). An outside list of its first 43 pages, compared on 22 December 2026: 22 of them are in the table above, 21 are not. Those 21 and five that are not in that list (Little Wins, Gift Whisperer, How far is far, Anatomy of a watch, Cell with a cut slider) stand here, 19 in the table and seven below it, with what the lists say about them. **Nobody on the team has opened them**, so nothing here says how they are built or whether they are good. The links come from outside lists and were not tried; where there is none, search the title in Explore. After studying one, move it to the table above with its sentence.
