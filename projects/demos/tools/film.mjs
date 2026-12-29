@@ -65,11 +65,12 @@ function takeClock(startDate) {
 }
 
 // Gives our own browser the files of one folder, as scripts/page-check.mjs does. The real path counts: %5C is a separator on Windows, and ENV~1 is another name for .env.
+// The policy holds in workers too, where the gates of shoot() do not reach; what a worker tries is stopped, but Chrome does not tell us.
 function serve(root) {
   const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', json: 'application/json' };
   const real = fs.realpathSync.native(root), find = url => { try { const at = fs.realpathSync.native(path.join(real, decodeURIComponent(new URL(url, 'http://x').pathname))); return inside(real, at) && !/[\\/]\.|\.(pem|key)$/i.test(at.slice(real.length)) && fs.statSync(at).isFile() && at; } catch { return false; } };
   const server = http.createServer((q, r) => { const at = q.headers.host === `127.0.0.1:${server.address().port}` && find(q.url); if (!at) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(at).pipe(r); });
+    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-security-policy': "connect-src 'self' data: blob:" }); fs.createReadStream(at).pipe(r); });
   return server;
 }
 
@@ -94,7 +95,7 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
     await context.addInitScript(() => { for (const way of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) delete window[way]; });   // these pass by the two gates below
     await context.routeWebSocket(/.*/, ws => { fault('blocked, a film gets nothing from the internet: ' + ws.url().slice(0, 300)); ws.close(); });
     await context.addInitScript(takeClock, date); await context.route('**/*', r => { const url = r.request().url(); if (url.startsWith(home + '/') || /^(data|blob):/.test(url)) return r.continue(); fault('blocked, a film gets nothing from the internet: ' + url.slice(0, 300)); return r.abort(); });
-    const page = await context.newPage(); page.on('pageerror', e => fault(String(e.message || e))); page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) fault(`${r.status()} ${r.url().slice(home.length)}`); });
+    const page = await context.newPage(); page.on('console', m => { if (m.type() === 'error' && /Content Security Policy directive/.test(m.text())) fault('blocked, a film gets nothing from the internet: ' + m.text().slice(0, 300)); }); page.on('pageerror', e => fault(String(e.message || e))); page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) fault(`${r.status()} ${r.url().slice(home.length)}`); });
     await page.goto(home + '/' + path.relative(root, abs).split(path.sep).map(encodeURIComponent).join('/'), { waitUntil: 'load', timeout: 60000 });
     for (const f of page.frames()) await f.evaluate(() => document.fonts.ready.then(() => 1));
     film = await page.evaluate(() => window.FILM && { seconds: FILM.seconds, warm: FILM.warm ?? 2, show: !!FILM.show, sound: FILM.sound || [] }); if (!film) throw new Error('this page never called film({ … }); see film.js');
@@ -176,6 +177,9 @@ c.addEventListener('click',e=>{share({text:'x'});share();window.got.push(['click
   ok(await ask('/film.html') === 200, 'the page itself is served'); for (const u of ['/.secret', '/%5C.secret', '/x%5C..%5C.secret', '/a.key', '/..%5C..%5Cwin.ini', '/%', '/%00']) ok(await ask(u) === 404, u + ' is not served'); ok(await ask('/film.html', 'evil.example') === 404, 'a strange name gets no answer'); s.close();
   put('out.html', read('film.html').replace('seconds:2', 'seconds:.2').replace('film({', "new WebSocket('wss://example.com/x');if(window.RTCPeerConnection||window.WebTransport)setTimeout(()=>{throw new Error('a way out')});film({"));
   const w = await shoot(path.join(dir, 'out.html'), { out: path.join(dir, 'w.mp4'), stills: [.1], quiet: true }); ok(w.faults.length === 1 && /^blocked.*wss:\/\/example\.com/.test(w.faults[0]), 'a web socket is blocked and named: ' + JSON.stringify(w.faults));
+  let calls = 0; const door = http.createServer().on('connection', c => { calls++; c.destroy(); }); await new Promise(r => door.listen(0, '127.0.0.1', r)); const far = '127.0.0.1:' + door.address().port;
+  put('worker.html', read('film.html').replace('seconds:2', 'seconds:.2').replace('film({', `new Worker(URL.createObjectURL(new Blob(["new WebSocket('ws://${far}/x');fetch('http://${far}/y').catch(()=>0)"])));fetch('http://${far}/z').catch(()=>0);film({`));
+  const k = await shoot(path.join(dir, 'worker.html'), { out: path.join(dir, 'k.mp4'), stills: [.1], quiet: true }); door.close(); ok(calls === 0, `a worker reaches nothing either, not ${calls} calls`); ok(k.faults.length === 1 && /^blocked/.test(k.faults[0]) && k.faults[0].includes(far + '/z'), 'what the page itself tries is named: ' + JSON.stringify(k.faults));
   for (const [bad, what] of [["{file:'//host/x.wav'}", /a sound must lie/], ["{file:'../x.wav'}", /a sound must lie/], ["{file:'x.wav',gain:'1,amovie=y'}", /must be numbers/]]) { put('bad2.html', read('film.html').replace('film({', `film({sound:[${bad}],`)); await assert.rejects(shoot(path.join(dir, 'bad2.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), what); n++; }
   put('loop.html', read('film.html').replace('draw(t){', 'draw(t){while(t>.2);')); await assert.rejects(shoot(path.join(dir, 'loop.html'), { out: path.join(dir, 'l.mp4'), draft: true, quiet: true, limit: 5 }), /endless loop/); n++;
   // From the command line. A cut: .4 s, beginning at second 1, under a name of its own.
