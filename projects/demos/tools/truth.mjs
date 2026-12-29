@@ -1,5 +1,6 @@
 // node projects/demos/tools/truth.mjs [name ...]      no name: every demo that has a truth.json
 //      --case=words      only the cases of `more` with these words in `what`, for the time while you repair
+//      --today=2027-03-17   as if it were that day: an example that works out its own date must still be right months from now
 // Does the page send what the customer chose, and nothing else? page-check.mjs sees how a page looks; this sees what it says.
 // truth.json in the demo's folder: { draft, own, one: [steps], fact, never: [example words], two: [steps], fact2, gone: [words of the old answer], still }
 //   one    the customer sets one single answer; `fact` must then be sent, nothing from `never` may be
@@ -12,19 +13,21 @@
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), home = process.env.CRUCIBLE_PLAYWRIGHT_DIR || path.join(process.env.USERPROFILE || process.env.HOME || '', 'mcp-stack', 'node_modules', 'playwright');
 const { chromium } = createRequire(import.meta.url)(fs.existsSync(home) ? home : 'playwright'), chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const WORDS = 'Gate code 12, please ring after six.', names = process.argv.slice(2).filter(a => !a.startsWith('--')), only = process.argv.find(a => a.startsWith('--case='))?.slice(7) || '', list = names.length ? names : fs.readdirSync(root).filter(n => fs.existsSync(path.join(root, n, 'truth.json')));
+const WORDS = 'Gate code 12, please ring after six.', names = process.argv.slice(2).filter(a => !a.startsWith('--')), only = process.argv.find(a => a.startsWith('--case='))?.slice(7) || '', day0 = process.argv.find(a => a.startsWith('--today='))?.slice(8), shift = day0 ? new Date(day0 + 'T10:00') - Date.now() : 0, now = () => Date.now() + shift, list = names.length ? names : fs.readdirSync(root).filter(n => fs.existsSync(path.join(root, n, 'truth.json')));
+if (isNaN(shift)) { console.error('--today wants a day like 2027-03-17'); process.exit(2); }
 const browser = await chromium.launch({ executablePath: fs.existsSync(chrome) ? chrome : undefined }); let bad = 0;
 
 async function open(name, seed, draft, desk) {
-  const c = await browser.newContext(desk ? { viewport: { width: 1366, height: 768 }, locale: 'en-US' } : { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(20000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  const c = await browser.newContext(desk ? { viewport: { width: 1366, height: 768 }, locale: 'en-US' } : { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(20000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); if (shift) await p.clock.install({ time: now() });
   await p.addInitScript(() => { window.sent = []; Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.sent.push(d.text); } }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); });
+  await p.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '*{scroll-behavior:auto!important}' }))));   // a page that glides to the button moves away under the tap on a busy computer; a person taps what stands still
   if (seed) await p.addInitScript(([k, v]) => { if (!sessionStorage.length && !localStorage.length) { sessionStorage.setItem(k, v); localStorage.setItem(k, v); } }, seed);
   // the opening may play with other numbers, and any resize writes the message anew: do that until the message changes, then keep still and see whether a wrong one stays
   if (draft) await p.addInitScript(s => { let first = ''; const again = setInterval(() => { const e = document.querySelector(s); if (!e?.value) return; first ||= e.value; dispatchEvent(new Event('resize')); if (e.value !== first) clearInterval(again); }, 200); window.truthRests = () => clearInterval(again); }, draft);
   await p.goto(pathToFileURL(path.join(root, name, 'index.html')).href, { timeout: 90000 }); await p.waitForTimeout(6500);   // the opening has played: what it moved is not the customer's
   if (draft) [p.stands, p.right] = await p.evaluate(s => { truthRests(); const e = document.querySelector(s), stands = e.value; dispatchEvent(new Event('resize')); return [stands, e.value]; }, draft); return p;
 }
-const iso = days => { const d = new Date(Date.now() + days * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };   // that day here, as a date field wants it
+const iso = days => { const d = new Date(now() + days * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };   // that day here, as a date field wants it
 const act = async (p, steps) => { for (const [how, s, a, b] of steps) {
   if (how === 'wait') { await p.waitForTimeout(s); continue; } if (how === 'reload') { await p.reload(); await p.waitForTimeout(6500); continue; } const e = p.locator(s).first();
   if (how === 'tap') for (let i = 0; i < (a || 1); i++) { if (i) await p.waitForTimeout(90); await e.tap(); } else if (how === 'type') { await e.tap(); await p.keyboard.press('Control+A'); await p.keyboard.type(a, { delay: 50 }); }
@@ -63,7 +66,7 @@ async function check(name) {
     ok(!stale.length, '“Copied” goes away when the message changes', stale);
     const day = p.locator('input[type=date]').first(); if (await day.count()) {   // the tab stays open, and ten days later the day they picked is over
       await day.evaluate((e, v) => { e.value = v; for (const k of ['input', 'change', 'blur']) e.dispatchEvent(new Event(k)); }, iso(3)); await p.waitForTimeout(400); const before = await send(p);
-      await p.clock.setFixedTime(new Date(Date.now() + 10 * 864e5)); const night = await send(p); ok(night !== before, 'a page left in view overnight does not send the day that is over', night); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400); const after = await send(p), told = await p.evaluate(() => document.body.innerText); ok(before !== after && /has passed|is over|already gone|in the past/i.test(told), 'a day that has passed leaves the message, and the page says so', [before === after ? 'the message still names it' : 'the page does not say it', after]); }
+      await p.clock.setFixedTime(new Date(now() + 10 * 864e5)); const night = await send(p); ok(night !== before, 'a page left in view overnight does not send the day that is over', night); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400); const after = await send(p), told = await p.evaluate(() => document.body.innerText); ok(before !== after && /has passed|is over|already gone|in the past/i.test(told), 'a day that has passed leaves the message, and the page says so', [before === after ? 'the message still names it' : 'the page does not say it', after]); }
     await p.context().close();
     p = await open(name, null, null, true); { const numbers = p.locator('input[type=number]:visible'), turned = [];   // at a desk the wheel over a number that was just typed scrolls the page; it may not count the number down
       for (let i = 0; i < await numbers.count(); i++) { const e = numbers.nth(i); if (await e.evaluate(x => x.disabled || x.readOnly)) continue; await e.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('7'); await e.hover(); for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(120); } const v = await e.inputValue(); if (v !== '7') turned.push([await e.evaluate(x => x.id || x.className), v]); } ok(!turned.length, 'the mouse wheel changes no number', turned); }
