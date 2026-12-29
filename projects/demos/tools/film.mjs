@@ -64,6 +64,15 @@ function takeClock(startDate) {
   T.to = async (ms, unseen) => { if (ms - T.now > 20) pass((T.now + ms) / 2); if (unseen) return pass(ms); tick(ms, false); css(); await settle(); };
 }
 
+// Gives our own browser the files of one folder, as scripts/page-check.mjs does. The real path counts: %5C is a separator on Windows, and ENV~1 is another name for .env.
+function serve(root) {
+  const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', json: 'application/json' };
+  const real = fs.realpathSync.native(root), find = url => { try { const at = fs.realpathSync.native(path.join(real, decodeURIComponent(new URL(url, 'http://x').pathname))); return inside(real, at) && !/[\\/]\.|\.(pem|key)$/i.test(at.slice(real.length)) && fs.statSync(at).isFile() && at; } catch { return false; } };
+  const server = http.createServer((q, r) => { const at = q.headers.host === `127.0.0.1:${server.address().port}` && find(q.url); if (!at) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(at).pipe(r); });
+  return server;
+}
+
 export async function shoot(file, { out, draft = false, from = 0, to = Infinity, stills = null, quiet = false, limit = 120 } = {}) {
   const log = quiet ? () => {} : console.log, abs = path.resolve(file), root = abs.startsWith(repo + path.sep) ? repo : path.dirname(abs), media = path.join(repo, 'media-out');
   if (!fs.existsSync(abs)) no('no such page: ' + abs); if (fs.statSync(abs).isDirectory()) no(`${abs} is a folder; name the film.html in it`);
@@ -71,10 +80,7 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
   if (out !== undefined && !/[^\\/]\.mp4$/.test(out)) no(`--out wants a name that ends in .mp4, not ${out}`); if (out) out = path.resolve(out);
   if (out && inside(repo, out) && !inside(media, out) && spawnSync('git', ['-C', repo, 'check-ignore', '-q', out]).status !== 0) no(`${out} lies among the files that Git keeps; choose a place in media-out or outside the repository`);
   if (!stills && spawnSync('ffmpeg', ['-version']).status !== 0) no('ffmpeg does not run here; it has to be installed and in the PATH');
-  const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', json: 'application/json' };
-  const server = http.createServer((q, r) => { const name = decodeURIComponent(new URL(q.url, 'http://x').pathname), at = path.join(root, name);
-    if (name.split('/').some(p => p.startsWith('.')) || !(at + path.sep).startsWith(root + path.sep) || !fs.existsSync(at) || !fs.statSync(at).isFile()) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(at).pipe(r); });
+  const server = serve(root);
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const home = `http://127.0.0.1:${server.address().port}`;
   const faults = [], fault = what => { if (faults.includes(what)) return; faults.push(what); log('the page complains: ' + what); }, opened = Date.now(); let film, browser, enc;
   // No picture may take for ever: a page with an endless loop never answers again.
@@ -84,12 +90,17 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
     // The size and the date stand in the page itself, so read them first without opening it.
     const text = fs.readFileSync(abs, 'utf8'), [W, H] = (text.match(/\bsize:\s*\[\s*(\d+)\s*,\s*(\d+)/) || [0, 1080, 1920]).slice(1).map(Number), width = +(text.match(/\bwide:\s*(\d+)/)?.[1] || Math.round(W / 8 * 3));
     const date = text.match(/\bdate:\s*['"]([^'"]+)/)?.[1] || '2027-02-12T09:30:00', scale = W / width * (draft ? .5 : 1), size = [Math.round(W * (draft ? .5 : 1)), Math.round(H * (draft ? .5 : 1))];
-    const view = { width, height: Math.round(H / W * width) }, context = await browser.newContext({ viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: 'en-AU', timezoneId: 'Australia/Sydney' });
+    const view = { width, height: Math.round(H / W * width) }, context = await browser.newContext({ viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    await context.addInitScript(() => { for (const way of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) delete window[way]; });   // these pass by the two gates below
+    await context.routeWebSocket(/.*/, ws => { fault('blocked, a film gets nothing from the internet: ' + ws.url().slice(0, 300)); ws.close(); });
     await context.addInitScript(takeClock, date); await context.route('**/*', r => { const url = r.request().url(); if (url.startsWith(home + '/') || /^(data|blob):/.test(url)) return r.continue(); fault('blocked, a film gets nothing from the internet: ' + url.slice(0, 300)); return r.abort(); });
     const page = await context.newPage(); page.on('pageerror', e => fault(String(e.message || e))); page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) fault(`${r.status()} ${r.url().slice(home.length)}`); });
     await page.goto(home + '/' + path.relative(root, abs).split(path.sep).map(encodeURIComponent).join('/'), { waitUntil: 'load', timeout: 60000 });
     for (const f of page.frames()) await f.evaluate(() => document.fonts.ready.then(() => 1));
     film = await page.evaluate(() => window.FILM && { seconds: FILM.seconds, warm: FILM.warm ?? 2, show: !!FILM.show, sound: FILM.sound || [] }); if (!film) throw new Error('this page never called film({ … }); see film.js');
+    // What a page says goes into ffmpeg's orders: numbers must be numbers, a sound must lie in the page's own folders.
+    for (const n of [film.seconds, film.warm, ...film.sound.flatMap(s => [s.at ?? 0, s.gain ?? 1, s.from ?? 0])]) if (!Number.isFinite(n)) throw new Error('seconds, warm, at, gain and from must be numbers, not ' + n);
+    for (const s of film.sound) if (typeof s.file !== 'string' || !inside(root, path.resolve(path.dirname(abs), s.file))) throw new Error('a sound must lie beside the page or in the same repository: ' + s.file);
     const cdp = await context.newCDPSession(page), fps = draft ? 15 : 30; let down = false;
     const step = (ms, unseen) => page.evaluate(([ms, unseen]) => __film.to(ms, unseen), [ms, unseen]);
     const go = (t, unseen = false) => soon((async () => { const h = await page.evaluate(t => FILM.hand(t), t);
@@ -127,7 +138,7 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
 function tune(sounds, from, length) {
   if (!sounds.length) return { inputs: ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'], filter: '[1:a]anull[a]' };
   for (const s of sounds) if (!fs.existsSync(s.file)) throw new Error('no such sound: ' + s.file);
-  const inputs = sounds.flatMap(s => ['-i', s.file]);
+  const inputs = sounds.flatMap(s => ['-protocol_whitelist', 'file,pipe', '-i', s.file]);
   const all = first => sounds.map((s, i) => { const cut = (s.from || 0) + Math.max(0, from - (s.at || 0)), wait = Math.max(0, (s.at || 0) - from) * 1000; return `[${i + first}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=start=${cut},asetpts=PTS-STARTPTS,volume=${s.gain ?? 1},adelay=${wait.toFixed(1)}:all=1[s${i}];`; }).join('') + sounds.map((s, i) => `[s${i}]`).join('') + `amix=inputs=${sounds.length}:normalize=0:duration=longest,apad,atrim=0:${length},afade=t=out:st=${Math.max(0, length - .4).toFixed(2)}:d=0.4`;
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...inputs, '-filter_complex', all(0) + ',loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json[a]', '-map', '[a]', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1e8 });
   if (r.status) throw new Error(r.stderr.slice(-800)); const loud = +JSON.parse(r.stderr.match(/\{[^{}]*"input_i"[^{}]*\}/)[0]).input_i;
@@ -160,6 +171,12 @@ c.addEventListener('click',e=>{share({text:'x'});share();window.got.push(['click
   // What goes wrong in a page is named, each thing once, and the film is made all the same.
   put('faulty.html', read('film.html').replace('seconds:2', 'seconds:.4').replace('<iframe', '<img src="gone.png"><img src="https://example.com/far.png"><iframe').replace('draw(t){', "draw(t){if(t>.2)throw new Error('in a frame');").replace('film({', "setInterval(()=>{throw new Error('in a timer')},100);film({"));
   const f = await shoot(path.join(dir, 'faulty.html'), { out: path.join(dir, 'f.mp4'), draft: true, quiet: true }); for (const what of [/^404 .*gone\.png/, /^blocked.*example\.com\/far\.png/, /in a timer/, /in a frame/]) ok(f.faults.filter(x => what.test(x)).length === 1, `${what} once among ${JSON.stringify(f.faults)}`);
+  // What a page or another program must not get: hidden files and keys by any spelling, an answer under a strange name, a way out, a word in ffmpeg's orders.
+  put('.secret', 'x'); put('a.key', 'x'); const s = serve(dir); await new Promise(r => s.listen(0, '127.0.0.1', r)); const ask = (url, host) => new Promise(r => http.get({ host: '127.0.0.1', port: s.address().port, path: url, ...(host ? { headers: { host } } : {}) }, a => { a.resume(); r(a.statusCode); }));
+  ok(await ask('/film.html') === 200, 'the page itself is served'); for (const u of ['/.secret', '/%5C.secret', '/x%5C..%5C.secret', '/a.key', '/..%5C..%5Cwin.ini', '/%', '/%00']) ok(await ask(u) === 404, u + ' is not served'); ok(await ask('/film.html', 'evil.example') === 404, 'a strange name gets no answer'); s.close();
+  put('out.html', read('film.html').replace('seconds:2', 'seconds:.2').replace('film({', "new WebSocket('wss://example.com/x');if(window.RTCPeerConnection||window.WebTransport)setTimeout(()=>{throw new Error('a way out')});film({"));
+  const w = await shoot(path.join(dir, 'out.html'), { out: path.join(dir, 'w.mp4'), stills: [.1], quiet: true }); ok(w.faults.length === 1 && /^blocked.*wss:\/\/example\.com/.test(w.faults[0]), 'a web socket is blocked and named: ' + JSON.stringify(w.faults));
+  for (const [bad, what] of [["{file:'//host/x.wav'}", /a sound must lie/], ["{file:'../x.wav'}", /a sound must lie/], ["{file:'x.wav',gain:'1,amovie=y'}", /must be numbers/]]) { put('bad2.html', read('film.html').replace('film({', `film({sound:[${bad}],`)); await assert.rejects(shoot(path.join(dir, 'bad2.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), what); n++; }
   put('loop.html', read('film.html').replace('draw(t){', 'draw(t){while(t>.2);')); await assert.rejects(shoot(path.join(dir, 'loop.html'), { out: path.join(dir, 'l.mp4'), draft: true, quiet: true, limit: 5 }), /endless loop/); n++;
   // From the command line. A cut: .4 s, beginning at second 1, under a name of its own.
   const self = fileURLToPath(import.meta.url), cli = (...a) => spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', cwd: dir }), cut = cli('film.html', '--draft', '--from', '1', '--to', '1.4'), at1 = cut.stdout.match(/^.*-draft-part\.mp4$/m)?.[0];
