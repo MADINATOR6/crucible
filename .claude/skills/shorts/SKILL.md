@@ -31,6 +31,7 @@ No AI posts anything. Nobody can promise views. Sources and guesses: [NOTES.md](
 | Kind | When | Who makes it | Effort |
 | --- | --- | --- | --- |
 | **Explainer without a face:** big words, one object, redrawn screen parts | A how, a why, a trick | Any AI, drawn by code (6A) | Small: start here |
+| **Upgrade film:** one thing that gets better step by step, a line sweeps from look to look | How it is made, before and after, what a trade adds | Any AI, 3D in code (6D) | Medium |
 | **Painted story film:** 9 to 11 painted shots that move | A small story, a funny why | One AI paints, one cloud session moves it (6B) | Large |
 | **Essay film:** free archive footage plus scenes drawn by code | One big thought, 1 to 3 minutes | Any AI, your voice (6C) | Large, mostly rights work |
 | **Talking to camera** | You know it and show your face | [edit-video](../edit-video/SKILL.md) | Small for you |
@@ -120,6 +121,10 @@ Rules that came from mistakes:
 - **Copy:** one metaphor that opens and pays off. Slow, fast, slow. After the peak up to two seconds of black silence, once (the only FIX you may leave). One colour grade. The other opinion too. Small print on uncertain numbers.
 - **End card:** what is real and whose, what is code or synthetic.
 - **Rights, clip by clip,** in a list with link and licence. NASA footage is mostly free, but not its logo or third-party parts, and never as if NASA endorsed you. Internet Archive: read each item's rights. Broadcast clips of real people are not free by themselves. No proof, no clip.
+
+### D. Upgrade film
+
+One object, one way, one camera, 3 to 7 looks; the finished one comes first. Pattern, the words that get a good picture out of an AI, and the program: [upgrade.md](upgrade.md). It joins its shots itself.
 
 ### Joining
 
