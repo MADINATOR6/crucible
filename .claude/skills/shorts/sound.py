@@ -19,6 +19,7 @@ def clink(f=1700): t = T(.4); return sum(a*np.sin(2*np.pi*f*m*t)*np.exp(-t*13*(1
 def tock(): t = T(.22); return sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*30*(1+i*.6)) for i, (f, a) in enumerate(((620, 1), (1490, .35), (2300, .12))))                              # wood, a clock
 def crack(): t = T(.10); return _noise(len(t), 9)*np.exp(-t*85)*3+.8*np.sin(2*np.pi*900*t)*np.exp(-t*60)
 def flop(): t = T(.30); return _noise(len(t), 160)*np.exp(-t*17)*7+.6*np.sin(2*np.pi*130*t)*np.exp(-t*20)       # cloth
+def sweep(): t, s = _slide(150, 70, .55, 5); b = np.sin(np.pi*t/.55)**2; return _noise(len(t), 110)*b*7+s*b*.5       # a line or a door crosses the picture; loudest at .27 s. Still heard as a breath by a blind listener: keep it low, under a song
 def heart(): t = T(.62); return sum(g*(t >= s)*np.exp(-np.clip(t-s, 0, 9)*15)*sum(np.sin(2*np.pi*f*m*(t-s))/m for m in (1, 2, 3)) for s, f, g in ((0, 78, 1), (.30, 92, .7)))
 def mix(path, seconds, events, pulse=0., peak=-7.):
     n = round(seconds*SR); out = np.zeros((n, 2))

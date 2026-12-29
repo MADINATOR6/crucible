@@ -41,6 +41,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | A film from a recording | `edit-video` | none | `veo`: nothing new has to be made |
 | Clips cut to music, nothing sold | `beat-edit` | none | `video-ad`: there is no offer |
 | Your own short video for YouTube Shorts, TikTok, Instagram or Facebook | `shorts`: kind, script, pictures, sound, labels | `animate-2d` when code draws the pictures | `video-ad`: it sells something; `edit-video`: only for recorded speech |
+| A film that shows one thing getting better step by step, or how it is made | `shorts`, section 6D and its [upgrade.md](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/shorts/upgrade.md) | `blender` when code cannot build the object; `video-ad` when it sells something | a drawn "before" for a real client: take their photos |
 | A made film: the same character or product in many shots | `higgsfield`, with the `playbook.md` beside it | `edit-video` for the cut | `veo`: it does not hold one exact character |
 | A few made shots of up to 8 seconds | `veo`, on the Google plan | none | `higgsfield`: it spends credits |
 | A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
