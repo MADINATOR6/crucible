@@ -14,7 +14,7 @@ Read this only when you change the guide or doubt a line. 22 December 2026.
 | Philippines, adverts | [Ad Standards Council](https://asc.com.ph) | "We screen the content of ad materials across all media types"; which ones need it beforehand is not on the front page |
 | Philippines, promotions | [DTI](https://www.dti.gov.ph/dti-business-center/dti-accreditation) | offers a "Sales Promotion Application"; the page does not say when it is needed |
 
-**Not read, because the sites refuse automated readers or were empty; known only from search results:** the ACCC pages on total prices, on "was/now" prices and on reviews; the advertising code's section on recognisable advertising (AANA, now marketingassociation.au); TikTok's pages on the AI label and on commercial music. Open them in a browser before a paid campaign.
+**Not read, because the sites refuse automated readers or were empty; known only from search results:** the ACCC pages on total prices, on "was/now" prices and on reviews; the advertising code's section on recognisable advertising (AANA, now marketingassociation.au); TikTok's page on commercial music. (Its rule on the AI label has been read since: [Finding clients](../../../Reference/Finding%20clients.md), "Facebook, Instagram, TikTok".) Open them in a browser before a paid campaign.
 
 ## Method: what others say
 
@@ -23,7 +23,7 @@ Read this only when you change the guide or doubt a line. 22 December 2026.
 - About half of the extra sales come from the film itself (NCSolutions, 49 %, packaged goods only).
 - About 50 results in 7 days before a platform's system has learned; 100 to 300 per version before two versions can be told apart: rules of thumb, no test found.
 - Famous films that inform the table: Dollar Shave Club 2012 (about US$4,500; 12,000 orders in two days, as reported), Blendtec, Squatty Potty, Volvo's Epic Split, Cadbury's Gorilla, Apple's Don't Blink, Nike's You Can't Stop Us. Read about, not watched and not measured.
-- Our own values without a source: 7 words in the first picture, something new every 2 to 3 s, 35 words in 15 s (ordinary speech, 140 a minute).
+- Our own values without a source: 7 words in the first picture, something new every 1 to 2 s (2 to 3 s until round one below), 35 words in 15 s (ordinary speech, 140 a minute).
 
 ## Trial
 

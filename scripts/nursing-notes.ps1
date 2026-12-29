@@ -42,14 +42,14 @@ switch ($Command) {
         if ($text -notmatch "lecturer's material") { $fail.Add('missing study-support disclaimer line') }
         if ($text -match '\{\{') { $fail.Add('unfilled template placeholder') }
         $cards = ([regex]::Matches($text, '(?m)^\s*(?:[-*]\s*)?Q\d*[:.)]')).Count
-        if ($cards -lt 25) { $fail.Add("expected at least 25 Q items (15 flashcards + 10 questions), found $cards") }
+        if ($cards -lt 25) { $fail.Add("expected at least 25 Q items (cards and questions share one count), found $cards") }
         $tags = ([regex]::Matches($text, '\[S: [^\]]+\]')).Count
         if ($tags -lt 5) { $fail.Add("too few source tags [S: file p.N]: $tags") }
-        if ($text -match '(?i)\b\d+(\.\d+)?\s?(mg|mcg|ml|mmol|mmhg)\b') {
-            foreach ($line in ($text -split "`r?`n")) {
-                if ($line -match '(?i)\b\d+(\.\d+)?\s?(mg|mcg|ml|mmol|mmhg)\b' -and $line -notmatch '\[S: |\[GK\]|UNVERIFIED') {
-                    $fail.Add('dose/value without source tag: ' + $line.Trim().Substring(0, [Math]::Min(80, $line.Trim().Length)))
-                }
+        # A number with a clinical unit: doses, volumes, flows, weights, pressures, temperature, rates, percentages.
+        $value = '(?i)\b\d+([.,]\d+)?\s*((mg|mcg|[\u00B5\u03BC]g|micrograms?|g|kg|ml|l|litres?|mmol|mol|mm\s*hg|kpa|cm\s*h[2\u2082]o|meq|iu|units?|bpm|drops|kcal|kj|breaths|beats)\b|%|\u00B0\s?C)'
+        foreach ($line in ($text -split "`r?`n")) {
+            if ($line -match $value -and $line -notmatch '\[S: |\[GK\]|UNVERIFIED') {
+                $fail.Add('dose/value without source tag: ' + $line.Trim().Substring(0, [Math]::Min(80, $line.Trim().Length)))
             }
         }
         if ($fail.Count -eq 0) { [Console]::Out.WriteLine('PASS'); exit 0 }

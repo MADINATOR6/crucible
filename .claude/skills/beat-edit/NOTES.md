@@ -6,7 +6,7 @@ Read this only when you change the guide or doubt a value. 22 December 2026.
 
 - **Beat and drop:** on three practice tracks of our own (97, 130, 152 beats a minute) the grid is at most 3 ms off and the drop exact. On five openly licensed phonk tracks from Jamendo (92 to 148) the claps lie 3 to 7 ms from the nearest sixteenth of our grid (chance would give 25 to 40 ms), so the speed is right in all five. **Whether the beat or the off-beat was taken, and whether "the drop" is the one a listener would name, nobody has checked by ear.** librosa agreed on the speed in two of the five.
 - **Film one:** NASA's X-59 (public domain, test only): 21 clips, 15.4 s, draft in 12 s, full size in 79 s on four cores; every cut at most one picture from its beat.
-- **A second reader** (another agent, who had not written it) tried to break `beat.py` and found twelve real faults, all repaired the same day: recordings with an uneven picture rate, as phones make them, showed the wrong second; `check` compared the plan with itself and not with the film; `--out` could write over a recording; misspelt words were ignored in silence. `beat.py test` now covers the main ones. Run by us on Linux only: **Windows, real phone recordings, HDR and 4K files are untried.**
+- **A second reader** (another agent, who had not written it) tried to break `beat.py` and found twelve real faults, all repaired the same day: recordings with an uneven picture rate, as phones make them, showed the wrong second; `check` compared the plan with itself and not with the film; `--out` could write over a recording; misspelt words were ignored in silence. `beat.py test` now covers the main ones. Run by us on Linux only: **Windows, real phone recordings, HDR and 4K files are untried.** On 29 December 2026 the test stopped on the user's PC at once: no Python there has OpenCV.
 - **The blind trial** stands at the end of this page.
 
 ## What others say, with the weight it deserves
@@ -23,7 +23,7 @@ Read this only when you change the guide or doubt a value. 22 December 2026.
 | Kick zoom 4 to 6 %, flash gone after 120 ms | onsetengine sales page | tool seller |
 | Nothing found: cuts per bar, length of a ramp in pictures, when the title comes | | our own values, a guess |
 
-Famous edits (view numbers as reported on 22 December 2026): the "Creed" fan edits by Areq (195 million, seg3), "Phonky Town" pose edits (9.1 million), a Juventus edit (9.7 million in a week, Know Your Meme), Rick Mereki's MOVE (17.3 million, Vimeo), Watchtower of Turkey, Gymkhana Seven (58 million, Top Gear), Volvo's Epic Split (one take, no cut at all). What they share is one idea a stranger reads at once, and movement carried across the cut. **That cutting on the beat causes views is not shown anywhere.** We read about these films and did not watch them. A job for the PC: let `scripts/gemini-video.ps1` time the cuts of five to ten of them.
+Famous edits (view numbers as reported on 22 December 2026): the "Creed" fan edits by Areq (195 million, seg3), "Phonky Town" pose edits (9.1 million), a Juventus edit (9.7 million in a week, Know Your Meme), Rick Mereki's MOVE (17.3 million, Vimeo), Watchtower of Turkey, Gymkhana Seven (58 million, Top Gear), Volvo's Epic Split (one take, no cut at all). What they share is one idea a stranger reads at once, and movement carried across the cut. **That cutting on the beat causes views is not shown anywhere.** We read about these films and did not watch them. `scripts/gemini-video.ps1` could time the cuts of those on YouTube; it takes only YouTube addresses and local files.
 
 Rights: YouTube on reused clips, support.google.com/youtube/answer/1311392; TikTok's commercial music library for business accounts, support.tiktok.com.
 
@@ -77,3 +77,40 @@ The reason all four gave: a joke with a pay-off that can be retold, and the loop
 **So far, with : without the guide.** Version one 0 : 4 (rocket). Version two 0 : 4 (jet), 2 : 2 (rocket). Version three 4 : 0 (rapid, new), 4 : 0 (jet, corrected on it). The lines added since then are not tested.
 
 The judges see pictures and measurements, not the running film with sound, and they are Claude, like the builders. No viewer has seen any of these films.
+
+## Practice run (from ChatGPT Dots' test in its cloud, 29 December 2026)
+
+No footage needed. Copy `beat.py` into a new folder in `media-out/edit/`, stand in that folder, use one and the same Python for all lines. Needs OpenCV; without it write `render --plain` and leave out `shots`.
+
+```sh
+ffmpeg -f lavfi -i testsrc2=size=360x640:rate=30 -t 6 -c:v libx264 -threads 1 -pix_fmt yuv420p a.mp4
+ffmpeg -f lavfi -i testsrc2=size=360x640:rate=60 -t 6 -vf hflip,negate -c:v libx264 -threads 1 -pix_fmt yuv420p b.mp4
+python beat.py track --out song.wav --bpm 150 --build 4 --drop 8
+python beat.py beats song.wav --out beats.json
+python beat.py shots a.mp4 b.mp4 --out shots
+```
+
+`--build` and `--drop` count bars of four beats, so the drop is beat 16 of the song. Save this as `edit.json`:
+
+```json
+{"size": [360, 640], "fps": 30, "track": "song.wav", "beats": "beats.json", "from_beat": 8, "beats_long": 32, "look": "clean",
+ "clips": [
+  {"at": 0, "src": "a.mp4", "in": 0},
+  {"at": 8, "src": "b.mp4", "land": [1, 8], "speed": "ramp", "leave": "whip-right"},
+  {"at": 12, "src": "a.mp4", "in": 2, "enter": "whip-right"},
+  {"at": 16, "src": "b.mp4", "in": 0, "leave": "zoom-in"},
+  {"at": 20, "src": "a.mp4", "in": 3, "enter": "zoom-in"},
+  {"at": 24, "src": "b.mp4", "in": 1},
+  {"at": 28, "src": "a.mp4", "in": 0}],
+ "text": [{"at": 0, "until": 3, "text": "TEST PATTERN", "size": 0.1, "pos": [0.5, 0.2]}],
+ "sounds": [{"at": 8, "kind": "impact", "db": -16}]}
+```
+
+```sh
+python beat.py render edit.json --out draft.mp4 --draft
+python beat.py check draft.mp4 --edit edit.json
+```
+
+The film starts at beat 8 of the song, so the song's beat 16 is beat 8 of the film. It lasts beats x 60 / bpm = 12.8 s. Keep the same `--out` name when you change something: only changed clips are made again.
+
+**What that test found.** The whole self-test passed with OpenCV (28 of 28). Used by newcomers the program still had eight faults: a film of the wrong size, speed or length passed the check; a clean clip kept the night colours of the film; `shutter` 0, an empty clip list, a tempo of 0 and two cuts inside one picture ended in a crash; a misspelt look value was ignored. All repaired, 44 of 44 since. Three films of 13 s (night, hot, mono): every cut that could be measured sat on its beat, 35 of 35.

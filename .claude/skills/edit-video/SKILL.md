@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: Edit recorded footage (talking head, screen recording, voice-over) into a finished film - cuts by the spoken word, a title that works without sound, calm framing, captions people can read, one graphic that explains, clean sound, and a check by someone who did not build it. Free and local. Use for "edit this video", "make a reel or short from my recording", "cut out the pauses and mistakes", "add captions or motion graphics to my recording", or re-timing a narrated film. Making new footage goes through veo, higgsfield, animate-2d or blender.
+description: Edit recorded footage (talking head, screen recording, voice-over) into a finished film - cuts by the spoken word, a title that works without sound, calm framing, captions people can read, one graphic that explains, clean sound, and a check by someone who did not build it. Free and local. Use for "edit this video", "make a reel or short from my recording", "cut out the pauses and mistakes", "add captions or motion graphics to my recording", or re-timing a narrated film. A new short without a recording is /shorts; making new footage goes through veo, higgsfield, animate-2d or blender.
 ---
 
 # /edit-video (recorded footage to finished film)
@@ -13,7 +13,7 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 - Type: video
 - Makes: A finished film from something you recorded: talking head, screen or voice-over.
 - Pick it when: You already have a recording and want it cut, captioned and given graphics.
-- Not for: Making new footage (veo, higgsfield) or drawing (animate-2d).
+- Not for: A new short without a recording (shorts), new footage (veo, higgsfield) or drawing (animate-2d).
 - Cost: Free, on your PC.
 
 1. You: Say what it is for, the length, shape and look
@@ -22,7 +22,7 @@ description: Edit recorded footage (talking head, screen recording, voice-over) 
 4. Any AI: Plan numbered beats with a still for each
 5. You (approve): The storyboard
 6. Any AI: Build one clip per beat
-7. Another AI: Check a full-size frame of every beat. A film with a person or a private screen leaves your PC only with your yes
+7. Another AI: Check a full-size frame of every beat. A film with a private screen never leaves your PC; one with a person only with your yes and theirs
 8. You: Listen to the sounds and music
 9. Any AI: Render the final film and check it
 
@@ -32,7 +32,7 @@ Sections 1 to 4 are the job and need only ffmpeg and a speech recogniser with wo
 
 ## 1. What the finished clip looks like
 
-Values for an upright clip, 1080x1920, 30 frames a second, 30 to 90 s. Where they differ from HANDOFF.md, Vertical social format, these win for recorded speech. They are a floor, not a look: after them comes your own eye on the finished frames.
+Values for an upright clip, 1080x1920, 30 frames a second, 30 to 90 s. They are a floor, not a look: after them comes your own eye on the finished frames.
 
 - **First picture = the promise.** From frame 1 at most ten words say the whole gain (how many, what, how much): "3 bike noises. One can cost you $145." The number is by far the largest thing on the screen. Readable without sound, clear of the face, up while the first sentence is spoken. The voice starts within 0.3 s. No fade-in, no logo, no greeting.
 - **The words stay.** Slips, false starts, fillers and noises go; every thought, number and warning stays, and so does a line repeated on purpose. Pauses shrink to about 0.2 to 0.4 s, a little longer before the important line.
@@ -42,7 +42,7 @@ Values for an upright clip, 1080x1920, 30 frames a second, 30 to 90 s. Where the
 - **Captions** as large as two lines allow (60 to 76 px), in phrases of up to 25 letters a line, two lines and never four, the last sentence too; broken before "and", "but", "of", "to"; up at least 0.8 s, at a pace of about 0.3 s a word. Strong outline or plate, one place for the whole film, not on the chin or the mouth. Numbers in figures, never ahead of a number the graphic is about to show. Lighting up the spoken word is a matter of taste: judges held it against one film and praised it in another.
 - **One graphic that explains, and it is the best picture of the film.** It fills the width, centred: two things side by side, true to scale, each with its number, and the difference written between them ("$145 more") with air around it, so that the promise of the first picture is paid off. A number you worked out yourself goes into the notes for the speaker's yes. It appears together with its first number, not only in the summary, and comes back there: no second of dark or empty screen, no blurred ghost of the face behind it. It grows with the words. Smallest lettering 40 px. Complete, it stays for 0.2 s per word plus 1.5 to 2 s. The voice goes on under it. A small box squeezed in above the head loses against a full screen.
 - **Safe on every platform:** words that matter lie between x 120 and 888 and y 288 and 1248, and below y 840 small lettering stays left of x 780, where the buttons are. Shapes, faces and large numbers may cross that line: a graphic pushed to the left to obey it looks like a mistake.
-- **Sound:** the voice in both ears, no hum, -14 LUFS, peaks under -1.5 dBTP. Start without effects.
+- **Sound:** the voice in both ears, no hum, -14 LUFS (how loud the whole film is), peaks under -1.5 dBTP (its loudest instant). Start without effects.
 - **The end:** last word, half a second, out. If the speaker asks something, that question is the last thing on the screen.
 
 One clip has one job. Under 90 s, cut the second-best thought rather than speeding up the voice.
@@ -78,12 +78,12 @@ It is a `media-edit` job: HANDOFF.md, Media task, says who edits and how Codex g
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/footage.ps1 <command>`:
 
 - `words -Source <recording> -Out <folder>` tests the sound and writes `words.txt`: every word with number, time and hints (filler, said twice, long pause, `LISTEN` = sound without words). It hears the first sound track.
-- Write `cuts.json`, the words that go: `[[11, 15, "said twice"], [27, 27, "um"]]`. `cut -Out <folder>` makes `cut.mp4`, captions and a FilmCraft project; pauses shorten by themselves. Correct names and numbers in `cut.srt` by hand.
+- Write `cuts.json`, the words that go: `[[11, 15, "said twice"], [27, 27, "um"]]`. `cut -Out <folder>` makes `cut.mp4` (from sound alone `cut.wav`), `cut.srt` and, where FilmCraft is installed, its project; pauses shorten by themselves. `cut.srt` is raw, the corrected copy is `film.srt`: one line of up to 32 letters, without the breaks and times of section 1. Correct names, numbers and line breaks by hand. The recogniser is set to English (`-Model small.en`).
 - `check -Out <folder>` listens again. `WRONG` = a word seems lost or extra, `LISTEN` = heard differently: play both. Only a plain `OK` needs no ear.
-- `open` shows the cut in FilmCraft; `pull -Source <saved.fcproj> -Out <folder>` takes the user's own trims over, cuts only. A project the user changed is never overwritten.
-- **EffectCraft** makes the beats: `effectcraft-cli script beats/02.jsx --save-as beats/02.ecproj`, still with `--project beats/02.ecproj render-frame --time 1 --out beats/02.png --transparent`, clip with `render --out beats/02.mov --format prores --prores 4444 --channels rgba --audio off`. Text style sits at `layer.property('Text').property('Source Text')`; without `'Text'` it fails and saves the file all the same, so read the output. Without EffectCraft, Chromium or Pillow draws the same frames.
-- Lay over: `ffmpeg -i cut.mp4 -itsoffset 2.1 -i beats/02.mov -filter_complex "[0:v][1:v]overlay=eof_action=pass[v]" -map "[v]" -map 0:a -c:v h264_nvenc -cq 20 -b:v 0 -pix_fmt yuv420p -c:a copy draft.mp4`.
-- `film-judge` (Antigravity) can watch the draft; that sends it to Google, so only with the user's yes when it shows a person or a private screen. Music: Flow Music, its own rules.
+- `open -Out <folder>` shows the cut in FilmCraft; `pull -Source <saved.fcproj> -Out <folder>` takes the user's own trims over, cuts only. A project the user changed is never overwritten.
+- **EffectCraft** makes the beats (`~/ArtCraft/apps/effectcraft/*/effectcraft-cli.exe`): `effectcraft-cli script beats/02.jsx --save-as beats/02.ecproj`, still with `--project beats/02.ecproj render-frame --time 1 --out beats/02.png --transparent`, clip with `render --out 02.mov --format prores --prores 4444 --channels rgba --audio off` (`--out` counts from the project's folder). `layer.property('Text').property('Source Text')`, `layer.property('Transform').property('Position')`; else it fails yet saves the file: read the output. Without EffectCraft, Chromium or Pillow draws the same frames.
+- Lay over, captions, loudness: `ffmpeg -i cut.mp4 -itsoffset 2.1 -i beats/02.mov -filter_complex "[0:v]scale=1080:1920[a];[a][1:v]overlay=eof_action=pass,subtitles=film.srt:force_style='Bold=1,Fontsize=10,BorderStyle=3,MarginL=43,MarginR=68,MarginV=101'[v]" -map "[v]" -map 0:a -af aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-2,aresample=48000 -c:v h264_nvenc -cq 20 -b:v 0 -pix_fmt yuv420p draft.mp4`. Without a free NVIDIA card: `-c:v libx264 -crf 18` in place of `-c:v h264_nvenc -cq 20 -b:v 0`.
+- `film-judge` (Antigravity) can watch the draft; that sends it to Google, so only with the user's yes for this file and the consent of everyone in it, and never with a private screen (then: single pictures here, and a person listens). Music: Google Flow Music, with its own monthly credits (Reference/Team map.md).
 - **Keep the look:** when the user likes a film, copy its beat scripts, colours, lettering, pauses and "always" notes to `media-out/edit/templates/<name>/` with one page `template.md`: typefaces and sizes, colours and what each one means, how things move, and what never happens. The next film starts there, in a fresh chat.
 - The finished file goes to `delivered/`. Posting needs its own request.
 

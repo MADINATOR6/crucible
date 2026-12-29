@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<div id="loading">Loading <span id="pct">0</span>%</div>
+<div id="loading">Loading</div>
 <div id="track">
   <div id="stage">
     <canvas id="c"></canvas>
@@ -32,18 +32,18 @@
 </div>
 <script>
 // Edit these two lines after running the ffmpeg step in SKILL.md.
-const FRAMES = 75;                           // number of files in ./frames (see the memory budget in SKILL.md)
+const FRAMES = 60;                           // number of files in ./frames (see the memory budget in SKILL.md)
 const src = i => `frames/f${String(i + 1).padStart(4, '0')}.webp`;
 
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const caps = [...document.querySelectorAll('.caption')];
 const images = new Array(FRAMES);
-let shown = -1;
+let shown = null;
 
 function fit() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);   // cap: 3x phones would quadruple fill cost
   canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr;
-  shown = -1; draw();
+  shown = null; draw();
 }
 function draw() {
   const p = scrollProgress(), i = Math.min(FRAMES - 1, Math.max(0, Math.round(p * (FRAMES - 1))));
@@ -51,11 +51,10 @@ function draw() {
     const next = caps[k + 1] ? +caps[k + 1].dataset.at : 2;
     el.classList.toggle('on', p >= +el.dataset.at && p < next);
   });
-  if (i === shown) return;
   let img = images[i];
   for (let d = 1; !img && d < FRAMES; d++) img = images[i - d] || images[i + d];   // a missing frame shows its nearest neighbour
-  if (!img) return;
-  shown = i;
+  if (!img || img === shown) return;
+  shown = img;
   // object-fit: cover
   const s = Math.max(canvas.width / img.width, canvas.height / img.height);
   const w = img.width * s, h = img.height * s;
@@ -66,18 +65,16 @@ function scrollProgress() {
   const max = track.offsetHeight - window.innerHeight;
   return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
 }
-addEventListener('scroll', draw, { passive: true });   // draw() returns early when the frame index is unchanged
+addEventListener('scroll', draw, { passive: true });   // draw() returns early when the right picture is already on the canvas
 new ResizeObserver(fit).observe(canvas);   // not window resize: also fires when the canvas goes from 0x0 to real size (hidden tab, mobile toolbar)
 
-// Load every frame; first frame draws as soon as it arrives, page unlocks when all are in.
-let loaded = 0;
-const pct = document.getElementById('pct');
+// Load every frame. The cover goes with the first one that arrives; until the rest are in, draw() shows the nearest.
+const cover = document.getElementById('loading');
 Promise.all(Array.from({ length: FRAMES }, (_, i) =>
-  fetch(src(i)).then(r => r.blob()).then(createImageBitmap).then(b => { images[i] = b; pct.textContent = Math.round(++loaded / FRAMES * 100); if (i === 0) fit(); })
-    .catch(() => { loaded++; })   // a missing frame holds the previous one rather than breaking the page
+  fetch(src(i)).then(r => r.blob()).then(createImageBitmap).then(b => { images[i] = b; cover.classList.add('done'); draw(); })
+    .catch(() => {})   // a missing frame holds its neighbour rather than breaking the page
 )).then(() => {
-  if (!images.some(Boolean)) { document.getElementById('loading').textContent = 'Could not load the frames. Check frames/ and FRAMES.'; return; }
-  document.getElementById('loading').classList.add('done'); fit();
+  if (!images.some(Boolean)) cover.textContent = 'Could not load the frames. Check frames/ and FRAMES.';
 });
 </script>
 </body>

@@ -82,6 +82,23 @@ g.PROVIDERS["fal"] = lambda p, mid, inp: [png.as_uri()]
 g.run(args(), MODELS)
 g.PROVIDERS["fal"] = lambda p, mid, inp: [mp4.as_uri()]
 g.run(args(model="seedance-2-fast", budget=5.0, duration=5, image=str(png)), MODELS)
+# the budget holds for the dearer stand-in too, and a failed job counts as spent: kie $0.05 fails, fal $0.33 is never asked
+asked = []
+g.PROVIDERS["fal"] = lambda p, mid, inp: asked.append(mid) or [png.as_uri()]
+refuses(args(budget=0.05), "over the budget")
+refuses(args(budget=0.37), "over the budget")
+assert not asked
+g.run(args(budget=0.38), MODELS)
+assert len(asked) == 1
+# two pictures share one budget: $0.05 + $0.33 for the first, and the second is not asked for
+asked.clear()
+refuses(args(n=2, budget=0.75), "over the budget")
+assert len(asked) == 1
+# a budget that is no amount holds nothing back; whole sums fit exactly; the quote shows every fraction of a cent
+for wrong in (float("nan"), float("inf"), -1.0):
+    refuses(args(budget=wrong), "ordinary amount")
+g.run(args(n=3, budget=0.15, dry_run=True), MODELS)
+assert [g.usd(v) for v in (6 * 0.242, 6006 * 0.242, 3 * 0.05, 5)] == ["$1.452", "$1453.452", "$0.15", "$5.00"]
 log = [json.loads(l) for l in (tmp / "log.jsonl").read_text().splitlines()]
 assert log[0]["provider"] == "fal" and (tmp / log[0]["file"]).read_bytes() == b"\x89PNG"
 assert log[1]["file"].endswith(".mp4") and abs(log[1]["cost"] - 5 * 0.242) < 1e-9 and log[1]["duration"] == 5
