@@ -19,7 +19,7 @@ User request, 23 Dec 2026: "Let us continue doing more projects and keep improvi
 - [x] The counting of all pages passes a hidden test the builders did not know.
 - [x] The part replaces the old "Tool" row instead of standing beside it.
 - [x] `node plugins/sync.mjs --check`, `node scripts/check-playbooks.mjs` and `node scripts/page-check.mjs --test` pass.
-- [ ] Codex or the user reviews the change.
+- [x] In main since 29 December 2026 with pull request 46, whose description names Codex, Gemini and Claude as checkers of the guides. This branch changes no guide any more.
 
 INTENT: none; no check was changed.
 TWINS: searched video-ad, nursing-notes, scroll-site and animate-2d for what stands first: `video-ad` opens with the problem and `nursing-notes` with what is wrong in the sources, so the answer already comes before the look; the other two make films.
