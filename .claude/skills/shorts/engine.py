@@ -198,7 +198,7 @@ def main():
     if not (0 <= o.a < end <= m.DUR and a < b): sys.exit(f'--from {o.a:g} --to {end:g} is not a part of {o.shot}, which runs from 0 to {m.DUR:g} s')
     f = f'{out}/{o.shot}{"" if k == 1 and (o.a, end) == (0, m.DUR) else "-draft"}.mp4'          # a part or a small one never replaces the finished shot
     if not o.sheet: q = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{S.W}x{S.H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', '14', '-threads', '4',
-        '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-pix_fmt', 'yuv420p', f+'.part.mp4'], stdin=subprocess.PIPE)      # gets its name only when it is whole
+        '-vf', 'scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-pix_fmt', 'yuv420p', f+'.part.mp4'], stdin=subprocess.PIPE)      # gets its name only when it is whole
     try:
         for i in range(a, b, 8 if o.sheet else 1):
             v = frame(m, i)
@@ -253,7 +253,7 @@ def test():
         except ZeroDivisionError: pass
         else: raise AssertionError('the broken shot went through')
         assert open(d+'/out/s03.mp4', 'rb').read() == good, 'half a shot replaced the finished one'
-        n = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=width,height,nb_read_frames', '-of', 'csv=p=0', d+'/out/s01-draft.mp4'], capture_output=True, text=True).stdout.strip()
-        assert n == '270,480,24' and os.path.exists(d+'/out/s01-0.50.jpg') and os.path.exists(d+'/out/s01-sheet.jpg'), 'the film came out as '+n
+        n = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=width,height,color_space,color_transfer,color_primaries,nb_read_frames', '-of', 'csv=p=0', d+'/out/s01-draft.mp4'], capture_output=True, text=True).stdout.strip()
+        assert n.rstrip(',') == '270,480,bt709,bt709,bt709,24' and os.path.exists(d+'/out/s01-0.50.jpg') and os.path.exists(d+'/out/s01-sheet.jpg'), 'the film came out as '+n
     print('engine: all tests passed')
 if __name__ == '__main__': main()

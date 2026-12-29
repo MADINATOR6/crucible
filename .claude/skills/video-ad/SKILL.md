@@ -53,7 +53,7 @@ A line you cannot fill in is a question for the client. Never invent a price, a 
 - Something new every 1 to 2 seconds: another distance, a step, a result, not an effect. A new headline over the same picture is not new.
 - **Every number on screen must be right by the viewer's own reckoning.** They know the subject better than you: "75 kg" on a bar with one 25 kg plate a side looks wrong to a lifter (bar 20 + 50 = 70), even when the app counts the collars.
 - The words on the screen and the words spoken say the same. 15 seconds hold about 35 spoken words.
-- The client's own colour and lettering, one accent. Safe area, loudness and the ffmpeg line as in [edit-video](../edit-video/SKILL.md); a headline that carries the spoken words is the caption.
+- The client's own colour and lettering, one accent. Safe area and captions as in [edit-video](../edit-video/SKILL.md), light, joins, voice and the file to post as in [Video quality](../../../Reference/Video%20quality.md); a headline that carries the spoken words is the caption.
 - It sounds like a person who uses it. "Never lose your place in the programme" and not "revolutionise your training".
 
 ## 3. Which kind
@@ -92,6 +92,7 @@ Which of these we read at the source, and which not: [NOTES.md](NOTES.md).
 
 Look at the real film on a phone-sized picture, not at the plan.
 
+- `python scripts/video-check.py ad.mp4 --joins joins.jpg`: no FIX left, every cut looked at.
 - **Lay out four pictures a second, 15 s on each sheet, and look at every sheet:** `ffmpeg -i ad.mp4 -vf "fps=4,scale=150:-2,tile=12x5" sheet-%02d.jpg`. Six neighbours that look the same are 1.5 s of standstill: shorten or move it (not the end card). Do the small print and the dialogs of an app show up? Cut past them.
 - Second 1 as a still: would the person from line 1 stop? Can a stranger name the product at second 4?
 - Muted: who, what, how much, what to do? Eyes closed, when somebody speaks: what is it, where do I get it? In a quiet film without a speaker: does each sound fit what is seen? An AI cannot do this one; until somebody has, the report says so.

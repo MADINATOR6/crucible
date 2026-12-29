@@ -70,7 +70,7 @@ function serve(root) {
   const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', json: 'application/json' };
   const real = fs.realpathSync.native(root), find = url => { try { const at = fs.realpathSync.native(path.join(real, decodeURIComponent(new URL(url, 'http://x').pathname))); return inside(real, at) && !/[\\/]\.|\.(pem|key)$/i.test(at.slice(real.length)) && fs.statSync(at).isFile() && at; } catch { return false; } };
   const server = http.createServer((q, r) => { const at = q.headers.host === `127.0.0.1:${server.address().port}` && find(q.url); if (!at) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store', 'content-security-policy': "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'" }); fs.createReadStream(at).pipe(r); });
+    r.writeHead(200, { 'content-type': TYPE[path.extname(at).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store', 'x-dns-prefetch-control': 'off', 'content-security-policy': "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'" }); fs.createReadStream(at).pipe(r); });
   return server;
 }
 
@@ -81,13 +81,16 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
   if (out !== undefined && !/[^\\/]\.mp4$/.test(out)) no(`--out wants a name that ends in .mp4, not ${out}`); if (out) out = path.resolve(out);
   if (out && inside(repo, out) && !inside(media, out) && spawnSync('git', ['-C', repo, 'check-ignore', '-q', out]).status !== 0) no(`${out} lies among the files that Git keeps; choose a place in media-out or outside the repository`);
   if (!stills && spawnSync('ffmpeg', ['-version']).status !== 0) no('ffmpeg does not run here; it has to be installed and in the PATH');
+  // A page can read its folder: so never a drive, your home, your OneDrive or what holds them, and no single page in Downloads or on the desktop (as scripts/page-check.mjs).
+  const own = p => { if (!p || !fs.existsSync(p)) return false; const here = fs.realpathSync.native(root), up = path.relative(here, fs.realpathSync.native(p)); return up === '..' ? /^(downloads|desktop|documents|pictures|videos|music|onedrive.*|appdata)$/i.test(path.basename(here)) : !/^\.\.[\\/]/.test(up) && !path.isAbsolute(up); };
+  if (path.parse(root).root === root || [process.env.USERPROFILE || os.homedir(), process.env.OneDrive].some(own)) no(`${abs} lies loose among your own files; put the page in a folder of its own`);
   const server = serve(root);
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const home = `http://127.0.0.1:${server.address().port}`;
   const faults = [], fault = what => { if (faults.includes(what)) return; faults.push(what); log('the page complains: ' + what); }, opened = Date.now(); let film, browser, enc;
   // No picture may take for ever: a page with an endless loop never answers again.
   const soon = work => { let clock; return Promise.race([work, new Promise((_, bad) => { clock = setTimeout(() => bad(new Error(`the page did not answer for ${limit} s; an endless loop?`)), limit * 1000); })]).finally(() => clearTimeout(clock)); };
   try {
-    browser = await launch(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb']);
+    browser = await launch(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']);
     // The size and the date stand in the page itself, so read them first without opening it.
     const text = fs.readFileSync(abs, 'utf8'), [W, H] = (text.match(/\bsize:\s*\[\s*(\d+)\s*,\s*(\d+)/) || [0, 1080, 1920]).slice(1).map(Number), width = +(text.match(/\bwide:\s*(\d+)/)?.[1] || Math.round(W / 8 * 3));
     const date = text.match(/\bdate:\s*['"]([^'"]+)/)?.[1] || '2027-02-12T09:30:00', scale = W / width * (draft ? .5 : 1), size = [Math.round(W * (draft ? .5 : 1)), Math.round(H * (draft ? .5 : 1))];
@@ -101,7 +104,11 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
     film = await page.evaluate(() => window.FILM && { seconds: FILM.seconds, warm: FILM.warm ?? 2, show: !!FILM.show, sound: FILM.sound || [] }); if (!film) throw new Error('this page never called film({ … }); see film.js');
     // What a page says goes into ffmpeg's orders: numbers must be numbers, a sound must lie in the page's own folders.
     for (const n of [film.seconds, film.warm, ...film.sound.flatMap(s => [s.at ?? 0, s.gain ?? 1, s.from ?? 0])]) if (!Number.isFinite(n)) throw new Error('seconds, warm, at, gain and from must be numbers, not ' + n);
-    for (const s of film.sound) if (typeof s.file !== 'string' || !inside(root, path.resolve(path.dirname(abs), s.file))) throw new Error('a sound must lie beside the page or in the same repository: ' + s.file);
+    for (const s of film.sound) {
+      const at = typeof s.file === 'string' && inside(root, path.resolve(path.dirname(abs), s.file)) && path.resolve(path.dirname(abs), s.file); if (!at) throw new Error('a sound must lie beside the page or in the same repository: ' + s.file);
+      if (!fs.existsSync(at)) throw new Error('no such sound: ' + s.file); const base = fs.realpathSync.native(root), real = fs.realpathSync.native(at);   // a link may lead elsewhere
+      if (!inside(base, real) || /[\\/]\./.test(real.slice(base.length)) || !/\.(wav|mp3|m4a|ogg|flac)$/i.test(real)) throw new Error('a sound must lie beside the page or in the same repository, as wav, mp3, m4a, ogg or flac: ' + s.file);
+    }
     const cdp = await context.newCDPSession(page), fps = draft ? 15 : 30; let down = false;
     const step = (ms, unseen) => page.evaluate(([ms, unseen]) => __film.to(ms, unseen), [ms, unseen]);
     const go = (t, unseen = false) => soon((async () => { const h = await page.evaluate(t => FILM.hand(t), t);
@@ -124,7 +131,7 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
     const sound = tune(film.sound.map(s => ({ ...s, file: path.resolve(path.dirname(abs), s.file) })), from, end - from);   // before the pictures, so a missing sound stops the work at once
     // The film grows under another name and takes its own only when everything is done, so one that was stopped never looks finished.
     const part = out.replace(/\.mp4$/, '.part.mp4'), sheet = f => f.replace(/\.mp4$/, '-sheet.jpg');
-    enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', ...sound.inputs, '-filter_complex', `[0:v]scale=${size[0]}:${size[1]}:flags=lanczos:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v];${sound.filter}`, '-map', '[v]', '-map', '[a]', '-t', String(end - from), '-c:v', 'libx264', '-preset', draft ? 'veryfast' : 'medium', '-crf', draft ? '24' : '17', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', part], { stdio: ['pipe', 'inherit', 'inherit'] });
+    enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', ...sound.inputs, '-filter_complex', `[0:v]scale=${size[0]}:${size[1]}:flags=lanczos:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v];${sound.filter}`, '-map', '[v]', '-map', '[a]', '-t', String(end - from), '-c:v', 'libx264', '-preset', draft ? 'veryfast' : 'medium', '-crf', draft ? '24' : '17', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', part], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, bad) => { enc.on('close', (c, by) => c === 0 ? ok() : bad(new Error('ffmpeg stopped with ' + (c ?? by)))); enc.on('error', bad); }); done.catch(() => {});
     enc.stdin.on('error', () => {});
     for (let i = 0; i < count; i++) { const unseen = i / fps < from; await go(i / fps, unseen && (i + 2) / fps < from); if (unseen) continue; if (!enc.stdin.write(await shot())) await Promise.race([new Promise(ok => enc.stdin.once('drain', ok)), done]);
@@ -139,7 +146,7 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
 function tune(sounds, from, length) {
   if (!sounds.length) return { inputs: ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'], filter: '[1:a]anull[a]' };
   for (const s of sounds) if (!fs.existsSync(s.file)) throw new Error('no such sound: ' + s.file);
-  const inputs = sounds.flatMap(s => ['-protocol_whitelist', 'file,pipe', '-i', s.file]);
+  const inputs = sounds.flatMap(s => ['-protocol_whitelist', 'file,pipe', '-format_whitelist', 'wav,mp3,mov,ogg,flac', '-i', s.file]);
   const all = first => sounds.map((s, i) => { const cut = (s.from || 0) + Math.max(0, from - (s.at || 0)), wait = Math.max(0, (s.at || 0) - from) * 1000; return `[${i + first}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=start=${cut},asetpts=PTS-STARTPTS,volume=${s.gain ?? 1},adelay=${wait.toFixed(1)}:all=1[s${i}];`; }).join('') + sounds.map((s, i) => `[s${i}]`).join('') + `amix=inputs=${sounds.length}:normalize=0:duration=longest,apad,atrim=0:${length},afade=t=out:st=${Math.max(0, length - .4).toFixed(2)}:d=0.4`;
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...inputs, '-filter_complex', all(0) + ',loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json[a]', '-map', '[a]', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1e8 });
   if (r.status) throw new Error(r.stderr.slice(-800)); const loud = +JSON.parse(r.stderr.match(/\{[^{}]*"input_i"[^{}]*\}/)[0]).input_i;
@@ -162,7 +169,7 @@ c.addEventListener('click',e=>{share({text:'x'});share();window.got.push(['click
   const red = c => c[0] > 170 && c[1] < 90 && c[2] < 90, blue = c => c[2] > 170 && c[0] < 90;
   const r = await shoot(path.join(dir, 'film.html'), { out, quiet: true }); assert.deepEqual(r.faults, []); let n = 1; const ok = (v, what) => { assert.ok(v, what); n++; };
   const probe = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', out], { encoding: 'utf8' }).stdout).streams, v = probe.find(s => s.codec_type === 'video');
-  ok(v.nb_frames === '60' && v.width === 360 && v.height === 640, `60 pictures of 360 x 640, not ${v.nb_frames} of ${v.width} x ${v.height}`); ok(probe.some(s => s.codec_type === 'audio'), 'a sound track, even when silent');
+  ok(v.nb_frames === '60' && v.width === 360 && v.height === 640, `60 pictures of 360 x 640, not ${v.nb_frames} of ${v.width} x ${v.height}`); ok([v.color_space, v.color_transfer, v.color_primaries].every(x => x === 'bt709'), 'all colour labels are written: ' + [v.color_space, v.color_transfer, v.color_primaries]); ok(probe.some(s => s.codec_type === 'audio'), 'a sound track, even when silent');
   ok(red(at(1, 110, 10)) && !red(at(1, 80, 10)), 'the frame loop is at 100 px after one second'); ok(blue(at(1, 110, 50)) && !blue(at(1, 60, 50)), 'the CSS movement is half way half a second after its start'); ok(blue(at(1.9, 210, 50)), 'and at its end');
   await shoot(path.join(dir, 'film.html'), { out: path.join(dir, 'p.mp4'), stills: [.1], quiet: true }); const png = fs.readFileSync(path.join(dir, 'p-0.10.png')); ok(png.readUInt32BE(16) === 360 && png.readUInt32BE(20) === 640, `pictures are taken at the size of the film, not at ${png.readUInt32BE(16)} x ${png.readUInt32BE(20)} and blown up`);
   // The same again, asking the page itself.
@@ -180,8 +187,12 @@ c.addEventListener('click',e=>{share({text:'x'});share();window.got.push(['click
   let calls = 0; const door = http.createServer().on('connection', c => { calls++; c.destroy(); }); await new Promise(r => door.listen(0, '127.0.0.1', r)); const far = '127.0.0.1:' + door.address().port;
   put('worker.html', read('film.html').replace('seconds:2', 'seconds:.2').replace('film({', `new Worker(URL.createObjectURL(new Blob(["new WebSocket('ws://${far}/x');fetch('http://${far}/y').catch(()=>0);try{importScripts('http://${far}/s')}catch{}"])));new Worker(URL.createObjectURL(new Blob(["import('http://${far}/m').catch(()=>0)"],{type:'text/javascript'})),{type:'module'});fetch('http://${far}/z').catch(()=>0);film({`));
   const k = await shoot(path.join(dir, 'worker.html'), { out: path.join(dir, 'k.mp4'), stills: [.1], quiet: true }); door.close(); ok(calls === 0, `a worker reaches nothing either, not ${calls} calls`); ok(k.faults.length === 1 && /^blocked/.test(k.faults[0]) && k.faults[0].includes(far + '/z'), 'what the page itself tries is named: ' + JSON.stringify(k.faults));
-  for (const [bad, what] of [["{file:'//host/x.wav'}", /a sound must lie/], ["{file:'../x.wav'}", /a sound must lie/], ["{file:'x.wav',gain:'1,amovie=y'}", /must be numbers/]]) { put('bad2.html', read('film.html').replace('film({', `film({sound:[${bad}],`)); await assert.rejects(shoot(path.join(dir, 'bad2.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), what); n++; }
+  put('.hidden.wav', 'x'); put('list.txt', 'x'); const away = fs.mkdtempSync(path.join(os.tmpdir(), 'film-away-')); fs.writeFileSync(path.join(away, 'x.wav'), 'x'); fs.symlinkSync(away, path.join(dir, 'way'), 'junction');
+  for (const [bad, what] of [["{file:'//host/x.wav'}", /a sound must lie/], ["{file:'../x.wav'}", /a sound must lie/], ["{file:'x.wav',gain:'1,amovie=y'}", /must be numbers/], ["{file:'.hidden.wav'}", /a sound must lie/], ["{file:'way/x.wav'}", /a sound must lie/], ["{file:'list.txt'}", /a sound must lie/]]) { put('bad2.html', read('film.html').replace('film({', `film({sound:[${bad}],`)); await assert.rejects(shoot(path.join(dir, 'bad2.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), what); n++; }
   put('loop.html', read('film.html').replace('draw(t){', 'draw(t){while(t>.2);')); await assert.rejects(shoot(path.join(dir, 'loop.html'), { out: path.join(dir, 'l.mp4'), draft: true, quiet: true, limit: 5 }), /endless loop/); n++;
+  const was = process.env.OneDrive; for (const p of [dir, path.join(dir, 'below')]) { fs.mkdirSync(p, { recursive: true }); process.env.OneDrive = p; await assert.rejects(shoot(path.join(dir, 'film.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), /lies loose/); n++; } const near = path.join(dir, 'Downloads'), good = path.join(dir, 'my-film'); for (const p of [near, good]) { fs.mkdirSync(p); fs.copyFileSync(path.join(dir, 'film.html'), path.join(p, 'film.html')); } process.env.OneDrive = dir;
+  await assert.rejects(shoot(path.join(near, 'film.html'), { out: path.join(dir, 'b.mp4'), quiet: true }), /lies loose/); n++; await assert.rejects(shoot(path.join(good, 'film.html'), { out: path.join(dir, 'b.mp4'), quiet: true, stills: [.1] }), e => !/lies loose/.test(e.message)); n++;
+  if (was === undefined) delete process.env.OneDrive; else process.env.OneDrive = was;
   // From the command line. A cut: .4 s, beginning at second 1, under a name of its own.
   const self = fileURLToPath(import.meta.url), cli = (...a) => spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', cwd: dir }), cut = cli('film.html', '--draft', '--from', '1', '--to', '1.4'), at1 = cut.stdout.match(/^.*-draft-part\.mp4$/m)?.[0];
   ok(cut.status === 0 && at1, 'a cut has -part in its name: ' + cut.stdout + cut.stderr); out = path.join(dir, 'cut.mp4'); fs.copyFileSync(at1, out); for (const x of [at1, at1.replace('.mp4', '-sheet.jpg')]) fs.rmSync(x);

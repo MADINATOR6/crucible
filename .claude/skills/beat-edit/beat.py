@@ -242,6 +242,7 @@ def write_wav(path, x, sr=44100):
 # ffmpeg's own AAC encoder now and then overshoots with its default tools: +2 dB clicks where the mix peaks at -1.7
 AAC = ['-c:a', 'aac', '-b:a', '320k', '-aac_coder', 'fast', '-aac_tns', '0', '-aac_pns', '0']
 COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']  # untagged, phones guess
+TAGS = ',setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709'  # ffmpeg 9 takes two of the four labels from the picture, not from COLOUR
 
 
 def read_frames(path, start, length, w, h, fps=None, gray=False, guess709=False):
@@ -469,7 +470,7 @@ def load_edit(path):
         if c['src'] not in infos:
             infos[c['src']] = probe(c['src'])
             if infos[c['src']]['hdr']:
-                notes.append(f'{Path(c["src"]).name} is an HDR recording: its colours will look pale; export it as SDR first')
+                notes.append(f'{Path(c["src"]).name} is an HDR recording: its colours will look pale; make a normal copy first: scripts/video-check.py --ready')
             if Path(c['src']).exists():  # a recording saved again under the same name counts as changed
                 st = Path(c['src']).stat(); infos[c['src']]['stamp'] = [st.st_size, st.st_mtime_ns]
         i = c['info'] = infos[c['src']]
@@ -749,7 +750,7 @@ def render_clip(job):
     grain = (rng.normal(0, 1, (H // 2 + 64, W // 2 + 64)) * g.get('grain', 0)).astype(np.float32)
     band = e.get('bars', 0)
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-an',
-                            '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
+                            '-c:v', 'libx264', '-preset', 'veryfast' if draft else 'fast', '-threads', '1', '-crf', '20' if draft else '12', '-vf', 'scale=out_color_matrix=bt709:out_range=tv' + TAGS, '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
     fb = e['music']['beat'] * fps
 
     def write(im, t, art, most, now):
@@ -884,7 +885,7 @@ def plain_clip(job):
     source = read_frames(c['src'], c['in'], track[-1] + 3 / i['fps'], sw, sh, i['fps'], guess709=i['guess709'])
     texts = [(t, lettering({q: v for q, v in t.items() if q not in ('tall', 'slant')}, W, H)) for t in e.get('text', []) if t['at'] < c['at'] + c['len'] and t.get('until', 1e9) > c['at']]
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'veryfast',
-                            '-threads', '1', '-crf', '20' if draft else '14', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
+                            '-threads', '1', '-crf', '20' if draft else '14', '-vf', 'scale=out_color_matrix=bt709:out_range=tv' + TAGS, '-pix_fmt', 'yuv420p', *COLOUR, str(out)], stdin=subprocess.PIPE)
     last, pic, have = None, None, -1
     for f in range(n):
         p = f / n; at = float(np.interp(p, np.linspace(0, 1, len(track)), track)) * i['fps']; want = math.ceil(at - .06)
@@ -1167,8 +1168,8 @@ def test():
         (td / 'edit.json').write_text(json.dumps(edit))
         e, notes, made = render(td / 'edit.json', td / 'out.mp4')
         ok('five clips made', made == 5)
-        tags = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space', '-of', 'csv=p=0', str(td / 'out.mp4')]).stdout.decode()
-        ok('colours are labelled', 'bt709' in tags)
+        tags = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space,color_transfer,color_primaries', '-of', 'csv=p=0', str(td / 'out.mp4')]).stdout.decode()
+        ok('colours are labelled, all three', tags.count('bt709') == 3, tags)
         bad, info = check(td / 'out.mp4', td / 'edit.json'); print('     ' + '\n     '.join(info)); ok('the film passes its own check', not bad, '; '.join(bad))
         pics = list(read_frames(td / 'out.mp4', 0, 99, 270, 480, None, True))
         f = int(4 * e['music']['beat'] * 30); seen = (np.median(pics[f][200:280, 100:170]) - 30) / 200 * 12

@@ -10,6 +10,7 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 
 ## The lessons
 
+- 2026-12-29 [claude] [guides] Let two helpers do the same faulty job, one with the new guide, one without, and strangers judge blind, sides swapped: ours lost with one judge, and the reason became its best command; the other always took the left film (source: Reference/Video quality.md, section 6)
 - 2026-12-29 [claude] [review] Three AIs on the same texts: give each its own question (is it true? what comes out if one follows it? which lesson is missing?). 70 findings, hardly any twice. In orders for Antigravity write "never run a shell command": one refused command ends it with exit 0 (source: Team measured.md)
 - 2026-12-29 [codex] [money] A limit that is checked once, before the first try, is no limit: the image tool compared only the cheapest provider with the budget and then moved on to dearer ones. Check before every paid call and count failed tries as paid (source: .claude/skills/generate/generate.py)
 - 2026-12-29 [claude] [guides] Test a guide by letting an AI that has never seen it do a real small job with it, and ask only where it got stuck: Codex built three things and met eight gaps nobody had seen in reading (source: Reference/Team map.md, Measured)
@@ -56,7 +57,6 @@ Short, reusable lessons from finished runs, shared by Claude, Codex and Gemini (
 - 2026-12-20 [claude] [ccx] List every file in `task add -Owns` at the start: `task update -Owns` changes nothing and does not say so. A file that joins later needs a second task (source: tasks/FOOTAGE-2.md)
 - 2026-12-20 [claude] [code] When several files must change together, swap in the one a player or editor may hold open last, store in the others which one they belong to, and let the check refuse a mismatch (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] FilmCraft's `inspect sequence` hides some settings, the volume of a track for one. To see whether a project was changed, compare the project file itself too (source: tasks/FOOTAGE-1.md)
-- 2026-12-20 [claude] [tools] Look at the programs already on the PC before you add one: FilmCraft and EffectCraft in ArtCraft do what a video's new editing engine does, and no rule file had named them (source: EXTERNAL-TOOLS.md, Footage)
 - 2026-12-20 [claude] [antigravity] Start agy with the repository root as its folder: the start hook sends it to LESSONS.md, and from a subfolder that read is refused and the run ends without an answer (source: tasks/FOOTAGE-1.md)
 - 2026-12-20 [claude] [video] Make the narration first: `mpt.ps1 run ... --stop-at subtitle` gives the MP3 and the time of each sentence in 16 s, without clips. Cut each clip to its sentence, then assemble; equal 4-second pieces drifted up to 2 s from the words (source: tasks/MPT-4.md)
 - 2026-12-20 [claude] [agents] A `ccx status` left running in the background held the state lock and stopped other sessions with LOCK TIMEOUT. After a ccx command times out, stop it at once before anything else (source: tasks/MPT-5.md)

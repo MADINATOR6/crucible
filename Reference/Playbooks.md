@@ -38,7 +38,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | Anything else about homes for sale or rent: a mail assistant, a form, a text | the one for that thing | `property-pages`, always and first | going without it: an assistant may only draft, never send |
 | A film of a home for sale or rent, from photos or clips | `video-ad`: the film sells the home | `property-pages`, always and first; `edit-video` if somebody speaks | `veo`, `higgsfield`: they invent rooms that are not there |
 | An advert | `video-ad` | `edit-video` if somebody speaks, or `beat-edit` if it is fast and cut to music; `higgsfield` for missing shots | those alone: they cut well and sell nothing |
-| A film from a recording | `edit-video` | none | `veo`: nothing new has to be made |
+| A film from a recording | `edit-video` | [Video quality](Video%20quality.md) for light, voice, joins and the file to post | `veo`: nothing new has to be made |
 | Clips cut to music, nothing sold | `beat-edit` | none | `video-ad`: there is no offer |
 | Your own short video for YouTube Shorts, TikTok, Instagram or Facebook | `shorts`: kind, script, pictures, sound, labels | `animate-2d` when code draws the pictures | `video-ad`: it sells something; `edit-video`: only for recorded speech |
 | A film that shows one thing getting better step by step, or how it is made | `shorts`, section 6D and its [upgrade.md](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/shorts/upgrade.md) | `blender` when code cannot build the object; `video-ad` when it sells something | a drawn "before" for a real client: take their photos |
@@ -134,6 +134,7 @@ Real prospects, prices for a named client and messages to them stay in the user'
 | Playbook | Use it for | Path |
 | --- | --- | --- |
 | [Showpiece, section 7](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) | A page: `node scripts/page-check.mjs <page>`, seven questions, a judge who did not build it | `.claude/skills/showpiece/SKILL.md` |
+| [Video quality](Video%20quality.md) | Any film: phone filming, light, colour, voice, joins, export. `python scripts/video-check.py <film>` | `Reference/Video quality.md` |
 | [Client demos, section 5](Client%20demos.md#5-test-look-judge) | Letting another AI use a page like a customer: the order to paste, step 7 | `Reference/Client demos.md` |
 | [Fable judge](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/fable-judge/SKILL.md) `/fable-judge` | Whether a "done" report is true | `.claude/skills/fable-judge/SKILL.md` |
 | [Review checklist](Review%20checklist.md) | A reviewer who has seen nothing of the work | `Reference/Review checklist.md` |
