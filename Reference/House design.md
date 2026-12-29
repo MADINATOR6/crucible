@@ -34,12 +34,12 @@ Made from one job, a small tropical house in the Philippines (29 December 2026).
 
 ## 2. The code table
 
-One row per rule: item, required, this design, result. Four results only: OK, NOT OK, ASK (the office decides), CONFIRM (a fact is missing). The numbers come from the model by script, never typed in.
+One row per rule: item, required, this design, result. Four results only: OK, NOT OK, ASK (the office decides), CONFIRM (a fact is missing). The limits come from the cited rule, the design's numbers from the model by script, never typed in.
 
 - Read the law's own text, note the section, and have a second AI read it again. For the Philippines that is the revised rules (IRR) of PD 1096, above all Rule VII and VIII, plus the Fire Code (RA 9514) with its rules and the town's zoning ordinance. Each row names which of them it comes from. On the escape window two AIs named two different laws, and both had read a real text: look for it in both.
 - **Rows we forgot at first:** paved area, building height (it can depend on the road's width), air volume for each person in a room, height of an escape window's opening above the floor, distance of the eaves to every boundary, corner cuts and width of an access road.
 - **Measure the clear opening, not the hole in the wall.** A frame of 5 cm lifted a sill of 0.80 to 0.85 where 0.82 was the limit. Gutters narrow a court.
-- **Leave 3 to 5 cm above every minimum,** more if the finishes need it: plaster and tiles eat it, and builders are not exact. "2.00 required, 2.00 drawn" fails on site.
+- **Leave 3 to 5 cm above every minimum,** more if the finishes need it: plaster and tiles eat it, and builders are not exact. Exactly 2.00 drawn for 2.00 required can fall short on site.
 - A table full of OK proves neither strength nor price. Write that under it.
 
 ## 3. One model, everything from it
@@ -56,7 +56,7 @@ Model from the start what sketches leave out: columns, floor and roof thickness,
 - No gap between a wall's foot and the sloping roof under it.
 - An escape window can be reached (no bed in front of the leaf that opens), is large enough, and has a way down to the ground.
 - Headroom over the whole stair; a free landing at its foot as long as the stair is wide.
-- A door's **clear** width. A two-panel slider opens less than half: our 1.00 m door left 0.43 m between the frames.
+- A door's **clear** width. A slider with two panels in one door frame opens less than half its width: our 1.00 m door left 0.43 m between the frames.
 - Chairs pushed back, sofa, fridge and a 0.60 m walkway fit together; a shower is at least 0.80 m; gaps in a railing are under 10 cm. These are our working figures: where the code says more, the code wins.
 - Parking does not overlap steps. No window or eave faces a boundary closer than the rule.
 
@@ -108,7 +108,7 @@ A different question for each, at the same time (29 December 2026, one house). T
 | --- | --- | --- |
 | `building-checker` (Claude) | Can one live in it, do sheets and model agree? | 12, then 10 faults, all real |
 | `fact-checker` (Claude) | Is every rule and price what its source says? | 11 to correct, among them a price that belonged to another region |
-| General helper with a CAD library | Do the files hold in the owner's program? | 7 in two files that had passed the audit with 0 errors |
+| General helper with a CAD library | Do the files pass a second program? (Not AutoCAD or SketchUp themselves) | 7 in two files that had passed the audit with 0 errors |
 | Codex | Would a structural engineer and an estimator agree? | 8 load problems, 5 savings; one of its area sums used another way of measuring |
 | Antigravity | Would the family like and understand it? | What living there lacks: a second toilet, a covered laundry, a tank, security; and stair arrow, north and scale missing on sheets. The first try stopped half way; the second, with every picture named in the order, took about 5 minutes |
 
