@@ -61,6 +61,15 @@ First one: "Why does a bruise turn green?", 29 December 2026, 64 s, 10 shots, al
 
 Two films, described by an AI and not checked picture by picture. From a 64-second explainer without a face: 35 or more changes, a headline every 1 to 3 s, captions of 2 to 4 words, one accent colour, a new pull near 0:32, an end that returns to the start. Not taken: the brand joke, "never pay again", "comment a word". From an essay film of 2:45: the metaphor, the rhythm, the black pause, the grade, the small print, the end card. How it cleared its broadcast clips is unknown.
 
+## Upgrade film
+
+Source: a 28-second short of 28 December 2026, [6 Claude prompts for a flight game](https://www.youtube.com/shorts/J5MS-jMh-Ho), watched on 29 December by Gemini with sound and by Claude in 40 pictures, with the cuts and the movement measured. Measured: 27.7 s, 30 pictures a second, no hard cut and not one picture standing still, sound at -14 LUFS.
+
+- **Seen:** the pattern in [upgrade.md](upgrade.md). **Only said:** that Claude made it, that six prompts were enough; no prompt, code or program is shown, and the game cannot be seen being played.
+- **What it hides:** steps change more than they name (sky, snow, engines, ground), "ray tracing" is a mirror finish, "HDR" does not make northern lights.
+- **Our trial,** 13 s, a small ferry, three steps: Gemini, told nothing, said "I stay", then "REPAIR FIRST": whooshes too early and like a breath, step 1 changed more than it named, the wake like a caterpillar track, white words on a pale sky, "three words" that were seven. The pictures were repaired in `upgrade.html`, the sounds in the trial's own file, its whoosh is now `sweep()` in `sound.py`. Codex read the program afterwards and found six faults more (small 3D picture at full size, light and sea still changing in step 1), repaired too. The finished film (1080 x 1920) went to Gemini again: "I stay", and still "REPAIR FIRST". Open, not repaired: in step 3 the camera is behind the dark stern while the words speak of the bright side; the whoosh and the water still sound like breath, and the sound stops too suddenly in the still looks; the last two lines stand only 0.7 s; a hill seems to float in the evening haze. The boat still jumps a little at the line between flat and moving water, because the waves lift it: that is the step.
+- 5,649 views after a day: no proof that the form works. It is taken for its idea, not for its numbers.
+
 ## Only a guess
 
 - That 61 to 66 s is a good length for viewers. It is a pay rule plus habit.
