@@ -132,6 +132,8 @@ One object, one way, one camera, 3 to 7 looks; the finished one comes first. Pat
 `ffmpeg -f concat -i list.txt -i sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -movflags +faststart film.mp4`
 All shots, one picture a second, 66 s on each sheet: `ffmpeg -i film.mp4 -vf "fps=1,scale=180:-1,tile=11x6" all-%02d.jpg`
 
+Own recordings, light that jumps between shots, a voice with hum: [Video quality](../../../Reference/Video%20quality.md).
+
 ## 7. Sound without ears
 
 - **Voice:** your own, recorded on the phone in a quiet room; otherwise none, only words on screen. Blind listeners recognised our computer voices, and no Microsoft page allows commercial use of the free Edge voices.
