@@ -58,9 +58,11 @@ Model from the start what sketches leave out: columns, floor and roof thickness,
 - Headroom over the whole stair; a free landing at its foot as long as the stair is wide.
 - A door's **clear** width. A slider with two panels in one door frame opens less than half its width: our 1.00 m door left 0.43 m between the frames.
 - Chairs pushed back, sofa, fridge and a 0.60 m walkway fit together; a shower is at least 0.80 m; gaps in a railing are under 10 cm. These are our working figures: where the code says more, the code wins.
-- Parking does not overlap steps. No window or eave faces a boundary closer than the rule.
+- A moved table is a new layout: walk from every door to every counter again. Ours cleared one door and then blocked the outdoor kitchen.
+- A pipe is drawn to its end, with its levels: ours ran into the septic tank and would have come out below the ground.
+- Parking has its full length along its shorter side and does not overlap steps. No window or eave faces a boundary closer than the rule.
 
-Then the `building-checker` helper, in rounds until it finds no more than small things. In our job: first round 12 faults, second round 10 more, five of them made or left by the repairs. **A repair needs its own check.**
+Then the `building-checker` helper, in rounds until it finds no more than small things. In our job: first round 12 faults, second round 10 more, third round 5 again, almost all in repairs that were only half done. **A repair needs its own check:** give the checker the list of repairs and ask for right, half or wrong on each.
 
 ## 4. What an AI cannot decide
 
@@ -90,11 +92,12 @@ COLLADA (`.dae`), in metres, Z up, one named layer per kind of part.
 - Floors and lawns face up, solids face outward: the back of a face shows in another colour.
 - Six decimals. Rounding to 0.1 mm bent the roof faces by more than SketchUp's tolerance.
 - Two walls never fill the same corner: it flickers.
-- Load the finished file again with another program and compare every opening with the model.
+- Load the finished file again with another program and compare every opening with the model. The test prints how many faces it looked at: ours once reported "no faults" after looking at none.
+- Export after the last change, from the same script as the pictures. We nearly handed over an older version from a copied script.
 
 ## 7. Pictures, last of all
 
-- **Final renders only after every review.** We started early and threw away two pictures of 6 to 7 minutes each. Test at 720 x 450 with 16 samples, about half a minute, and look at each view first.
+- **Final renders only after every review.** We started early twice and threw away four pictures of 3 to 7 minutes each. Test at 720 x 450 with 16 samples, about half a minute, and look at each view first.
 - Views that answer questions, as the house has them: street, front, outdoor kitchen, living room, loft, the plan from above without its roof, the air's way, the back.
 - White walls turn blue under an open sky: set the white balance warmer (8,000 K for ours), and judge the finished picture.
 - The model as built, nothing nicer: no bigger windows, no wider lawn, no neighbour's trees that are not there. What is invented (planting, neighbours) is named.
@@ -106,7 +109,7 @@ A different question for each, at the same time (29 December 2026, one house). T
 
 | Checker | Question | Found |
 | --- | --- | --- |
-| `building-checker` (Claude) | Can one live in it, do sheets and model agree? | 12, then 10 faults, all real |
+| `building-checker` (Claude) | Can one live in it, do sheets and model agree? | 12, then 10, then 5 faults, all real |
 | `fact-checker` (Claude) | Is every rule and price what its source says? | 11 to correct, among them a price that belonged to another region |
 | General helper with a CAD library | Do the files pass a second program? (Not AutoCAD or SketchUp themselves) | 7 in two files that had passed the audit with 0 errors |
 | Codex | Would a structural engineer and an estimator agree? | 8 load problems, 5 savings; one of its area sums used another way of measuring |
