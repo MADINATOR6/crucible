@@ -12,8 +12,8 @@ param(
     [switch]$TrustedFile,
     [switch]$AllowMismatch
 )
-# Render a .blend on a Google Colab GPU (L4, else T4) from one command; method: .claude/skills/blender/SKILL.md,
-# "Cloud GPU (Google Colab)". Spends Colab compute units: run -QuoteOnly first, get the user's yes on the quote,
+# Render a .blend on a Google Colab GPU (L4, else T4) from one command; method: .claude/skills/blender/cloud.md.
+# Spends Colab compute units: run -QuoteOnly first, get the user's yes on the quote,
 # then `ccx gate -Action paid-action`, then run with -MaxUnits at or above the quote. The VM is always stopped.
 # Needs the colab CLI signed in once in the user's own terminal (`uv tool install google-colab-cli`; `colab usage`).
 $ErrorActionPreference = 'Stop'

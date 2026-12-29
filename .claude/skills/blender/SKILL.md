@@ -22,10 +22,14 @@ description: Build, fix and render Blender scenes with Claude and Codex - realis
 4. Claude: Build in stages, with a test picture after each
 5. Codex: Review the scene scripts and the evidence
 6. Claude: Test the whole clip small and estimate the render time
-7. You (approve): Any render over 30 minutes, and every cloud render: it sends the file to Google
+7. You (approve): Any render over 30 minutes, and every cloud render with its quote in Colab units: it sends the file to Google
 8. Claude: Render, check every cut and encode
 
 What a good picture has, how to build and fix it, how to render it: any agent can work from it. **Before you open a `.blend` or add-on somebody else made, read Safety and our PC, below.**
+
+**Words used here:** *Cycles* is Blender's slow, true-to-life renderer, *EEVEE* the quick one, *Workbench* the grey preview; *AgX* is its film-like colour setting; an *HDRI* is a photograph of a whole sky that lights the scene.
+
+A real product, car, room or house is shown as it is, never improved into something else: [Higgsfield playbook](../higgsfield/playbook.md), section 8. A page the visitor moves through is not a film: `Reference/Client demos.md`, section 4.
 
 Dots or another builder of the first version hands back the build script, the `.blend`, the picture at full size, and what was not tested. It needs no script of ours.
 
@@ -66,7 +70,7 @@ The realism ladder, biggest win first. When a shot looks CG, find the lowest run
 2. Path-traced light (Cycles): soft contact shadows under objects, correct reflections. EEVEE is for previews and stylised work.
 3. Depth of field with a focus object, so the eye knows where to look.
 4. Motion blur on anything that moves, the camera included.
-5. Framing: a wide aspect set by the render resolution (2.39:1, e.g. 1920x804, rather than bars painted on top).
+5. Framing: a wide aspect set by the render resolution (2.39:1, e.g. 1920x804, rather than bars painted on top); a film for the phone is 1080x1920.
 6. Grade last: contrast, white balance, a slight vignette.
 
 Lighting and camera rules of thumb (starting points from tutorials; judge by eye, and keep the reason in the params JSON):
@@ -114,7 +118,7 @@ The wrapper already uses absolute paths, keeps auto-run off, writes a PNG sequen
 - An overnight render needs the machine awake but never a sleep or shutdown command: the user's power settings, or the desktop app's keep-awake, cover it.
 - Light per shot when the reference does: one sun angle per camera is a standard cheat. Set it in that shot's stage, or keyframe it at each cut with Constant interpolation (otherwise the sun turns during the shot and shadows crawl). Keep the angle where two shots must match.
 - Estimate before the final run: average seconds per frame from a test times the frame count. Tell the user, and over 30 minutes wait for their OK.
-- After rendering: `blender.ps1 check` with the planned cuts, then look at the first, middle and last frame of every shot and at every cut. Then encode with ffmpeg (`-pix_fmt yuv420p` for ordinary players).
+- After rendering: `check` with the planned cuts, then look at the first, middle and last frame of every shot and at every cut. Then encode with ffmpeg (`-pix_fmt yuv420p` for ordinary players).
 - **Cloud GPU (Google Colab)** is an option, not the default: [cloud.md](cloud.md). It is the user's decision each time, costs Colab units (paid-action gate) and sends the file to Google.
 - Do not hard-code OptiX, CUDA or one machine's GPU. `-Device GPU` uses the devices set in that machine's Blender Preferences. When none is usable (Preferences > System set to None, or a driver too old for OptiX), Cycles quietly renders on the CPU; `render` then prints a `WARN ... runs on the CPU` line, so read it before trusting a GPU timing.
 
@@ -123,17 +127,11 @@ The wrapper already uses absolute paths, keeps auto-run off, writes a PNG sequen
 - **A `.blend` or add-on somebody else made** can carry code. List the archive first; run `blender.ps1 audit` (exit 3 = read each finding) before anyone opens it; keep auto-run off; never install an add-on or run a script nobody has read. All steps: [our-pc.md](our-pc.md), Untrusted files first.
 - **The user decides** the brief, every download, any render over 30 minutes, and any live control of their open Blender window.
 - **Never** commit `.blend` files, renders or assets, put private data into a scene, overwrite a version, or sleep the PC after a render.
-- Commands (`scripts/blender.ps1` with `show`, `version`, `audit`, `render`, `check`, `test`), who does what and the folders: [our-pc.md](our-pc.md). Read it before the first command on the PC. Codex reads both files by path or prints this one with `blender.ps1 show`.
+- Commands (`show`, `version`, `audit`, `render`, `check`, `test`), who does what and the folders: [our-pc.md](our-pc.md). Read it before the first command on the PC.
 
 ## Pitfalls
 
-Read [pitfalls.md](pitfalls.md) before you write a build script (what changed in Blender 5, what breaks silently) and before the first full render of a film (memory, night scenes, creatures, contact sheets). The five that cost most:
-
-- Blender 5 actions are layered, `action.fcurves` is gone; set engine and format by value and catch `TypeError`.
-- Motion set by a handler per whole frame never blurs: bake it to keyframes.
-- Imported objects often turn by quaternion; writing `rotation_euler` then does nothing.
-- Find nodes by type, never by display name.
-- A script that exits 0 is not a picture: open the picture.
+Read [pitfalls.md](pitfalls.md) before you write a build script (what changed in Blender 5, what breaks silently) and before the first full render of a film (memory, night scenes, cars, creatures, contact sheets). A script that exits 0 is not a picture: open the picture.
 
 ## Done
 

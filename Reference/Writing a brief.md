@@ -1,51 +1,48 @@
-# Writing a Brief
+# Writing a brief
 
-A brief is your contract with an AI agent. A clear brief lets Gemini, Codex, or Claude finish a task in one run without stopping to ask questions.
+A brief is one page that tells an AI what to finish. A clear one is done in one run, without questions back. The steps below need Obsidian on the PC. From the phone, tell Claude the job: with the Crucible connector it can leave a suggested brief in your Obsidian Inbox.
 
-## 1. Create and Configure
-Start with `Ctrl+P → Crucible: New brief`, which creates a file in `tasks/`.
+## 1. Create it
 
-### Frontmatter
-* **owner**: Pick the agent that fits the task, or `auto` so ccx picks by `type:`.
-  * `gemini`: research, source synthesis, creative work, visual/video or UX review; also new code, refactors and documents when you pick `auto`.
-  * `codex`: plans for code, independent checks, debugging, tests, making and editing video.
-  * `claude`: ambiguous projects, planning, architecture, tradeoffs, consequential reviews, and code you want Claude to write.
-> "Type the outcome, pick the owner: Automatic, Gemini, Claude or Codex." — [Start Here.md](<../Start Here.md>)
-* **type**: Matches the kind of work (for example `source-research`, `creative`, `ux-review`, `implement`, `debug`, `docs`, `plan`).
-> "Research or source synthesis that ends in a deliverable file; quotes source passages (check: sources)." — [ccx/policy.json](../ccx/policy.json)
-* **owns**: The **write allowlist**—list the exact files the agent may change. Briefs launched from Obsidian cannot own protected paths (such as `AGENTS.md`, `scripts/`, or `ccx/`).
-> "Do not modify files outside the task's write allowlist." — [AGENTS.md](../AGENTS.md)
-* **checks**: Choose only permitted check IDs from `ccx/policy.json`:
-  * `sources`: verifies quoted passages exist verbatim in cited files (use for research/synthesis).
-> "Fill in **Outcome**, **Inputs** and **Done When**, and the frontmatter `owns:` (the files the task may change) and `checks:` (permitted checks such as `sources`)." — [Start Here.md](<../Start Here.md>)
-> "Every quoted source passage in the deliverable exists verbatim in the cited file." — [ccx/policy.json](../ccx/policy.json)
+`Ctrl+P → Crucible: New brief` makes a file in `tasks/`. At its top stand the settings, one per line:
 
-* **playbooks**: One main guide and at most two helpers, from the table "From a project to its playbooks" in [Playbooks](Playbooks.md). Leave it empty and the agent chooses and says why.
+| Setting | What to write |
+| --- | --- |
+| `owner` | `auto` (Crucible picks by type), or a name. `gemini`: research, creative work, looking at pictures and films, new code and documents. `codex`: plans for code, checks, debugging, tests, editing video. `claude`: code or a text you want from Claude |
+| `type` | The kind of work: `source-research`, `creative`, `ux-review`, `implement`, `refactor`, `debug`, `docs`, `media-edit`; only for Codex: `research` |
+| `class` | `routine` (small and clear), `normal` or `complex` |
+| `risk` | `low`, unless it touches money, sign-in, private data or deleting |
+| `owns` | The files the AI may change, and no others: `[Reference/My note.md]`. Not `AGENTS.md`, `scripts/` or `ccx/` |
+| `checks` | `[sources]` when the result quotes sources: it proves that each quote stands in the file. Else `[]` |
+| `playbooks` | One main guide, at most two helpers, from [Playbooks](Playbooks.md): `[video-ad, edit-video]`. Empty: the AI chooses and says why |
 
-## 2. Define the Work
-### Outcome
-Describe the exact finished result in plain words: what file or change should exist when the run ends.
+**Not from a brief:** `plan`, `architecture` and `review` are refused here, ask Claude in a chat. Making new video or pictures for credits is refused too: it needs a price and your yes first. A big build goes to [Dots](Dots.md).
 
-### Inputs
-List only the files the agent needs to read. Launching sends the brief and read files to the agent's provider. Keep the athlete workbook and `nursing-a2/` out of the brief.
-> "Put only shareable material in a brief's Inputs." — [Start Here.md](<../Start Here.md>)
+## 2. Say what you want
 
-### Done When
-Write a checklist of observable, checkable criteria—avoid vague goals like "works correctly".
-> ""Works correctly" is not checkable." — [HANDOFF.md](../HANDOFF.md)
-> "Requested behaviour works and appropriate verification passes with evidence." — [AGENTS.md](../AGENTS.md)
+- **Outcome:** what exists when it is done, and who it is for.
+- **Inputs:** only the files the AI needs. They go to its company, so nothing private: no training workbook, nothing from `nursing-a2/`, no client names.
+- **Done When:** a list somebody else could tick. Not "works correctly" but "the page opens at 360 px wide and nothing is cut off".
 
-## 3. Running and Feedback
-### Launching
-Click the **rocket icon** in Obsidian or run `Ctrl+P → Crucible: Launch this brief`.
+One brief, one change. An example:
 
-### Answering a Blocked Agent
-If the agent reports `BLOCKED`, look for its question under **Status → Latest report**.
-> "Write your answer under `## Answers` in the brief and launch again." — [Start Here.md](<../Start Here.md>)
-> "If something material is unverified, report UNKNOWN (what is uncertain), CHECKED (what was inspected) and NEEDED (what would resolve it)." — [AGENTS.md](../AGENTS.md)
+```text
+owner: gemini
+type: docs
+owns: [Reference/Packing list.md]
+checks: []
 
-### Switching Owner
-To hand off mid-task, or when an agent hits its limit ([Takeover](Takeover.md)), change `owner:` and launch again; the next agent resumes from the brief, latest report, and outputs.
+Outcome: a one-page packing list for a weekend film shoot, for me, to read on the phone.
+Inputs: none.
+Done When:
+- at most 25 lines, in the order I pack
+- every battery and card has a number
+```
 
----
-*Suggestion: Keep each brief focused on one logical change to limit context and risk.*
+## 3. Start it and answer
+
+- **Start:** the rocket icon, or `Ctrl+P → Crucible: Launch this brief`. Saving starts nothing.
+- **It says BLOCKED:** the question stands under **Status → Latest report**. Write your answer under `## Answers` and launch again.
+- **It says STALE:** you changed the brief after the run. Launch again. That takes over new words, answers and the owner, not a changed `owns`, `type`, `class` or `risk`: for those save it under a new id.
+- **Another AI should go on:** change `owner:` and launch again. It reads the brief, the last report and the results.
+- **An AI hit its limit:** for Codex and Claude just launch again, a stand-in takes over; for Gemini set `owner: claude` first ([Takeover](Takeover.md)).

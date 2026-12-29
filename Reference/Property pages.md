@@ -22,7 +22,7 @@ For anyone building a page, walk-through, film or assistant about homes for sale
 
 ## Before you build
 
-1. **Whose pictures and plan?** Listing photos and floor plans belong to somebody. The High Court treated them as copyright works used under a licence ([realestate.com.au v Hardingham, 2022](https://www.hcourt.gov.au/cases-and-judgments/judgments/judgments-1998-current/realestatecomau-pty-ltd-v-hardingham)). Ask the agent for their own files and a written yes.
+1. **Whose pictures and plan?** Listing photos and floor plans belong to somebody. The High Court treated them as copyright works used under a licence ([realestate.com.au v Hardingham, 2022](https://www.hcourt.gov.au/cases-and-judgments/judgments/judgments-1998-current/realestatecomau-pty-ltd-v-hardingham)). Ask the agent for their own files and a written yes, and who took them: a photographer may have to say yes too. That a listing is public is no permission to republish its pictures, the owner's details or access information.
 2. **Not from the portals.** realestate.com.au ([terms](https://about.realestate.com.au/terms-use/)) and Domain ([conditions](https://www.domain.com.au/group/conditions-of-use/)) forbid scraping. Domain's interface for programs also forbids storing or opening its data outside Australia ([terms](https://www.domain.com.au/group/api-terms-and-conditions/), clause 7.6), so none of it goes to a helper overseas or a foreign cloud without a check.
 3. **An unofficial demo says so on the page itself,** uses no logo, collects nothing, and is not sent round before the owner or agent agrees. An invented address is the easier demo.
 
@@ -41,14 +41,14 @@ For anyone building a page, walk-through, film or assistant about homes for sale
 
 ## Messages and assistants
 
-- **No unasked sales mail or text.** In Australia consent comes first and must be provable, a message that asks for consent already counts, the sender is named, and an unsubscribe works within 5 working days ([ACMA](https://www.acma.gov.au/avoid-sending-spam)).
+- **No unasked sales mail or text.** In Australia consent comes first and must be provable (when a published work address counts: [Finding clients](Finding%20clients.md), section 6), a message that asks for consent already counts, the sender is named, and an unsubscribe works within 5 working days ([ACMA](https://www.acma.gov.au/avoid-sending-spam)).
 - **An assistant that reads mail may draft, never send.** Take away the send tool instead of writing "never send" into the instructions; a mail from a stranger can carry orders for the assistant ([OWASP](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)). Where a tool offers a choice, sending stays on "always ask" ([Claude's own advice](https://claude.com/docs/cowork/safety)).
 - Names, phone numbers and applications of buyers or tenants do not go into a public AI tool ([privacy regulator](https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/guidance-on-privacy-and-the-use-of-commercially-available-ai-products)).
 
 ## What a buyer needs from the page
 
-Main picture within 2.5 seconds, an answer to a press within 0.2 seconds, nothing that jumps ([Google's limits](https://web.dev/articles/vitals)). A phone number that dials and a form of 3 to 5 fields ([Nielsen Norman Group, 20 people](https://www.nngroup.com/articles/contact-us-pages/)). The craft is in [Showpiece](../.claude/skills/showpiece/SKILL.md).
+Main picture within 2.5 seconds, an answer to a press within 0.2 seconds, nothing that jumps ([Google's limits](https://web.dev/articles/vitals)). A phone number that dials and a form of 3 to 5 fields ([Nielsen Norman Group, 20 people](https://www.nngroup.com/articles/contact-us-pages/)). The craft is in [Showpiece](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/showpiece/SKILL.md) (`.claude/skills/showpiece/SKILL.md`); whether rooms, plan and model agree is checked with [Real estate, inspection](playbooks/Real%20estate.md).
 
 ## Ask a lawyer or the regulator
 
-Labelled virtual furniture in a sale ad; a 3D model built from a listing's plan; client data sent to an AI service overseas; whether a broker's page in the Philippines needs approval of its own. We found no clear answer.
+Labelled virtual furniture in a sale ad; a 3D model built from a listing's plan; client data sent to an AI service overseas; whether a broker's page in the Philippines needs approval of its own. We found no clear answer. Not read at all: the rules for holiday and other short stays.

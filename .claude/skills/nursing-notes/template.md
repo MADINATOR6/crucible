@@ -17,6 +17,8 @@ Tags: `[S: p7]` = slide page 7, `[S: t2]` = tutorial sheet item 2, `[GK]` = gene
 
 ## Questions
 
+### Case, evening 1
+
 # Evening 2:
 
 <!-- begins with all earlier cards -->
@@ -27,6 +29,8 @@ Tags: `[S: p7]` = slide page 7, `[S: t2]` = tutorial sheet item 2, `[GK]` = gene
 
 ### Questions, evening 2
 
+### Case, evening 2
+
 # Evening 3:
 
 <!-- begins with all earlier cards, ends with a mixed round -->
@@ -35,7 +39,11 @@ Tags: `[S: p7]` = slide page 7, `[S: t2]` = tutorial sheet item 2, `[GK]` = gene
 
 ### Flashcards, evening 3
 
+### Questions, evening 3
+
 ## Case scenarios
+
+<!-- the case of evening 3 -->
 
 ## Reviewer
 

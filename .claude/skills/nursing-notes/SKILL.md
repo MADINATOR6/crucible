@@ -16,7 +16,7 @@ description: Turn the user's own nursing course text into study notes with a bui
 - Not for: Clinical decisions: it is study support only.
 - Cost: Free. Course files stay private and are never committed.
 
-1. You: Give the topic and the course file
+1. You: Give the topic, the course file, the exam date and your minutes per evening
 2. Claude: Draft the notes and questions, with a source for every fact
 3. Codex: Only if you give it the course text yourself, mark unsupported claims and answer the questions cold
 4. Claude: Look again where the answers differ, then run the check
@@ -47,9 +47,9 @@ Any AI can work from this one file. Course text is private: it reaches another A
 - **Cards** ask for an answer from memory, one fact each. Answers follow the set, so that the thumb does not show them early.
 - **Questions:** a small patient story, then one question that can be answered with the options covered. One best answer. Three or four options of the same kind and length, each a mistake a student really makes. No "all of the above", no "which is NOT". Vary the letter, use other numbers than the notes, and read the options once without the question: the right one must not stand out.
 - **Reasons** come right after each set of about five: one line why the best one is best, one line for each wrong one.
-- **Cases** begin with the patient, not the chart: look, breathing, safety, then what the numbers say, what to do, whom to call, and what to say on the phone (ISBAR). Do the sums on the page (81.0 to 83.4 kg = 2.4 kg in 2 days). Work the first case through completely; in the second leave the last steps to the reader and give them afterwards. At least one case turns on a point that is wrong or disputed in the sources, or dangerous when mixed up, and in one the patient gets worse while the reader is thinking.
+- **Cases** begin with the patient, not the chart: look, breathing, safety, then what the numbers say, what to do, whom to call, and what to say on the phone (ISBAR: identify yourself, situation, background, assessment, recommendation). Do the sums on the page (81.0 to 83.4 kg = 2.4 kg in 2 days). Work the first case through completely; in the second leave the last steps to the reader and give them afterwards. At least one case turns on a point that is wrong or disputed in the sources, or dangerous when mixed up, and in one the patient gets worse while the reader is thinking.
 - **Two or three short answers** to write by hand, with a model answer, when the exam may ask for text.
-- Call them exam-style questions. NCLEX is the exam for nurses who qualified overseas; a student of an approved Australian program registers through Ahpra without it (Nursing and Midwifery Board, read 22 December 2026). Use "NCLEX" only when the user asks for it.
+- Call them exam-style questions. NCLEX is the exam for nurses who qualified overseas; a student of an approved Australian program registers through Ahpra, the national registration agency, without it (Nursing and Midwifery Board, read 22 December 2026). Use "NCLEX" only when the user asks for it.
 
 One lecture with a tutorial sheet comes to about 30 cards, 14 questions and 3 cases.
 
@@ -71,8 +71,8 @@ Read it once as the student, on a narrow screen: does each evening fit its minut
 
 ## On this repository's PC
 
-- `nursing-a2/` is private and gitignored; ccx never scans it. Text versions of slides lie in `nursing-a2/*_text/`, results go to `nursing-a2/study/<topic>.md`. Nothing from it is committed or given to a third-party tool.
-- `scripts/nursing-notes.ps1 new -Topic <t> -Source <file>` lays out the file from [template.md](template.md), `check -Path <file>` tests it (run with `powershell -NoProfile -ExecutionPolicy Bypass -File`), `show` prints this page for Codex. `check` wants the template's section names, 25 lines that begin with `Q1.`, `Q2.` and so on (cards and questions share one count), and a tag on every line with a dose or a value.
-- Claude drafts, Codex (`codex.cmd exec`, read-only, file paths only) is the second reader; when it is out, Claude reads a second time and says so in the file.
+- `nursing-a2/` is private and gitignored; ccx never scans it. Text versions of slides lie in `nursing-a2/*_text/` (none yet: make one on this PC with the page numbers kept, never with an online converter), results go to `nursing-a2/study/<topic>.md`. Nothing from it is committed or given to a third-party tool.
+- `scripts/nursing-notes.ps1 new -Topic <t> -Source <file>` lays out the file from [template.md](template.md), `check -Path <file>` tests it (run with `powershell -NoProfile -ExecutionPolicy Bypass -File`), `show` prints this page for Codex. `check` wants the template's section names, at least 25 lines that begin with `Q1.`, `Q2.` and so on (cards and questions share one count), the line about your lecturer's material, no `{{` left, at least five `[S: ...]` tags, and a tag on every line with a number and a clinical unit (mg, mL, mmol, mmHg, %, kg, L/min, units, °C and the like). It misses values without a unit (pH 7.4, GCS 8, INR 2) and never checks whether a fact is true.
+- Claude drafts. The second reader is another AI only when the user pastes the source and the notes into it themself; no agent hands it files or paths from `nursing-a2/`. Otherwise a fresh Claude helper reads it; the file says so.
 
 Where the rules come from, and what was tried: [NOTES.md](NOTES.md).

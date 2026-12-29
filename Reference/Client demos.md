@@ -48,7 +48,7 @@ A tradesperson sees one wrong number and closes the page. Check in this order, b
 | Allergy, privacy, body | Read the finished request text as the stranger who gets it | "Icing: Pistachio" was meant as a colour and reads as a nut. The customer's skin tone and a file name went out with the request |
 | Sums | Two or three cases by hand, plus the edges: none, one, the largest, past midnight, and one more than a limit | The adding was right nearly everywhere; the edges were not. 101 guests needed a fire three hours earlier than 100; the longest gap in a week forgot the weekend |
 | Pictures | Drawn by code, or a licence on file. No brand, logo, map or photo of others. Then left and right, sun and scale | All drawn by code. The car's left and right side were swapped. For scenes by the sea: on Australia's east coast the sun rises over the water and sets behind the land |
-| Other languages | Side by side with the English in `words.md`, checked, then a native speaker | Still needs a person |
+| Other languages | Side by side with the English in a file `words.md` in the page's folder, checked, then a native speaker | Still needs a person |
 
 **What this taught us:** a fast draft adds up correctly and invents the numbers it adds. So check the sample values and the edges, not the arithmetic. Give the check to somebody who did not write the page, one table per page: item, verdict, source with its link, what to change. Mark what was read on the page itself and what came only from a search extract. Start it together with the rebuild, so that the builder gets the answers while still working.
 
@@ -62,22 +62,34 @@ Invented names keep one place in the code (`SAMPLE.business`), so changing one i
 
 ## 4. A 3D scene that does not look like boxes
 
-Base: `projects/demos/lib/` (three.js 0.188 in one local file, and `stage.js` for camera, sun, shadows and picking). Plain script tags, no network.
+Base: plain script tags, no network, in this order: `kit.js` (copy it from `.claude/skills/showpiece/template/` into the page's folder), then `three.min.js` (three.js 0.188) and `stage.js` (camera, sun, shadows, picking) from `projects/demos/lib/`.
 
 - **Sun to the side.** 50 to 110 degrees away from the camera. A sun behind the camera hides every shadow, and the scene goes flat; it looked like a broken shadow setting and was not.
-- **Fill light low** (about .7, surroundings about .25), warm light against cool shade.
-- **Long lens,** 26 to 34 degrees, for anything that should look like a model on a table.
+- **Fill light low** (about .7, surroundings about .25), warm light against cool shade. **Inside a room** that is wrong: cool daylight only through the windows, warm pools under the lamps, dark corners where things meet, and steel that mirrors the room, not a white studio (`stage.js` is made for a thing on a table).
+- **Long lens,** 26 to 34 degrees, for anything that should look like a model on a table. **From inside a room** 58 to 62 degrees, eyes at 1.6 m, nearest distance .05 m (`near`).
+- **Materials differ in shine,** or all of it looks like plastic: plaster dull, wood satin, tiles glossy, steel mirrors, glass only at its edge.
 - **Edges and seams.** Nothing has a perfect edge: round it by 1 to 3 cm, add the joint, the screw line, the thickness of the board.
 - **Not two alike.** Height, angle and tint differ a little for each piece. Grain and dirt come from a small painted canvas.
 - **Contact.** Things stand on something: a soft dark patch where they touch the ground.
 - **Limits:** under 250 draw calls and 300,000 triangles; repeated things as instances; draw only while something moves.
+- **The first picture comes late on Windows:** ten finished demos froze for 2.4 to 5.4 s while the graphics card prepared its programs (shaders). Let three.js prepare them all together before the first draw (`renderer.compileAsync`), with a sharp still picture in front meanwhile. `stage.js` here does not do it yet; the finished repair (2.4 to 5.4 s became 0.8 to 1.6 s on ten of eleven pages) is commit d40d519 on the PC's branch `claude/money-walks`.
 - **The picture must exist without 3D.** When the browser has none, the numbers, controls and request still work and one line says why the picture is missing.
 
-Learned while building the twelve, so that nobody pays for it twice:
+**If the visitor walks through it** (six houses, gyms and a cafe, 25 December 2026: 9 to 10 points before these repairs, 11 to 13 after):
+
+- First picture: low sun from the side, taken from the live room, weak objects in shade. After every change of light photograph **all** stops again: once the first one was nearly black and every test was green.
+- Baked light: each grid point stores which neighbours it can see past walls, floor and roof (never furniture), or light leaks through corners. Exposure follows the average of the room, not the spot at the eye.
+- Something on every wall one can turn to. The first touch starts the walk; a tap on furniture walks to the nearest free spot. On stairs, steps and rail stay in the picture.
+- A room has thick walls, window sills, skirting, a kick board under the counter, and a street or sky outside the glass. Four to six stops lead those who never play games; dragging looks round.
+- For a real place ask first for a sketch with measures and 8 to 12 phone photos: corners, counter, menu, front. What you did not see is left out or marked as a guess.
+- "Read my message" first, copy and send only when it is in sight.
+- No furniture in front of a door ([how it was found](Dots%20draft,%20team%20polish.md#mistakes-to-avoid)). Test a laptop of 1366 x 700 too.
+
+Learned while building the twelve:
 
 | It went wrong | Do this |
 | --- | --- |
-| The page kept drawing at rest and a slow computer could not follow | A spring's `set()` wakes the loop, so never call it each frame with the same value. Count the frames at rest: the answer must be none, or one slow movement |
+| The page kept drawing at rest and a slow computer could not follow | A spring's `set()` wakes the loop, so never call it each frame with the same value. An own loop asks for the next frame only if none is waiting, or two run at once. Count the frames at rest: the answer must be none, or one slow movement |
 | Fine with a fast graphics card, sticky without | Draw at .5 to .6 of the resolution while something moves and sharp once it rests |
 | 351 draw calls after "everything is merged" | Merge by material after building, not by object: 351 became 155 |
 | Picture, sign and headline showed three different numbers during a movement | Draw everything from the spring's present value, never from its target. One example, one final number, the same on every screen |
@@ -93,7 +105,7 @@ Learned while building the twelve, so that nobody pays for it twice:
 
 ## 5. Test, look, judge
 
-1. `node scripts/page-check.mjs media-out/demos/<name>.html`: no FAIL, and look at every LOOK. When the checker on `main` gets better, send finished pages through it again.
+1. Pack the page into one file (section 6), then `node scripts/page-check.mjs media-out/demos/<name>.html`: no FAIL, and look at every LOOK.
 2. Look at the pictures yourself at desk and phone size, after every step.
 3. **The generic test.** It goes back when one answer is yes:
    - Would the first picture still look right with another trade's name on it?
@@ -101,8 +113,8 @@ Learned while building the twelve, so that nobody pays for it twice:
    - Bare cubes and cylinders, one flat colour per thing, no shadow where things stand?
    - Does a press in the middle do nothing?
    - Does it take reading to see what one can do?
-4. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
-5. Take the judge's pictures after the opening show has ended, and three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
+4. Fresh eyes: Claude has ready helpers in `.claude/agents/` (`page-customer` uses it on a phone, `trade-boss` judges as the owner, `fact-checker`, `building-checker` for walks); another AI gets that file as its order. A judge who did not build it scores the seven questions of Showpiece, section 7, from pictures only. Lay all pages of a series side by side: sameness shows only there.
+5. Take the judge's pictures when the page itself says it is ready (landed, door open), not after a number of seconds: software drawing runs about four times slower, and a Chrome window in the background draws one picture a second. Three more: after use, further down, and the finished request. Without the last one the judge cannot give the point for what the visitor takes away.
 6. `node projects/demos/tools/truth.mjs <name>` uses the page like a customer and reads what it sends. Its few lines of data stand in the demo's `truth.json`. `--case="words"` runs only the cases whose name holds these words, for the minutes while you repair. It knows only the faults we already had.
 7. Then let an AI use it that did not build it. Any AI with a browser will do; Dots had none that worked on 23 December 2026. This order is enough, no role text needed:
 
@@ -122,13 +134,13 @@ What the judge saw and the builders and their coordinator had not, on ten pages 
 - **Held sideways, a phone gets the desk layout on 390 px of height.** On three of fourteen finished pages words then lay on each other: the sun on the headline, a hint on a label, five slider names in one heap. The newer checker found them. One rule for `(min-width: 701px) and (max-height: 480px)` repaired each demo.
 - **A total did not match its parts.** 12.0 + 10.2 + 7.7 + 5.8 stood beside 35.6, because the page had added the unrounded sides. Add what is shown. A judge who works the sums out again finds this; an automatic check does not.
 
-Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the first round, 11 to 14 in the second (the lowest was a page the judge saw for the first time), and 13 to 14 for the three pages judged a third time. The judge gave each fault with picture, place in pixels and one change; the builder repaired only those. Two such rounds were enough. After the last round somebody still has to look at every page, because a repair can cover something new.
+Measured on 22 December 2026, twelve pages, 14 points at most: 11 to 13 in the first round, 11 to 14 in the second (the lowest was a page the judge saw for the first time), and 13 to 14 for the three pages judged a third time. The judge gave each fault with picture, place in pixels and one change; the builder repaired only those. Two such rounds were enough. Then look at every page once more: a repair can cover something new.
 
 ## 6. One file for the phone
 
-`node projects/demos/tools/build.mjs <name>` puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file. A file name that a script puts together is not seen by it, so the built file, not the folder, goes through `page-check`.
+`node projects/demos/tools/build.mjs <name>` reads `projects/demos/<name>/index.html` (a page anywhere else: paste `kit.js` into it yourself) and puts scripts and typefaces into one HTML file in `media-out/demos/`. It opens without internet and can be sent or put in a folder. It fails when the page still asks for another file, and then deletes the older `<name>.html` there: keep what you have delivered under another name. A file name that a script puts together is not seen by it, so the built file, not the folder, goes through `page-check`.
 
-**Licences travel with the file.** The 3D library's licence text stands at the top of `lib/three.min.js` and the builder takes it along; never strip it. Typefaces carry theirs inside.
+**Licences travel with the file.** The 3D library's licence text stands at the top of `lib/three.min.js` and the builder takes it along; never strip it. A cut-down typeface may have to change its name (look for "Reserved Font Name" in its licence), and one cut on Linux can have letters of width 0 on Windows: look at every title in Chrome on the PC.
 
 A private page on claude.ai runs in a frame that ignores downloads and printing: hide such buttons there, keep them in the file, and always offer a copy button for the request.
 
@@ -171,11 +183,7 @@ It writes `media-out/demos/film/<name>.mp4` and a sheet with four pictures a sec
 
 ## 7. The first contact
 
-- Go there or ring first. In Australia a single unasked sales email already counts under the Spam Act, and a published address alone is not consent. When one email is allowed after all: [Finding clients](Finding%20clients.md), section 6; the words: section 5.
-- Open with their gap in one sentence, from their own page, checked on the same day. Then hand over the phone and be quiet.
-- Say that it is an example with an invented business and that nothing is connected.
-- Offer one pilot for one problem, with an end date and something to measure. Never bill for the demo nobody asked for.
-- The person who sells checks their own permission to work, tax and insurance first.
+Go there or ring; no unasked email. The words, the law and the price: [Finding clients](Finding%20clients.md), sections 3 to 6. Open with their gap in one sentence, checked on their page the same day, hand over the phone and be quiet. Say that the business is invented and nothing is connected. Offer one pilot for one problem, with an end date and something to measure. Never bill for a demo nobody asked for. Whoever sells first checks their own permission to work, tax and insurance.
 
 ## 8. When the client is real
 

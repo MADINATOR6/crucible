@@ -30,7 +30,7 @@ The full Cloudflare audit is an option for one important project: its maker give
 | [Karpathy-inspired rules](https://github.com/multica-ai/andrej-karpathy-skills) | Ask when unsure, keep it simple, change only what was asked, a goal you can check: AGENTS.md, Scope and Definition of Done |
 | [Addy Osmani's agent skills](https://github.com/addyosmani/agent-skills) | Same steps as our routing. Its lists of excuses ("I'll add tests later") match the hunt list in the Judge checklist |
 | [Anthropic's skills](https://github.com/anthropics/skills) | Word, Excel, PowerPoint and PDF skills are already in the Claude app |
-| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Hallmark](https://github.com/Nutlope/hallmark), [Unslop](https://github.com/heydamir/unslop) | Design plugins we already have (Superdesign, Dashboard Design, Figma). If Impeccable passes its trial, one design tool is enough |
+| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Hallmark](https://github.com/Nutlope/hallmark), [Unslop](https://github.com/heydamir/unslop) | Design plugins we already have (Superdesign, Dashboard Design, Figma). Impeccable's check and our own `scripts/page-check.mjs` cover the rest |
 
 ## Not for us
 
@@ -41,12 +41,3 @@ The full Cloudflare audit is an option for one important project: its maker give
 | [ECC](https://github.com/affaan-m/ECC) | 72 agents, 329 skills, hooks and a memory at once: it would replace our workflow, not add to it | We start a new setup from nothing |
 | [Graphify](https://github.com/Graphify-Labs/graphify), [Understand Anything](https://github.com/KnowifyLab/Understand-Anything), [Archify](https://github.com/tt-a1i/archify) | Maps of large code. This repository is small enough to search | An AI has to learn a large code base it does not know |
 | [Awesome Claude Code subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) (MIT), 172 role texts for helpers | **Tested 2026-12-23.** Page testing, three pages, one Claude helper each, a judge who did not know who had which text: 18 serious faults to find; no role text 17, our own 17, the collection's `ui-ux-tester` 14. Code reading, 12 runs: no role text 8.5 of 45 points, the collection's `code-reviewer` 15, which can still be luck (about 1 in 9). All 172 installed would cost every session about 11,500 tokens. What helps is the order: what the thing is for, who gets hurt, the exact steps | A helper keeps missing the same kind of fault although its order names it |
-
-## What the "33 ways" video is worth
-
-A list of ideas, not of methods. Most examples are one person's own post on X, and the prompts sit behind a sign-up. Two claims we checked:
-
-- Agents that trade for people: [Anthropic's own test](https://www.anthropic.com/features/project-deal), 69 of its own employees, 186 deals in one week. True, but a pilot inside one company, not proof that it works on a real marketplace.
-- An AI found a new enzyme like CRISPR: [Anthropic's own report](https://www.anthropic.com/research/claude-discovers-novel-enzyme-system) says roughly 950 agents searched for 21 hours and one of them spotted it. These are early results from the company itself; the personal vaccines the video speaks of are a hope, not a result.
-
-Ideas from it that fit the user's projects: list every subscription and cancel the unused ones; turn a whole podcast or video series into one playbook; map an existing market and look for the gaps; walk through a room in 3D before buying furniture. Leave out the automated dating app and the jailbreaks: they can cost an account or a device.
