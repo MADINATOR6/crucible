@@ -25,7 +25,8 @@ def build(name, porch):
     h.furn('Basin', 4.4, 1.5, 4.8, 2.0, .85, 'white'); h.furn('Toilet', 4.2, .5, 4.8, .9, .42, 'white')
     h.floor(-8, -4, 13, 16, G); h.floor(0, 0, W, D, 0); h.floor(2.0, end, 3.2, end + .35, -.17)
     if porch: h.floor(0, D, W, end, -.05)
-    h.places = {'Path to the door': [2.6, end + 2.2, G, 180], 'Living': [2.8, 5.2, 0, 205], 'Kitchen': [2.6, 3.4, 0, 60], 'Bath': [3.8, 1.7, 0, 150]}
+    h.places = {'Path to the door': [2.6, end + 2.2, G, 180], 'Living': [2.8, 5.2, 0, 205], 'Kitchen': [2.6, 3.4, 0, 60], 'Bath': [3.7, 1.8, 0, 140, -.4]}
+    h.rooms = [['Bath', 3.4, T, W, 2.2, 0], ['Living and kitchen', 0, 0, W, D, 0], ['Outside', -8, -4, 13, 16, G]] + ([['Porch', 0, D, W, end, -.05]] if porch else [])
     h.facts = f'<p>Invented sample. Inside the walls: {(W - 2 * T) * (D - 2 * T):.1f} square metres.</p>'
     # tests: first the general ones, then one line for every fault anybody ever finds
     h.closed(); h.windows_free(); h.apart('furniture clear of walls', ['Bed', 'Table', 'Kitchen', 'Basin', 'Toilet'], ['Rear wall', 'Left wall', 'Right wall', 'Bath'])

@@ -13,7 +13,7 @@ _z = lambda z: z if callable(z) else (lambda x, y: z)
 
 
 class House:
-    def __init__(s, name): s.name, s.S, s.OPEN, s.FURN, s.floors, s.places, s.facts, s.bad = name, [], [], [], [], {}, '', []
+    def __init__(s, name): s.name, s.S, s.OPEN, s.FURN, s.floors, s.places, s.rooms, s.facts, s.bad = name, [], [], [], [], {}, [], '', []
 
     # ---- building: every part is a closed solid (name, layer, material, points, faces)
     def prism(s, name, layer, mat, poly, z0, z1):
@@ -145,7 +145,7 @@ class House:
     def data(s):
         by = {}
         for n, l, m, v, f in s.S: by.setdefault((l, m), []).extend(v[i] for q in f for t in _tri([v[i] for i in q]) for i in (q[t[0]], q[t[1]], q[t[2]]))
-        return dict(name=s.name, mesh=[dict(l=l, m=m, d=base64.b64encode(array.array('i', [round(c * 1000) for p in v for c in p]).tobytes()).decode()) for (l, m), v in by.items()], block=s.blocks(), floors=s.floors, places=s.places, facts=s.facts)
+        return dict(name=s.name, mesh=[dict(l=l, m=m, d=base64.b64encode(array.array('i', [round(c * 1000) for p in v for c in p]).tobytes()).decode()) for (l, m), v in by.items()], block=s.blocks(), floors=s.floors, places=s.places, rooms=s.rooms, facts=s.facts)
 
 
 def _vol(v, f): return abs(sum(sum(a[i] * (b[(i + 1) % 3] * c[(i + 2) % 3] - b[(i + 2) % 3] * c[(i + 1) % 3]) for i in range(3)) for q in f for k in range(1, len(q) - 1) for a, b, c in [(v[q[0]], v[q[k]], v[q[k + 1]])]) / 6)
@@ -167,7 +167,8 @@ def _tri(P):
 
 def page(out, houses, title, note, north=0, lat=10, centre=(3, 4), radius=20, cut=2.35):
     """One HTML file with everything inside. houses: 1 or 2 versions as House.data(). north: degrees clockwise from the +Y axis to north.
-    House.places: name -> [x, y, floor level, view in degrees clockwise from +Y]; the first one is where Walk begins.
+    House.places: name -> [x, y, floor level, view in degrees clockwise from +Y]; the first one is where Walk begins; a fifth number tilts the view (-.4 looks down into a small bath).
+    House.rooms: [name, x0, y0, x1, y1, floor level], the label that says where the visitor stands.
     cut: height at which Roof off slices the house; above the loft's railing if there is a loft."""
     import re
     lib = open(THREE, encoding='utf-8').read(); h = open(os.path.join(HERE, 'walk.html'), encoding='utf-8').read()
