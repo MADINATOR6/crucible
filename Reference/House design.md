@@ -6,31 +6,34 @@
 
 - Name: House design
 - Type: image
-- Makes: A concept for a house on a real lot: plans as PDF and CAD file, a 3D file for SketchUp, pictures, a code table and an honest cost range.
+- Makes: A concept for a house on a real lot: plans as PDF and CAD file, a 3D file for SketchUp, pictures, a page you can walk through, a code table and an honest cost range.
 - Pick it when: Somebody has a lot, a wish list and a budget, and wants something to show an architect or builder.
 - Not for: Permit or construction plans. Those need a licensed architect and engineers.
 - Cost: Free with Blender and Python. Allow about half an hour for the final pictures.
 
 1. You: Give the lot plan, the town, the road side, the wishes, how many people, and the budget
 2. Any AI: Check in the first hour that it fits the money and the lot, and list what is assumed
-3. Any AI: Build one measured model, test it with a script, and ask for the engineer's worries at once
+3. Any AI: Build one measured model with the house kit, test it with a script, and ask for the engineer's worries at once
 4. Another AI: Check it as a building, with small test pictures and the numbers
 5. Any AI: Repair, then make the drawings, the CAD file and the 3D file from that model
 6. Another AI: Test the files, the code table and every price
 7. Any AI: Render the final pictures last and write the open questions
 8. You: Take it to a licensed architect and the building office
 
-Made from one job, a small tropical house in the Philippines (29 December 2026). No architect, builder or building office has judged the result yet, and nobody has opened the files in AutoCAD or SketchUp: what those two programs do is taken from their manuals and from checks with other software. A court, bridge or loft is named below because that house had one.
+Made from one job, two small tropical houses in the Philippines (29 December 2026). No architect, builder or building office has judged the result yet, and nobody has opened the files in AutoCAD or SketchUp: what those two programs do is taken from their manuals and from checks with other software. A court, bridge or loft is named below because that house had one.
 
 ## 1. Before you draw
 
 1. **Do the sum in the first hour.** Floor area x price per square metre, low and high, beside the budget. In our job the wish list cost about 1.5 to 2 times the budget. Say so first and offer ways out: smaller, simpler, or built in stages. The first stage still pays for the foundations, frame and roof that serve the later part.
-   What they can afford = (budget - fees - 10% held back) / price per square metre. Area counts to the outside of the walls; a porch and a loft stand on their own lines.
+   What they can afford = (budget - 10% held back - everything the price per square metre leaves out: fees, permits, septic tank, connections, fence) / price per square metre. Area counts to the outside of the walls; a porch and a loft stand on their own lines.
 2. **Does it fit the lot?** Lot minus the setbacks on each side = the box you may build in. 10 x 16 m with 4.50 in front and 2.00 on the other three sides leaves 6.00 x 9.50 = 57 square metres. Then the limit for built and paved area. Our guide missed this until a helper tried it on an invented lot.
 3. **Prices:** two sources from the region, with dates. A website's planning range is no "official average" and no quote. Open the page and write down place, date and what is included; where the page will not open, say so. "Rough finish" means nothing until windows, wiring, plumbing and paint are named. List what is left out: fees, permits, septic tank, fence, connections, contingency.
 4. **Wishes that fight each other** ("bungalow" and "loft", three bedrooms and then two): the newest words win, and the answer says so.
 5. **Read the lot plan as numbers.** Turn bearings and distances into corners and test that the outline closes and the area matches the printed one. Look for a missing approval date, rights of way, and how each lot reaches a public road. Which lot, which zone, which road width: not stated means ASSUMED, on the drawing too. No survey plan, only "10 by 16": a rectangle, ASSUMED.
 6. **The plan carries names and ID numbers of other people.** They go into no drawing, no prompt to another AI and nothing in this repository; give the others the outline only.
+
+7. **Price a second time by quantities,** as soon as there is a model: one row per part, amount x rate, the amounts taken from the solids by script. Ours came out at about 1.8 times a budget that the wish list took for granted. Then add the builder's overhead, fees, tax and 10% held back, each on its own row, and let a script add up. A second AI looks for what is missing: ours had forgotten the window hood and the downpipes.
+8. **An open question that changes the shape becomes two versions,** not a long debate. A switch in the model (`loft` or `none`) gave both houses, both prices and both sets of sheets. The user chooses with their eyes and the difference in money.
 
 ## 2. The code table
 
@@ -44,7 +47,9 @@ One row per rule: item, required, this design, result. Four results only: OK, NO
 
 ## 3. One model, everything from it
 
-One script (`design.py` in our job) (write it new in `media-out/<job>/`) holds every wall, opening, roof, stair, gutter and column as measured solids in metres. Drawings, areas, code table, 3D file and pictures all read it, so a correction appears everywhere. Furniture is in the model too: it finds the faults.
+**Start with the kit:** [house-kit](house-kit/example.py). `python Reference/house-kit/example.py` builds an invented sample, tests it and writes `media-out/house-kit/walk.html`. Copy `example.py` to `media-out/<job>/`, set `HOUSE_KIT` to the kit's folder, and change it there. It gives walls with openings, sloping roofs, a stair, railings, the general tests and the walk-through (section 7). Drawings, code table, SketchUp file and door swings you still write yourself. It needs only Python; `test_kit.py` proves the tests. An AI that had never seen it built an invented cottage with it in under three minutes and found two tests that let a fault through; both are repaired.
+
+One script holds every wall, opening, roof, stair, gutter and column as measured solids in metres. Drawings, areas, code table, 3D file and pictures all read it, so a correction appears everywhere. Furniture is in the model too: it finds the faults.
 
 Model from the start what sketches leave out: columns, floor and roof thickness, gutters, downpipes, drains, window frames, the way each door and window opens.
 
@@ -62,7 +67,14 @@ Model from the start what sketches leave out: columns, floor and roof thickness,
 - A pipe is drawn to its end, with its levels: ours ran into the septic tank and would have come out below the ground.
 - Parking has its full length along its shorter side and does not overlap steps. No window or eave faces a boundary closer than the rule.
 
-Then the `building-checker` helper, in rounds until it finds no more than small things. In our job: first round 12 faults, second round 10 more, third round 5 again, almost all in repairs that were only half done. **A repair needs its own check:** give the checker the list of repairs and ask for right, half or wrong on each.
+- **Two parts never share a place:** kitchen, shower, stair, handrail and washing machine against every column, ladder against the escape window, pipe against hood, beam and window (`apart`, `windows_free`). Columns stand a few centimetres proud of the wall, and nobody sees it in the plan.
+- Every stair tread lies on something at both ends. Every handrail, screen and gutter touches what holds it.
+- **When a floor goes down, the walls on it go down too.** We lowered the porch by 5 cm against rain and left an open slit under the firewall. A checker saw it, our tests did not.
+- **A person walks through every room** in the script (`walk`): 0.40 m wide, 4 cm a step, in at the front door, up the stair and out again. Ours made 54 stops in two versions, and finds a blocked door in a second.
+
+Every fault a checker finds becomes one line in the test script **before** it is repaired. Then test the test: put the fault back in and see that it complains.
+
+Then the `building-checker` helper, in rounds until it finds no more than small things. In our job: first round 12 faults, second round 10 more, third round 5 again, almost all in repairs that were only half done. The second house: 8 more faults after a repair round that had passed every script. **A repair needs its own check:** give the checker the list of repairs and ask for right, half or wrong on each.
 
 ## 4. What an AI cannot decide
 
@@ -103,7 +115,12 @@ COLLADA (`.dae`), in metres, Z up, one named layer per kind of part.
 - The model as built, nothing nicer: no bigger windows, no wider lawn, no neighbour's trees that are not there. What is invented (planting, neighbours) is named.
 - Craft: [Blender](../.claude/skills/blender/SKILL.md). For a home that is for sale, [Property pages](Property%20pages.md) first.
 
+**The walk-through** is worth more to a family than ten pictures: one HTML file, works on a phone without a network. `page()` in the kit makes it from the model, so it cannot show another house than the drawings. It has rooms to jump to, a tape measure, the time of day, the roof off, and a switch between versions. Look at it at 390 x 844, 844 x 390 and on a laptop, and let `page-customer` use it before the client does.
+
 ## 8. Who checks what
+
+**Several AIs on one design, in this order:** each writes its own answer alone, without seeing the others; then all read all answers and say what they would take over; one AI builds; then checkers who built nothing get the finished files. They need fresh pictures: one reported fault was only an old picture. Name one owner for the model file; the others only advise. Weigh every proposal against the limits: a steeper roof was good advice against rain and would have broken the height limit.
+
 
 A different question for each, at the same time (29 December 2026, one house). The AI that built it does not approve it: a helper of the same maker finds faults, the last word before the handover comes from another maker.
 

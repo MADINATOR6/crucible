@@ -95,7 +95,7 @@ The short names are the ones `--cards` takes. Those with a slash in the lists be
 | --- | --- | --- |
 | [Client demos, section 4](Client%20demos.md#4-a-3d-scene-that-does-not-look-like-boxes) | Live 3D in the browser, without a download | `Reference/Client demos.md` |
 | [Blender](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/blender/SKILL.md) `/blender` | Realistic scenes and rendered pictures | `.claude/skills/blender/SKILL.md` |
-| [House design](House%20design.md) | A concept for a real house: plans, CAD and SketchUp files, code table, cost range, pictures | `Reference/House design.md` |
+| [House design](House%20design.md) | A concept for a real house: plans, CAD and SketchUp files, code table, cost range, pictures and a page to walk through | `Reference/House design.md`; start from `Reference/house-kit/example.py` |
 | [Generate](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/generate/SKILL.md) `/generate` | Paid pictures, cheapest provider first | `.claude/skills/generate/SKILL.md` |
 | [Veo, picture part](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/veo/SKILL.md) `/veo` | Pictures on the Google plan, without Flow credits | `.claude/skills/veo/SKILL.md` |
 
