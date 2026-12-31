@@ -2,6 +2,8 @@
 // The page's clock is in our hands. We set it to picture n, wait until everything is drawn, take the picture, go on. Nothing drops, nothing stutters,
 // and the same film comes out every time. film.html is a page of its own that loads film.js, shows the real page in an <iframe>, and calls film({ … }).
 // --draft: half size, 15 pictures a second, no sound work. --still: only those pictures, as files. A sheet with 4 pictures a second lies beside every film.
+// --draft also names text that leaves the picture, is cut off by its own box or lies on other text, in the film's own page (not in the page inside the <iframe>).
+// Text drawn on a canvas joins in when the film offers it: window.filmText = t => [{ text, x, y, w, h, opacity }], in CSS pixels of the film page.
 // The hand is a real touch, so the page answers as it does under a finger. Until it is finished a film is called x.part.mp4; the older one stays until then.
 // Not held by our clock: video, workers, Date() without new, Intl formats without a date, smooth scrolling, and chains of more than 5000 short timers
 // within one picture. Do without them in a film. Exit: 0 done, 1 done but the page complained, 2 no film. Self-test: node projects/demos/tools/film.mjs --test
@@ -62,6 +64,38 @@ function takeClock(startDate) {
   const kit = f => { try { return f.w.eval('typeof wake') === 'function'; } catch { return false; } };
   const pass = ms => { const quick = T.frames.every(f => f.w === window || kit(f)); tick(ms, quick); css(); if (quick) for (const f of T.frames) if (f.drew && !f.raf.length) f.w.eval('wake()'); };
   T.to = async (ms, unseen) => { if (ms - T.now > 20) pass((T.now + ms) / 2); if (unseen) return pass(ms); tick(ms, false); css(); await settle(); };
+}
+
+// Runs in the film page after a picture of a draft is set: which words can nobody read as they stand now? What is less than half there (coming, going, crossfading) does not count.
+// idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
+function lookAtText([t, W, H]) {
+  const css = e => getComputedStyle(e), says = [], lines = [], there = e => { let o = 1; for (; e; e = e.parentElement) o *= css(e).opacity; return o; };
+  const add = (e, words, r, clips = []) => {
+    const own = { left: r.left, right: r.right, top: r.top + (e ? r.height * .2 : 0), bottom: r.bottom - (e ? r.height * .2 : 0) }, l = { ...own };   // without the air above and below the letters
+    for (const c of clips) { l.left = Math.max(l.left, c.left); l.right = Math.min(l.right, c.right); l.top = Math.max(l.top, c.top); l.bottom = Math.min(l.bottom, c.bottom); }
+    if (Math.min(l.right, W) - Math.max(l.left, 0) < 2 || Math.min(l.bottom, H) - Math.max(l.top, 0) < 2) return;   // not in the picture at all, or put away for screen readers
+    if (l.left - own.left > 1 || own.right - l.right > 1 || l.top - own.top > 1 || own.bottom - l.bottom > 1) says.push(`"${words}" is cut off by its own box`);
+    const side = l.left < -1 ? 'left' : l.right > W + 1 ? 'right' : l.top < -1 ? 'top' : l.bottom > H + 1 ? 'bottom' : ''; if (side) says.push(`"${words}" leaves the picture at the ${side}`);
+    lines.push({ e, words, ...l }); };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), short = s => s.trim().replace(/\s+/g, ' ').slice(0, 40);
+  for (let n; n = walk.nextNode();) {
+    const e = n.parentElement, words = short(n.data); if (!words || !e.checkVisibility({ visibilityProperty: true }) || there(e) <= .5) continue;
+    const clips = []; let out = '';   // the boxes that cut: a placed element is not cut by the boxes between it and the one it is placed in
+    for (let b = e; b && b !== document.body && out !== 'fixed'; b = b.parentElement) { const c = css(b); if (out && c.position === 'static' && c.transform === 'none') continue; out = '';
+      if (c.display !== 'inline' && (c.overflowX !== 'visible' || c.overflowY !== 'visible')) { const r = b.getBoundingClientRect(); clips.push({ left: c.overflowX === 'visible' ? -1e9 : r.left, right: c.overflowX === 'visible' ? 1e9 : r.right, top: c.overflowY === 'visible' ? -1e9 : r.top, bottom: c.overflowY === 'visible' ? 1e9 : r.bottom }); }
+      if (/fixed|absolute/.test(c.position)) out = c.position; }
+    const range = document.createRange(); range.selectNodeContents(n); for (const r of range.getClientRects()) add(e, words, r, clips);
+  }
+  try { for (const b of window.filmText?.(t) || []) { if (![b.x, b.y, b.w, b.h].every(Number.isFinite)) throw new Error('filmText wants numbers for x, y, w and h: ' + JSON.stringify(b)); if ((b.opacity ?? 1) > .5) add(null, short(String(b.text)), new DOMRect(b.x, b.y, b.w, b.h)); } } catch (e) { reportError(e); }
+  const block = e => css(e).display === 'inline' && e.parentElement ? block(e.parentElement) : e, all = new CSSStyleSheet(), solid = n => { const c = css(n), a = /^rgba.*[, ]([\d.]+)\)$/.exec(c.backgroundColor); return (/^(IMG|VIDEO|IFRAME)$/.test(n.tagName) || (a ? +a[1] : 1) > .9 || c.backgroundImage !== 'none' && !c.backgroundImage.includes('rgba')) && there(n) > .9; };
+  all.replaceSync('*{pointer-events:auto!important}');   // elementsFromPoint leaves out what lets the finger through
+  for (const [i, a] of lines.entries()) for (const b of lines.slice(i + 1)) {
+    const left = Math.max(a.left, b.left), right = Math.min(a.right, b.right), top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom);
+    if (right - left < Math.max(2, .15 * (a.bottom - a.top)) || bottom - top < 2 || a.words === b.words || a.e && b.e && block(a.e) === block(b.e) || (a.words + b.words).length < 3) continue;   // a word on its own copy is an effect, lines of one sentence on a slant only seem to touch, two single letters are a headline set letter by letter
+    document.adoptedStyleSheets.push(all); const stack = document.elementsFromPoint((left + right) / 2, (top + bottom) / 2); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== all);
+    if (!stack.slice(0, Math.max(0, stack.indexOf(a.e), stack.indexOf(b.e))).some(solid)) says.push(`"${a.words}" and "${b.words}" lie on each other`);   // the lower one is not hidden behind a card
+  }
+  return says;
 }
 
 // Gives our own browser the files of one folder, as scripts/page-check.mjs does. The real path counts: %5C is a separator on Windows, and ENV~1 is another name for .env.
@@ -133,13 +167,16 @@ export async function shoot(file, { out, draft = false, from = 0, to = Infinity,
     const part = out.replace(/\.mp4$/, '.part.mp4'), sheet = f => f.replace(/\.mp4$/, '-sheet.jpg');
     enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', ...sound.inputs, '-filter_complex', `[0:v]scale=${size[0]}:${size[1]}:flags=lanczos:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v];${sound.filter}`, '-map', '[v]', '-map', '[a]', '-t', String(end - from), '-c:v', 'libx264', '-preset', draft ? 'veryfast' : 'medium', '-crf', draft ? '24' : '17', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', part], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, bad) => { enc.on('close', (c, by) => c === 0 ? ok() : bad(new Error('ffmpeg stopped with ' + (c ?? by)))); enc.on('error', bad); }); done.catch(() => {});
-    enc.stdin.on('error', () => {});
-    for (let i = 0; i < count; i++) { const unseen = i / fps < from; await go(i / fps, unseen && (i + 2) / fps < from); if (unseen) continue; if (!enc.stdin.write(await shot())) await Promise.race([new Promise(ok => enc.stdin.once('drain', ok)), done]);
+    enc.stdin.on('error', () => {}); const texts = new Map();   // each case once: what, first and last second. A number that counts is one case
+    for (let i = 0; i < count; i++) { const unseen = i / fps < from; await go(i / fps, unseen && (i + 2) / fps < from); if (unseen) continue;
+      if (draft) for (const what of await soon(page.evaluate(lookAtText, [i / fps, view.width, view.height]))) { const key = what.replace(/\d+/g, '#'), was = texts.get(key); if (was) was.last = i / fps; else texts.set(key, { what, first: i / fps, last: i / fps }); }
+      if (!enc.stdin.write(await shot())) await Promise.race([new Promise(ok => enc.stdin.once('drain', ok)), done]);
       if (i % (fps * 3) === 0 && i) log(`${(i / fps).toFixed(0)} of ${end.toFixed(1)} s, ${((Date.now() - began) / i).toFixed(0)} ms a picture`); }
     enc.stdin.end(); await done;
     const made = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', part, '-vf', 'fps=4,scale=180:-2,tile=10x' + Math.max(1, Math.ceil((end - from) * 4 / 10)), '-frames:v', '1', '-q:v', '3', sheet(part)], { stdio: 'inherit' }); if (made.status !== 0) no('no sheet came out of ' + part);
     try { fs.renameSync(part, out); fs.renameSync(sheet(part), sheet(out)); } catch (e) { no(`${e.message}. Is the older film or its sheet open somewhere? The new one is done and lies in ${part}`); }
-    log(`${out}\n${((Date.now() - began) / 1000).toFixed(0)} s of work, ${count} pictures`); return { out, faults, seconds: end - from };
+    log(`${out}\n${((Date.now() - began) / 1000).toFixed(0)} s of work, ${count} pictures`);
+    for (const x of texts.values()) log(`text, ${x.first.toFixed(2)}${x.last > x.first ? ' to ' + x.last.toFixed(2) : ''} s: ${x.what}`); return { out, faults, texts: [...texts.values()], seconds: end - from };
   } finally { enc?.kill('SIGKILL'); await browser?.close(); server.close(); }
 }
 // Sounds: [{ file, at, gain, from }]. Brought to -14 LUFS with peaks under -1.5 dB. Without sounds the film gets a silent track, because some apps refuse a film without one.
@@ -179,6 +216,13 @@ c.addEventListener('click',e=>{share({text:'x'});share();window.got.push(['click
   // What goes wrong in a page is named, each thing once, and the film is made all the same.
   put('faulty.html', read('film.html').replace('seconds:2', 'seconds:.4').replace('<iframe', '<img src="gone.png"><img src="https://example.com/far.png"><iframe').replace('draw(t){', "draw(t){if(t>.2)throw new Error('in a frame');").replace('film({', "setInterval(()=>{throw new Error('in a timer')},100);film({"));
   const f = await shoot(path.join(dir, 'faulty.html'), { out: path.join(dir, 'f.mp4'), draft: true, quiet: true }); for (const what of [/^404 .*gone\.png/, /^blocked.*example\.com\/far\.png/, /in a timer/, /in a frame/]) ok(f.faults.filter(x => what.test(x)).length === 1, `${what} once among ${JSON.stringify(f.faults)}`);
+  // Text in a draft: four faults, each named once; and what only looks like one: a crossfade, a card over a text, words for screen readers or off the picture, tight lines, a sentence on a slant, a shadow copy, a placed word outside a box that cuts others.
+  const text = (name, body, script = '') => { put(name, `<!doctype html><meta name=viewport content="width=device-width"><style>*{margin:0}p{position:absolute;font:20px/1.2 Arial;white-space:nowrap}</style>${body}<script src="film.js"></script><script>${script}</script>`); return shoot(path.join(dir, name), { out: path.join(dir, 't.mp4'), draft: true, quiet: true }); };
+  const t1 = await text('text-bad.html', '<p style="left:300px;top:10px" data-from=.2 data-to=.5 data-way=cut>runs out of it</p><p style="left:10px;top:60px;width:60px;overflow:hidden">cut short here</p><p style="left:10px;top:120px">one line</p><p style="left:40px;top:125px;pointer-events:none" id=k>9 left</p>', "film({seconds:.8,warm:0,size:[360,640],wide:360,draw(t){k.textContent=Math.round(9-t*5)+' left'}});filmText=t=>[{text:'drawn',x:-9,y:300,w:60,h:20,opacity:t}]");
+  assert.deepEqual(t1.faults, []); const said = t1.texts.map(x => `${x.first.toFixed(2)}-${x.last.toFixed(2)} ${x.what}`).sort(); assert.deepEqual(said, ['0.00-0.73 "cut short here" is cut off by its own box', '0.00-0.73 "one line" and "9 left" lie on each other', '0.20-0.47 "runs out of it" leaves the picture at the right', '0.53-0.73 "drawn" leaves the picture at the left']); n++;
+  const t3 = await text('text-odd.html', '<p>word</p>', "film({seconds:.2,warm:0,size:[360,640],wide:360});filmText=()=>[{text:'x',x:1}]"); ok(t3.faults.length === 1 && /filmText wants numbers/.test(t3.faults[0]), 'boxes without numbers are a complaint, the film is made: ' + JSON.stringify(t3.faults));
+  const t2 = await text('text-good.html', '<p id=a style="left:10px;top:10px">goes away</p><p id=b style="left:10px;top:10px">comes in</p><p style="left:10px;top:60px">under the card</p><p style="left:0;top:50px;padding:10px 90px 10px 10px;background:#fff">on the card</p><p style="width:1px;height:1px;overflow:hidden">for screen readers</p><p style="left:400px;top:90px">waits outside</p><p style="left:10px;top:130px;overflow:hidden;line-height:.9">tight<br>lines</p><p style="left:10px;top:320px;line-height:1;rotate:-12deg">Blurry. <em>Who pays<br>for all of this?</em></p><p style="left:10px;top:200px">copy</p><p style="left:12px;top:202px" aria-hidden=true>copy</p><div style="width:40px;height:20px;overflow:hidden"><p style="left:10px;top:260px">placed elsewhere</p></div>', "film({seconds:.8,warm:0,size:[360,640],wide:360,draw(t){a.style.opacity=1-t/.7;b.style.opacity=t/.7}})");
+  assert.deepEqual([t2.faults, t2.texts], [[], []]); n++;
   // What a page or another program must not get: hidden files and keys by any spelling, an answer under a strange name, a way out, a word in ffmpeg's orders.
   put('.secret', 'x'); put('a.key', 'x'); const s = serve(dir); await new Promise(r => s.listen(0, '127.0.0.1', r)); const ask = (url, host) => new Promise(r => http.get({ host: '127.0.0.1', port: s.address().port, path: url, ...(host ? { headers: { host } } : {}) }, a => { a.resume(); r(a.statusCode); }));
   ok(await ask('/film.html') === 200, 'the page itself is served'); for (const u of ['/.secret', '/%5C.secret', '/x%5C..%5C.secret', '/a.key', '/..%5C..%5Cwin.ini', '/%', '/%00']) ok(await ask(u) === 404, u + ' is not served'); ok(await ask('/film.html', 'evil.example') === 404, 'a strange name gets no answer'); s.close();
