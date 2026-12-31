@@ -6,7 +6,7 @@
          --size 1080x1920 fills an upright frame, what is too wide is cut off
    python scripts/video-check.py shot.mp4 out.mp4 --match master.mp4   gives a shot the light and colour of the best one; --box, --box2 x,y,width,height: the parts that are alike
    python scripts/video-check.py shot.mp4 --spot 300,200,40,40 --at 2   red, green, blue of one grey thing, to match shots
-   python scripts/video-check.py film.mp4                the finished film: export, colour tags, light and colour at every cut, sound
+   python scripts/video-check.py film.mp4                the finished film: export, colour tags, light and colour at every cut, flashes, sound
    python scripts/video-check.py film.mp4 --joins j.jpg  also a sheet with the picture before and after every cut, side by side: look at it
    python scripts/video-check.py film.mp4 --table        light and colour of every shot
    python scripts/video-check.py --test                  proves it on this machine
@@ -88,6 +88,45 @@ def flashes(p, least=10.):
     return [i for i, k in zip(hard, hard[1:]) if k - i <= 3]
 
 
+# idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
+def strobe(path, pic, p):
+    """the count of WCAG 2.2, success criterion 2.3.1 (w3.org/TR/WCAG22, "general flash and red flash thresholds"): a flash is two opposing changes of 10 % of full light, the darker side
+    below 0.80, or in and out of a saturated red; it counts where it fills a quarter of a 341 x 256 window of a 1024 x 768 screen. For general and red: [(second, flashes in the second before it)]"""
+    # ponytail: the screen in fields of 16 x 16, so finer patterns average out (WCAG excepts only patterns finer than 0.1 degree). Not a certified test for photosensitive viewers.
+    w, h, across, down = 64, 48, 21, 16; job = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '2', '-i', path, '-map', f"0:{pic['index']}", '-an', '-vf',
+        f'scale={w}:{h}:force_original_aspect_ratio=decrease:flags=area,format=rgb24,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    to_light = np.arange(256) / 255; to_light = np.where(to_light <= .04045, to_light / 12.92, ((to_light + .055) / 1.055) ** 2.4)
+    def boxes(m): s = np.pad(m, ((1, 0), (1, 0))).cumsum(0).cumsum(1); return s[down:, across:] - s[:-down, across:] - s[down:, :-across] + s[:-down, :-across]      # the sum in every window
+    least = across * down / 4; way = np.zeros((h, w), int); high = low = red = far = None; seen, out = ([], []), ([], [])         # way: the last change went up (1) or down (-1)
+    for t in p[:, 0]:
+        raw = job.stdout.read(w * h * 3)
+        if len(raw) < w * h * 3: break
+        c = to_light[np.frombuffer(raw, np.uint8).reshape(h, w, 3)]; light = c @ [.2126, .7152, .0722]
+        if high is None: high, low = light, light
+        high, low = np.maximum(high, light), np.minimum(low, light)
+        fell = (way >= 0) & (high - light >= .1) & (light < .8); rose = (way <= 0) & (light - low >= .1) & (low < .8) & ~fell
+        way = np.where(fell, -1, np.where(rose, 1, way)); high, low = np.where(fell | rose, light, high), np.where(fell | rose, light, low)
+        c = c + .005; x, y, z = np.moveaxis(c @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]), -1, 0); uv = np.stack([4 * x, 9 * y], -1) / (x + 15 * y + 3 * z)[..., None]      # .005: black has no colour, so it counts as grey
+        full = c[..., 0] >= .8 * c.sum(-1); off = np.hypot(*np.moveaxis(uv - [.4507, .5229], -1, 0))      # u', v' of CIE 1976 and how far they lie from pure red
+        if red is None: red, far = full, uv
+        gap = np.hypot(*np.moveaxis(uv - far, -1, 0)) > .2; turn = np.where(red, ~full & gap, full & gap)      # far: while red the last red, otherwise the colour farthest from red since then
+        keep = np.where(red, full, off > np.hypot(*np.moveaxis(far - [.4507, .5229], -1, 0))) | turn; red, far = red ^ turn, np.where(keep[..., None], uv, far)
+        for old, now, got in zip(seen, (rose.astype(int) - fell, turn * np.where(red, 1, -1)), out):
+            old.append([t, now, now * 0]); old[:] = [q for q in old if t - q[0] < .999]; new = [q for q in old if t - q[0] < .099]; soft = sum(q[1] for q in new)
+            # a flash changes a quarter of a window together, at once or within a tenth of a second; stripes that a moving camera passes change here and there, up and down
+            for d in (1, -1):
+                hit = (boxes(now == d) >= least) | (boxes(soft * d) >= least)
+                if hit.any():
+                    near = boxes(np.pad(hit, ((down - 1,) * 2, (across - 1,) * 2))) > 0
+                    for q in new: q[2] = np.where((q[1] == d) & near, d, q[2])
+            n = np.minimum(sum(q[2] > 0 for q in old), sum(q[2] < 0 for q in old)); k = int(n.max())
+            while k and boxes(n >= k).max() < least: k -= 1          # the highest count that fills a quarter of one window
+            got.append((t, k))
+    job.stdout.close(); job.wait()
+    if len(out[0]) < .9 * len(p): sys.exit(f'flashes: only {len(out[0])} of {len(p)} pictures could be read')
+    return out
+
+
 def sound(path):
     a = np.frombuffer(run('ffmpeg', '-v', 'error', '-t', str(MOST), '-i', path, '-map', '0:a:0', '-af', START + ',aformat=channel_layouts=stereo', '-ar', str(R), '-f', 'f32le', '-').stdout, np.float32).reshape(-1, 2)
     t = run('ffmpeg', '-hide_banner', '-nostats', '-i', path, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-').stderr.decode(errors='replace').split('Summary:')[-1]
@@ -163,6 +202,10 @@ def measure(path, raw=False, table=False, joins=None):
     if twice: look(f'every {twice}. picture stands still while the rest moves: a slower recording was filled up with doubles, and that stutters (drawn films do it on purpose)')
     short = flashes(p)
     if short and not raw: look('a flash of 1 to 3 pictures, often a cutting mistake: ' + ', '.join(f'{p[i, 0]:.2f}' for i in short[:8]) + ' s')
+    for kind, got in zip(('flashes', 'flashes of saturated red'), strobe(path, pic, p) if not raw and trc not in HDR else ()):
+        many = [x for x in got if x[1] >= 3]; top = max((x[1] for x in many), default=0); spans = []
+        for t, _ in many: spans[-1:] = [(spans[-1][0], t)] if spans and t - spans[-1][1] < 1 else [*spans[-1:], (max(0, t - 1), t)]
+        if many: (fix if top > 3 else look)(f"{top} {kind} within one second ({'more than 3 can hurt' if top > 3 else '3 are the most allowed for'} photosensitive viewers): " + ', '.join(f'{a:.1f} to {b:.1f}' for a, b in spans[:8]) + ' s')
     if joins: sheet(path, p, cuts, joins)
 
     return hear(path, snd, raw, p, cuts, out, fix, look)
@@ -370,6 +413,13 @@ def test():
         sheet(f('good.mp4'), np.zeros((100, 9)), [(0, 1)] + [(i, i + 1) for i in range(3, 81, 3)], f('many.jpg')); ok(os.path.exists(f('many-2.jpg')), 'more than 24 cuts: a second sheet')
         # a stray picture, 30000/1001 in odd clothes, somebody who never stops talking, a box of colour, a new size
         make(f('fl.mp4'), scene('gray', "drawbox=c=white:t=fill:enable='between(n,20,21)'"), talk.format(2), (*tags, *aac, '-movflags', '+faststart')); s = say(f('fl.mp4')); ok('a flash of 1 to 3 pictures' in s and '0.80 s' in s, 'a stray picture is found: ' + s)
+        # flashes: white five times and three times a second, and a red as light as the grey beside it; not hard cuts, a slow fade, or a dull red
+        blink = lambda name, c, every, on, base='gray': (make(f(name), f"color={base}:s=320x180:r=30:d=2,format=rgb24,drawbox=c={c}:t=fill:enable='lt(mod(n,{every}),{on})',scale=out_color_matrix=bt709:out_range=tv,setparams=colorspace=bt709", talk.format(2), (*tags, *aac)), [x for x in say(f(name)).split('\n') if 'photosensitive' in x])[1]
+        s = blink('five.mp4', 'white', 6, 3); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'five a second: {s}'); s = blink('three.mp4', 'white', 10, 5); ok(len(s) == 1 and s[0].startswith('LOOK 3 flashes within'), f'three a second: {s}')
+        s = blink('red.mp4', '0xff0000', 6, 3, '0x7f7f7f'); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes of saturated red'), f'red: {s}'); s = blink('dull.mp4', '0xa07070', 6, 3, '0x7f7f7f'); ok(not s, f'a dull red is none: {s}')
+        make(f('soft.mp4'), "color=gray:s=320x180:r=30:d=2,eq=eval=frame:brightness='.3*sin(2*PI*5*t)'", talk.format(2), (*tags, *aac)); s = say(f('soft.mp4')); ok('FIX 5 flashes within' in s, 'soft flashes, no hard cut in them: ' + s)
+        make(f('ribs.mp4'), "color=gray:s=320x180:r=30:d=2,format=gray,geq=lum='if(lt(mod(Y+N*5,40),20),40,220)'", talk.format(2), (*tags, *aac)); s = say(f('ribs.mp4')); ok('photosensitive' not in s, 'broad stripes that pass by are none: ' + s)
+        make(f('calm.mp4'), "testsrc2=s=320x180:r=30:d=4,eq=eval=frame:brightness='if(lt(t,2),.4*mod(floor(t*4),2)-.2,-.4*sin(PI*(t-2)))'", talk.format(4), (*tags, *aac)); s = say(f('calm.mp4')); ok('photosensitive' not in s, 'four cuts a second and a slow fade are none: ' + s)
         make(f('ntsc.mp4'), 'testsrc2=s=320x180:r=30000/1001:d=3', talk.format(3), aac); ok(pace(f('ntsc.mp4'), probe(f('ntsc.mp4'))[0]) == ('30000/1001', False), 'an even 29.97 is even'); ok(pace(f('a.mp4'), probe(f('a.mp4'))[0])[1], 'an uneven film is uneven')
         make(f('talks.mp4'), scene('gray', d=4), "aevalsrc='(.2+.1*sin(2*PI*3.1*t))*sin(2*PI*190*t)':s=48000:d=4", aac)
         try: voice(f('talks.mp4'), f('t2.mp4')); ok(False, 'speech without a pause must be left alone')
