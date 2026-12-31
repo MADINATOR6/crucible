@@ -8,6 +8,7 @@
    python scripts/video-check.py shot.mp4 --spot 300,200,40,40 --at 2   red, green, blue of one grey thing, to match shots
    python scripts/video-check.py film.mp4                the finished film: export, colour tags, light and colour at every cut, flashes, sound
    python scripts/video-check.py film.mp4 --joins j.jpg  also a sheet with the picture before and after every cut, side by side: look at it
+   python scripts/video-check.py film.mp4 --speech voice.wav --bed bed.wav   also: is the voice 12 dB above everything else (bed)? Both as they went into the film
    python scripts/video-check.py film.mp4 --table        light and colour of every shot
    python scripts/video-check.py --test                  proves it on this machine
 FIX = repair it. LOOK = open the film there and decide; a night scene is meant to be dark. Exit 1 when there is a FIX.
@@ -240,6 +241,23 @@ def hear(path, snd, raw, p, cuts, out, fix, look):
     return out
 
 
+# idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
+def clear(speech, bed, least=12.):
+    """is the voice far enough above everything else? Both as they go into the film, from its first second on. Every quarter of a second, in the band that carries speech"""
+    h = R // 20; f = np.fft.rfftfreq(h, 1 / R); band = (f >= 300) & (f <= 4000); win = np.hanning(h)[:, None]
+    def level(path):                                               # 20 values a second, both ears together
+        if not probe(path, True)[1]: sys.exit('no sound track in ' + path)
+        a = sound(path)[0]; a = a[:len(a) // h * h].reshape(-1, h, 2)
+        return np.concatenate([(np.abs(np.fft.rfft(a[i:i + 1000] * win, axis=1)[:, band]) ** 2).sum((1, 2)) for i in range(0, len(a), 1000)] or [np.zeros(0)]) / h ** 2 + 1e-12
+    v, b = level(speech), level(bed); b = np.r_[b, np.full(max(0, len(v) - len(b)), 1e-12)]; low = []
+    if not len(v) or v.max() < 1e-8: return [('LOOK', 'the voice file is silent: nothing to compare')]
+    on = v > np.percentile(v[v > 1e-8], 95) / 10 ** 2.4             # she speaks: down to 24 dB under her loud words, so that weak little words count too
+    for i in range(0, len(v), 5):                                  # only the pieces with voice in them, or the start and the end of a word would seem too weak
+        k = np.flatnonzero(on[i:i + 5]) + i
+        if len(k) >= 2 and (d := 10 * np.log10(v[k].mean() / b[k].mean())) < least: low[-1:] = [(low[-1][0], i, min(low[-1][2], d))] if low and i - low[-1][1] <= 5 else [*low[-1:], (i, i, d)]
+    return [('LOOK', f'the voice is less than {least:.0f} dB above the rest: ' + ', '.join(f'{a / 20:.2f} to {z / 20 + .25:.2f} s ({d:.0f} dB)' for a, z, d in low[:8]) + (f' and {len(low) - 8} more places' if len(low) > 8 else ''))] if low else []
+
+
 def sheet(path, p, cuts, to):
     """two pictures a row: the last before the cut, the first after it"""
     ends = [a for a, _ in cuts[1:]]
@@ -420,6 +438,10 @@ def test():
         make(f('soft.mp4'), "color=gray:s=320x180:r=30:d=2,eq=eval=frame:brightness='.3*sin(2*PI*5*t)'", talk.format(2), (*tags, *aac)); s = say(f('soft.mp4')); ok('FIX 5 flashes within' in s, 'soft flashes, no hard cut in them: ' + s)
         make(f('ribs.mp4'), "color=gray:s=320x180:r=30:d=2,format=gray,geq=lum='if(lt(mod(Y+N*5,40),20),40,220)'", talk.format(2), (*tags, *aac)); s = say(f('ribs.mp4')); ok('photosensitive' not in s, 'broad stripes that pass by are none: ' + s)
         make(f('calm.mp4'), "testsrc2=s=320x180:r=30:d=4,eq=eval=frame:brightness='if(lt(t,2),.4*mod(floor(t*4),2)-.2,-.4*sin(PI*(t-2)))'", talk.format(4), (*tags, *aac)); s = say(f('calm.mp4')); ok('photosensitive' not in s, 'four cuts a second and a slow fade are none: ' + s)
+        # the rest of the sound against the voice: too loud under the words of second 2; loud only in the pauses, or loud but deep, disturbs nobody
+        wav = lambda name, what: run('ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f"aevalsrc='{what}':s=48000:d=4", f(name)); wav('says.wav', '.25*sin(2*PI*1000*t)*lt(mod(t,1),.6)')
+        wav('loud.wav', '(.01+.09*between(t,2,3))*sin(2*PI*700*t)'); s = clear(f('says.wav'), f('loud.wav')); ok(len(s) == 1 and s[0][0] == 'LOOK' and s[0][1].endswith(': 2.00 to 2.75 s (8 dB)'), f'a bed that is too loud: {s}')
+        wav('pause.wav', '.01*sin(2*PI*700*t)+.2*sin(2*PI*700*t)*gt(mod(t,1),.65)+.2*sin(2*PI*60*t)'); s = clear(f('says.wav'), f('pause.wav')); ok(not s, f'a bed that gives way: {s}')
         make(f('ntsc.mp4'), 'testsrc2=s=320x180:r=30000/1001:d=3', talk.format(3), aac); ok(pace(f('ntsc.mp4'), probe(f('ntsc.mp4'))[0]) == ('30000/1001', False), 'an even 29.97 is even'); ok(pace(f('a.mp4'), probe(f('a.mp4'))[0])[1], 'an uneven film is uneven')
         make(f('talks.mp4'), scene('gray', d=4), "aevalsrc='(.2+.1*sin(2*PI*3.1*t))*sin(2*PI*190*t)':s=48000:d=4", aac)
         try: voice(f('talks.mp4'), f('t2.mp4')); ok(False, 'speech without a pause must be left alone')
@@ -444,9 +466,10 @@ def test():
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); q.add_argument('film', nargs='?'); q.add_argument('out', nargs='?'); [q.add_argument(x, action='store_true') for x in ('--ready', '--voice', '--finish')]; q.add_argument('--lufs', type=float, default=-14); q.add_argument('--size'); q.add_argument('--spot'); q.add_argument('--match'); q.add_argument('--box'); q.add_argument('--box2'); q.add_argument('--at', type=float, default=1)
-    q.add_argument('--raw', action='store_true'); q.add_argument('--table', action='store_true'); q.add_argument('--joins'); q.add_argument('--test', action='store_true'); o = q.parse_args()
+    q.add_argument('--raw', action='store_true'); q.add_argument('--table', action='store_true'); q.add_argument('--joins'); q.add_argument('--bed'); q.add_argument('--speech'); q.add_argument('--test', action='store_true'); o = q.parse_args()
     if o.test: test(); sys.exit()
     if not o.film: q.error('which film?')
+    if bool(o.bed) != bool(o.speech): q.error('--bed and --speech belong together: everything but the voice, and the voice alone')
     o.film, o.out, o.joins = [x and os.path.abspath(x) for x in (o.film, o.out, o.joins)]                         # so a name that begins with a dash is no option
     whole = lambda x, sign, n, what: [int(k) for k in x.split(sign)] if re.fullmatch(sign.join([r'\d+'] * n), x) else q.error(what)
     size = o.size and whole(o.size, 'x', 2, '--size wants 1080x1920'); box = o.spot and whole(o.spot, ',', 4, '--spot wants x,y,width,height')
@@ -457,6 +480,6 @@ if __name__ == '__main__':
         match(o.film, os.path.abspath(o.match), o.out, *[x and whole(x, ',', 4, 'a box is x,y,width,height') for x in (o.box, o.box2)]); sys.exit()
     for name, job in (('ready', ready), ('voice', voice), ('finish', lambda a, b: finish(a, b, o.lufs, size))):
         if getattr(o, name): job(o.film, o.out) if o.out else q.error(f'--{name} wants two names: the old file and the new one'); sys.exit()
-    found = sorted(measure(o.film, o.raw, o.table, o.joins))
+    found = sorted(measure(o.film, o.raw, o.table, o.joins) + (clear(os.path.abspath(o.speech), os.path.abspath(o.bed)) if o.bed else []))
     for kind, what in found: print(kind, what)
     k = sum(x[0] == 'FIX' for x in found); print(f'{k} to fix, {len(found) - k} to look at'); sys.exit(1 if k else 0)

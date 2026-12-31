@@ -28,6 +28,7 @@ python scripts/video-check.py --raw clip.mp4               what is wrong with th
 python scripts/video-check.py --ready clip.mp4 ready.mp4   HDR to normal colours, even frame rate, 48 kHz stereo
 python scripts/video-check.py --voice ready.mp4 voice.mp4  less hum and hiss, only as far as they are there
 python scripts/video-check.py film.mp4 --joins joins.jpg   the cut film; more than 24 cuts: joins-2.jpg and so on
+python scripts/video-check.py film.mp4 --speech voice.wav --bed bed.wav   where the voice is less than 12 dB above everything else
 python scripts/video-check.py --finish film.mp4 post.mp4   the file to post; upright: add --size 1080x1920
 python scripts/video-check.py shot.mp4 new.mp4 --match best.mp4   gives a shot the light and colour of the best one
 python scripts/video-check.py a.mp4 --spot 300,200,40,40 --at 2   red, green, blue of one grey thing
