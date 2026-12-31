@@ -259,10 +259,10 @@ def clear(speech, bed, least=12.):
     v, b = level(speech), level(bed); b = np.r_[b, np.full(max(0, len(v) - len(b)), 1e-12)]; low = []
     if not len(v) or v.max() < 1e-8: return [('LOOK', 'the voice file is silent: nothing to compare')]
     on = v > np.percentile(v[v > 1e-8], 95) / 10 ** 2.4             # she speaks: down to 24 dB under her loud words, so that weak little words count too
-    for i in range(0, len(v), 5):                                  # only the pieces with voice in them, or the start and the end of a word would seem too weak
+    for i in range(0, len(v), 2):                                  # the windows overlap, so no word falls between two. Only the pieces with voice in them, or the start and the end of a word would seem too weak
         k = np.flatnonzero(on[i:i + 5]) + i
-        if len(k) >= 2 and (d := 10 * np.log10(v[k].mean() / b[k].mean())) < least: low[-1:] = [(low[-1][0], i, min(low[-1][2], d))] if low and i - low[-1][1] <= 5 else [*low[-1:], (i, i, d)]
-    return [('LOOK', f'the voice is less than {least:.0f} dB above the rest: ' + ', '.join(f'{a / 20:.2f} to {z / 20 + .25:.2f} s ({d:.0f} dB)' for a, z, d in low[:8]) + (f' and {len(low) - 8} more places' if len(low) > 8 else ''))] if low else []
+        if len(k) >= 2 and (d := 10 * np.log10(v[k].mean() / b[k].mean())) < least: low[-1:] = [(low[-1][0], k[-1] + 1, min(low[-1][2], d))] if low and k[0] - low[-1][1] <= 5 else [*low[-1:], (k[0], k[-1] + 1, d)]
+    return [('LOOK', f'the voice is less than {least:.0f} dB above the rest: ' + ', '.join(f'{a / 20:.2f} to {z / 20:.2f} s ({d:.0f} dB)' for a, z, d in low[:8]) + (f' and {len(low) - 8} more places' if len(low) > 8 else ''))] if low else []
 
 
 def sheet(path, p, cuts, to):
@@ -453,7 +453,8 @@ def test():
         make(f('calm.mp4'), "testsrc2=s=320x180:r=30:d=4,eq=eval=frame:brightness='if(lt(t,2),.4*mod(floor(t*4),2)-.2,-.4*sin(PI*(t-2)))'", talk.format(4), (*tags, *aac)); s = say(f('calm.mp4')); ok('photosensitive' not in s, 'four cuts a second and a slow fade are none: ' + s)
         # the rest of the sound against the voice: too loud under the words of second 2; loud only in the pauses, or loud but deep, disturbs nobody
         wav = lambda name, what: run('ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f"aevalsrc='{what}':s=48000:d=4", f(name)); wav('says.wav', '.25*sin(2*PI*1000*t)*lt(mod(t,1),.6)')
-        wav('loud.wav', '(.01+.09*between(t,2,3))*sin(2*PI*700*t)'); s = clear(f('says.wav'), f('loud.wav')); ok(len(s) == 1 and s[0][0] == 'LOOK' and s[0][1].endswith(': 2.00 to 2.75 s (8 dB)'), f'a bed that is too loud: {s}')
+        wav('loud.wav', '(.01+.09*between(t,2,3))*sin(2*PI*700*t)'); s = clear(f('says.wav'), f('loud.wav')); ok(len(s) == 1 and s[0][0] == 'LOOK' and s[0][1].endswith(': 2.00 to 2.60 s (8 dB)'), f'a bed that is too loud: {s}')
+        wav('word.wav', '.2*sin(2*PI*1000*t)*between(t,.2,.3)'); wav('under.wav', '.2*sin(2*PI*700*t)*between(t,.2,.3)'); s = clear(f('word.wav'), f('under.wav')); ok(len(s) == 1 and s[0][1].endswith(': 0.20 to 0.30 s (0 dB)'), f'a short word on the edge of two windows: {s}')
         wav('pause.wav', '.01*sin(2*PI*700*t)+.2*sin(2*PI*700*t)*gt(mod(t,1),.65)+.2*sin(2*PI*60*t)'); s = clear(f('says.wav'), f('pause.wav')); ok(not s, f'a bed that gives way: {s}')
         make(f('ntsc.mp4'), 'testsrc2=s=320x180:r=30000/1001:d=3', talk.format(3), aac); ok(pace(f('ntsc.mp4'), probe(f('ntsc.mp4'))[0]) == ('30000/1001', False), 'an even 29.97 is even'); ok(pace(f('a.mp4'), probe(f('a.mp4'))[0])[1], 'an uneven film is uneven')
         make(f('talks.mp4'), scene('gray', d=4), "aevalsrc='(.2+.1*sin(2*PI*3.1*t))*sin(2*PI*190*t)':s=48000:d=4", aac)
