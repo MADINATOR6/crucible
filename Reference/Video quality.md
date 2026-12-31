@@ -69,7 +69,7 @@ Menu names change with the model.
 - **Clips that stutter:** 24 pictures a second blown up to 30 show every fourth one twice. In a clip of moving things, the program says "every 5. picture", and `-vf decimate=cycle=5` (the number the program names) takes out one of five and gives the real 24 back (`cycle=6` for 25 in 30). Do it before anything else is changed. Mixed recordings: take the rate of the one with the speech.
 - **Noise:** start at `hqdn3d=1.5:1.5:3:3`, which does very little; up to its default 4:3:6:4.5, more only after looking at skin and hair in full size. Faces turn to wax quickly.
 - **Flicker of the whole picture:** `deflicker=mode=pm:size=9`. Never above 17: with 21 and 25 our film turned black. Moving bands it cannot repair; film again.
-- **Flashes:** the program counts them over the whole finished film as WCAG 2.2 (2.3.1) defines them, saturated red apart: 3 within one second is a LOOK, more a FIX. Slow them down or make them weaker. It is no certified test.
+- **Flashes:** the program counts them over the whole finished film as WCAG 2.2 (2.3.1) defines them, saturated red apart: 3 within one second is a LOOK, more a FIX. Slow them down or make them weaker. A camera that rushes past stripes can be counted too: look there. It measures in fields of 0.1 degree, so a pattern of 0.1 to 0.2 degree can come out too weak; it is no certified test.
 - **Sharpness:** none. Phones and picture models have sharpened already. If a shot really is soft: `unsharp=5:5:0.4:5:5:0`, once, last.
 - **No film grain** for social apps: the same test clip needed ten times the space with noise, and the app takes that from your picture.
 

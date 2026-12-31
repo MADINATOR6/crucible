@@ -213,7 +213,7 @@ def measure(path, raw=False, table=False, joins=None):
     for kind, got in zip(('flashes', 'flashes of saturated red'), strobe(path, pic, p) if not raw and trc not in HDR else ()):
         many = [x for x in got if x[1] >= 3]; top = max((x[1] for x in many), default=0); spans = []
         for t, _ in many: spans[-1:] = [(spans[-1][0], t)] if spans and t - spans[-1][1] < 1 else [*spans[-1:], (max(0, t - 1), t)]
-        if many: (fix if top > 3 else look)(f"{top} {kind} within one second ({'more than 3 can hurt' if top > 3 else '3 are the most allowed for'} photosensitive viewers): " + ', '.join(f'{a:.1f} to {b:.1f}' for a, b in spans[:8]) + ' s')
+        if many: (fix if top > 3 else look)(f"{top} {kind} within one second, or a pattern that moves fast ({'more than 3 can hurt' if top > 3 else '3 are the most allowed for'} photosensitive viewers): " + ', '.join(f'{a:.1f} to {b:.1f}' for a, b in spans[:8]) + ' s')
     if joins: sheet(path, p, cuts, joins)
 
     return hear(path, snd, raw, p, cuts, out, fix, look)
