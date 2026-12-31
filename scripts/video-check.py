@@ -92,36 +92,43 @@ def flashes(p, least=10.):
 # idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
 def strobe(path, pic, p):
     """the count of WCAG 2.2, success criterion 2.3.1 (w3.org/TR/WCAG22, "general flash and red flash thresholds"): a flash is two opposing changes of 10 % of full light, the darker side
-    below 0.80, or in and out of a saturated red; it counts where it fills a quarter of a 341 x 256 window of a 1024 x 768 screen. For general and red: [(second, flashes in the second before it)]"""
-    # ponytail: the screen in fields of 16 x 16, so finer patterns average out (WCAG excepts only patterns finer than 0.1 degree). Not a certified test for photosensitive viewers.
-    w, h, across, down = 64, 48, 21, 16; job = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '2', '-i', path, '-map', f"0:{pic['index']}", '-an', '-vf',
+    below 0.80, or in and out of a saturated red; it counts where more than a quarter of a 341 x 256 window of a 1024 x 768 screen flashes. For general and red: [(second, flashes in the second before it)]"""
+    # ponytail: fields of 0.1 degree, the size below which WCAG excepts a pattern; one between 0.1 and 0.2 degree can come out weaker than it is. Not a certified test for photosensitive viewers.
+    w, h, window, patch = 300, 225, (75, 100), (20, 20); size = w * h * 3; job = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '4', '-i', path, '-map', f"0:{pic['index']}", '-an', '-vf',
         f'scale={w}:{h}:force_original_aspect_ratio=decrease:flags=area,format=rgb24,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
-    to_light = np.arange(256) / 255; to_light = np.where(to_light <= .04045, to_light / 12.92, ((to_light + .055) / 1.055) ** 2.4)
-    def boxes(m): s = np.pad(m, ((1, 0), (1, 0))).cumsum(0).cumsum(1); return s[down:, across:] - s[:-down, across:] - s[down:, :-across] + s[:-down, :-across]      # the sum in every window
-    least = across * down / 4; way = np.zeros((h, w), int); high = low = red = far = None; seen, out = ([], []), ([], [])         # way: the last change went up (1) or down (-1)
+    to_light = np.arange(256) / 255; to_light = np.where(to_light <= .04045, to_light / 12.92, ((to_light + .055) / 1.055) ** 2.4).astype(np.float32); share = np.array([.2126, .7152, .0722], np.float32)
+    to_uv = np.array([[4 * .4124, 9 * .2126, .4124 + 15 * .2126 + 3 * .0193], [4 * .3576, 9 * .7152, .3576 + 15 * .7152 + 3 * .1192], [4 * .1805, 9 * .0722, .1805 + 15 * .0722 + 3 * .9505]], np.float32)      # u', v' of CIE 1976
+    def boxes(m, a, b):                                            # the sum in every window of a x b fields
+        s = np.zeros((m.shape[0] + 1, m.shape[1] + 1), np.int32); np.cumsum(np.cumsum(m, 0, np.int32), 1, out=s[1:, 1:]); return s[a:, b:] - s[:-a, b:] - s[a:, :-b] + s[:-a, :-b]
+    def together(m, part, a, b):                                   # the fields of all windows in which more than this part changes
+        hit = boxes(m, a, b) > part * a * b
+        return boxes(np.pad(hit, ((a - 1,) * 2, (b - 1,) * 2)), a, b) > 0 if hit.any() else None
+    far2 = lambda a, b: ((a - b) ** 2).sum(-1); pure = np.array([.4507, .5229], np.float32); white = np.array([.1978, .4683], np.float32)
+    way = np.zeros((h, w), np.int8); high = low = red = far = None; out = [], []; kept = [[[], np.zeros((h, w), np.int16), np.zeros((h, w), np.int16)] for _ in out]         # way: the last change went up (1) or down (-1)
     for t in p[:, 0]:
-        raw = job.stdout.read(w * h * 3)
-        if len(raw) < w * h * 3: break
-        c = to_light[np.frombuffer(raw, np.uint8).reshape(h, w, 3)]; light = c @ [.2126, .7152, .0722]
+        raw = job.stdout.read(size)
+        if len(raw) < size: break
+        c = to_light[np.frombuffer(raw, np.uint8).reshape(h, w, 3)]; light = c @ share
         if high is None: high, low = light, light
         high, low = np.maximum(high, light), np.minimum(low, light)
         fell = (way >= 0) & (high - light >= .1) & (light < .8); rose = (way <= 0) & (light - low >= .1) & (low < .8) & ~fell
-        way = np.where(fell, -1, np.where(rose, 1, way)); high, low = np.where(fell | rose, light, high), np.where(fell | rose, light, low)
-        c = c + .005; x, y, z = np.moveaxis(c @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]), -1, 0); uv = np.stack([4 * x, 9 * y], -1) / (x + 15 * y + 3 * z)[..., None]      # .005: black has no colour, so it counts as grey
-        full = c[..., 0] >= .8 * c.sum(-1); off = np.hypot(*np.moveaxis(uv - [.4507, .5229], -1, 0))      # u', v' of CIE 1976 and how far they lie from pure red
+        new = fell | rose; way = np.where(fell, -1, np.where(rose, 1, way)).astype(np.int8); high, low = np.where(new, light, high), np.where(new, light, low)
+        dark = c.max(-1) < .0025; full = (c[..., 0] >= .8 * c.sum(-1)) & ~dark; uv = c @ to_uv; uv = np.where(dark[..., None], white, uv[..., :2] / np.maximum(uv[..., 2:], 1e-6))      # dark: under 8 of 255, black has no colour of its own and counts as grey
         if red is None: red, far = full, uv
-        gap = np.hypot(*np.moveaxis(uv - far, -1, 0)) > .2; turn = np.where(red, ~full & gap, full & gap)      # far: while red the last red, otherwise the colour farthest from red since then
-        keep = np.where(red, full, off > np.hypot(*np.moveaxis(far - [.4507, .5229], -1, 0))) | turn; red, far = red ^ turn, np.where(keep[..., None], uv, far)
-        for old, now, got in zip(seen, (rose.astype(int) - fell, turn * np.where(red, 1, -1)), out):
-            old.append([t, now, now * 0]); old[:] = [q for q in old if t - q[0] < .999]; new = [q for q in old if t - q[0] < .099]; soft = sum(q[1] for q in new)
-            # a flash changes a quarter of a window together, at once or within a tenth of a second; stripes that a moving camera passes change here and there, up and down
-            for d in (1, -1):
-                hit = (boxes(now == d) >= least) | (boxes(soft * d) >= least)
-                if hit.any():
-                    near = boxes(np.pad(hit, ((down - 1,) * 2, (across - 1,) * 2))) > 0
-                    for q in new: q[2] = np.where((q[1] == d) & near, d, q[2])
-            n = np.minimum(sum(q[2] > 0 for q in old), sum(q[2] < 0 for q in old)); k = int(n.max())
-            while k and boxes(n >= k).max() < least: k -= 1          # the highest count that fills a quarter of one window
+        turn = (red != full) & (far2(uv, far) > .04)                # far: while red the last red, otherwise the colour farthest from red since then
+        keep = np.where(red, full, far2(uv, pure) > far2(far, pure)) | turn; red = red ^ turn; far = np.where(keep[..., None], uv, far)
+        for one, now, got in zip(kept, (rose.astype(np.int8) - fell, np.where(turn, np.where(red, 1, -1), 0).astype(np.int8)), out):
+            old, up, down = one; old.append([t, now, np.zeros((h, w), bool)])
+            while t - old[0][0] > 1.0001: _, x, good = old.pop(0); up -= good & (x > 0); down -= good & (x < 0)
+            if now.any():
+                # what counts is fields that change together, whichever way each of them goes: over a quarter of a window or a whole patch at once, or a soft flash all one way within a tenth of a second
+                last = [q for q in old if t - q[0] < .099]; soft = sum(q[1] for q in last)
+                for m, d, whole, those in ((now != 0, 0, .6, old[-1:]), (soft, 1, .75, last), (-soft, -1, .75, last)):
+                    for near in (together(m, .25, *window), together(m, whole, *patch)):
+                        for q in those if near is not None else ():
+                            more = near & ~q[2] & (q[1] == d if d else q[1] != 0); q[2] |= more; up += more & (q[1] > 0); down += more & (q[1] < 0)
+            n = np.minimum(up, down); k = int(n.max())
+            while k and boxes(n >= k, *window).max() <= .25 * window[0] * window[1]: k -= 1          # the highest count that fills more than a quarter of one window
             got.append((t, k))
     job.stdout.close(); job.wait()
     if len(out[0]) < .9 * len(p): sys.exit(f'flashes: only {len(out[0])} of {len(p)} pictures could be read')
@@ -437,6 +444,12 @@ def test():
         s = blink('red.mp4', '0xff0000', 6, 3, '0x7f7f7f'); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes of saturated red'), f'red: {s}'); s = blink('dull.mp4', '0xa07070', 6, 3, '0x7f7f7f'); ok(not s, f'a dull red is none: {s}')
         make(f('soft.mp4'), "color=gray:s=320x180:r=30:d=2,eq=eval=frame:brightness='.3*sin(2*PI*5*t)'", talk.format(2), (*tags, *aac)); s = say(f('soft.mp4')); ok('FIX 5 flashes within' in s, 'soft flashes, no hard cut in them: ' + s)
         make(f('ribs.mp4'), "color=gray:s=320x180:r=30:d=2,format=gray,geq=lum='if(lt(mod(Y+N*5,40),20),40,220)'", talk.format(2), (*tags, *aac)); s = say(f('ribs.mp4')); ok('photosensitive' not in s, 'broad stripes that pass by are none: ' + s)
+        # two fields side by side that take turns, a dark red, bars 0.2 degree wide, eight changes in just under a second
+        flash = lambda name, vf: (make(f(name), vf, talk.format(2), (*tags, *aac, '-crf', '10')), [x for x in say(f(name)).split('\n') if 'photosensitive' in x])[1]; turn = lambda k: f":t=fill:enable='{k}(mod(n,6),3)'"
+        s = flash('turns.mp4', f"color=black:s=320x240:r=30:d=2,format=rgb24,drawbox=100:90:35:50:white{turn('lt')},drawbox=135:90:35:50:white{turn('gte')}"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'fields that take turns: {s}')
+        s = flash('dred.mp4', f"color=0x1b1b1b:s=320x180:r=30:d=2,format=rgb24,drawbox=c=0x400000{turn('lt')}"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes of saturated red'), f'a dark red: {s}')
+        s = flash('bars.mp4', "color=gray:s=512x384:r=30:d=2,format=gray,geq=lum='255*mod(floor(X/4)+floor(N/3),2)'"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'narrow bars: {s}')
+        make(f('nine.mp4'), "color=black:s=320x180:r=30:d=0.3,drawbox=c=white:t=fill:enable='mod(n,2)'", talk.format(1)); s = strobe(f('nine.mp4'), probe(f('nine.mp4'))[0], np.arange(9)[:, None] * .9995 / 7); ok(s[0][-1][1] == 4, f'a full second: {s[0]}')
         make(f('calm.mp4'), "testsrc2=s=320x180:r=30:d=4,eq=eval=frame:brightness='if(lt(t,2),.4*mod(floor(t*4),2)-.2,-.4*sin(PI*(t-2)))'", talk.format(4), (*tags, *aac)); s = say(f('calm.mp4')); ok('photosensitive' not in s, 'four cuts a second and a slow fade are none: ' + s)
         # the rest of the sound against the voice: too loud under the words of second 2; loud only in the pauses, or loud but deep, disturbs nobody
         wav = lambda name, what: run('ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f"aevalsrc='{what}':s=48000:d=4", f(name)); wav('says.wav', '.25*sin(2*PI*1000*t)*lt(mod(t,1),.6)')
