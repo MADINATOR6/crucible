@@ -45,6 +45,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 | A made film: the same character or product in many shots | `higgsfield`, with the `playbook.md` beside it | `edit-video` for the cut | `veo`: it does not hold one exact character |
 | A few made shots of up to 8 seconds | `veo`, on the Google plan | none | `higgsfield`: it spends credits |
 | A drawn film | `animate-2d` | `creature-motion.md` beside it for a long body, `veo` for shots | `blender`: it is 3D |
+| A house to be built: plans, CAD or SketchUp file, pictures, cost range | `house-design`: money, code, model, checks | `blender` for the pictures | `property-pages`: nothing is for sale yet; a real permit set: licensed people only |
 | A 3D scene or a rendered picture | `blender` | none | `generate`: the camera must be exact |
 | Single pictures, a logo or channel pictures | the picture part of `veo`, on the Google plan; all pictures of a film: [Dots](Dots.md) paints first ([Team measured](Team%20measured.md), 27 December) | `generate` only when the plan cannot do it: it costs money | `higgsfield`: it spends credits |
 | An app that teaches with a model to turn, open and be asked about, such as the Living Atlas | `teaching-apps`: sources, views, checks | `showpiece` for the page itself | `nursing-notes`: it makes pages to read |
@@ -69,7 +70,7 @@ Before the plan, the brief or the first file, by whoever writes it:
 
 **The request leaves something open** (which project, sample or real client, own clips or none)? Look for it in the chat and with `find-work.mjs`. Then take the likely reading and say it in one line; ask only when the other reading would cost money or a day.
 
-The short names are the ones `--cards` takes. Those with a slash in the lists below are commands in Claude too; `client-demos`, `property-pages`, `teaching-apps`, `finding-clients`, `after-the-yes`, `existing-sites` and `google-listing` are files only. No row fits: work without a playbook, and write one afterwards if the job will come back.
+The short names are the ones `--cards` takes. Those with a slash in the lists below are commands in Claude too; `client-demos`, `property-pages`, `teaching-apps`, `finding-clients`, `after-the-yes`, `existing-sites`, `google-listing` and `house-design` are files only. No row fits: work without a playbook, and write one afterwards if the job will come back.
 
 ## 1. Pages and demos
 
@@ -94,6 +95,7 @@ The short names are the ones `--cards` takes. Those with a slash in the lists be
 | --- | --- | --- |
 | [Client demos, section 4](Client%20demos.md#4-a-3d-scene-that-does-not-look-like-boxes) | Live 3D in the browser, without a download | `Reference/Client demos.md` |
 | [Blender](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/blender/SKILL.md) `/blender` | Realistic scenes and rendered pictures | `.claude/skills/blender/SKILL.md` |
+| [House design](House%20design.md) | A concept for a real house: plans, CAD and SketchUp files, code table, cost range, pictures and a page to walk through | `Reference/House design.md`; start from `Reference/house-kit/example.py` |
 | [Generate](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/generate/SKILL.md) `/generate` | Paid pictures, cheapest provider first | `.claude/skills/generate/SKILL.md` |
 | [Veo, picture part](https://github.com/MADINATOR6/crucible/blob/main/.claude/skills/veo/SKILL.md) `/veo` | Pictures on the Google plan, without Flow credits | `.claude/skills/veo/SKILL.md` |
 
