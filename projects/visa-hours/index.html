@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can I say yes to this shift? Student visa, 48 hours a fortnight</title>
+<meta name="description" content="For international students in Australia: check an offered shift against 48 hours a fortnight. Each week belongs to two fortnights: one with the week before, one with the week after.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F1E36">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1E36'/%3E%3Crect x='5' y='6' width='22' height='7' rx='2' fill='%2378B0EA'/%3E%3Crect x='8' y='13' width='16' height='6' fill='%23DDF31A'/%3E%3Crect x='5' y='19' width='22' height='7' rx='2' fill='%2378B0EA'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#E6ECF2; --card:#fff; --ink:#0F1E36; --mute:#4B5A70; --line:#C6D1DD; --field:#F0F4F8; --edge:#77869A;
+  --wkA:#1D4F91; --wkA-ink:#fff; --wkB:#78B0EA; --wkB-ink:#0F1E36; --offer:#DDF31A; --offer-ink:#0F1E36; --offer-edge:#0F1E36;
+  --no:#C3201B; --no-ink:#A81712; --yes:#08703F; --yes-ink:#08663A; --idle:#0F1E36; --track:#DCE4EC; --plate:#CBD7E3; --empty:#fff;
+  --bubble:#1D4F91; --focus:#0B5FD0; --head:#0F1E36;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0A1220; --card:#14203A; --ink:#EBF1F9; --mute:#A9B8CC; --line:#30415F; --field:#0D172B; --edge:#7587A3;
+  --wkA:#3269B4; --wkB:#A8CEF5; --offer-edge:#0A1220;
+  --no:#C52822; --no-ink:#FF9189; --yes:#0B7A46; --yes-ink:#66D79C; --idle:#23375C; --track:#263654; --plate:#2C3E60; --empty:#0F1A30;
+  --bubble:#2860A8; --focus:#8CC0FF; --head:#060C17;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding:12px 0 90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,blockquote{margin:0;padding:0}
+ul{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+a{color:inherit;text-underline-offset:2px;font-weight:650;overflow-wrap:anywhere}
+
+/* header: a hi-vis vest. The silver tape carries the word "example" */
+header{background:var(--head);color:#fff}
+.bar{max-width:1160px;margin:auto;padding:9px 12px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}
+h1{font-size:21px;line-height:1.25;letter-spacing:-.02em;font-weight:780}
+.rule{grid-column:1/-1;font-size:14px;line-height:1.3;color:#D5DEEA;text-wrap:balance}
+.rule b{color:#fff;font-weight:700}
+.bar button{background:none;border:1px solid #6F819D;border-radius:8px;color:#fff;min-height:30px;padding:0 9px;font-size:14px;font-weight:600;position:relative}
+.bar button::after{content:"";position:absolute;inset:-8px -6px}
+.bar button:disabled{opacity:.5;cursor:default}
+.bar :focus-visible{outline-color:#DDF31A}
+.tape{background:#C9D2DC;border:solid #DDF31A;border-width:2.5px 0;min-height:8px;color:#0F1E36}
+.tape div{max-width:1160px;margin:auto;padding:2px 12px;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;line-height:1.25}
+.tape button{border:0;background:#0F1E36;color:#fff;border-radius:7px;min-height:28px;padding:0 11px;font-size:14px;font-weight:650;position:relative;white-space:nowrap}
+.tape button::after{content:"";position:absolute;inset:-8px}
+.tape :focus-visible{outline-color:#0B5FD0}
+
+main{max-width:1160px;margin:auto;padding:8px 12px 36px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.stick,.after{display:grid;gap:8px;align-content:start;min-width:0;grid-template-columns:minmax(0,1fr)}
+.after{gap:12px}
+.left,.right{min-width:0}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.btn{border:1.5px solid var(--edge);background:var(--card);border-radius:10px;min-height:44px;padding:8px 14px;font-weight:650;font-size:15px;line-height:1.2}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.btn.small{font-size:14px;padding:6px 12px}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;font-weight:780}
+
+/* the offer */
+#form{padding:2px 12px 4px}
+.editing{font-size:14px;line-height:1.3;font-weight:650;padding:8px 0 0}
+.weeknav{display:flex;align-items:center;margin:0 -8px 1px}
+.weeknav p{flex:1;text-align:center;font-size:14px;font-weight:600;line-height:1.25}
+.weeknav p span{color:var(--mute);font-weight:400}
+.ico{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;position:relative;flex:none}
+.ico:hover{background:var(--field)}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ico input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ico:focus-within{outline:3px solid var(--focus)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{border:1.5px solid transparent;background:var(--field);border-radius:10px;padding:3px 0 8px;text-align:center;font-size:13px;line-height:1.25;position:relative;min-height:48px;color:var(--mute)}
+.days b{display:block;font-size:17px;color:var(--ink);font-weight:680}
+.days button:hover{border-color:var(--edge)}
+.days button[aria-pressed=true]{background:var(--offer);border-color:var(--offer-edge);color:var(--offer-ink)}
+.days button[aria-pressed=true] b{color:var(--offer-ink)}
+.days .has::after{content:"";position:absolute;left:50%;bottom:3px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:var(--wkA)}
+.days [aria-current]{text-decoration:underline;text-underline-offset:2px}
+.times{display:grid;grid-template-columns:1fr 1fr .86fr;gap:8px;margin-top:6px}
+.times label{font-size:13px;line-height:1.3;color:var(--mute);display:block;min-width:0;position:relative;white-space:nowrap}
+.times input{display:block;width:100%;min-width:0;height:44px;margin-top:2px;border:1.5px solid var(--edge);border-radius:10px;background:var(--field);padding:0 8px;font-size:16px;font-weight:650;color:var(--ink);-webkit-appearance:none;appearance:none;text-align:left}
+.times .min::after{content:"min";position:absolute;right:10px;bottom:13px;font-size:13px;pointer-events:none}
+#fBreak{-moz-appearance:textfield;padding-right:36px}
+#fBreak::-webkit-inner-spin-button{display:none}
+@media (max-width:899px){.times input::-webkit-calendar-picker-indicator{display:none}}
+.place{display:flex;gap:9px;align-items:center;min-height:38px;font-size:14px;line-height:1.25;cursor:pointer}
+.place input{width:19px;height:19px;margin:0;flex:none;accent-color:var(--wkA)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* the answer */
+.answer{padding:0;overflow:hidden}
+.word{display:flex;align-items:center;gap:12px;color:#fff;background:var(--idle);padding:8px 12px 9px}
+.word.yes{background:var(--yes)} .word.no{background:var(--no)}
+.word h2{flex:1;font-size:15px;font-weight:600;letter-spacing:0;line-height:1.25}
+.word h2 strong{display:block;font-size:42px;line-height:1;font-weight:830;letter-spacing:-.04em;margin-bottom:2px}
+.word h2 strong.mid{font-size:27px;letter-spacing:-.02em;line-height:1.1}
+.word h2 strong.long{font-size:20px;letter-spacing:-.025em;line-height:1.25}
+.word h2 em{font-style:normal;font-size:14px;font-weight:700;letter-spacing:0;border:1.5px solid #fff;border-radius:6px;padding:1px 7px;margin-left:10px;vertical-align:9px;line-height:1.3;display:inline-block}
+.word h2 .mid em{vertical-align:3px}
+.side{border-left:1px solid #ffffff70;padding-left:12px;font-size:13px;line-height:1.25;width:132px;flex:none}
+.side b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.02em}
+.body{padding:9px 12px 0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.sums{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px;line-height:1.4;align-items:center}
+.sum{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}
+.sum+.bar48{margin-bottom:0}
+.sum:not(:first-child){margin-top:3px}
+.eq{margin-left:auto;white-space:nowrap}
+.eq b{font-weight:780}
+.res{font-size:13px;font-weight:650;text-align:right;line-height:1.2}
+.bad .eq b,.badtext{color:var(--no-ink)}
+mark{white-space:nowrap;background:var(--offer);color:var(--offer-ink);border-radius:4px;padding:0 5px;font-weight:700;box-shadow:inset 0 0 0 1px var(--offer-edge)}
+.bar48{--t:var(--track);--m:100%;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--t) var(--m),transparent 0);display:flex;position:relative;min-width:60px}
+.bar48 i{height:100%;min-width:0;flex:none}
+.bar48 i:first-child{border-radius:4px 0 0 4px}
+.bar48 u{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-3px;background:var(--ink);box-shadow:0 0 0 1px var(--card)}
+.a{background:var(--wkA)}.b{background:var(--wkB)}
+.o{background:var(--offer);box-shadow:inset 0 0 0 1.5px var(--offer-edge)}
+.x{background:repeating-linear-gradient(135deg,var(--no) 0 5px,#fff 5px 8px)}
+.note{font-size:14px;line-height:1.35}
+.note.pt{border-left:4px solid var(--offer);padding-left:9px}
+.fit{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
+.fit span{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .main{flex:1 1 auto}
+.reply{margin:4px 12px 0}
+.reply div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.reply h2{font-size:15px;letter-spacing:-.01em;font-weight:700;flex:1}
+.reply .btn{min-height:36px;position:relative}
+.reply .btn::after{content:"";position:absolute;inset:-6px}
+.bubble{background:var(--bubble);color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;margin-top:3px;font-size:15px;line-height:1.38;user-select:text;-webkit-user-select:text}
+.tail{padding:10px 12px 12px;display:grid;gap:8px}
+.fine{font-size:13px;line-height:1.4;color:var(--mute)}
+
+/* term or uni break, asked beside the answer */
+.term{display:grid;gap:5px;font-size:14px;line-height:1.3}
+.term div{display:flex;flex-wrap:wrap;gap:5px}
+.term .pill{padding:3px 6px;gap:5px}
+.pill{border:1.5px solid var(--edge);background:var(--card);border-radius:8px;min-height:32px;padding:3px 9px;font-size:13px;font-weight:650;line-height:1.2;display:inline-flex;align-items:center;gap:6px;position:relative}
+.pill::after{content:"";position:absolute;inset:-6px -3px}
+.pill:hover{border-color:var(--ink)}
+.pill:disabled{opacity:.45;cursor:default;border-color:var(--edge)}
+.pill i{width:15px;height:15px;border:1.5px solid var(--edge);border-radius:4px;flex:none;position:relative}
+.pill[aria-checked=true],.pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.pill[aria-checked=true] i{border-color:var(--card)}
+.pill[aria-checked=true] i::after{content:"";position:absolute;left:3.5px;top:.5px;width:3.5px;height:7px;border:solid var(--card);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pill.text{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;padding:3px 2px}
+
+/* the steps that stand in place of the answer until the weeks are known */
+.ask{padding:9px 12px 0}
+.ask .place{min-height:36px}
+.step{border-top:1px solid var(--line);padding:7px 0 9px}
+.step h3{font-size:15px;line-height:1.3;font-weight:700;display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
+.step h3 span{font-size:13px;font-weight:400;color:var(--mute);flex:1}
+.step h3 b{font-size:13px;font-weight:700;color:var(--mute)}
+.step h3 b.ok{color:var(--yes-ink)}
+.step .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.step .note{margin-top:6px;font-size:13px}
+.step{--c:var(--wkA);--ci:var(--wkA-ink)}.step.odd{--c:var(--wkB);--ci:var(--wkB-ink)}
+.cells .pend{border:2px dashed var(--ink);background:var(--offer);color:var(--offer-ink)}
+.done{width:100%}
+.done:disabled{background:var(--field);border-color:var(--line);color:var(--mute);cursor:default}
+.lone{border:0;background:none;padding:10px 0 0;min-height:40px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* my weeks: cards, and between two of them the plate that joins them into one fortnight */
+.wkhead{padding:0 2px 10px;display:grid;gap:5px}
+.wkhead h2{font-size:19px;letter-spacing:-.025em}
+.wkhead p{font-size:14px;line-height:1.4;color:var(--mute);max-width:64ch}
+.wkhead p b{color:var(--ink)}
+.wkhead .warn{color:var(--no-ink);font-weight:600}
+.wk{--c:var(--wkA);--ci:var(--wkA-ink);background:var(--card);border-radius:12px;padding:6px 8px 8px 9px;border-left:6px solid var(--c)}
+.wk.odd{--c:var(--wkB);--ci:var(--wkB-ink)}
+.wk.brk{background:repeating-linear-gradient(135deg,var(--card) 0 9px,var(--field) 9px 18px)}
+.wk header{all:unset;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
+.wk h3{font-size:15px;line-height:1.3;font-weight:700}
+.wk h3 em{font-style:normal;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap}
+.wk .h{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--mute);margin-bottom:4px}
+.wk .h b{font-size:16px;color:var(--ink);font-weight:780}
+.wk .h mark{font-size:13px;font-weight:650;box-shadow:none;white-space:nowrap}
+.switch{border:0;background:none;font-size:13px;font-weight:600;min-height:26px;padding:0 1px 0 6px;display:flex;align-items:center;gap:6px;position:relative;border-radius:6px}
+.switch::after{content:"";position:absolute;inset:-6px -8px -12px -10px}
+.sw{width:30px;height:18px;border-radius:9px;border:1.5px solid var(--edge);position:relative;flex:none;background:var(--card)}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:6px;background:var(--edge)}
+[aria-checked=true] .sw{background:var(--ink);border-color:var(--ink)}
+[aria-checked=true] .sw::after{left:14px;background:var(--card)}
+.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cells button{border:1.5px solid transparent;border-radius:7px;min-height:44px;padding:2px 0;background:var(--field);color:var(--mute);font-size:13px;letter-spacing:-.01em;line-height:1.25;text-align:center;min-width:0;white-space:nowrap;overflow:hidden}
+.wk.brk .cells button{border-color:var(--line)}
+.cells button:hover{border-color:var(--ink)}
+.cells b{display:block;font-size:16px;line-height:1.2;min-height:19px;font-weight:750}
+.cells b.s{font-size:13px;line-height:19px;letter-spacing:-.02em}
+.cells .work{background:var(--c);color:var(--ci)}
+.cells .offer{background:var(--offer);color:var(--offer-ink);border-color:var(--offer-edge)}
+.cells .work.offer{background:var(--c);color:var(--ci);border-color:var(--offer);box-shadow:inset 0 0 0 2px var(--offer),inset 0 0 0 3px var(--offer-edge)}
+.wk .cells .plc{border:1.5px dashed var(--edge)}
+.cells .plc b{font-weight:500}
+.cells [aria-expanded=true]{outline:2.5px solid var(--ink);outline-offset:1px}
+.cells [aria-expanded=true]:focus-visible{outline:3px solid var(--focus)}
+.cells [aria-current]{text-decoration:underline;text-underline-offset:2px}
+.panel{margin-top:8px;border-top:1px solid var(--line);padding-top:7px;font-size:14px;line-height:1.35;display:grid;gap:7px}
+.panel li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.panel li+li{margin-top:7px}
+.panel small{display:block;font-size:13px;color:var(--mute)}
+.panel .btn{padding:6px 10px;font-size:14px}
+.plate{margin:0 12px 0 18px;background:var(--plate);padding:5px 10px 7px;font-size:13px;line-height:1.35}
+.plate p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}
+.plate p span:last-child{margin-left:auto}
+.plate b{font-weight:780;font-size:15px}
+.plate .bar48{--t:var(--empty);height:10px;margin-top:4px}
+.plate .bar48 u{box-shadow:none;top:-2px;bottom:-2px}
+.plate small{display:block;font-size:13px;margin-top:4px}
+.plate.over{background:var(--no);color:#fff}
+.plate.over .bar48{box-shadow:0 0 0 1.5px #fff}
+.plate.over .bar48 u{background:#fff;width:2px;margin-left:-1px;top:-4px;bottom:-4px}
+.plate.free{background:none;border:solid var(--plate);border-width:0 3px}
+.more{display:flex;gap:8px;flex-wrap:wrap}
+.more .btn{min-height:34px;padding:4px 11px;position:relative}
+.more .btn::after{content:"";position:absolute;inset:-6px -3px}
+#earlier:not(:empty){margin-bottom:8px}
+#later{margin-top:9px}
+
+.after h2{font-size:18px;margin-bottom:6px}
+.after p{font-size:15px;line-height:1.42}
+.after p+p,.after blockquote+p,.after p+blockquote{margin-top:8px}
+.after .acts{margin-top:10px}
+blockquote{border-left:4px solid var(--wkA);padding-left:10px;font-size:15px;line-height:1.42}
+details{border-top:1px solid var(--line)}
+details:first-of-type{margin-top:12px}
+summary{min-height:46px;padding:11px 0;font-size:15px;font-weight:650;line-height:1.3;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none;margin-right:4px}
+[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+details p{max-width:70ch}
+details p:last-child{padding-bottom:14px}
+.toast{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:460px;margin:auto;background:#0F1E36;color:#fff;border:1px solid #6F819D;border-radius:12px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;min-height:52px;font-size:15px;line-height:1.3;z-index:5}
+.toast p{flex:1}
+.toast button{background:#DDF31A;color:#0F1E36;border:0;border-radius:8px;min-height:44px;padding:0 16px;font-weight:750}
+.toast :focus-visible{outline-color:#fff}
+
+@media (min-width:900px){
+  main{grid-template-columns:420px minmax(0,1fr);gap:28px 36px;padding:20px 24px 56px}
+  .bar,.tape div{padding-left:24px;padding-right:24px}
+  .bar{padding-top:12px;padding-bottom:11px}
+  h1{font-size:25px} .bar button{grid-row:1/3;grid-column:2;min-height:36px;padding:0 14px}
+  .rule{grid-column:1;font-size:16px}
+  .tape div{justify-content:flex-start;gap:14px}
+  #form{padding:6px 16px}.word{padding:10px 16px 12px}.body{padding:12px 16px 0}.reply{margin:6px 16px 0}.tail{padding:12px 16px 14px}
+  .wk{padding:9px 14px 12px}
+  .wk header{grid-template-columns:auto minmax(0,1fr) auto;gap:0 16px;margin-bottom:6px}
+  .wk .h{grid-column:2;grid-row:1;margin:0}
+  .wk h3{font-size:16px}
+  .cells{gap:5px}
+  .plate{margin:0 28px 0 34px;padding:6px 14px 9px;font-size:14px}
+  .after{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+  .after .card{padding:20px 22px}
+  #how{grid-column:1/-1}
+  h2,.wkhead h2{font-size:23px}.after h2{font-size:20px}
+  .ask{padding:12px 16px 0}
+  .setup .left{grid-column:1/-1;max-width:600px;width:100%;margin:auto}
+}
+@media (min-width:900px) and (min-height:900px){.stick{position:sticky;top:18px}}
+@media (forced-colors:active){.bar48 i,.cells button{forced-color-adjust:none}}
+@media print{.toast,.bar button,.tape button,.acts,.more,.reply .btn{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Can I say yes to this shift?</h1>
+    <button id="undo" type="button" disabled>Undo</button>
+    <p class="rule"><b>Student visa: 48 hours a fortnight,</b> any&nbsp;14&nbsp;days that start on a&nbsp;Monday.</p>
+  </div>
+  <div class="tape"><div id="example"><p><b>Example,</b> not yours</p><button id="clearEx" type="button">Start with my own shifts</button></div></div>
+</header>
+
+<main>
+  <div class="left"><div class="stick">
+    <form class="card" id="form" autocomplete="off" aria-label="The offered shift">
+      <p class="editing" id="editing" tabindex="-1" hidden></p>
+      <div class="weeknav">
+        <button class="ico" type="button" id="prevW" aria-label="Week before"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+        <p id="weekName"></p>
+        <span class="ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8.5h14M7 2v3M13 2v3"/></svg><input type="date" id="fDate" aria-label="Pick another date"></span>
+        <button class="ico" type="button" id="nextW" aria-label="Week after"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+      </div>
+      <div class="days" id="days" role="group" aria-label="Day the shift starts"></div>
+      <div class="times">
+        <label>Start<input type="time" id="fStart"></label>
+        <label>Finish<input type="time" id="fEnd"></label>
+        <label class="min">Unpaid break<input type="number" id="fBreak" min="0" max="600" step="1" inputmode="numeric" aria-label="Unpaid break in minutes"></label>
+      </div>
+      <div class="chips" id="chips" hidden></div>
+      <label class="place"><input type="checkbox" id="fPlace"> <span>Required course placement (not counted)</span></label>
+    </form>
+
+    <section class="card answer" aria-label="Answer">
+      <div class="word" id="word"><h2 id="verdict" tabindex="-1"></h2><div class="side" id="side"></div></div>
+      <div class="ask" id="ask" hidden>
+        <div id="brush">
+          <p class="note" id="brushT"></p>
+          <div class="times">
+            <label>Start<input type="time" id="bStart"></label>
+            <label>Finish<input type="time" id="bEnd"></label>
+            <label class="min">Unpaid break<input type="number" id="bBreak" min="0" max="600" step="1" inputmode="numeric" aria-label="Unpaid break in minutes"></label>
+          </div>
+          <div class="chips" id="bChips" hidden></div>
+          <label class="place"><input type="checkbox" id="bPlace"> <span>Required course placement (not counted)</span></label>
+        </div>
+        <div id="askRows"></div>
+      </div>
+      <div class="body" id="body"></div>
+      <div class="reply" id="reply">
+        <div><h2>To your manager</h2><button class="btn small main" type="button" id="send" hidden>Send</button><button class="btn small" type="button" id="copy">Copy</button></div>
+        <p class="bubble" id="msg"></p>
+      </div>
+      <div class="tail" id="tail"></div>
+      <p class="sr" role="status" id="say"></p>
+    </section>
+  </div></div>
+
+  <section class="right" id="weeksBox" aria-labelledby="weeksT">
+    <div class="wkhead">
+      <h2 id="weeksT">Each week belongs to two fortnights</h2>
+      <p>One with the week before, one with the week after. The bar between two weeks is the fortnight they make: 48&nbsp;h at most. <span id="incl"></span></p>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+    <div class="more" id="earlier"></div>
+    <div id="weeks"></div>
+    <div class="more" id="later"></div>
+  </section>
+
+  <div class="after">
+    <section class="card">
+      <h2>Keep your shifts</h2>
+      <p id="keepNote"></p>
+      <div class="acts">
+        <button class="btn small" type="button" id="save">Save to a file</button>
+        <button class="btn small" type="button" id="load">Bring back a file</button>
+        <button class="btn small" type="button" id="wipe">Delete everything</button>
+        <button class="btn small" type="button" id="rescue" hidden>Save the unreadable data</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <section class="card">
+      <h2>For international offices</h2>
+      <p>One file, no tracking, no accounts, free to link to. It counts by the Migration Regulations 1994, Schedule 8, condition 8105, compilation of 5&nbsp;December&nbsp;2026, read on 23&nbsp;December&nbsp;2026:</p>
+      <blockquote>“fortnight means the period of 14 days commencing on a Monday”</blockquote>
+    </section>
+    <section class="card" id="how">
+      <h2>A counting aid, not legal advice</h2>
+      <p>The rule can change. Check condition 8105 at <a href="https://immi.homeaffairs.gov.au" rel="noreferrer">immi.homeaffairs.gov.au</a>. Already over? Ask your university’s international office or a registered migration agent for help.</p>
+      <p>Not covered: For a master’s by research or a doctorate the limit does not apply once that course has started. Before your course starts you must not work, unless the visa you held when you applied let you work.</p>
+      <details><summary>What exactly is the rule?</summary>
+        <p>Condition 8105 does not allow “more than 40 hours a fortnight during any fortnight when the holder's course of study or training is in session”; for a Subclass 500 student visa (and its bridging visa) the same condition says to read 48 hours instead of 40. A fortnight is 14 days from a Monday, any Monday, so your pay fortnight is only one of them. Exactly 48 hours is allowed.</p></details>
+      <details><summary>What if one week is term and one is uni break?</summary>
+        <p>There is no limit only when both weeks of a fortnight are uni break. For one term week and one uni break week we found no official rule on how to count. This page takes the strict reading: the hours of both weeks count towards the 48.</p>
+        <p>A break in which you take another course that counts towards your main course may still be limited to 48 hours: ask your university.</p></details>
+      <details><summary>Unpaid breaks, nights and daylight saving</summary>
+        <p>Taking unpaid break minutes off your hours is this page’s assumption. Work after midnight on Sunday goes to the new week, and the unpaid break comes off the longer part of the shift (the first part if they are equal).</p>
+        <p>Hours go by the clock on the wall. On the night daylight saving ends you really work an hour more than counted here, and on the night it starts an hour less.</p></details>
+      <details><summary>Placement and unpaid work</summary>
+        <p>Placement that was a requirement of your course when it was registered (CRICOS) is shown but not counted. Unpaid work counts if it is the kind of activity that is normally paid in Australia.</p></details>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" hidden><p id="toastT" role="status"></p><button type="button" id="toastU">Undo</button></div>
+
+<script>
+/* ---- The counting. Pure: no clock, no time zone, no storage. ---- */
+window.countWeeks = function countWeeks(shifts, breaks) {
+  const WEEK = 7 * 1440, FIRST_MONDAY = 4 * 1440, LIMIT = 48 * 60; // minutes; 5 Jan 1970 was a Monday
+  const at = s => {
+    const m = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d))?/.exec(s || '');
+    return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) / 60000 - FIRST_MONDAY : NaN;
+  };
+  const round = min => Math.round(min / 60 * 100) / 100;
+  const off = new Set((breaks || []).map(b => Math.floor(at(b) / WEEK)));
+  const mins = new Map();
+  for (const s of shifts || []) {
+    const a = at(s.start), b = at(s.end);
+    if (!(b > a)) continue;
+    const parts = [];
+    for (let w = Math.floor(a / WEEK); w * WEEK < b; w++)
+      parts.push({ w, m: Math.min(b, (w + 1) * WEEK) - Math.max(a, w * WEEK) });
+    const most = parts.reduce((x, y) => y.m > x.m ? y : x);
+    most.m = Math.max(0, most.m - Math.max(0, +s.unpaid || 0));
+    for (const p of parts) mins.set(p.w, (mins.get(p.w) || 0) + (s.placement ? 0 : p.m));
+  }
+  if (!mins.size) return [];
+  const get = w => mins.get(w) || 0, out = [];
+  let lo = Infinity, hi = -Infinity;
+  for (const w of mins.keys()) { lo = Math.min(lo, w); hi = Math.max(hi, w); }
+  for (let w = lo; w <= hi; w++) {
+    const free = [];
+    if (!(off.has(w - 1) && off.has(w))) free.push(LIMIT - get(w - 1) - get(w));
+    if (!(off.has(w) && off.has(w + 1))) free.push(LIMIT - get(w) - get(w + 1));
+    out.push({
+      monday: new Date((w * WEEK + FIRST_MONDAY) * 60000).toISOString().slice(0, 10),
+      hours: round(get(w)),
+      withNext: round(get(w) + get(w + 1)),
+      canTake: free.length ? round(Math.max(0, Math.min(...free))) : null
+    });
+  }
+  return out;
+};
+
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const APP = 'visa-hours', KEY = 'visa-hours-1', ASIDE = KEY + '-unreadable', NB = '\u00a0';
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* days are whole numbers counted from Monday 5 Jan 1970; week = floor(day / 7) */
+const p2 = n => String(n).padStart(2, '0');
+const dayOf = iso => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00Z') / 864e5) - 4;
+const isoOf = d => new Date((d + 4) * 864e5).toISOString().slice(0, 10);
+const wkOf = d => Math.floor(d / 7);
+const monIso = w => isoOf(w * 7);
+const nowIso = () => { const n = new Date(); return `${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())}`; };
+const today = () => dayOf(nowIso());
+const thisWk = () => wkOf(today());
+const bits = d => { const t = new Date((d + 4) * 864e5); return { wd: DAYS[((d % 7) + 7) % 7], n: t.getUTCDate(), m: MON[t.getUTCMonth()], y: t.getUTCFullYear() }; };
+const fDate = (d, y = true) => { const b = bits(d); return [b.wd, b.n, b.m].concat(y ? b.y : []).join(NB); };
+const fRange = (a, b, y = true) => { const x = bits(a), z = bits(b);
+  return (y && x.y !== z.y ? fDate(a) : x.m !== z.m ? fDate(a, false) : x.wd + NB + x.n) + ' – ' + fDate(b, y); };
+const tf = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const fTime = hm => tf.format(new Date(2026, 0, 5, +hm.slice(0, 2), +hm.slice(3, 5))).replace(/\s/g, NB);
+const fSpan = (a, b) => fTime(a) + '–' + fTime(b);
+const spanOf = s => fSpan(s.start.slice(11), s.end.slice(11));
+const fH = h => { const m = Math.round(h * 60); if (m % 15 === 0) return m / 60 + NB + 'h';
+  return (m >= 60 ? Math.floor(m / 60) + NB + 'h' + NB : '') + m % 60 + NB + 'min'; };
+const fNum = h => { const m = Math.round(h * 60); return m % 15 === 0 ? String(m / 60) : Math.floor(m / 60) + ':' + p2(m % 60); };
+const fHours = (h, more = '') => { const m = Math.round(h * 60); return m % 15 === 0 ? m / 60 + more + (m === 60 ? ' hour' : ' hours') : fH(h) + more; };
+const relWk = w => ({ '-1': 'last week', 0: 'this week', 1: 'next week' })[w - thisWk()] || 'the week of ' + fDate(w * 7, false);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const plural = (n, s) => n + ' ' + s + (n === 1 ? '' : 's');
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HELP = 'Take no more hours in those weeks, and ask your university’s international office or a registered migration agent for help.';
+
+/* ---- state ---- */
+let S, history = [], openDay = null, askDay = null, pend = [], earlier = 0, extra = 0, stored = true;
+let uid = 1, kept = null;
+const newId = () => 's' + Date.now().toString(36) + uid++;
+const mk = (day, start, end, unpaid = 0, placement = false) =>
+  ({ id: newId(), start: isoOf(day) + 'T' + start, end: isoOf(end <= start ? day + 1 : day) + 'T' + end, unpaid, placement });
+const noTimes = { start: '', end: '', unpaid: 30, placement: false };                              // the times that one tap on a day puts in
+const blank = day => ({ day, start: '', end: '', unpaid: 30, placement: false, editId: null, mine: false });
+
+function example() {
+  let w = thisWk(); if (today() - w * 7 > 4) w++;           // the offered Saturday should still be ahead
+  const d = n => w * 7 + n;
+  return {
+    example: true, exWk: w, stash: null,
+    shifts: [
+      mk(d(-13), '16:00', '21:00'), mk(d(-10), '16:00', '21:00'), mk(d(-9), '09:00', '14:00'),                             // 15 h
+      mk(d(-7), '07:00', '15:00', 30), mk(d(-5), '07:00', '15:00', 30), mk(d(-3), '07:00', '15:00', 30), mk(d(-2), '08:00', '16:00', 30), // 30 h
+      mk(d(0), '16:00', '22:00'), mk(d(3), '16:00', '22:00'),                                                             // 12 h
+      mk(d(8), '08:00', '14:00', 0, true), mk(d(9), '15:00', '22:00'), mk(d(11), '15:00', '22:00'), mk(d(13), '21:00', '05:00', 30), // 17 h, and 4.5 h after midnight
+      mk(d(15), '08:00', '16:30', 30), mk(d(17), '08:00', '16:30', 30), mk(d(21), '08:00', '16:30', 30), mk(d(22), '08:00', '16:30', 30), mk(d(24), '08:00', '16:30', 30), mk(d(25), '08:00', '16:30', 30)
+    ],
+    breaks: [monIso(w + 2), monIso(w + 3)], none: [monIso(w - 3), monIso(w + 4)], ask: [], setup: false, brush: { ...noTimes },
+    draft: { ...blank(d(5)), start: '07:00', end: '17:30' }
+  };
+}
+
+/* ---- what comes from a file or from the browser's memory: trust nothing ---- */
+const okIso = s => typeof s === 'string' && /^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d/.test(s) && isoOf(dayOf(s)) === s.slice(0, 10);
+function okShift(s) {
+  if (!s || !okIso(s.start) || !okIso(s.end)) return null;
+  const start = s.start.slice(0, 16), end = s.end.slice(0, 16), len = Date.parse(end + 'Z') - Date.parse(start + 'Z');
+  if (len <= 0 || len > 864e5) return null;
+  return { id: newId(), start, end, unpaid: Math.min(1440, Math.max(0, Math.round(+s.unpaid) || 0)), placement: s.placement === true };
+}
+function clean(o) {
+  if (!o || !Array.isArray(o.shifts) || (o.breaks && !Array.isArray(o.breaks))) return null;
+  const shifts = o.shifts.map(okShift).filter(Boolean), days = (o.breaks || []).filter(b => okIso(b + 'T00:00'));
+  return { shifts, breaks: okWeeks(o.breaks), none: okWeeks(o.none), lost: o.shifts.length - shifts.length + (o.breaks || []).length - days.length };
+}
+const okWeeks = a => [...new Set((Array.isArray(a) ? a : []).filter(b => okIso(b + 'T00:00')).map(b => monIso(wkOf(dayOf(b)))))].sort();
+const okTimes = d => { const t = x => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : ''; d = d && typeof d === 'object' ? d : {};
+  return { start: t(d.start), end: t(d.end), unpaid: d.unpaid === '' || (Number.isFinite(d.unpaid) && d.unpaid >= 0) ? d.unpaid : 30, placement: d.placement === true }; };
+function okDraft(d, shifts) {
+  if (!d || typeof d !== 'object') return blank(today());
+  const r = { ...blank(today()), ...okTimes(d), mine: d.mine === true };
+  if (Number.isInteger(d.day) && Math.abs(d.day - today()) <= 730 && (d.start || d.day >= today())) r.day = d.day;
+  if (Number.isInteger(d.editAt) && shifts[d.editAt]) r.editId = shifts[d.editAt].id;
+  return r;
+}
+function restore() {
+  let raw = null, o = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (raw === null) return null;
+  try { o = JSON.parse(raw); } catch (e) {}
+  const c = clean(o);
+  if (!c || c.lost) try { localStorage.setItem(ASIDE, raw); } catch (e) {}    // never write over what could not be read
+  if (!c) return null;
+  if (o.example === true && !o.touched && !(o.draft && o.draft.mine) && o.exWk !== example().exWk) return null;   // an untouched example moves on with the weeks
+  return { shifts: c.shifts, breaks: c.breaks, none: c.none, ask: okWeeks(o.ask), setup: o.setup === true, brush: okTimes(o.brush), example: o.example === true, touched: o.touched === true, exWk: o.exWk, draft: okDraft(o.draft, c.shifts), stash: o.stash ? okDraft(o.stash, []) : null };
+}
+function persist() {
+  try {
+    const at = S.shifts.findIndex(s => s.id === S.draft.editId);
+    localStorage.setItem(KEY, JSON.stringify({ ...S, shifts: S.shifts.map(({ id, ...s }) => s), draft: { ...S.draft, editId: undefined, editAt: at < 0 ? undefined : at } }));
+    stored = true;
+  } catch (e) { stored = false; }
+}
+const aside = () => { try { return localStorage.getItem(ASIDE); } catch (e) { return null; } };
+function commit(text, fn, quiet) {
+  history.push(JSON.stringify(S)); if (history.length > 90) history.shift();
+  const was = asking(judge()) ? [] : S.shifts.map(s => wkOf(dayOf(s.start))), old = S;
+  fn(); S.touched = true;
+  if (S === old) for (const w of was) if (!isTold(w)) S.none.push(monIso(w));      // the weeks were complete: taking out the last shift leaves "no shifts"
+  S.none = S.none.filter(m => !own(wkOf(dayOf(m))).length); told = quiet ? text : ''; persist(); render(); if (quiet) $('toast').hidden = true; else toast(text, true);
+}
+function undo() {
+  if (!history.length) return;
+  S = JSON.parse(history.pop()); pend = []; askDay = null;
+  fillForm(); persist(); render(); toast('Undone.', false);
+}
+let tt;
+function toast(text, canUndo) {
+  $('toast').hidden = false; $('toastT').textContent = text; $('toastU').hidden = !canUndo;
+  clearTimeout(tt); tt = setTimeout(function hide() {
+    if ($('toast').contains(document.activeElement)) { tt = setTimeout(hide, 3000); return; }
+    $('toast').hidden = true;
+  }, canUndo ? 8000 : 4000);
+}
+
+/* ---- reading the count for any week: empty placements only widen the range ---- */
+function look(shifts, lo, hi) {
+  const pad = w => ({ start: monIso(w) + 'T00:00', end: monIso(w) + 'T00:01', unpaid: 0, placement: true });
+  const map = new Map(countWeeks([...shifts, pad(lo), pad(hi)], S.breaks).map(r => [wkOf(dayOf(r.monday)), r]));
+  return w => map.get(w) || { hours: 0, withNext: 0, canTake: null };
+}
+const isBreak = w => S.breaks.includes(monIso(w));
+const limited = w => !(isBreak(w) && isBreak(w + 1));
+const isOver = (get, w) => limited(w) && get(w).withNext > 48;
+
+/* ---- which weeks has the student told us about? Without them there is no yes, no no and no number of free hours ---- */
+const own = w => S.shifts.filter(s => wkOf(dayOf(s.start)) === w);
+const isTold = w => S.none.includes(monIso(w)) || own(w).length > 0;
+const weeksOf = pairs => [...new Set(pairs.flatMap(k => [k, k + 1]))].sort((a, b) => a - b);
+/* a uni break week is excused only where its fortnight has no limit: beside a term week its hours count, so they have to be known */
+const missing = pairs => weeksOf(pairs.filter(limited)).filter(w => !isTold(w));
+function asking(J) {                                        // the weeks to fill in first, or null; they stay until "That is all"
+  if (S.setup) { const n = thisWk(); return { weeks: [n - 1, n, n + 1], miss: missing([n - 1, n]) }; }
+  const miss = missing(J.pairs);
+  for (const w of miss) if (!S.ask.includes(monIso(w))) S.ask.push(monIso(w));
+  const weeks = weeksOf(J.pairs).filter(w => S.ask.includes(monIso(w)));
+  return weeks.length ? { weeks, miss } : null;
+}
+
+const shiftOn = (day, t) => ({ start: isoOf(day) + 'T' + t.start, end: isoOf(t.end < t.start ? day + 1 : day) + 'T' + t.end, unpaid: Math.max(0, +t.unpaid || 0), placement: t.placement });
+function offered(d = S.draft) {                             // the shift in the form, or why it is not one yet
+  if (!d.start || !d.end) return { why: d.start || d.end ? `Now put in the ${d.start ? 'finish' : 'start'}.` : '' };
+  if (d.start === d.end) return { why: 'Start and finish are the same time.' };
+  const s = shiftOn(d.day, d);
+  const len = (Date.parse(s.end + 'Z') - Date.parse(s.start + 'Z')) / 6e4;
+  if (s.unpaid >= len) return { why: 'The unpaid break is as long as the shift. It is in minutes.' };
+  return { s, len: (len - s.unpaid) / 60 };
+}
+function judge() {
+  const d = S.draft, w = wkOf(d.day), base = S.shifts.filter(s => s.id !== d.editId), o = offered();
+  const last = o.s && wkOf(dayOf(o.s.end)) > w && o.s.end.slice(11) !== '00:00' ? w + 1 : w;
+  const before = look(base, w - 2, w + 3), after = o.s ? look([...base, o.s], w - 2, w + 3) : before;
+  const pairs = []; for (let k = w - 1; k <= last; k++) pairs.push(k);
+  const bad = pairs.filter(k => isOver(after, k));
+  const clash = o.s && base.find(s => s.start < o.s.end && o.s.start < s.end);
+  let fit = null;
+  if (o.s && bad.length && !o.s.placement) {                // the latest finish that still fits
+    const a = Date.parse(o.s.start + 'Z'), b = Date.parse(o.s.end + 'Z');
+    for (let t = Math.floor((b - 6e4) / 3e5) * 3e5; t - a - o.s.unpaid * 6e4 >= 36e5; t -= 3e5) {
+      const s = { ...o.s, end: new Date(t).toISOString().slice(0, 16) }, g = look([...base, s], w - 2, w + 3);
+      if (!pairs.some(k => isOver(g, k))) { fit = { ...s, len: (t - a) / 36e5 - s.unpaid / 60 }; break; }
+    }
+  }
+  return { w, base, o, before, after, pairs, bad, clash, fit, past: o.s ? o.s.end.slice(0, 10) < nowIso() : w < thisWk() };
+}
+
+/* ---- drawing ---- */
+const tone = w => w & 1 ? 'b' : 'a';
+let drawn = new Map();
+const button = (act, text, main, k = 'act-' + act) => `<button type="button" class="btn small ${main ? 'main' : ''}" data-act="${act}" data-k="${k}">${text}</button>`;
+function render() {
+  const act = document.activeElement, key = act && act.dataset ? act.dataset.k : null;
+  const J = judge(), A = asking(J);
+  document.body.classList.toggle('setup', S.setup); $('weeksBox').hidden = S.setup; $('form').hidden = S.setup && !S.draft.editId; $('ask').hidden = !A || !!S.draft.editId;
+  drawForm(J); if (A) drawAsk(A, J); else drawAnswer(J);
+  if (!S.setup) drawWeeks(J);
+  grow();
+  $('undo').disabled = !history.length;
+  $('example').hidden = !S.example;
+  $('rescue').hidden = !aside();
+  $('keepNote').textContent = (stored
+    ? `They stay on this device, in this browser. The page sends nothing${$('send').hidden ? '' : ' itself: “Send” opens your phone’s own share menu'}. It works without a network. Browsers can lose data: save a file now and then.`
+    : 'This browser does not let the page keep data (private window?). Your shifts are gone when you close it, so save a file. Nothing is sent anywhere.')
+    + (aside() ? ' Some older data here could not be read. It was set aside, not deleted.' : '');
+  if (key && document.activeElement !== act) { const e = document.querySelector(`[data-k="${key}"]`); if (e) e.focus({ preventScroll: true }); }
+}
+function grow() {                                           // bars that changed slide to their new length
+  const next = new Map();
+  for (const i of document.querySelectorAll('.bar48>i')) {
+    const id = i.dataset.s, now = i.style.width, from = drawn.get(id); next.set(id, now);
+    if (from !== undefined && from !== now && i.animate && !calm()) i.animate([{ width: from }, { width: now }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+  drawn = next;
+}
+
+function drawForm({ w, base }) {
+  const d = S.draft, was = d.editId && S.shifts.find(s => s.id === d.editId);
+  $('editing').hidden = !was;
+  if (was) $('editing').textContent = `Changing your shift on ${shiftName(was)}`;
+  const r = w - thisWk();
+  $('weekName').innerHTML = fRange(w * 7, w * 7 + 6) + `<br><span>${Math.abs(r) < 2 ? cap(relWk(w)) : `${Math.abs(r)} weeks ${r < 0 ? 'ago' : 'from now'}`}</span>`;
+  const busy = new Set(base.map(s => dayOf(s.start)));
+  $('days').innerHTML = DAYS.map((n, i) => { const x = w * 7 + i;
+    return `<button type="button" data-day="${x}" data-k="day${i}" aria-pressed="${x === d.day}" class="${busy.has(x) ? 'has' : ''}" ${x === today() ? 'aria-current="date"' : ''} aria-label="${fDate(x)}${busy.has(x) ? ', you have a shift' : ''}">${n}<b>${bits(x).n}</b></button>`; }).join('');
+  $('fDate').value = isoOf(d.day);
+  chips('chips', d.start || d.end || d.editId ? [] : usual(''), 'pat');
+}
+const timesKey = t => [t.start.slice(-5), t.end.slice(-5), +t.unpaid || 0].join('|');
+function usual(but) {                                       // the student's own usual times, most frequent first
+  const pats = new Map(); for (const s of S.shifts) if (timesKey(s) !== but) pats.set(timesKey(s), (pats.get(timesKey(s)) || 0) + 1);
+  return [...pats].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+}
+function chips(id, keys, kind) {
+  $(id).hidden = !keys.length;
+  $(id).innerHTML = keys.map(k => { const [a, b] = k.split('|'); return `<button type="button" class="btn small" data-${kind}="${k}">${fSpan(a, b)}</button>`; }).join('');
+}
+
+/* the steps in place of the answer: one row for each week that has to be known */
+const weekName = w => ({ '-1': 'last week', 0: 'this week', 1: 'next week' })[w - thisWk()] || 'week of ' + bits(w * 7).n + NB + bits(w * 7).m;
+const listed = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+let told = '';
+function drawAsk({ weeks, miss }, J) {
+  const d = S.draft, edit = !!d.editId, b = offered({ ...S.brush, day: 0 }), many = ['', 'this week', 'these two weeks', 'these three weeks', 'these weeks'][Math.min(4, weeks.length)];
+  $('word').className = 'word'; $('side').hidden = true; $('reply').hidden = true; $('msg').textContent = '';
+  $('verdict').innerHTML = edit ? '<strong class="long">Change this shift</strong>Then go on with your weeks'
+    : `<strong class="long">First, the shifts you already have</strong>${S.setup || !J.o.s ? `The answer needs ${many}` : `${fDate(d.day)} shares a fortnight with ${many}`}`;
+  $('body').innerHTML = edit ? `<div class="acts">${J.o.s ? button('save', 'Save change', true) : ''}${button('drop', 'Take it out')}${button('cancel', 'Cancel')}</div>` : '';
+  $('brushT').innerHTML = b.why && S.brush.start && S.brush.end ? `<b class="badtext">${b.why}</b>` : pend.length && !b.s ? '<b>Now put in the times of the days you tapped.</b>' : b.s ? '<b>Tap every day you work these times.</b> Other times? Change them here, then tap on.' : 'Put in the times of a shift once, then tap every day you work them.';
+  chips('bChips', usual(timesKey(S.brush)), 'brush');
+  $('askRows').innerHTML = weeks.map((w, i) => step(w, i, miss, J)).join('')
+    + (pend.length && b.s ? button('put', `Put in ${plural(pend.length, 'day')}`, true) : `<button type="button" class="btn main done" data-act="done" data-k="done" ${miss.length || pend.length ? 'disabled' : ''}>${miss.length ? `Still to do: ${listed(miss.map(weekName))}` : 'That is all, show my answer'}</button>`)
+    + (S.setup && !S.shifts.length ? '<button type="button" class="lone" data-act="example">Show the example again</button>' : '');
+  $('tail').innerHTML = '<p class="fine">A counting aid, not legal advice. <a href="#how">How it counts</a></p>';
+  $('say').textContent = told.replace(/\u00a0/g, ' ');
+}
+function step(w, i, miss, J) {
+  const parts = partsOf(J.o.s && !S.draft.editId ? [...S.shifts, J.o.s] : S.shifts, J.o.s).filter(p => p.by.has(w)), mine = own(w), none = S.none.includes(monIso(w)), br = isBreak(w);
+  const saved = parts.filter(p => !p.offer), h = saved.reduce((t, p) => t + (p.s.placement ? 0 : p.by.get(w)), 0), tail = saved.length > mine.length, lime = parts.some(p => p.offer);
+  const state = miss.includes(w) ? '<b>to do</b>' : `<b class="ok">✓ ${mine.length || (none && tail) ? (h ? fH(h) : 'placement only') : none ? 'no shifts' : 'uni break'}</b>`;
+  return `<section class="step ${w & 1 ? 'odd' : ''}" data-step="${monIso(w)}"><h3>${i + 1}. ${cap(weekName(w))}<span>${/^week/.test(weekName(w)) ? bits(w * 7).y : fDate(w * 7)}</span>${state}</h3>
+<div class="cells">${dayCells(w, parts, 'tap', 'q', askDay)}</div>
+<div class="opts"><button type="button" class="pill" data-none="${w}" data-k="n${w}" aria-pressed="${none}" ${mine.length ? 'disabled' : ''}>${tail ? 'No other shifts' : 'No shifts'}</button><button type="button" class="pill" data-sbrk="${w}" data-k="r${w}" aria-pressed="${br}">Uni break</button>${!mine.length && own(w - 1).length ? `<button type="button" class="pill text" data-same="${w}" data-k="s${w}">Same as the week before</button>` : ''}</div>
+${br && miss.includes(w) ? '<p class="note">Beside a term week, hours in a uni break still count: tap the days you work, or “No shifts”.</p>' : ''}${lime ? '<p class="note">Lime is the offered shift. Leave it out here.</p>' : ''}${askDay !== null && wkOf(askDay) === w ? dayPanel(askDay, w, parts, 'a') : ''}</section>`;
+}
+/* the weeks around the answer: term time or uni break, asked where it matters */
+const offSeason = w => { const m = isoOf(w * 7 + 3).slice(5); return m >= '12-01' || m <= '02-14' || (m >= '06-22' && m <= '07-18'); };
+function termLine(pairs) {
+  const weeks = weeksOf(pairs), n = weeks.filter(isBreak).length;
+  const text = n === weeks.length ? 'Counted as uni break.' : n ? 'Counted as term time, except the weeks ticked as uni break:' : `${S.example ? 'Example counted' : 'Counted'} as term time. Uni break?${weeks.some(offSeason) ? ' Many courses have one then.' : ''}`;
+  return `<div class="term" id="term"><p>${text}</p><div>${weeks.map(w => `<button type="button" class="pill" role="switch" aria-checked="${isBreak(w)}" data-brk="${w}" data-k="t${w}" aria-label="Uni break, week of ${fDate(w * 7)}"><i></i>${cap(weekName(w)).replace(/^Week of./, '')}</button>`).join('')}</div></div>`;
+}
+
+/* one fortnight as a bar: week k, week k+1, the offered hours in lime, what is too much in red; the upright line is 48 h */
+function bar48(k, before, after, max, id) {
+  const a = before(k).hours, b = before(k + 1).hours, t = after(k).withNext, lim = limited(k);
+  let segs = [[tone(k), a], ['o', after(k).hours - a], [tone(k + 1), b], ['o', after(k + 1).hours - b]];
+  if (lim && t > 48) { let room = 48; segs = segs.map(([c, h]) => { const v = Math.min(h, room); room -= v; return [c, v]; }); segs.push(['x', t - 48]); }
+  return `<div class="bar48" aria-hidden="true" style="--m:${lim ? 48 / max * 100 : 100}%">${segs.map(([c, h], i) => h > .001 ? `<i class="${c}" data-s="${id}${k}-${i}" style="width:${(h / max * 100).toFixed(2)}%"></i>` : '').join('')}${lim ? `<u style="left:${48 / max * 100}%"></u>` : ''}</div>`;
+}
+
+function drawAnswer(J) {
+  const { w, base, o, before, after, pairs, bad, clash, fit, past } = J, d = S.draft, edit = !!d.editId, counted = !!o.s && !o.s.placement;
+  const at = bad.length && bad.every(k => k > w) ? w + 1 : w;    // a Sunday night can break only the new week
+  const free = before(at).canTake, then = after(at).canTake, wk = relWk(at), inWk = /^the/.test(wk) ? 'in ' + wk : wk;
+  const that = at > w ? 'in the new week' : 'that week', most = bad.length ? Math.max(...bad.map(k => after(k).withNext)) - 48 : 0;
+  const already = pairs.some(k => isOver(before, k)), notes = [];
+  let word, sub, cls = '', side = '', go = '', tail = '';
+  if (!o.s) {
+    if (bad.length) { word = fH(most) + ' over'; cls = 'no'; sub = `${inWk}, with the shifts you already have`; }
+    else {
+      word = free === null ? 'No limit' : fH(free);
+      sub = free === null ? `${inWk}: it is uni break, and so are the weeks around it` : past ? `was still free ${inWk}` : free ? `is what you can still take ${inWk}` : `left ${inWk}. Say no to more hours`;
+    }
+    notes.push(`<p class="note pt">${o.why || 'Offered a shift? Put in day, start and finish.'}</p>`);
+  } else {
+    const yes = !bad.length || o.s.placement;
+    cls = yes ? 'yes' : 'no';
+    word = past ? (yes ? 'Fits' : 'Over') : yes ? 'Yes' : 'No';
+    sub = o.s.placement ? 'Required placement is not counted' : yes ? `This ${fH(o.len)} shift fits` : `${fH(most)} over the 48${NB}h limit`;
+    side = o.s.placement ? (then === null ? '<b>No limit</b>that week' : `<b>${fH(then)}</b>free that week, placement not counted`)
+      : yes ? (then === null ? '<b>No limit</b>that week' : `<b>${fH(then)}</b>still free that week with this shift`)
+      : `<b>${fH(free || 0)}</b>free ${that} ${free ? 'without this shift' : 'even without this shift'}`;
+    if (!yes && !already && bad.length < pairs.length) {
+      notes.push('<p class="note pt"><b>Easy to miss:</b> one is fine, but both count.</p>');
+    }
+    if (clash) notes.push(`<p class="note"><b class="badtext">Overlaps</b> your shift on ${fDate(dayOf(clash.start))}, ${spanOf(clash)}.</p>`);
+    if (o.s.end.slice(0, 10) !== o.s.start.slice(0, 10)) notes.push(`<p class="note">Finishes ${fDate(dayOf(o.s.end))}.${pairs.length > 2 ? ' The part after midnight counts for the new week.' : ''}</p>`);
+    const real = (new Date(o.s.end) - new Date(o.s.start)) / 6e4, clock = (Date.parse(o.s.end + 'Z') - Date.parse(o.s.start + 'Z')) / 6e4;
+    if (real !== clock) notes.push(`<p class="note"><b>The clocks change during this shift.</b> You really work ${fH(Math.abs(real - clock) / 60)} ${real > clock ? 'more' : 'less'} than counted here.${real > clock ? ' Put the finish that much later to count it.' : ''}</p>`);
+    if (!yes && !already && !fit) notes.push('<p class="note">A shorter shift from this start does not fit either.</p>');
+    if (!yes && fit) go = `<button type="button" class="btn main fit" data-act="fit" data-k="go">It fits if you finish by ${fTime(fit.end.slice(11))}. <span>Try it</span></button>`;
+  }
+  if (already) notes.unshift(`<p class="note"><b class="badtext">Your own shifts are already over 48${NB}h${counted ? ', without this one' : ''}.</b> ${HELP}</p>`);
+  if (edit) go += `<div class="acts">${o.s ? button('save', 'Save change', !fit) : ''}${button('drop', 'Take it out')}${button('cancel', 'Cancel')}</div>`;
+  else if (o.s && cls === 'no' && !past) tail = `<div class="acts">${button('add', 'Add it anyway')}${button('skip', 'Remove this offer')}</div>`;
+  else if (o.s) go = `<div class="acts">${button('add', 'Add to my shifts', true)}${button('skip', 'Remove this offer')}</div>`;
+
+  $('word').className = 'word ' + cls;
+  $('verdict').innerHTML = `<strong class="${word.length > 6 ? 'mid' : ''}">${word}${S.example ? '<em>Example</em>' : ''}</strong>${sub}`;
+  $('side').innerHTML = side; $('side').hidden = !side;
+  const lime = h => h > .001 ? ` + <mark><span class="sr">this shift </span>${fNum(h)}</mark>` : '', max = Math.max(48, ...pairs.filter(limited).map(k => after(k).withNext));
+  const sums = pairs.map(k => {
+    const a = before(k).hours, b = before(k + 1).hours, t = after(k).withNext, lim = limited(k), over = lim && t > 48;
+    const name = k === w - 1 ? 'With the week before' : k === w ? 'With the week after' : 'The new week and the next';
+    const res = !lim ? 'no limit' : over ? fH(t - 48) + ' over' : t === 48 ? 'exactly full, OK' : fH(48 - t) + ' under';
+    return `<div class="sum ${over ? 'bad' : ''}" data-sum="${monIso(k)}"><span>${name}</span><span class="eq">${fNum(a)}${lime(after(k).hours - a)} + ${fNum(b)}${lime(after(k + 1).hours - b)} = <b>${fH(t)}</b></span></div>${lim ? bar48(k, before, after, max, 'p') : '<span class="res" style="text-align:left;font-weight:400">Both weeks are uni break</span>'}<span class="res ${over ? 'badtext' : ''}" data-res="${monIso(k)}">${res}</span>`;
+  }).join('');
+  if (pairs.some(k => limited(k) && (isBreak(k) || isBreak(k + 1)))) notes.push('<p class="note">One week is term, one is uni break. We found no official rule on how to count that, so this page is strict and counts both.</p>');
+  $('body').innerHTML = `<div class="sums">${sums}</div>` + notes.join('') + termLine(pairs) + go;
+  $('tail').innerHTML = tail + '<p class="fine">A counting aid, not legal advice. <a href="#how">How it counts</a></p>';
+  const speak = `${S.example ? 'Example: ' : ''}${word}. ${sub}.`.replace(/\u00a0/g, ' ');
+  if ($('say').textContent !== speak) $('say').textContent = speak;
+
+  /* the message */
+  const left = then === null ? null : bad.length ? free : then, when = /^the/.test(wk) ? `in the week ${fRange(at * 7, at * 7 + 6)}` : `${wk} (${fRange(at * 7, at * 7 + 6)})`;
+  const why = ' My student visa allows 48 hours a fortnight, and each week counts with the one before and the one after.';
+  const more = (h, aft) => h === null ? `I have no hour limit ${when}.` : h > 0 ? `${aft ? 'After that I' : 'I'} can take up to ${fHours(h, ' more')} ${when}.` : `I can’t take any ${aft ? 'other' : 'more'} hours ${when}.`;
+  let m = '';
+  if (past) m = '';
+  else if (!o.s) m = `Hi, ${more(free)}${free === null || free > 0 ? '' : why}`;
+  else {
+    const what = `the shift on ${fDate(d.day)}, ${fSpan(d.start, d.end)}`;
+    if (o.s.placement) m = `Hi, I have a course placement on ${fDate(d.day)}, ${fSpan(d.start, d.end)}. ${more(left)}`;
+    else if (!bad.length) m = `Hi, yes, I can take ${what}. ${more(left, true)}`;
+    else if (fit) m = `Hi, thanks for asking. I can’t take all of ${what}. I could work ${fSpan(d.start, fit.end.slice(11))}. That is ${fHours(fit.len)}${fit.unpaid ? ` after a ${fit.unpaid}-minute unpaid break` : ''}${pairs.length > 2 ? '.' : free - fit.len < .09 ? `, all I can still take ${when}.` : `. In all I can take up to ${fHours(free, ' more')} ${when}.`}${why}`;
+    else m = `Hi, thanks for asking. I can’t take ${what}. ${more(free)}${why}`;
+  }
+  if (kept && !o.s && kept.at === JSON.stringify(S)) m = kept.text;      // the yes just given can still be copied after "Add"
+  $('reply').hidden = !m;
+  $('msg').textContent = m.replace(/\u00a0/g, ' ');
+}
+
+function drawWeeks(J) {
+  const { w, o, base, past } = J, all = o.s ? [...base, o.s] : base, now = thisWk(), counted = !!o.s && !o.s.placement;
+  const wks = all.flatMap(s => [wkOf(dayOf(s.start)), wkOf(dayOf(s.end) - (s.end.slice(11, 16) === '00:00' ? 1 : 0))]).concat(S.breaks.map(b => wkOf(dayOf(b))));
+  const first = Math.min(...wks, now - 1, w - 1), last = Math.max(...wks, now + 1, w + 1);
+  const cutLo = Math.min(now, w) - 1, lo = Math.max(first, cutLo - earlier), hi0 = Math.min(last, Math.max(now, w) + 5), hi = hi0 + extra;
+  const get = look(all, Math.min(first, lo) - 2, Math.max(last, hi) + 2), was = look(base, Math.min(first, lo) - 2, Math.max(last, hi) + 2);
+  const tag = S.draft.editId ? 'this change' : 'the offered shift';
+  $('incl').innerHTML = counted ? `<b>All hours here include <mark>${tag}</mark></b>` : '';
+
+  const own = []; for (let k = first - 1; k <= last; k++) if (isOver(was, k)) own.push(k);
+  const here = own.some(k => J.pairs.includes(k));
+  $('warn').hidden = !own.length;
+  $('warn').textContent = own.length ? `Over the limit${counted ? ' even without ' + tag : ''}: ${own.slice(0, 3).map(k => fRange(k * 7, k * 7 + 13)).join('; ')}${own.length > 3 ? ` and ${own.length - 3} more` : ''}. ${here ? '' : HELP}` : '';
+
+  const hid = (a, b) => { let n = 0; for (let k = a; k <= b; k++) if (isOver(get, k)) n++; return n ? ` (${n} over the limit)` : ''; };
+  const back = Math.min(4, lo - first), on = Math.min(4, last - hi);
+  $('earlier').innerHTML = (back > 0 ? button('earlier', `Show ${plural(back, 'earlier week')}${hid(first - 1, lo - 2)}`, 0, 'earlier') : '') + (earlier ? button('hide', 'Hide earlier weeks') : '');
+  $('later').innerHTML = button('later', on > 0 ? `Show ${plural(on, 'later week')}${hid(hi + 1, last)}` : 'Show one more week', 0, 'later');
+
+  const parts = partsOf(all, o.s);
+  let max = 48; for (let k = lo - 1; k <= hi; k++) if (limited(k)) max = Math.max(max, get(k).withNext);
+  let html = plate(lo - 1, get, was, max);
+  for (let k = lo; k <= hi; k++) html += weekCard(k, get, was, parts, now, counted) + plate(k, get, was, max);
+  $('weeks').innerHTML = html;
+}
+
+const net = s => (Date.parse(s.end + 'Z') - Date.parse(s.start + 'Z')) / 36e5 - s.unpaid / 60;
+const partsOf = (all, offer) => all.map(s => ({ s, offer: s === offer, by: new Map(countWeeks([s], []).map(r => [wkOf(dayOf(r.monday)), r.hours])) })).sort((a, b) => a.s.start < b.s.start ? -1 : 1);
+const spot = (p, k) => wkOf(dayOf(p.s.start)) === k ? dayOf(p.s.start) : k * 7;      // the part after midnight on Sunday stands on the Monday
+function dayCells(k, mine, act, key, openAt) {
+  const worth = p => p.s.placement ? net(p.s) : p.by.get(k);
+  return DAYS.map((n, i) => {
+    const day = k * 7 + i, its = mine.filter(p => spot(p, k) === day), work = its.filter(p => !p.s.placement), show = work.length ? work : its;
+    const f = show.length ? fNum(show.reduce((t, p) => t + worth(p), 0)) : '', wait = act === 'tap' && pend.includes(day);
+    const cls = [work.some(p => !p.offer) ? 'work' : '', work.some(p => p.offer) ? 'offer' : '', its.length && !work.length ? 'plc' : '', wait ? 'pend' : ''].join(' ');
+    const say = wait ? 'waiting for its times' : !its.length ? 'no shift' : (work.length ? `${fH(work.reduce((t, p) => t + worth(p), 0))}${work.some(p => p.offer) ? ' with the offered shift' : ''}` : 'placement, not counted');
+    return `<button type="button" class="${cls}" data-${act}="${day}" data-k="${key}${day}" ${act === 'tap' ? `aria-pressed="${its.some(p => !p.offer) || wait}"` : `aria-expanded="${openAt === day}"`} ${day === today() ? 'aria-current="date"' : ''} aria-label="${fDate(day)}: ${say}">${n[0]} ${bits(day).n}<b class="${f.length > 4 ? 's' : ''}">${wait ? '?' : f}</b></button>`;
+  }).join('');
+}
+function dayPanel(day, k, mine, key) {
+  const its = mine.filter(p => spot(p, k) === day), saved = its.filter(p => !p.offer), b = key === 'a' && offered({ ...S.brush, day });
+  return `<div class="panel" data-panel="${day}"><p><b>${fDate(day)}</b>${its.length ? '' : ': no shift'}</p>${its.length ? `<ul>${its.map(p => {
+      const split = p.by.size > 1, sun = wkOf(dayOf(p.s.start)) < k;
+      const more = [p.s.placement ? 'placement, not counted' : split ? `${fH(p.by.get(k))} counts in this week, the rest in the ${sun ? 'week before' : 'week after'}` : fH(net(p.s)), p.s.unpaid ? `${p.s.unpaid} min unpaid break` : ''].filter(Boolean).join(', ');
+      return `<li><span>${spanOf(p.s)}${sun ? ', from Sunday' : ''}<small>${p.offer ? (S.draft.editId ? 'As changed above: ' : 'Offered, not added yet: ') : ''}${more}</small></span>${p.offer ? '' : `<button type="button" class="btn" data-edit="${p.s.id}" data-k="${key}e${p.s.id}" aria-label="Change ${shiftName(p.s)}">Change</button><button type="button" class="btn" data-out="${p.s.id}" data-k="${key}x${p.s.id}" aria-label="Take out ${shiftName(p.s)}">Take out</button>`}</li>`; }).join('')}</ul>` : ''}
+      ${key === 'a' ? (b.s ? `<div><button type="button" class="btn" data-too="${day}" data-k="too">Add ${fSpan(S.brush.start, S.brush.end)} too</button></div>` : '')
+        : S.draft.editId ? '' : `<div><button type="button" class="btn" data-try="${day}" data-k="try">${saved.length ? 'Try another shift on this day' : 'Try a shift on this day'}</button></div>`}</div>`;
+}
+function weekCard(k, get, was, parts, now, counted) {
+  const r = get(k), br = isBreak(k), mine = parts.filter(p => p.by.has(k)), over = [k - 1, k].filter(x => isOver(get, x)).length, miss = missing([k - 1, k]);
+  const plc = mine.filter(p => p.s.placement).reduce((t, p) => t + (spot(p, k) === dayOf(p.s.start) ? net(p.s) : 0), 0);
+  const touched = r.canTake !== was(k).canTake || r.hours !== was(k).hours || over !== [k - 1, k].filter(x => isOver(was, x)).length;
+  const rel = { '-1': 'last week', 0: 'this week', 1: 'next week' }[k - now];
+  const state = k < now ? '' : over ? `, <span class="badtext">${over > 1 ? 'both its fortnights are' : 'its fortnight is'} over 48${NB}h</span>` : miss.length ? '' : r.canTake === null ? ', no limit' : r.canTake ? `, ${fH(r.canTake)} free` : ', full';
+  return `<article class="wk ${k & 1 ? 'odd' : ''} ${br ? 'brk' : ''}" data-week="${monIso(k)}"><header>
+<h3>${fDate(k * 7)}${rel ? ` <em>${rel}</em>` : ''}</h3>
+<button type="button" class="switch" role="switch" aria-checked="${br}" data-brk="${k}" data-k="b${k}" aria-label="Uni break, week of ${fDate(k * 7)}">Uni break<span class="sw"></span></button>
+<p class="h">${miss.includes(k) && !r.hours ? '<b>Not filled in yet</b>' : `<b>${fH(r.hours)}</b>${!state && k >= now && miss.length ? `, ${listed(miss.map(weekName))} not filled in yet` : ''}`}${state}${state && counted && r.canTake !== null ? (touched ? ` <mark>${S.draft.editId ? 'with change' : 'with offer'}</mark>` : ` with or without ${S.draft.editId ? 'the change' : 'the offer'}`) : ''}${plc ? `<br>and ${fH(plc)} placement, not counted` : ''}</p></header>
+<div class="cells">${dayCells(k, mine, 'cell', 'c', openDay)}</div>${openDay !== null && wkOf(openDay) === k ? dayPanel(openDay, k, mine, '') : ''}</article>`;
+}
+
+function plate(k, get, was, max) {
+  const t = get(k).withNext, lim = limited(k), over = lim && t > 48;
+  const sum = lim && !over && missing([k]).length ? `<b>${fNum(t)}</b>${NB}h so far` : !lim ? `<b>${fNum(t)}</b> h, no limit` : `<b>${fNum(t)}</b> of 48${NB}h${over ? `: ${fH(t - 48)} over` : t === 48 ? ', OK' : ''}`;
+  return `<div class="plate ${over ? 'over' : ''} ${lim ? '' : 'free'}" data-fortnight="${monIso(k)}"><p><span><span class="sr">Fortnight </span>${fRange(k * 7, k * 7 + 13, false)}</span><span>${sum}</span></p>${lim ? bar48(k, was, get, max, 'w') : ''}${!lim ? '<small>Both weeks are uni break.</small>' : isBreak(k) || isBreak(k + 1) ? '<small>Term and uni break mixed: all hours count.</small>' : ''}</div>`;
+}
+
+/* ---- doing ---- */
+function fillForm() { const d = S.draft; $('fStart').value = d.start; $('fEnd').value = d.end; $('fBreak').value = d.unpaid; $('fPlace').checked = d.placement;
+  const b = S.brush; $('bStart').value = b.start; $('bEnd').value = b.end; $('bBreak').value = b.unpaid; $('bPlace').checked = b.placement; }
+function setBrush(p) { Object.assign(S.brush, p); persist(); render(); }
+function putIn(days) {                                      // the same times on every day tapped
+  const add = days.map(x => shiftOn(x, S.brush)); pend = []; askDay = null;
+  commit(`Added ${listed(add.map(shiftName))}.`, () => S.shifts.push(...add.map(s => ({ id: newId(), ...s }))), true);
+}
+function tap(day) {
+  const b = offered({ ...S.brush, day }).s, its = S.shifts.filter(s => dayOf(s.start) === day), same = b && its.find(s => timesKey(s) === timesKey(b) && s.placement === b.placement);
+  if (same) { askDay = null; commit(`Took out ${shiftName(same)}.`, () => { S.shifts = S.shifts.filter(s => s !== same); }, true); }
+  else if (its.length) { askDay = askDay === day ? null : day; render(); }
+  else if (b) putIn([...pend.filter(x => x !== day), day]);
+  else { pend = pend.includes(day) ? pend.filter(x => x !== day) : [...pend, day]; render(); }
+}
+function setDraft(p) { Object.assign(S.draft, p); persist(); render(); }
+function setDay(day) { setDraft({ day: Math.max(today() - 730, Math.min(today() + 730, day)) }); }
+function endEdit(day) { S.draft = S.stash || blank(day); S.stash = null; fillForm(); }
+function toVerdict() { $('verdict').focus({ preventScroll: true }); }
+function toForm(focus) {
+  scrollTo({ top: Math.max(0, $('form').getBoundingClientRect().top + scrollY - 10), behavior: calm() ? 'auto' : 'smooth' });
+  focus.focus({ preventScroll: true });
+}
+const shiftName = s => `${fDate(dayOf(s.start))}, ${spanOf(s)}`;
+
+function startEdit(id) {
+  const s = S.shifts.find(x => x.id === id); if (!s) return;
+  if (!S.draft.editId) S.stash = S.draft.start || S.draft.end ? S.draft : null;
+  S.draft = { ...blank(dayOf(s.start)), start: s.start.slice(11), end: s.end.slice(11), unpaid: s.unpaid, placement: s.placement, editId: id, mine: true };
+  openDay = askDay = null; fillForm(); persist(); render(); toForm($('editing'));
+}
+function takeOut(id) {
+  const s = S.shifts.find(x => x.id === id); if (!s) return;
+  commit(`Took out ${shiftName(s)}.`, () => { S.shifts = S.shifts.filter(x => x.id !== id); if (S.draft.editId === id) endEdit(S.draft.day); });
+}
+const acts = {
+  add() { const { o, bad, past } = judge(), s = o.s, text = $('msg').textContent; if (!s) return;
+    commit(`Added ${shiftName(s)}.`, () => { S.shifts.push({ id: newId(), ...s }); S.draft = blank(S.draft.day); fillForm(); });
+    if (!past && (!bad.length || s.placement)) { kept = { text, at: JSON.stringify(S) }; render(); }
+    toVerdict(); },
+  skip() { commit('Offer removed.', () => { S.draft = blank(S.draft.day); fillForm(); }); toVerdict(); },
+  save() { const { s } = offered(), id = S.draft.editId; if (!s) return;
+    commit(`Changed to ${shiftName(s)}.`, () => { S.shifts = S.shifts.map(x => x.id === id ? { id, ...s } : x); endEdit(S.draft.day); }); toVerdict(); },
+  drop() { takeOut(S.draft.editId); toVerdict(); },
+  cancel() { endEdit(S.draft.day); persist(); render(); toVerdict(); },
+  fit() { const { fit } = judge(); if (fit) { setDraft({ end: fit.end.slice(11) }); fillForm(); toVerdict(); } },
+  earlier() { earlier += 4; render(); },
+  hide() { earlier = 0; render(); },
+  later() { extra += Math.max(1, Math.min(4, +(/\d+/.exec($('later').textContent) || [1])[0])); render(); },
+  put() { putIn(pend); },
+  done() { const A = asking(judge()); if (!A || A.miss.length || pend.length) return;
+    commit('Your weeks are filled in.', () => { if (S.setup && !S.draft.start && !S.draft.end) S.draft = blank(today()); S.setup = false; S.ask = S.ask.filter(m => !A.weeks.includes(wkOf(dayOf(m)))); }, true);
+    scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toVerdict(); },
+  example() { commit('This is the example.', () => { S = example(); fillForm(); }); }
+};
+function clearAll(text) {
+  commit(text, () => { const keep = S.example && S.draft.mine && !S.draft.editId; S = { shifts: [], breaks: [], none: [], ask: [], setup: true, brush: { ...noTimes }, example: false, stash: null, draft: keep ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; extra = earlier = 0; fillForm(); });
+  scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toVerdict();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.act) acts[d.act]();
+  else if (d.day) setDay(+d.day);
+  else if (d.pat) { const [start, end, u] = d.pat.split('|'); setDraft({ start, end, unpaid: +u, mine: true }); fillForm(); toVerdict(); }
+  else if (d.cell) { openDay = openDay === +d.cell ? null : +d.cell; render(); }
+  else if (d.brush) { const [start, end, u] = d.brush.split('|'); setBrush({ start, end, unpaid: +u, placement: false }); fillForm(); }
+  else if (d.tap) tap(+d.tap);
+  else if (d.too) putIn([+d.too]);
+  else if (d.none) { const m = monIso(+d.none), on = S.none.includes(m); commit(on ? 'Open again.' : 'No shifts.', () => { S.none = on ? S.none.filter(x => x !== m) : [...S.none, m].sort(); }, true); }
+  else if (d.same) { const add = own(+d.same - 1).map(s => ({ ...s, id: newId(), start: isoOf(dayOf(s.start) + 7) + s.start.slice(10), end: isoOf(dayOf(s.end) + 7) + s.end.slice(10) })); commit(`Copied ${plural(add.length, 'shift')}.`, () => S.shifts.push(...add), true); }
+  else if (d.edit) startEdit(d.edit);
+  else if (d.out) { const c = b.dataset.k[0] === 'a' ? `[data-tap="${askDay}"]` : `[data-cell="${openDay}"]`; askDay = null; takeOut(d.out); const e2 = document.querySelector(c); if (e2) e2.focus({ preventScroll: true }); }
+  else if (d.try) { openDay = null; setDay(+d.try); toForm($('fStart')); }
+  else if (d.brk || d.sbrk) { const w = +(d.brk || d.sbrk), m = monIso(w), on = S.breaks.includes(m);
+    commit(`Week of ${fDate(w * 7)} is now ${on ? 'term time' : 'uni break'}.`, () => { S.breaks = on ? S.breaks.filter(x => x !== m) : [...S.breaks, m].sort(); }, !!d.sbrk); }
+});
+$('form').addEventListener('submit', e => e.preventDefault());
+$('prevW').onclick = () => setDay(S.draft.day - 7);
+$('nextW').onclick = () => setDay(S.draft.day + 7);
+$('fDate').onclick = e => { try { e.target.showPicker(); } catch (x) {} };
+$('fDate').onchange = e => { if (/^20\d\d-/.test(e.target.value)) setDay(dayOf(e.target.value)); };
+$('fStart').oninput = e => setDraft({ start: e.target.value.slice(0, 5), mine: true });
+$('fEnd').oninput = e => setDraft({ end: e.target.value.slice(0, 5), mine: true });
+$('fBreak').oninput = e => setDraft({ unpaid: e.target.value === '' ? '' : Math.max(0, Math.round(+e.target.value) || 0) });
+$('fPlace').onchange = e => setDraft({ placement: e.target.checked });
+$('bStart').oninput = e => setBrush({ start: e.target.value.slice(0, 5) });
+$('bEnd').oninput = e => setBrush({ end: e.target.value.slice(0, 5) });
+$('bBreak').oninput = e => setBrush({ unpaid: e.target.value === '' ? '' : Math.max(0, Math.round(+e.target.value) || 0) });
+$('bPlace').onchange = e => setBrush({ placement: e.target.checked });
+$('undo').onclick = undo; $('toastU').onclick = () => { undo(); toVerdict(); };
+$('clearEx').onclick = () => clearAll('Example removed. Now your own shifts.');
+$('wipe').onclick = () => clearAll('Everything deleted.');
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(time|number|date)$/.test(e.target.type || '')) { e.preventDefault(); undo(); }
+  if (e.key === 'Escape') { if (askDay !== null) { askDay = null; render(); } else if (openDay !== null) { const c = openDay; openDay = null; render(); const b = document.querySelector(`[data-cell="${c}"]`); if (b) b.focus({ preventScroll: true }); } else if (S.draft.editId) acts.cancel(); }
+});
+/* Send opens the phone's own share menu (messages, mail, any chat) with the words written; without one it copies and opens the messages app.
+   The student picks the person and presses send there, never this page. */
+const shares = !!navigator.share; $('send').hidden = !shares && !matchMedia('(pointer: coarse)').matches;
+$('send').onclick = async () => {
+  const text = $('msg').textContent;
+  if (shares) { try { await navigator.share({ text }); } catch (e) { if (e.name !== 'AbortError') copyText(); } }
+  else { await copyText(); location.href = 'sms:?&body=' + encodeURIComponent(text); }
+};
+$('copy').onclick = () => copyText();
+async function copyText() {
+  const t = $('msg').textContent; let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+  if (!ok) { const r = document.createRange(); r.selectNodeContents($('msg')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { ok = document.execCommand('copy'); } catch (e) {} if (ok) s.removeAllRanges(); }
+  toast(ok ? 'Message copied.' : 'Could not copy. The text is selected: copy it by hand.', false);
+}
+function give(text, name) {
+  const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000);
+  toast('Saving the file. Look in your downloads.', false);
+}
+$('save').onclick = () => give(JSON.stringify({ app: APP, version: 1, example: S.example, shifts: S.shifts.map(({ id, ...s }) => s), breaks: S.breaks, none: S.none }, null, 1), `my-shifts-${nowIso()}.json`);
+$('rescue').onclick = () => give(aside() || '', `unreadable-shifts-${nowIso()}.json`);
+$('load').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let o = null, c = null; try { if (f.size < 4e6) o = JSON.parse(await f.text()); c = clean(o); } catch (x) {}
+  if (!c || c.lost || o.app !== APP || o.version !== 1) return toast('That is not a whole file saved by this page. Nothing was changed.', false);
+  if (!c.shifts.length && !c.breaks.length) return toast('There are no shifts in that file. Nothing was changed.', false);
+  commit(`Brought back ${plural(c.shifts.length, 'shift')}.`, () => {
+    S = { shifts: c.shifts, breaks: c.breaks, none: c.none, ask: [], setup: false, brush: { ...noTimes }, example: o.example === true, exWk: example().exWk, stash: null, draft: S.draft.mine && !S.draft.editId ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; fillForm(); });
+};
+window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { const r = restore(); if (r) { S = r; history = []; fillForm(); render(); } } });
+let seen = nowIso();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && seen !== nowIso()) { seen = nowIso(); render(); } });
+
+const had = aside();
+S = restore() || example();
+$('fDate').min = isoOf(today() - 730); $('fDate').max = isoOf(today() + 730);
+try { localStorage.setItem(KEY + '-try', '1'); localStorage.removeItem(KEY + '-try'); } catch (e) { stored = false; }
+fillForm(); render();                                       // opening the page writes nothing: only a change by the student does
+if (!had && aside()) { persist(); render(); toast('Some of the data saved here could not be read. It was set aside: see Keep your shifts.', false); }
+})();
+</script>
+</body>
+</html>

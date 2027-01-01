@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Who owes what? A fair split for share house bills</title>
+<meta name="description" content="Split a power, water or gas bill in a share house when somebody moved in, moved out or was away. Right to the cent, with the reason for each amount. Nothing leaves your device.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d5cdf3" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#150e26" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 1 15h30z' fill='%23b93f22'/%3E%3Cpath d='M4 15h24v14H4z' fill='%232d1d47'/%3E%3Cpath d='M9 19h6v6H9zM17 19h6v6h-6z' fill='%23ffd04d'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --sky:#d5cdf3; --ink:#2d1d47; --soft:#5b4b78; --paper:#fff; --tint:#f1edfc; --tint2:#e4ddf8; --line:#8d7fac; --hair:#d9d1ee;
+  --btn:#2d1d47; --btnink:#fff; --btnover:#46306d; --ring:#b93f22; --bad:#a32c12; --note:#ffe9b0;
+  --night:#2d1d47; --night2:#3d2b5c; --dark:#1f1234; --dim:#6a5a8c; --lamp:#ffd04d; --onnight:#fff; --onsoft:#d9cff0;
+  --chim:#2d1d47; --shadow:0 14px 26px -16px #2d1d4799; --off:#75688f;
+  --face:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --sky:#150e26; --ink:#f5f0ff; --soft:#c3b7df; --paper:#2a1e44; --tint:#38295a; --tint2:#46356d; --line:#8f80b5; --hair:#48396a;
+  --btn:#ffd04d; --btnink:#2d1d47; --btnover:#ffdf85; --ring:#ffd04d; --bad:#ffa48c; --note:#4d3a14;
+  --night:#33234f; --night2:#402e62; --dark:#170e29; --dim:#75659a;
+  --chim:#5d4d85; --shadow:none; --off:#9184ae;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding:14px}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 16px/1.45 var(--face);overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nb{white-space:nowrap}
+:focus{outline:0}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.page{max-width:1160px;margin:0 auto;padding:12px 14px 36px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);reading-flow:grid-order}
+.right{display:contents}
+.head,.main{order:1}.housewrap{order:2}.why{order:3}.payers{order:4}.nav{order:5}.fine{order:6}
+.head{margin-bottom:-8px}
+h1{font-size:33px;line-height:1.08;font-weight:800;letter-spacing:-.025em}
+h2{font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.rule{margin-top:4px;font-size:15px;line-height:1.35;text-wrap:pretty;max-width:60ch}
+
+/* whose bill this is, and the way to your own */
+.bar{display:flex;align-items:center;gap:4px 12px;margin:0 0 10px;min-height:48px}
+.bar p{flex:1 1 0;min-width:0;font-size:14px;line-height:1.3}
+.bar button{flex:none}
+.bar.ex{background:var(--note);border-radius:12px;padding:6px 6px 6px 12px}
+.bar.ex p b{display:block;font-size:16px}
+.link{background:none;border:0;padding:10px 2px;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+
+.btn{border:0;border-radius:10px;min-height:48px;padding:11px 16px;font-weight:700;background:var(--btn);color:var(--btnink);text-align:center}
+
+.btn.pale,.chip{background:var(--tint);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:9px;min-height:44px;padding:8px 13px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);box-shadow:none}
+.bar .chip{background:var(--paper)}
+.bar.ex .chip{background:var(--btn);color:var(--btnink);box-shadow:none}
+
+/* three steps to your own answer */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.steps button{display:flex;align-items:center;gap:7px;width:100%;min-height:48px;padding:5px 2px 5px 0;border:0;border-top:5px solid var(--line);background:none;text-align:left;font-size:15px;line-height:1.15;color:var(--soft)}
+.steps b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--ink);font-size:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.steps [aria-current]{border-color:var(--ring);color:var(--ink);font-weight:700}
+.steps [aria-current] b{background:var(--btn);color:var(--btnink);box-shadow:none}
+
+.nav{display:flex;gap:10px}.nav .btn:last-child{flex:1}
+
+/* the bill, with its tear-off slip */
+.paper,.sheet,.payers{background:var(--paper);border-radius:5px;box-shadow:var(--shadow)}
+.stub{padding:10px 16px 0}
+.stubtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.stubtop h2{font-size:17px}
+.stubtop .num{font-size:20px;font-weight:800}
+.stubfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;line-height:1.35;color:var(--soft)}
+.stubfoot p{min-width:0}
+#billfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}#billfoot #billdates{grid-column:1/-1}#billsub{align-self:start}#billfoot .link{margin-top:-11px}
+.stubfoot .link{color:var(--ink);font-size:15px;flex:none}
+.stubfoot b{color:var(--ink)}
+#payfoot{border-top:1px solid var(--hair)}
+#billedit{padding-bottom:16px}
+.perf{height:14px;position:relative;overflow:hidden}
+.perf::before{content:"";position:absolute;left:14px;right:14px;top:6px;border-top:2px dashed var(--line)}
+.perf::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 0 50%,var(--sky) 6.5px,#0000 7px),radial-gradient(circle at 100% 50%,var(--sky) 6.5px,#0000 7px)}
+.slip{padding:4px 16px 4px}
+.slip h2{font-size:15px;font-weight:700;color:var(--soft);letter-spacing:0}
+.pay{margin:0 0 5px}
+.pay li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:21px;line-height:1.3;padding:2px 0;font-weight:500}
+.pay b,.pay .num{font-weight:800}
+.pay span:first-child{min-width:0;overflow-wrap:anywhere}
+.settled{font-size:21px;font-weight:800;line-height:1.25;margin:4px 0 8px}
+.open{background:var(--note);border-radius:6px;padding:9px 12px;margin:4px 0 10px;font-size:15px}
+.open strong{display:block;font-size:17px;line-height:1.3}
+.open .pay{margin:4px 0 0}.open .pay li{font-size:17px}
+.sum{font-size:14px;line-height:1.4;margin-bottom:8px;color:var(--soft)}
+.sum .num{font-weight:700;color:var(--ink)}
+.reason{font-size:15px;line-height:1.4;margin-bottom:12px;padding-left:11px;border-left:4px solid var(--lamp);text-wrap:pretty}
+.go{display:flex;gap:8px}.go .btn{flex:1 1 auto}
+.after{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}
+.after .link{font-size:15px}
+.msg{white-space:pre-wrap;background:var(--tint);border-radius:4px 14px 14px 14px;padding:12px 14px;font-size:15px;margin:2px 0 14px;user-select:text;-webkit-user-select:text}
+.needs li{border-top:1px solid var(--hair)}.needs li:first-child{border:0}
+.needs button{display:flex;width:100%;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;padding:12px 0;min-height:48px;font-weight:700}
+.needs button::after{content:"";flex:none;width:9px;height:9px;margin:6px 4px 0 0;border:solid var(--ring);border-width:3px 3px 0 0;transform:rotate(45deg)}
+
+.nores{font-size:17px;font-weight:700;margin:2px 0 4px}
+
+/* fields */
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding-top:10px;align-items:start}
+.full{grid-column:1/-1}
+.lab{display:block;font-size:14px;line-height:1.3;font-weight:700;margin-bottom:4px}
+.hint{font-size:14px;line-height:1.35;color:var(--soft)}
+.err{font-size:14px;line-height:1.35;font-weight:700;color:var(--bad)}
+.in,.date{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);padding:8px 11px;font-size:16px;text-align:left}
+.in::placeholder{color:var(--soft);opacity:1}
+.date{font-size:14.5px;letter-spacing:-.01em;font-weight:600;padding:8px 7px 8px 8px;line-height:1.2}
+
+.date.empty{font-weight:400;color:var(--soft)}
+.in[aria-invalid=true],.date[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.money{position:relative}.money .in{padding-left:26px;font-variant-numeric:tabular-nums}
+.money::before{content:"$";position:absolute;left:12px;top:0;line-height:48px;color:var(--soft);z-index:1}
+
+/* the house: a floor for each person, a lit window for each day at home */
+.house{color:var(--onnight);width:100%}
+.roof{position:relative;height:78px;display:flex;align-items:flex-end;justify-content:center;text-align:center;padding-bottom:11px;margin:0 -4px}
+.roof svg{position:absolute;inset:0;width:100%;height:100%}
+.roof h2{position:relative;font-size:20px;color:#fff}
+.body{background:var(--night);margin:0 8px;padding:8px 0 0;border-radius:0 0 4px 4px}
+.house :focus-visible{outline-color:var(--lamp)}
+.axis{display:flex;justify-content:space-between;padding:0 14px 2px;font-size:13px;color:var(--onsoft)}
+.floor{border-top:4px solid var(--dark)}
+.floor:first-child{border-top:0}
+.fh{padding:7px 14px 2px;cursor:pointer}
+
+.floor.on .fh{background:var(--night2)}
+.l1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:18px;font-weight:800;line-height:1.3}
+.l1 .nm{min-width:0;overflow-wrap:anywhere}
+.strip{display:block;position:relative;height:26px;margin:4px 0 0;background:var(--dark);border-radius:3px;overflow:hidden}
+.strip i{position:absolute;top:0;bottom:0;font-style:normal}
+.strip .lit{background:var(--lamp)}
+.strip .off{background:var(--dim)}
+.strip .mull{inset:0;width:auto}
+.strip em{position:absolute;top:50%;transform:translate(-50%,-50%);font:700 13px/19px var(--face);padding:0 5px;border-radius:3px;white-space:nowrap}
+.strip .toff{background:var(--dim);color:#fff}
+.strip .tno{background:var(--dark);color:var(--onsoft)}
+.l2{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;font-size:14px;line-height:1.3;color:var(--onsoft)}
+.l2 span{flex:1;min-width:0}
+.l2 .link{flex:none;min-width:44px;font-weight:600;color:#fff;text-decoration-thickness:1px}
+.edit{background:var(--paper);color:var(--ink);margin:0 8px 10px;border-radius:5px;padding:4px 12px 8px}
+.edit :focus-visible,.ground :focus-visible{outline-color:var(--ring)}
+.step{display:flex;gap:6px}.step .in{text-align:center;padding:8px 4px;min-width:52px;flex:1}
+.step button{flex:none;min-width:46px;min-height:48px;padding:0 10px}
+.editend{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.danger{color:var(--bad)}
+.note{padding:2px 14px 10px;font-size:14px;line-height:1.35;color:var(--onsoft)}
+.ground{background:var(--paper);color:var(--ink);margin:0 -4px;border-radius:4px;padding:12px 16px 14px;box-shadow:var(--shadow)}
+.ground form{display:flex;gap:8px}.ground .in{flex:1;min-width:0}
+.ground .err{margin-top:6px}
+
+/* who has paid */
+.payers{padding:12px 16px 16px}
+.payers h2{font-size:17px;margin-bottom:10px}
+.payrow{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:4px 12px;align-items:center;padding-top:8px}
+.payrow label{font-weight:700;overflow-wrap:anywhere}
+.payers .hint{margin-top:10px}
+
+/* why */
+.why h2,.fine h2{font-size:22px;letter-spacing:-.015em;margin-bottom:4px}
+.why p{max-width:62ch;text-wrap:pretty}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:10px 0 8px}
+.prices li{background:var(--paper);border-radius:5px;overflow:hidden;font-size:14px;line-height:1.25;padding-bottom:8px;text-align:center}
+.prices i{display:block;height:16px;margin-bottom:6px;background:repeating-linear-gradient(90deg,var(--c) 0 calc(25% - 2px),var(--night) calc(25% - 2px) 25%)}
+.prices b{display:block;font-size:21px;font-weight:800;line-height:1.2}
+.why h3{font-size:16px;margin:14px 0 8px}
+.sheet{padding:12px 16px 4px;margin-top:10px}
+.sheet p{font-size:15px;line-height:1.4}
+.sheet dl{margin:8px 0 2px}
+.sheet dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:4px 0;align-items:end;font-size:15px;line-height:1.3;font-weight:700}
+.sheet dt small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.sheet dd{font-variant-numeric:tabular-nums}
+.sheet .tot{border-top:2px solid var(--ink);margin-top:3px;font-size:17px;font-weight:800}
+details summary{cursor:pointer;font-weight:700;font-size:15px;padding:11px 0;min-height:44px}
+.sheet details p{font-size:14px;padding-bottom:10px;color:var(--soft)}
+.sheet details p+p{margin-top:-4px}
+
+.fine{border-top:2px dashed var(--line);padding-top:16px;display:grid;gap:14px}
+.fine h2{font-size:17px;margin-bottom:3px}
+.fine p{font-size:15px;line-height:1.4;max-width:62ch;text-wrap:pretty}
+.fine p+p{margin-top:5px}
+
+.toast{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;background:#2d1d47;color:#fff;border-radius:10px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 20px);font-size:15px;line-height:1.3;box-shadow:0 0 0 2px #fff,0 12px 24px -8px #1f1234}
+.toast span{min-width:0;padding:8px 0;overflow-wrap:anywhere}
+.toast .link{color:var(--lamp);padding:10px 6px;flex:none}
+.toast :focus-visible{outline-color:var(--lamp)}
+
+/* calendar */
+dialog{border:0;border-radius:12px;padding:14px;width:344px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 12px);color:var(--ink);background:var(--paper);box-shadow:0 24px 60px -12px #1f1234}
+dialog::backdrop{background:#1f1234aa}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+dialog h2{font-size:18px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px;font-weight:700}
+.arrow{width:48px;height:44px;border:0;background:var(--tint);border-radius:9px;display:grid;place-items:center}
+.arrow[disabled]{opacity:.35;cursor:default}
+.arrow::before{content:"";width:10px;height:10px;border:solid var(--ink);border-width:3px 3px 0 0;transform:translateX(-2px) rotate(45deg)}
+.arrow.back::before{transform:translateX(2px) rotate(-135deg)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:13px;color:var(--soft);font-weight:600;padding:6px 0 2px}
+td{padding:1px;height:42px}
+td button{width:100%;height:40px;border:0;border-radius:8px;background:none;padding:0;font-variant-numeric:tabular-nums;font-weight:600}
+
+td button[aria-disabled=true]{color:var(--off);font-weight:400;cursor:default}
+td button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
+.calquick{margin-top:8px}
+.calquick .chip{padding:8px 11px;font-size:15px}
+
+@media (max-width:350px){.pay li{font-size:19px;gap:8px}.bar.ex .chip{padding:8px 10px;font-size:15px}}
+.setup{max-width:560px}
+.setup .right{display:contents}
+.setup .roof{height:66px}
+.setup .fh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:1px 14px 8px}
+.setup .l2{display:contents}.setup .l2 .link{grid-row:1;grid-column:2}.setup :is(.strip,.l2 span){grid-column:1/-1}
+.setup .strip{margin:0}.setup .l2 span:not(:empty){font-size:14px;line-height:1.35;color:var(--onsoft);margin-top:4px}
+@media (min-width:760px){
+  .page:not(.setup){grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto auto 1fr;gap:18px 26px;padding:22px 22px 44px}
+  .page:not(.setup) :is(.head,.main,.why){grid-column:1;order:0}
+  .page:not(.setup) .right{display:grid;gap:18px;align-content:start;grid-column:2;grid-row:1/4}
+  .page:not(.setup) .fine{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-top:20px}
+  .setup{padding-top:28px}
+}
+@media (min-width:1080px){
+  .page:not(.setup){gap:20px 52px;padding:34px 32px 56px}
+  h1{font-size:50px}
+  .head{margin-bottom:0}
+  .rule{font-size:17px;margin-top:8px}
+  .roof{height:112px;padding-bottom:16px}.roof h2{font-size:25px}
+  .strip{height:32px}
+  .stub,.slip{padding-left:22px;padding-right:22px}
+  .pay li{font-size:23px}
+}
+@media (hover:hover){
+  .link:hover{text-decoration-thickness:3px}
+  .btn:hover{background:var(--btnover)}
+  .btn.pale:hover,.chip:not([aria-pressed=true]):hover{background:var(--tint2)}
+  .bar.ex .chip:not([aria-pressed=true]):hover{background:var(--btnover)}
+  .steps button:hover{color:var(--ink)}
+  .needs button:hover{text-decoration:underline}
+  .date:hover{background:var(--tint)}
+  .fh:hover{background:var(--night2)}
+  .arrow:hover{background:var(--tint2)}
+  td button:hover:not([aria-disabled=true],[aria-selected=true]){background:var(--tint2)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.chip{transition:transform .09s,background .2s}
+  .btn:active,.chip:active{transform:scale(.97)}
+  .strip .lit,.strip .off{transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1)}
+  .floor.new{animation:in .3s cubic-bezier(.2,.8,.2,1)}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}}
+}
+@media (forced-colors:active){.strip .lit{background:Highlight}.strip .off{background:GrayText}.strip i,.prices i{forced-color-adjust:none}.chip[aria-pressed=true]{outline:3px solid Highlight}}
+@media print{.bar,.toast,.ground,.payers,.go,.after,.stub .link,.l2 .link,.why .chips,.why h3{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <header class="head">
+    <h1>Who owes what?</h1>
+    <p class="rule" id="rule"></p>
+  </header>
+
+  <main class="main" id="main">
+    <div class="bar" id="bar">
+      <p id="mark"></p>
+      <button class="link" id="undo" type="button">Undo</button>
+      <button class="chip" id="clear" type="button"></button>
+    </div>
+    <nav aria-label="Three steps to your answer" id="stepsnav"><ol class="steps" id="steps"></ol></nav>
+    <div class="paper" id="paper">
+      <section class="stub" aria-labelledby="billname">
+        <div class="stubtop"><h2 id="billname" tabindex="-1"></h2><span class="num" id="billtotal"></span></div>
+        <div class="stubfoot" id="billfoot"><p id="billdates"></p><p id="billsub"></p><button class="link" id="billbtn" type="button" aria-expanded="false" aria-controls="billedit">Change</button></div>
+        <div id="billedit" hidden>
+          <div class="fields">
+            <div class="full chips" role="group" aria-label="What kind of bill" id="kinds"></div>
+            <div><label class="lab" for="total">Total of this bill</label><div class="money"><input class="in" id="total" inputmode="decimal" autocomplete="off" aria-describedby="totalerr"></div></div>
+            <div><label class="lab" for="fixed" id="fixedlab"></label><div class="money"><input class="in" id="fixed" inputmode="decimal" autocomplete="off" placeholder="if shown" aria-describedby="fixederr fixedhint"></div></div>
+            <p class="err full" id="totalerr" hidden></p>
+            <p class="err full" id="fixederr" hidden></p>
+            <p class="hint full" id="fixedhint"></p>
+            <div><span class="lab" id="l-from">First day on the bill</span><button class="date" id="from" type="button" aria-labelledby="l-from from"></button></div>
+            <div><span class="lab" id="l-to">Last day on the bill</span><button class="date" id="to" type="button" aria-labelledby="l-to to"></button></div>
+            <p class="err full" id="dateerr" hidden></p>
+            <button class="btn full" id="billdone" type="button">Done</button>
+          </div>
+        </div>
+        <div class="stubfoot" id="payfoot"><p id="paidsub"></p><button class="link" id="paidbtn" type="button" aria-label="Change who has paid">Change</button></div>
+      </section>
+      <div class="perf" id="perf" aria-hidden="true"></div>
+      <section class="slip" id="answer" tabindex="-1" aria-labelledby="ansh">
+        <h2 id="ansh"></h2>
+        <div id="ansbody"></div>
+        <div id="take" hidden>
+          <div class="go"><button class="btn" id="send" type="button" hidden>Send to the chat</button><button class="btn" id="copy" type="button"></button></div>
+          <div class="after"><button class="link" id="readbtn" type="button" aria-expanded="false" aria-controls="msg">Read the message</button><button class="link" id="sums" type="button">Each person’s sum</button></div>
+          <p class="msg" id="msg" tabindex="-1" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="right">
+  <section class="housewrap" id="housewrap" aria-labelledby="househ">
+    <div class="house">
+      <div class="roof">
+        <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><pattern id="iron" width="8" height="100" patternUnits="userSpaceOnUse"><path d="M0 0h8v100H0z" fill="#b93f22"/><path d="M0 0h2.4v100H0z" fill="#a83519"/></pattern></defs>
+          <path d="M296 0h26v60h-26zM291 0h36v9h-36z" style="fill:var(--chim)"/>
+          <path d="M66 14H334L400 94v6H0v-6z" fill="url(#iron)"/><path d="M62 10H338v7H62z" fill="#8f2b13"/><path d="M0 94h400v6H0z" fill="#8f2b13"/>
+        </svg>
+        <h2 id="househ" tabindex="-1">Who was home, and when</h2>
+      </div>
+      <div class="body">
+        <div class="axis" id="axis" aria-hidden="true"><span></span><span></span></div>
+        <ul id="floors"></ul>
+        <p class="note" id="note"></p>
+      </div>
+      <div class="ground" id="ground">
+        <form id="add" novalidate>
+          <label class="sr" for="newname">Names of the people, with commas between</label>
+          <input class="in" id="newname" autocomplete="off" autocapitalize="words" maxlength="300" placeholder="Names, with commas" enterkeyhint="done" aria-describedby="nameerr">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <p class="err" id="nameerr" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="payers" id="payers" aria-labelledby="payq">
+    <h2 id="payq" tabindex="-1"></h2>
+    <div class="chips" id="paychips"></div>
+    <div id="payrows"></div>
+    <p class="hint" id="payhint"></p>
+  </section>
+  </div>
+
+  <section class="why" id="why" aria-labelledby="whyh">
+    <h2 id="whyh">Why is that fair?</h2>
+    <p id="whylead"></p>
+    <ul class="prices" id="prices"></ul>
+    <p id="whyaway"></p>
+    <h3 id="whoseh">Tap a name for that person’s sum</h3>
+    <div class="chips" id="whychips" role="group" aria-labelledby="whoseh"></div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <div class="nav" id="nav" hidden><button class="btn pale" id="back" type="button">Back</button><button class="btn" id="next" type="button"></button></div>
+
+  <footer class="fine" id="fine">
+    <div><h2>One fair way, not a legal rule</h2>
+      <p>This is a way to share that your house can agree on. If you have agreed on something else, that comes first.</p>
+      <p>It counts days, not habits. It can’t know who ran the heater, who has the big room or whose guest stayed a week.</p></div>
+    <div><h2>Stays on this device</h2>
+      <p id="kept"></p>
+      <button class="link" id="example" type="button">Show the example again</button></div>
+    <div><h2>Still stuck?</h2>
+      <p>Can’t agree? Ask your university’s housing office, or a tenants’ advice service in your state or territory.</p>
+      <p>Is the bill itself wrong? Ask the company first, then the energy or water ombudsman where you live.</p></div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toasttext" role="status"></span><button class="link" id="toastsee" type="button">See all</button><button class="link" id="toastundo" type="button">Undo</button></div>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<dialog id="cal" aria-labelledby="calt">
+  <div class="calhead"><h2 id="calt"></h2><button class="link" id="calclose" type="button">Close</button></div>
+  <div class="calquick chips" id="calquick"></div>
+  <div class="calnav"><button class="arrow back" id="calprev" type="button" aria-label="Month before"></button><span id="calmonth" aria-live="polite"></span><button class="arrow" id="calnext" type="button" aria-label="Next month"></button></div>
+  <table role="grid" aria-labelledby="calmonth"><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="calbody"></tbody></table>
+</dialog>
+
+<script>
+'use strict';
+/* ---------- counting: pure, no page needed ---------- */
+(function () {
+  const DAY = 864e5;
+  // "2026-08-01" -> whole day number, null for anything that is no real date
+  function dayNo(s) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s == null ? '' : String(s).trim());
+    if (!m) return null;
+    const d = new Date(0); d.setUTCFullYear(+m[1], +m[2] - 1, +m[3]);
+    return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? Math.round(d.getTime() / DAY) : null;
+  }
+  const blank = v => v == null || String(v).trim() === '';
+  const cents = v => blank(v) ? 0 : Math.round(Number((Number(v) * 100).toFixed(4)));
+  const dollars = c => c === 0 ? 0 : Number((c / 100).toFixed(2));
+
+  // How the total falls on the people, in exact fractions over one common denominator.
+  function count(bill, people) {
+    if (!bill || !Array.isArray(people) || !people.length) return null;
+    const a = dayNo(bill.from), b = dayNo(bill.to), total = blank(bill.total) ? NaN : cents(bill.total), fixed = cents(bill.fixed);
+    if (a === null || b === null || b < a || !Number.isSafeInteger(total) || !Number.isSafeInteger(fixed) || total < 0 || fixed < 0 || fixed > total) return null;
+    const rows = [];
+    for (const p of people) {
+      const f = blank(p.from) ? a : dayNo(p.from), t = blank(p.to) ? b : dayNo(p.to);
+      if (f === null || t === null) return null;
+      const days = Math.max(0, Math.min(b, t) - Math.max(a, f) + 1);
+      const away = Math.min(days, Math.max(0, Math.trunc(Number(p.away) || 0)));
+      const paid = cents(p.paid);
+      rows.push({ name: p.name, days, present: days - away, paid: Number.isSafeInteger(paid) ? Math.max(0, paid) : 0 });
+    }
+    const lived = rows.reduce((s, r) => s + r.days, 0); if (!lived) return null;
+    const home = rows.reduce((s, r) => s + r.present, 0), byLived = home === 0;
+    const L = BigInt(lived), H = byLived ? L : BigInt(home), F = BigInt(fixed), U = BigInt(total - fixed), den = L * H;
+    let left = total;
+    for (const r of rows) {
+      const exact = F * BigInt(r.days) * H + U * BigInt(byLived ? r.days : r.present) * L;
+      r.fixedPart = F * BigInt(r.days) * H; r.exact = exact;
+      r.share = Number(exact / den); r.rest = exact % den; r.extra = 0; left -= r.share;
+    }
+    // left-over cents: largest cut-off fraction first; sort is stable, so equal ones stay in the order of the list
+    const leftover = left;
+    rows.slice().sort((x, y) => x.rest === y.rest ? 0 : x.rest > y.rest ? -1 : 1).slice(0, left).forEach(r => { r.share++; r.extra = 1; });
+    return { rows, total, fixed, usage: total - fixed, lived, home, byLived, den, leftover };
+  }
+
+  function splitBill(bill, people) {
+    const c = count(bill, people); if (!c) return null;
+    const bal = c.rows.map(r => r.paid - r.share), found = [];
+    const move = (i, j) => { const x = Math.min(-bal[i], bal[j]); bal[i] += x; bal[j] -= x; found.push([i, j, x]); };
+    // two who cancel out exactly are settled first, then the largest against the largest: never more than n - 1 lines
+    bal.forEach((x, i) => { if (x < 0) { const j = bal.indexOf(-x); if (j >= 0) move(i, j); } });
+    for (;;) {
+      const lo = Math.min(...bal), hi = Math.max(...bal); if (lo >= 0 || hi <= 0) break;
+      move(bal.indexOf(lo), bal.indexOf(hi));
+    }
+    found.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    return {
+      shares: c.rows.map(r => ({ name: r.name, days: r.days, present: r.present, share: dollars(r.share) })),
+      transfers: found.map(([i, j, x]) => ({ from: c.rows[i].name, to: c.rows[j].name, amount: dollars(x) })),
+      open: dollars(c.total - c.rows.reduce((s, r) => s + r.paid, 0))
+    };
+  }
+  window.splitBill = splitBill;
+  window.splitBill.detail = count;   // the same count with its fractions, for "why is that fair?"
+  window.splitBill.dayNo = dayNo;
+})();
+
+/* ---------- the page ---------- */
+(function () {
+  const $ = id => document.getElementById(id), KEY = 'share-house-bill-2', dayNo = splitBill.dayNo;
+  const h = (tag, props, ...kids) => {
+    const e = document.createElement(tag);
+    for (const k in props || {}) k in e && k !== 'list' ? e[k] = props[k] : e.setAttribute(k, props[k]);
+    e.append(...kids.filter(x => x != null && x !== '')); return e;
+  };
+  /* words and numbers */
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const asDate = n => new Date(n * 864e5), iso = n => asDate(n).toISOString().slice(0, 10);
+  const say = s => { const n = dayNo(s); if (n === null) return ''; const d = asDate(n); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MO[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  const group = s => s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const cash = x => { const [a, b] = Math.abs(x).toFixed(2).split('.'); return `$${group(a)}.${b}`; };
+  const cts = c => cash(c / 100);
+  const days = n => n === 1 ? '1 day' : `${group(String(n))} days`;
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const cap = s => s && s[0].toUpperCase() + s.slice(1);
+  const num = t => h('span', { className: 'num' }, t);
+  // power, water or gas changes these words and nothing else
+  const KIND = {
+    power: { bill: 'Power bill', co: 'the power company', fix: 'supply charge', where: 'Look in the list of charges for “supply charge” or “daily charge” and take the amount for all the days together. If GST is added at the end of the bill, add 10%.' },
+    water: { bill: 'Water bill', co: 'the water company', fix: 'service charge', where: 'Look in the list of charges for “service”, “supply” or “fixed” charge and take the amount for all the days together.' },
+    gas: { bill: 'Gas bill', co: 'the gas company', fix: 'supply charge', where: 'Look in the list of charges for “supply charge” or “daily charge” and take the amount for all the days together. If GST is added at the end of the bill, add 10%.' }
+  };
+  const k = () => KIND[S.kind];
+  // "1,234.50", "$412.37", "412,37" -> text for the count; '' when empty, null when it is no amount
+  function amount(s) {
+    let t = String(s).replace(/[\s$]/g, ''); if (!t) return '';
+    if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.'); else if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) t = t.replace(/,/g, '');
+    return /^(\d{1,7}(\.\d{0,2})?|\.\d{1,2})$/.test(t) ? t : null;
+  }
+
+  /* state. step: 0 the answer, 1 the bill, 2 the people, 3 who has paid. split: several people paid, each with an amount */
+  let uid = 1;
+  const person = (name, x) => Object.assign({ id: uid++, name, from: '', to: '', away: '', paid: '', all: false }, x);
+  const EXNAMES = ['Priya', 'Tom', 'Mei', 'Jack'], EXTOTAL = '412.37';
+  const example = () => ({ example: true, step: 0, split: false, kind: 'power', total: EXTOTAL, fixed: '98.20', from: '2026-08-01', to: '2026-10-31',
+    people: [person('Priya', { all: true }), person('Tom'), person('Mei', { from: '2026-09-07' }), person('Jack', { away: '14' })] });
+  const blankBill = kind => ({ example: false, step: 1, split: false, kind, total: '', fixed: '', from: '', to: '', people: [] });
+  let S = load() || example(), past = [], lastKey = '', openId = null, billOpen = false, nag = false, whyId = null, stored = true;
+
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY)); if (!o || !Array.isArray(o.people) || !Object.hasOwn(KIND, o.kind)) return null;
+      const s = v => typeof v === 'string' ? v.slice(0, 60) : '', d = v => dayNo(v) === null ? '' : v, split = o.split === true; let one = false;
+      return { example: o.example === true, step: [1, 2, 3].includes(o.step) ? o.step : 0, split, kind: o.kind, total: s(o.total), fixed: s(o.fixed), from: d(o.from), to: d(o.to),
+        people: o.people.slice(0, 60).map(p => { const all = !split && !one && p.all === true; one = one || all; return person(s(p.name), { from: d(p.from), to: d(p.to), away: s(p.away), paid: split ? s(p.paid) : '', all }); }) };
+    } catch { return null; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { stored = false; /* private window: the page still works, and says so */ } }
+  // one step back = one press, or everything typed into one field in one go
+  function change(key, fn, toast) {
+    if (!key || key !== lastKey) { past.push(JSON.stringify(S)); if (past.length > 200) past.shift(); }
+    lastKey = key; fn();
+    if (S.example && S.total !== EXTOTAL && S.people.map(p => p.name.trim()).join() !== EXNAMES.join()) S.example = false;
+    save(); render(); toast ? showToast(toast) : hideToast();
+  }
+  function undo() {
+    if (!past.length) return;
+    const was = S.step; S = JSON.parse(past.pop()); lastKey = ''; nag = false; if (!S.people.some(p => p.id === openId)) openId = null;
+    save(); render(true); hideToast(); announce('Last step undone.'); if (S.step !== was) scrollTo(0, 0);
+  }
+  let toastT, liveT;
+  // what: undo = with Undo, see = with a way back to the answer
+  function showToast(t, what = { undo: true }) {
+    $('toasttext').textContent = t; $('toastundo').hidden = !what.undo; $('toastsee').hidden = !what.see; $('toast').hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function bye() { $('toast').matches(':hover,:focus-within') ? toastT = setTimeout(bye, 2000) : hideToast(); }, 6000);
+  }
+  function hideToast() { if ($('toast').contains(document.activeElement)) ($('undo').hidden ? $('clear') : $('undo')).focus({ preventScroll: true }); $('toast').hidden = true; }
+  function announce(t) { clearTimeout(liveT); liveT = setTimeout(() => { $('live').textContent = t; }, 700); }
+  const go = (el, focus) => { el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); (focus || el).focus({ preventScroll: true }); };
+  const mouse = matchMedia('(pointer:fine)').matches;   // a phone would open its keyboard over half the page
+
+  /* what is typed in -> what is counted, and what is still missing */
+  function names() {
+    const used = new Set();
+    return S.people.map((p, i) => { const base = p.name.trim() || `Person ${i + 1}`; let n = base, q = 2; while (used.has(n)) n = `${base} (${q++})`; used.add(n); return n; });
+  }
+  function read() {
+    const N = names(), F = k().fix, bill = { from: S.from, to: S.to, total: amount(S.total), fixed: amount(S.fixed) }, a = dayNo(S.from), b = dayNo(S.to), needs = [], err = {};
+    if (bill.total === null) err.total = 'Type the total like 412.37.'; else if (bill.total === '') needs.push(['Type the total of the bill', 'total']);
+    if (bill.fixed === null) err.fixed = `Type the ${F} like 98.20, or leave it empty.`;
+    else if (bill.total && bill.fixed && Number(bill.fixed) > Number(bill.total)) err.fixed = `The ${F} is more than the total. Check both amounts. If a credit made the total smaller, leave the ${F} empty.`;
+    if (a === null || b === null) needs.push([a === null ? b === null ? 'Choose the first and last day of the bill' : 'Choose the first day of the bill' : 'Choose the last day of the bill', a === null ? 'from' : 'to']);
+    else if (b < a) err.date = 'The last day is before the first day.';
+    const dated = a !== null && b !== null && b >= a;
+    if (err.total) needs.push(['Check the total', 'total']); if (err.fixed) needs.push([`Check the ${F}`, 'fixed']); if (err.date) needs.push(['Check the dates of the bill', 'to']);
+    const billNeeds = needs.length;
+    if (!S.people.length) needs.push(['Add the people in the house', 'newname']);
+    const people = S.people.map((p, i) => {
+      const e = {}, f = p.from ? dayNo(p.from) : a, t = p.to ? dayNo(p.to) : b;
+      const lived = dated ? Math.max(0, Math.min(b, t) - Math.max(a, f) + 1) : null, away = p.away.trim() === '' ? 0 : /^\d+$/.test(p.away.trim()) ? +p.away : null;
+      const paid = p.all ? bill.total || '' : S.split ? amount(p.paid) : '';
+      if (dated && f > t && p.from && p.to) e.date = 'The last day here is before the first day here.';
+      else if (dated && !lived) e.date = 'These days are outside the bill, so this person pays nothing.';
+      if (away === null) e.away = 'Type whole days, like 14.'; else if (lived && away > lived) e.away = `Only ${days(lived)} here, so not more than ${lived} away.`;
+      if (paid === null) e.paid = 'Type the amount like 50.00.';
+      if (dated && p.from && p.to && f > t) needs.push([`Check ${N[i]}’s dates`, 'p' + p.id]);
+      if (e.away) needs.push([`Check ${N[i]}’s days away`, 'p' + p.id]); if (e.paid) needs.push([`Check what ${N[i]} has paid`, 'm' + p.id]);
+      return { name: N[i], from: p.from, to: p.to, away: away || 0, paid: paid || 0, lived, err: e };
+    });
+    const ready = !needs.length;
+    return { N, bill, people, needs, billNeeds, err, dated, a, b, r: ready ? splitBill(bill, people) : null, d: ready ? splitBill.detail(bill, people) : null, ready };
+  }
+
+  /* reasons in a few words */
+  function stay(m, p) {   // when somebody came or left
+    if (!p.lived) return 'not living here during this bill';
+    const f = p.from && dayNo(p.from) > m.a, t = p.to && dayNo(p.to) < m.b;
+    return [f && 'moved in ' + say(p.from), t && 'last day here ' + say(p.to)].filter(Boolean).join(', ');
+  }
+  function reason(m, i) {
+    const p = m.people[i], home = p.lived - Math.min(p.away, p.lived || 0), s = stay(m, p); if (!p.lived) return s;
+    if (!s && !p.away) return `home all ${days(home)}`;
+    return [s, p.away && `away ${days(p.away)}`, `home ${days(home)}`].filter(Boolean).join(', ');
+  }
+  // what is left for each person after the lines between people: > 0 still to pay to the company, < 0 to get back from it (in cents)
+  function rest(m) {
+    return m.people.map((p, i) => {
+      let c = Math.round(m.r.shares[i].share * 100) - m.d.rows[i].paid;
+      for (const t of m.r.transfers) { if (t.from === p.name) c -= Math.round(t.amount * 100); if (t.to === p.name) c += Math.round(t.amount * 100); }
+      return c;
+    });
+  }
+  // an even split among those who lived here during the bill, in whole cents
+  function even(m) { const n = m.d.rows.filter(r => r.days).length; return { n, each: Math.round(m.d.total / n) }; }
+  // the one to convince: the largest share; among equals the one who still has to hand over the most
+  function topOf(m) {
+    const R = m.d.rows, max = R.reduce((a, r) => r.exact > a ? r.exact : a, 0n), hand = R.map((r, i) => m.r.transfers.reduce((s, t) => s + (t.from === m.N[i] ? t.amount : 0), 0));
+    return R.map((r, i) => i).filter(i => R[i].days && R[i].exact === max).sort((x, y) => hand[y] - hand[x] || x - y)[0];
+  }
+  // why the largest share is no even split, in one sentence; the start stands in bold
+  function because(m) {
+    const d = m.d, R = d.rows, E = even(m), i = topOf(m), t = R[i], name = m.N[i], less = R.map((r, j) => j).filter(j => R[j].days && R[j].exact < t.exact);
+    if (R.length === 1) return ['One person, one share.', ' Add the others who lived here during the bill, also those who have moved out.'];
+    if (E.n === 1) return [`${name} pays it all,`, ' because nobody else in the list lived here during this bill.'];
+    if (!less.length) return ['Everybody pays the same,', ` because everybody was ${d.byLived ? 'living here' : 'home'} for the same number of days${d.leftover ? '; the odd cents make the difference' : ''}.`];
+    const usage = d.usage > 0 && !d.byLived;
+    const item = j => { const r = R[j], p = m.people[j], g1 = p.from ? Math.max(0, dayNo(p.from) - m.a) : 0, g2 = m.b - m.a + 1 - r.days - g1, aw = r.days - r.present;
+      return `${m.N[j]} for ` + [g1 && g2 ? `${days(g1 + g2)} not living here` : g1 ? `${days(g1)} before moving in` : g2 ? `${days(g2)} after moving out` : '', usage && aw ? (d.fixed ? 'usage on ' : '') + `${days(aw)} away` : ''].filter(Boolean).join(' and '); };
+    less.sort((x, y) => R[x].exact < R[y].exact ? -1 : R[x].exact > R[y].exact ? 1 : x - y);
+    const show = less.length > 3 ? [...less.slice(0, 2).map(item), `${less.length - 2} others for days they were not home`] : less.map(item), more = t.share - E.each;
+    const start = !t.paid ? `${name} pays ` : `${name}’s share is `;
+    return more > 0 ? [`${start}${cts(more)} more than an even split`, ` (${cts(E.each)} each), because that would charge ${list(show)}.`] : [`${start}about the same as in an even split`, ` (${cts(E.each)} each).`];
+  }
+  function ruleWords(m) {   // null: a bill that is not finished yet
+    const F = k().fix;
+    if (m && m.d && m.d.byLived) return 'Nobody was home on any day, so the whole bill is shared by days living here.';
+    if (m && m.d && !m.d.fixed) return 'The bill is shared by days at home. The same price per day for everyone.';
+    return `The ${F} (the part that is the same however much is used) is shared by days living here, the rest by days at home.`;
+  }
+  function paidWords(m, plain) {
+    const P = m.people.filter(p => +p.paid > 0); if (!P.length) return 'Nobody has paid yet';
+    return 'Paid by ' + (P.length === 1 && Math.round(P[0].paid * 100) === Math.round(m.bill.total * 100) ? P[0].name : list(P.map(p => `${p.name} (${cash(+p.paid)})`)));
+  }
+  function message(m) {
+    const o = Math.round(m.r.open * 100), left = rest(m), L = [], d = m.d, b = because(m);
+    if (S.example) L.push('EXAMPLE, made-up names');
+    L.push(`${k().bill} ${cts(d.total)}`, `${say(S.from)} to ${say(S.to)}`, paidWords(m), '');
+    m.r.transfers.forEach(t => L.push(`${t.from} pays ${t.to} ${cash(t.amount)}`));
+    if (o > 0) left.forEach((x, i) => x > 0 && L.push(`${m.N[i]} pays ${k().co} ${cts(x)}`));
+    if (o < 0) left.forEach((x, i) => x < 0 && L.push(`${m.N[i]} gets ${cts(x)} back from ${k().co}`));
+    if (!m.r.transfers.length && !o) L.push('Nobody owes anybody anything.');
+    if (o > 0) L.push(`Still open to ${k().co}: ${cts(o)}`);
+    if (o < 0) L.push(`Too much paid to ${k().co}: ${cts(o)}`);
+    L.push('', 'Each share, and why:');
+    m.r.shares.forEach((s, i) => L.push(`${s.name} ${cash(s.share)}: ${reason(m, i)}`));
+    L.push(`Together ${cts(d.total)}`, '', d.fixed && !d.byLived ? `${cap(k().fix)} ${cts(d.fixed)} (the same however much is used) by days living here, the other ${cts(d.usage)} by days at home. A day costs everyone the same.` : ruleWords(m));
+    if (d.rows.length > 1) L.push('', b.join(''));
+    L.push('', 'One fair way to share, not a legal rule. OK with everyone?');
+    return L.join('\n');
+  }
+
+  /* one person's sum in whole cents; the hundredths of a cent stand only where the rounding is explained */
+  function sheet(m, i) {
+    const d = m.d, R = d.rows, r = R[i], E = even(m), F = k().fix, out = [];
+    if (!r.days) return [h('p', null, `${m.N[i]} was not living here on any day of this bill, so there is nothing to pay.`)];
+    const near = (x, q) => Number((2n * x + q) / (2n * q)), fx = near(r.fixedPart, d.den), us = near(r.exact - r.fixedPart, d.den), odd = r.share - fx - us, diff = r.share - E.each, aw = r.days - r.present;
+    const line = (a, small, b, c) => h('div', { className: c || '' }, h('dt', null, a, small ? h('small', null, small) : null), h('dd', null, b));
+    let t = cap(reason(m, i)) + '.';
+    if (E.n > 1) t += diff ? ` That makes ${cts(diff)} ${diff > 0 ? 'more' : 'less'} than an even split (${cts(E.each)} each).` : ` That makes the same as an even split (${cts(E.each)} each).`;
+    out.push(h('p', null, t));
+    const dl = h('dl');
+    if (d.fixed) dl.append(line(cap(F), `${cts(d.fixed)} × ${r.days} ÷ ${d.lived} days living here`, cts(fx)));
+    if (d.usage || !d.fixed) dl.append(line(d.fixed ? 'The rest' : 'The whole bill', `${cts(d.usage)} × ${d.byLived ? r.days : r.present} ÷ ${d.byLived ? d.lived + ' days living here' : d.home + ' days at home'}`, cts(us)));
+    if (odd) dl.append(line('Rounding', 'see “the odd cents” below', (odd > 0 ? '+' : '−') + cts(odd)));
+    dl.append(line(`${m.N[i]}’s share`, '', cts(r.share), 'tot')); out.push(dl);
+    const add = key => R.map(x => x[key]).join(' + '), four = Number(r.exact * 10000n / (d.den * 100n)), exact = `$${group(String(Math.floor(four / 1e4)))}.${String(four % 1e4).padStart(4, '0')}`;
+    if (R.length > 1) {
+      const ps = [h('p', null, ...R.length <= 8 ? [d.fixed || d.byLived ? `${d.lived} days living here: ${add('days')}.` : '', d.fixed && d.usage && !d.byLived ? h('br') : '', d.byLived || !d.usage ? '' : `${d.home} days at home: ${add('present')}.`] : [`${d.lived} days living here and ${d.home} days at home are everybody’s days added up.`])];
+      if (r.rest !== 0n) {
+        const got = R.map((x, j) => x.extra ? m.N[j] : '').filter(Boolean), tie = R.some(x => !x.extra && R.some(q => q.extra && q.rest === x.rest));
+        ps.push(h('p', null, `The odd cents: ${m.N[i]}’s exact share is about ${exact}. Every share is cut to whole cents. ${d.leftover === 1 ? 'The 1 cent' : `The ${d.leftover} cents`} left over ${d.leftover === 1 ? 'goes' : 'go'} to ${list(got)}, who lost the biggest part of a cent${tie ? ' (equal parts: in the order of the list)' : ''}.`));
+      }
+      const D = h('details', { id: 'fineprint' }, h('summary', null, r.rest !== 0n ? 'All the days, and the odd cents' : 'All the days added up'), ...ps); D.open = !!sheet.open; D.ontoggle = () => { sheet.open = D.open; }; out.push(D);
+    }
+    return out;
+  }
+
+  /* drawing */
+  const setText = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  const setVal = (e, v, force) => { if ((force || document.activeElement !== e) && e.value !== v) e.value = v; };
+  const setErr = (id, t, input) => { const e = typeof id === 'string' ? $(id) : id; setText(e, t || ''); e.hidden = !t; if (input) input.setAttribute('aria-invalid', String(!!t)); };
+  // chips are drawn anew each time: the one with the focus gets it back
+  function fillChips(box, chips) {
+    const f = box.contains(document.activeElement) ? document.activeElement.dataset.c : undefined; box.replaceChildren(...chips);
+    if (f !== undefined) { const b = chips.find(c => c.dataset.c === f); if (b) b.focus({ preventScroll: true }); }
+  }
+  const chipFor = (c, t, on, f) => h('button', { type: 'button', className: 'chip', 'data-c': c, 'aria-pressed': !!on, onclick: f }, t);
+  const floorEls = new Map(), payEls = new Map();
+  const STEPS = ['Bill', 'People', 'Who paid'];
+
+  function render(force) {
+    const m = read(), K = k(), st = S.step, own = !S.example, empty = own && !S.people.length && !S.total && !S.fixed && !S.from && !S.to;
+    $('page').classList.toggle('setup', !!st);
+    for (const [id, on] of [['rule', !st], ['stepsnav', st], ['paper', st < 2], ['perf', !st], ['answer', !st], ['billfoot', !st], ['payfoot', !st && S.people.length], ['housewrap', !st || st === 2], ['payers', st === 3 || !st && S.people.length], ['why', !st && m.r], ['nav', st], ['fine', !st]]) $(id).hidden = !on;
+    setText($('rule'), ruleWords(m));
+    /* top line */
+    $('bar').classList.toggle('ex', S.example);
+    $('mark').replaceChildren(...(S.example ? [h('b', null, 'Example'), 'made-up names'] : [h('b', null, 'Your bill'), stored ? ', kept on this device only' : ', on this device only']));
+    setText($('clear'), S.example ? past.length ? 'Your own bill' : 'Type in your own bill' : empty ? 'See the example' : 'Clear');
+    $('undo').hidden = !past.length;
+    $('steps').replaceChildren(...STEPS.map((t, i) => h('li', null, h('button', Object.assign({ type: 'button', onclick: () => toStep(i + 1) }, st === i + 1 ? { 'aria-current': 'step' } : {}), h('b', null, String(i + 1)), t))));
+    /* the bill */
+    setText($('billname'), st ? 'What does the bill say?' : K.bill); setText($('billtotal'), !st && m.bill.total ? cash(+m.bill.total) : '');
+    $('billdates').replaceChildren(...(m.dated ? [h('span', { className: 'nb' }, say(S.from)), ' to ', h('span', { className: 'nb' }, say(S.to))] : ['The dates are still missing.']));
+    setText($('billsub'), [m.dated && days(m.b - m.a + 1), m.bill.fixed > 0 && `${K.fix} ${cash(+m.bill.fixed)}`].filter(Boolean).join(', '));
+    $('paidsub').replaceChildren(...(w => w.startsWith('Paid by ') ? ['Paid by ', h('b', null, w.slice(8))] : [h('b', null, w)])(paidWords(m)));
+    const bo = st === 1 || billOpen; $('billbtn').setAttribute('aria-expanded', bo); setText($('billbtn'), bo ? 'Close' : 'Change'); $('billedit').hidden = !bo; $('billdone').hidden = st === 1;
+    fillChips($('kinds'), Object.keys(KIND).map(x => chipFor(x, cap(x), S.kind === x, () => change(null, () => { S.kind = x; }))));
+    setVal($('total'), S.total, force); setVal($('fixed'), S.fixed, force); setText($('fixedlab'), cap(K.fix));
+    const miss = nag && st === 1 && (st === 1);
+    setErr('totalerr', m.err.total || (miss && !m.bill.total ? 'Type the total of the bill.' : ''), $('total')); setErr('fixederr', m.err.fixed, $('fixed'));
+    setErr('dateerr', m.err.date || (miss && !(S.from && S.to) ? 'Choose the first and the last day of the bill.' : ''));
+    $('fixedhint').replaceChildren(h('b', null, cap(K.fix)), ': the part of the bill that is the same however much is used. ' + K.where + ' Not there? Leave it empty.');
+    for (const id of ['from', 'to']) { setText($(id), say(S[id]) || 'Choose a day'); $(id).classList.toggle('empty', !S[id]); }
+    setText($('next'), ['', 'Next: the people', 'Next: who has paid', 'See who owes what'][st]); $('back').hidden = st === 1;
+    setText($('kept'), stored ? 'What you type is kept in this browser only and is still here when you come back. The page sends nothing: a message goes out only when you send it. It works without a network.' : 'This browser does not let the page keep anything, so what you type is gone when you close it. The page sends nothing: a message goes out only when you send it. It works without a network.');
+    drawAnswer(m); drawHouse(m, force); drawPayers(m, force); drawWhy(m);
+    if (m.r && !st) announce(answerWords(m));
+    return m;
+  }
+  function answerWords(m) {
+    const o = m.r.open; return [...m.r.transfers.map(t => `${t.from} pays ${t.to} ${cash(t.amount)}`), o > 0 ? `${cash(o)} still open to ${k().co}` : o < 0 ? `${cash(o)} too much paid` : '', !m.r.transfers.length && !o ? 'Nobody owes anybody anything' : ''].filter(Boolean).join('. ') + '.';
+  }
+  const payLine = (a, verb, b, x) => h('li', null, h('span', null, h('b', null, a), ` ${verb} `, b ? h('b', null, b) : null), num(cash(x)));
+  function drawAnswer(m) {
+    const B = $('ansbody'), out = []; $('take').hidden = !m.r;
+    if (m.needs.length) {
+      setText($('ansh'), 'Still needed for the answer');
+      const old = [...B.querySelectorAll('.needs button')].map(b => b.textContent).join('|'); if (old && old === m.needs.map(n => n[0]).join('|')) return;
+      out.push(h('ul', { className: 'needs' }, ...m.needs.map(([t, id]) => h('li', null, h('button', { type: 'button', onclick: () => jump(id) }, t)))));
+    } else if (!m.r) {
+      setText($('ansh'), 'No result');
+      out.push(h('p', { className: 'nores' }, 'Nobody in the list lived here on any day of this bill.'), h('p', { className: 'sum' }, `So there is nobody to share it between. Check the dates of the people against the dates of the bill: ${say(S.from)} to ${say(S.to)}.`));
+    } else {
+      const { transfers, shares, open } = m.r, left = rest(m), b = because(m);
+      setText($('ansh'), 'Who pays whom');
+      if (transfers.length) out.push(h('ul', { className: 'pay' }, ...transfers.map(t => payLine(t.from, 'pays', t.to, t.amount))));
+      else if (open <= 0) out.push(h('p', { className: 'settled' }, open ? 'Nobody in the house owes anybody anything.' : 'Nobody owes anybody anything.'));
+      if (open > 0) out.push(h('div', { className: 'open' }, h('strong', null, `${cash(open)} is still open to ${k().co}`), h('ul', { className: 'pay' }, ...left.map((x, i) => x > 0 ? payLine(m.N[i], 'still pays', '', x / 100) : null))));
+      if (open < 0) out.push(h('div', { className: 'open' }, h('strong', null, `${cash(open)} too much was paid to ${k().co}`), h('ul', { className: 'pay' }, ...left.map((x, i) => x < 0 ? payLine(m.N[i], 'gets back', '', x / 100) : null)), 'Ask for it back, or let it count on the next bill.'));
+      const sum = h('p', { className: 'sum' }, 'Shares: '); shares.forEach((s, i) => sum.append(i ? ' + ' : '', h('span', { className: 'nb' }, s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name, ' ', num(cash(s.share))))); sum.append(' = ', num(cts(m.d.total)));
+      out.push(sum, h('p', { className: 'reason', id: 'reason' }, h('b', null, b[0]), b[1])); setText($('msg'), message(m));
+    }
+    B.replaceChildren(...out);
+  }
+  function jump(id) {
+    if (id === 'newname') return go($('ground'), $('newname'));
+    if (id[0] === 'p') { openId = +id.slice(1); render(); const f = floorEls.get(openId); return go(f.li, f.li.querySelector('[aria-invalid=true]') || f.from); }
+    if (id[0] === 'm') return go($('payers'), payEls.get(+id.slice(1)).input);
+    billOpen = true; render(); go($('paper'), $(id));
+  }
+
+  function makeFloor(p) {
+    const id = p.id, F = { id }, me = () => S.people.find(x => x.id === id), nm = () => names()[S.people.indexOf(me())];
+    F.name = h('span', { className: 'nm' }); F.amt = h('span', { className: 'num' });
+    F.strip = h('span', { className: 'strip', 'aria-hidden': 'true' }); F.lit = h('i', { className: 'lit' }); F.off = h('i', { className: 'off' }); F.mull = h('i', { className: 'mull' }); F.t1 = h('em', { className: 'tno' }); F.t2 = h('em', { className: 'toff' }); F.t3 = h('em', { className: 'tno' });
+    F.strip.append(F.lit, F.off, F.mull, F.t1, F.t2, F.t3);
+    F.meta = h('span'); F.why = h('button', { type: 'button', className: 'link', onclick: () => showSum(id) }, 'Why?');
+    F.more = h('button', { type: 'button', className: 'link', 'aria-controls': 'e' + id, onclick: () => { openId = openId === id ? null : id; render(); if (openId === id) F.li.scrollIntoView({ block: 'nearest' }); } });
+    F.head = h('div', { className: 'fh', onclick: e => { if (!e.target.closest('button')) F.more.click(); } }, h('div', { className: 'l1' }, F.name, F.amt), F.strip, h('div', { className: 'l2' }, F.meta, F.why, F.more));
+    const field = (key, label, extra) => { const i = h('input', Object.assign({ className: 'in', id: key + id, autocomplete: 'off' }, extra)); i.addEventListener('input', () => change(key + id, () => { me()[key] = i.value; })); return [h('label', { className: 'lab', htmlFor: key + id }, label), i]; };
+    const [ln, iName] = field('name', 'Name', { maxLength: 40 }), [la, iAway] = field('away', 'Days away in that time', { inputMode: 'numeric', maxLength: 4, placeholder: '0' });
+    Object.assign(F, { iName, iAway });
+    const bump = n => change(null, () => { const q = me(), max = read().people[S.people.indexOf(q)].lived; q.away = String(Math.max(0, Math.min(max === null ? 999 : max, (+q.away || 0) + n))); });
+    F.err = { date: h('p', { className: 'err full', hidden: true }), away: h('p', { className: 'err', hidden: true, id: 'ea' + id }) };
+    iAway.setAttribute('aria-describedby', 'ea' + id);
+    const date = (key, label) => { const b = h('button', { type: 'button', className: 'date', id: key + id, 'aria-labelledby': `l${key}${id} ${key}${id}` }); b.onclick = () => pick(b, `${label}: ${nm()}`, me()[key], key, v => change(null, () => { me()[key] = v; }), true); F[key] = b; return h('div', null, h('span', { className: 'lab', id: `l${key}${id}` }, label), b); };
+    const chip = (t, label, f) => h('button', { type: 'button', className: 'chip', 'aria-label': label, onclick: f }, t);
+    F.edit = h('div', { className: 'edit', id: 'e' + id }, h('div', { className: 'fields' },
+      date('from', 'First day here'), date('to', 'Last day here'), F.err.date,
+      h('div', { className: 'full' }, la, h('div', { className: 'step' }, chip('−', 'One day less away', () => bump(-1)), iAway, chip('+', 'One day more away', () => bump(1)), chip('+ 1 week', 'One week more away', () => bump(7))), F.err.away),
+      h('div', { className: 'full' }, ln, iName),
+      h('div', { className: 'full editend' }, h('button', { type: 'button', className: 'link danger', onclick: () => { const i = S.people.indexOf(me()), n = nm(); change(null, () => { S.people.splice(i, 1); openId = null; }, `${n} taken out.`); const next = S.people[Math.min(i, S.people.length - 1)]; (next ? floorEls.get(next.id).more : $('newname')).focus({ preventScroll: true }); } }, 'Take out'),
+        h('button', { type: 'button', className: 'btn', onclick: () => { openId = null; const m = render(); F.more.focus({ preventScroll: true }); F.li.scrollIntoView({ block: 'nearest' }); tell(m); } }, 'Done'))));
+    F.li = h('li', { className: 'floor' }, F.head, F.edit); return F;
+  }
+  // far from the answer the page says in one line what it is now
+  function tell(m) {
+    if (S.step || !m.r || !past.length) return; const box = $('answer').getBoundingClientRect(); if (box.bottom > 120 && box.top < innerHeight - 120) return;
+    const T = m.r.transfers, o = m.r.open; showToast(T.length ? `${T[0].from} pays ${T[0].to} ${cash(T[0].amount)}${T.length > 1 || o ? ', and more' : ''}` : o > 0 ? `${cash(o)} still open` : o < 0 ? `${cash(o)} too much paid` : 'Nobody owes anything', { see: true, undo: true });
+  }
+
+  function drawHouse(m, force) {
+    const ul = $('floors'), span = m.dated ? m.b - m.a + 1 : 0, ax = $('axis').children;
+    setText(ax[0], say(S.from)); setText(ax[1], say(S.to)); $('axis').hidden = !m.dated;
+    for (const [id, F] of floorEls) if (!S.people.some(p => p.id === id)) { F.li.remove(); floorEls.delete(id); }
+    S.people.forEach((p, i) => {
+      let F = floorEls.get(p.id); if (!F) floorEls.set(p.id, F = makeFloor(p));
+      if (ul.children[i] !== F.li) ul.insertBefore(F.li, ul.children[i] || null);
+      const q = m.people[i], on = openId === p.id, row = !S.step && m.r && m.r.shares[i];
+      setText(F.name, q.name); setText(F.amt, row ? cash(row.share) : ''); F.li.classList.toggle('on', on); F.edit.hidden = !on; F.more.setAttribute('aria-expanded', on);
+      const word = on ? 'Close' : S.step ? 'Moved or away?' : 'Change'; setText(F.more, word); F.more.setAttribute('aria-label', `${word} ${q.name}`); F.why.hidden = !row; F.why.setAttribute('aria-label', `Why? The sum for ${q.name}`);
+      /* windows */
+      const lived = q.lived || 0, away = Math.min(q.away, lived), home = lived - away, pc = x => (span ? x / span * 100 : 0), start = lived ? Math.max(m.a, q.from ? dayNo(q.from) : m.a) - m.a : 0;
+      const seg = (e, a, w) => { e.style.left = pc(a) + '%'; e.style.width = pc(w) + '%'; };
+      seg(F.lit, start, home); seg(F.off, start + home, away);
+      const every = span > 200 ? 28 : 7; F.mull.style.background = span ? `repeating-linear-gradient(90deg,#0000 0 calc(${pc(every)}% - 2px),var(--night) calc(${pc(every)}% - 2px) ${pc(every)}%)` : '';
+      const tag = (e, t, a, w, min) => { const show = pc(w) >= min; e.hidden = !show; if (show) { setText(e, t); e.style.left = pc(a + w / 2) + '%'; } };
+      tag(F.t1, lived ? 'not here yet' : 'not living here', 0, lived ? start : span, 30); tag(F.t2, 'away', start + home, away, 14.5); tag(F.t3, 'moved out', start + lived, lived ? span - start - lived : 0, 26);
+      setText(F.meta, !m.dated ? 'Here for the whole bill' : S.step && !on && lived === span && !away ? '' : !lived ? 'Not living here during this bill' : cap(reason(m, i)));
+      if (!on) return;
+      setVal(F.iName, p.name, force); setVal(F.iAway, p.away, force);
+      setText(F.from, p.from ? say(p.from) : 'Start of the bill'); setText(F.to, p.to ? say(p.to) : 'End of the bill'); F.from.classList.toggle('empty', !p.from); F.to.classList.toggle('empty', !p.to);
+      setErr(F.err.date, q.err.date); setErr(F.err.away, q.err.away, F.iAway);
+    });
+    const someAway = m.dated && m.people.some(p => p.away && p.lived);
+    setText($('note'), !S.people.length ? 'Everyone who lived here during the bill, also those who have moved out.' : someAway ? 'Days away are drawn last. Only how many matters, not which.' : '');
+    $('note').hidden = !$('note').textContent; $('note').style.paddingTop = S.people.length ? '' : '10px';
+    if (S.people.length) $('nameerr').hidden = true;
+  }
+
+  function drawPayers(m, force) {
+    setText($('payq'), `Who has paid ${k().co}?`);
+    const none = !S.split && !S.people.some(p => p.all), one = S.people.length < 2;
+    fillChips($('paychips'), [...S.people.map((p, i) => chipFor(p.id, m.N[i], p.all, () => paid(p.id))), chipFor('none', 'Nobody yet', none, () => paid(null)), chipFor('split', one ? 'A part of it' : 'Several, or a part', S.split, () => paid('split'))]);
+    for (const [id, E] of payEls) if (!S.split || !S.people.some(p => p.id === id)) { E.row.remove(); payEls.delete(id); }
+    let sum = 0, bad = false;
+    if (S.split) S.people.forEach((p, i) => {
+      let E = payEls.get(p.id);
+      if (!E) {
+        const input = h('input', { className: 'in', id: 'm' + p.id, inputMode: 'decimal', autocomplete: 'off', placeholder: '0.00', 'aria-describedby': 'me' + p.id }), label = h('label', { htmlFor: 'm' + p.id }), err = h('p', { className: 'err full', id: 'me' + p.id, hidden: true });
+        input.addEventListener('input', () => change('m' + p.id, () => { S.people.find(x => x.id === p.id).paid = input.value; }));
+        payEls.set(p.id, E = { input, label, err, row: h('div', { className: 'payrow' }, label, h('div', { className: 'money' }, input), err) });
+      }
+      if ($('payrows').children[i] !== E.row) $('payrows').insertBefore(E.row, $('payrows').children[i] || null);
+      setText(E.label, m.N[i]); setVal(E.input, p.paid, force); setErr(E.err, m.people[i].err.paid, E.input); if (m.people[i].err.paid) bad = true; else sum += Math.round(m.people[i].paid * 100);
+    });
+    const T = m.bill.total ? Math.round(m.bill.total * 100) : null, o = T === null ? 0 : T - sum;
+    setText($('payhint'), !S.split || bad ? '' : T === null ? `${cts(sum)} paid.` : `${cts(sum)} of ${cts(T)} paid${o > 0 ? `, ${cts(o)} still open` : o < 0 ? `, ${cts(o)} too much` : ', all of it'}.`); $('payhint').hidden = !$('payhint').textContent;
+  }
+  function paid(who) {
+    if (who === 'split' ? S.split : !S.split && (who === null ? !S.people.some(p => p.all) : S.people.some(p => p.all && p.id === who))) return;
+    change(null, () => { S.people.forEach(p => { p.paid = who === 'split' && p.all ? S.total : ''; p.all = p.id === who; }); S.split = who === 'split'; });
+    if (who !== 'split') tell(read());
+  }
+
+  function showSum(id) { whyId = id; const m = render(); if (!m.r) return; go($('why').querySelector('h3'), $('whychips').querySelector('[aria-pressed=true]')); }
+  function drawWhy(m) {
+    if (!m.r) { whyId = null; return; }
+    const d = m.d, rate = v => v > 0 && v < .5 ? 'under 1c' : cash(v / 100), day = (c, price, t) => h('li', { style: `--c:var(--${c})` }, h('i'), h('b', { className: 'num' }, price), t);
+    const L = d.fixed / d.lived, H = d.byLived ? d.usage / d.lived : d.usage / d.home;
+    setText($('whylead'), 'A day costs everyone the same. Only the number of days is different.');
+    $('prices').replaceChildren(...(d.byLived ? [day('dim', rate(L + H), 'a day living here')] : [day('lamp', rate(L + H), 'a day at home'), day('dim', rate(L), 'a day away')]), day('dark', '$0.00', 'a day not living here'));
+    setText($('whyaway'), d.byLived ? 'Nobody was home on any day, so days away change nothing here. Prices are rounded; the exact sums stand below.' : (d.fixed && d.usage ? `A day away still costs the ${k().fix}, which runs whether anybody is home or not. ` : '') + 'Prices are rounded; the exact sums stand below.');
+    let i = S.people.findIndex(p => p.id === whyId); if (i < 0) { whyId = null; i = topOf(m); }
+    const order = m.N.map((n, j) => j); $('whychips').hidden = $('whoseh').hidden = m.N.length < 2;
+    fillChips($('whychips'), order.map(j => chipFor(S.people[j].id, m.N[j], j === i, () => { whyId = S.people[j].id; render(); })));
+    $('sheet').replaceChildren(...sheet(m, i));
+  }
+
+  /* calendar: one month, arrow keys, only days that make sense */
+  const C = { on: null };
+  function monthStart(n) { const d = asDate(n); return n - d.getUTCDate() + 1; }
+  function addMonths(n, k) { const d = asDate(n), day = d.getUTCDate(), e = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, 1)), last = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0)).getUTCDate(); return Math.round(e.getTime() / 864e5) + Math.min(day, last) - 1; }
+  function pick(btn, title, value, key, done, inBill) {
+    const a = dayNo(S.from), b = dayNo(S.to), t = new Date(), today = Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5), quick = [];
+    if (inBill && (a === null || b === null || b < a)) { showToast('Choose the first and last day of the bill first.'); $('toastundo').hidden = true; return; }
+    C.btn = btn; C.done = done; C.sel = dayNo(value); C.min = -Infinity; C.max = Infinity;
+    if (inBill) {
+      C.min = a; C.max = b; C.cur = C.sel === null ? key === 'from' ? a : b : C.sel; C.cur = Math.max(a, Math.min(b, C.cur));
+      quick.push([key === 'from' ? 'Here from the start of the bill' : 'Here until the end of the bill', '']);
+    } else if (key === 'to') {
+      if (a !== null) { C.min = a; [1, 2, 3].forEach(x => quick.push([x === 1 ? '1 month' : x + ' months', iso(addMonths(a, x) - 1)])); }
+      C.cur = C.sel !== null && !(C.sel < C.min) ? C.sel : a !== null ? addMonths(a, 3) - 1 : today;
+    } else C.cur = C.sel !== null ? C.sel : b !== null ? addMonths(b + 1, -3) : monthStart(addMonths(today, -3));
+    setText($('calt'), title);
+    $('calquick').replaceChildren(...quick.map(([w, v]) => h('button', { type: 'button', className: 'chip', 'aria-label': v ? `${w}, until ${say(v)}` : w, onclick: () => choose(v) }, w)));
+    drawCal(); $('cal').showModal(); focusDay();
+  }
+  function choose(v) { const { done, btn } = C; $('cal').close(); done(v); btn.focus({ preventScroll: true }); }
+  const focusDay = () => { const e = $('calbody').querySelector('[tabindex="0"]'); if (e) e.focus(); };
+  function drawCal() {
+    const first = monthStart(C.cur), d = asDate(first), next = addMonths(first, 1), lead = (d.getUTCDay() + 6) % 7, rows = [];
+    setText($('calmonth'), `${MONTH[d.getUTCMonth()]} ${d.getUTCFullYear()}`); $('calprev').disabled = first <= C.min; $('calnext').disabled = next > C.max;
+    for (let n = first - lead; n < next; n += 7) rows.push(h('tr', null, ...[0, 1, 2, 3, 4, 5, 6].map(i => { const x = n + i; return h('td', null, x < first || x >= next ? null : h('button', { type: 'button', tabIndex: x === C.cur ? 0 : -1, 'aria-label': say(iso(x)), 'aria-selected': x === C.sel, 'aria-disabled': x < C.min || x > C.max, 'data-n': x }, String(x - first + 1))); })));
+    $('calbody').replaceChildren(...rows);
+  }
+  const move = (n, focus) => { C.cur = Math.max(C.min, Math.min(C.max, n)); drawCal(); if (focus) focusDay(); };
+  $('calbody').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-disabled') !== 'true') choose(iso(+b.dataset.n)); });
+  $('calbody').addEventListener('keydown', e => {
+    const wd = (asDate(C.cur).getUTCDay() + 6) % 7, to = { ArrowLeft: C.cur - 1, ArrowRight: C.cur + 1, ArrowUp: C.cur - 7, ArrowDown: C.cur + 7, Home: C.cur - wd, End: C.cur + 6 - wd, PageUp: addMonths(C.cur, -1), PageDown: addMonths(C.cur, 1) }[e.key];
+    if (to !== undefined) { e.preventDefault(); move(to, true); }
+  });
+  $('calprev').onclick = () => move(addMonths(C.cur, -1)); $('calnext').onclick = () => move(addMonths(C.cur, 1));
+  $('calclose').onclick = () => $('cal').close(); $('cal').addEventListener('click', e => { if (e.target === $('cal')) { const r = $('cal').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('cal').close(); } });
+
+  /* controls */
+  for (const id of ['total', 'fixed']) $(id).addEventListener('input', () => change(id, () => { S[id] = $(id).value; }));
+  document.addEventListener('focusout', () => { lastKey = ''; });
+  $('from').onclick = () => pick($('from'), 'First day on the bill', S.from, 'from', v => change(null, () => { S.from = v; }));
+  $('to').onclick = () => pick($('to'), 'Last day on the bill', S.to, 'to', v => change(null, () => { S.to = v; }));
+  $('billbtn').onclick = () => { billOpen = !billOpen; render(); };
+  $('billdone').onclick = () => { billOpen = false; render(); go($('paper'), $('billbtn')); };
+  $('paidbtn').onclick = () => go($('payers'), $('payq'));
+  // "Ana, Ben and Cam" adds three
+  function addNames() {
+    const i = $('newname'), found = i.value.split(/[,;\n]+|\s+(?:and|&)\s+/i).map(x => x.trim()).filter(Boolean); if (!found.length) return false;
+    const ps = found.map(x => person(x.slice(0, 40))); change(null, () => S.people.push(...ps)); ps.forEach(p => floorEls.get(p.id).li.classList.add('new')); i.value = ''; return true;
+  }
+  $('add').addEventListener('submit', e => { e.preventDefault(); const ok = addNames(); if (mouse || !ok || S.step) $('newname').focus({ preventScroll: true }); if (ok) tell(read()); });
+  /* the three steps */
+  function toStep(n) {
+    if ($('newname').value.trim() && S.step === 2) addNames();
+    S.step = n; openId = null; billOpen = false; nag = false; save(); render(); hideToast(); scrollTo(0, 0);
+    (n === 1 ? mouse ? $('total') : $('billname') : n === 2 ? mouse && !S.people.length ? $('newname') : $('househ') : n === 3 ? $('payq') : $('answer')).focus({ preventScroll: true });
+  }
+  $('back').onclick = () => toStep(S.step - 1);
+  $('next').onclick = () => {
+    if (S.step === 2 && $('newname').value.trim()) addNames();
+    const m = read();
+    if (S.step === 1 && m.billNeeds) { nag = true; render(); return $(m.needs[0][1]).focus(); }
+    if (S.step === 2) {
+      if (!S.people.length) { setErr('nameerr', 'Type at least one name.'); return $('newname').focus(); }
+      const wrong = m.needs.find(x => x[1][0] === 'p'); if (wrong) return jump(wrong[1]);
+    }
+    const wrong = S.step === 3 && m.needs.find(x => x[1][0] === 'm' && x[1] !== 'm'); if (wrong) return jump(wrong[1]);
+    toStep((S.step + 1) % 4);
+  };
+  $('undo').onclick = () => { undo(); if ($('undo').hidden) $('clear').focus({ preventScroll: true }); }; $('toastundo').onclick = undo; $('toastsee').onclick = () => { hideToast(); go($('answer')); };
+  function openExample() { change(null, () => { S = example(); openId = whyId = null; billOpen = false; }); scrollTo(0, 0); $('clear').focus({ preventScroll: true }); }
+  $('clear').onclick = () => {
+    if ($('clear').textContent === 'See the example') return openExample();
+    change(null, () => { S = blankBill(S.kind); openId = whyId = null; billOpen = nag = false; });
+    $('newname').value = ''; scrollTo(0, 0); (mouse ? $('total') : $('billname')).focus({ preventScroll: true });
+  };
+  $('example').onclick = openExample;
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !$('cal').open && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); undo(); } });
+
+  /* the message: Send opens the phone's own share menu (messages, mail, any chat); without one it copies and opens the messages app. The person picks who gets it there, never this page. */
+  const shares = !!navigator.share, sends = shares || matchMedia('(pointer:coarse)').matches, COPY = sends ? 'Copy' : 'Copy message for the group chat'; let copyT;
+  $('send').hidden = !sends; $('copy').classList.toggle('pale', sends); setText($('copy'), COPY);
+  function showMessage(on) { $('msg').hidden = !on; $('readbtn').setAttribute('aria-expanded', on); setText($('readbtn'), on ? 'Close the message' : 'Read the message'); }
+  $('readbtn').onclick = () => showMessage($('msg').hidden);
+  $('sums').onclick = () => showSum(whyId);
+  async function copy(first) {
+    const text = $('msg').textContent; let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {
+      const f = document.activeElement, t = h('textarea', { value: text, readOnly: true, style: 'position:fixed;top:0;opacity:0' }); document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { /* shown below */ } t.remove(); if (f) f.focus({ preventScroll: true });
+    }
+    if (!ok) { showMessage(true); const g = getSelection(), r = document.createRange(); r.selectNodeContents($('msg')); g.removeAllRanges(); g.addRange(r); }
+    showToast((first || '') + (ok ? 'Copied. Paste it in the chat.' : 'The message is marked below: press on it and copy it.'), {});
+    setText($('copy'), ok ? 'Copied' : COPY); clearTimeout(copyT); copyT = setTimeout(() => setText($('copy'), COPY), 4000);
+  }
+  $('copy').onclick = () => copy();
+  $('send').onclick = () => {
+    const text = $('msg').textContent;
+    if (shares) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy('Sending is blocked here. '); });
+    else { copy(); location.href = 'sms:?&body=' + encodeURIComponent(text); }
+  };
+
+  // whatever an old or broken saved state does, the page opens
+  try { render(); } catch (e) { S = example(); openId = whyId = null; render(true); }
+})();
+</script>
+</body>
+</html>
