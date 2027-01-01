@@ -45,6 +45,38 @@ async function plannedApp() {
 }
 const logPlanned = (app, over = {}) => app.logAsPlanned({ programmeRef: ref, plannedRef: planned, ...over });
 
+test('own foods and saved meals over their limits are refused, and nothing stored is lost', async () => {
+  const app = await createApp();
+  const food = (id) => ({ id, name: `Food ${id}`, kcal: 100, protein: 1, fat: 1, carbs: 1 });
+  const item = { food: 'F002593', amount: 100, unit: 'g' };
+  const meal = (id, items = [item]) => ({ id, name: `Meal ${id}`, items });
+  const list = (n, make) => Array.from({ length: n }, (_, i) => make(`n${i}`));
+  const addFood = (id) => app.saveSettings({ customFoods: [...app.settings.customFoods, food(id)] });
+  const addMeal = (id, items) => app.saveSettings({ meals: [...app.settings.meals, meal(id, items)] });
+  await app.saveSettings({ customFoods: list(49, food), meals: list(29, meal) });
+
+  // Two saves at once for the last place: the second is refused, not dropped.
+  const both = await Promise.allSettled([addFood('last'), addFood('extra')]);
+  assert.deepEqual(both.map((r) => r.status), ['fulfilled', 'rejected']);
+  assert.match(both[1].reason.message, /own foods are full \(50\)/);
+  assert.ok(both[1].reason instanceof RangeError, 'the app shows the text of a RangeError as it is');
+  // What a meal cannot hold is refused too, while there is still room for a meal.
+  await assert.rejects(addMeal('long', Array(16).fill(item)), /up to 15 foods/);
+  await assert.rejects(addMeal('heavy', [item, { ...item, amount: 6000 }]), /up to 5,000/);
+  await addMeal('last', Array(15).fill({ ...item, amount: 5000 }));
+  await assert.rejects(addMeal('extra'), /[Ss]aved meals are full \(30\)/);
+
+  const stored = () => [app.settings.customFoods, app.settings.meals].map((rows) => [rows.length, rows[0].id, rows.at(-1).id]);
+  assert.deepEqual(stored(), [[50, 'n0', 'last'], [30, 'n0', 'last']]);
+  await app.reload();
+  assert.deepEqual(stored(), [[50, 'n0', 'last'], [30, 'n0', 'last']]);
+  assert.equal(app.settings.meals.at(-1).items.length, 15);
+  // Other settings still save at the limit, and deleting one makes room.
+  await app.saveSettings({ goal: 'gain', customFoods: app.settings.customFoods.slice(1) });
+  await addFood('extra');
+  assert.deepEqual([app.settings.goal, app.settings.customFoods.length, app.settings.customFoods.at(-1).id], ['gain', 50, 'extra']);
+});
+
 test('log-as-planned writes minimum reps, advances past completed sets, and delete undoes it', async () => {
   const app = await plannedApp();
   assert.deepEqual(app.nextSession(), ref);

@@ -6,7 +6,7 @@ import { ACTIVITIES, EVERYDAY } from '../core/calories.js';
 import { PACES } from '../core/targets.js';
 import { UNITS } from '../core/foods.js';
 
-const LIMITS = { blocks: 100, weeks: 200, days: 14, entries: 120, sets: 120, cues: 20, items: 500 };
+export const LIMITS = { blocks: 100, weeks: 200, days: 14, entries: 120, sets: 120, cues: 20, items: 500 };
 const TEXT_MAX = 2000;
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -144,7 +144,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   heightCm: null, birthYear: null, bodyFatPct: null, sleepHours: 8, everyday: 'mixed', // resting burn and daily energy (with sex)
   goal: 'maintain', goalPace: 'hold', // eating target (src/core/targets.js)
   customFoods: [], meals: [], // My meals (src/core/foods.js)
+  // Session swaps (src/core/swaps.js, src/core/session.js). exerciseSwaps: { fromId: toId } for every time an
+  // exercise is planned; sessionSwaps: { 'block:week:day:entry': { from, to, gen } } for one planned session;
+  // skippedDays: { 'block:week:day': { on, gen } }. `gen` is the block's generated.at ('example' for example data, '' when imported), so
+  // nothing here follows a block that was removed and replaced under the same number.
+  exerciseSwaps: {}, sessionSwaps: {}, skippedDays: {},
 });
+export const MAX_SWAPS = 400;
 
 /** A key of `table`, never an inherited or non-string one (an array like ["lose"] would otherwise pass). */
 const keyOf = (table, v) => typeof v === 'string' && Object.hasOwn(table, v);
@@ -163,11 +169,21 @@ const nutr = (v, max) => (num(v) !== null && v >= 0 && v <= max ? v : null);
 const shortName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : null);
 const id100 = (v) => typeof v === 'string' && v && v.length <= 100;
 
+// The sanitisers cut what is over these limits; `overLimit` is asked before a save, so nothing is cut in silence.
+const MAX_CUSTOM_FOODS = 50, MAX_MEALS = 30, MAX_MEAL_ITEMS = 15, MAX_ITEM_AMOUNT = 5000;
+/** Why these own foods and saved meals cannot be stored whole, in words for the athlete, or null. */
+export function overLimit({ customFoods = [], meals = [] }) {
+  if (customFoods.length > MAX_CUSTOM_FOODS) return `Your own foods are full (${MAX_CUSTOM_FOODS}). Delete one you no longer use, then add this one.`;
+  if (meals.length > MAX_MEALS) return `Saved meals are full (${MAX_MEALS}). Delete one under "Add your own food", then save this one.`;
+  if (meals.some((m) => m.items.length > MAX_MEAL_ITEMS)) return `A meal holds up to ${MAX_MEAL_ITEMS} foods. Remove some, or save it as two meals.`;
+  if (meals.some((m) => m.items.some((it) => it.amount > MAX_ITEM_AMOUNT))) return `An amount can be up to ${MAX_ITEM_AMOUNT.toLocaleString('en-AU')}. Correct it, then save the meal.`;
+  return null;
+}
 /** Your own foods, per 100 g from a label: { id, name, kcal, protein, fat, carbs }. */
 function sanitizeCustomFoods(list) {
   if (!Array.isArray(list)) return [];
   const ids = new Set();
-  return list.slice(0, 50).filter((f) => isObj(f) && id100(f.id) && !ids.has(f.id) && ids.add(f.id) && shortName(f.name)
+  return list.slice(0, MAX_CUSTOM_FOODS).filter((f) => isObj(f) && id100(f.id) && !ids.has(f.id) && ids.add(f.id) && shortName(f.name)
     && nutr(f.kcal, 1000) !== null && nutr(f.protein, 100) !== null && nutr(f.fat, 100) !== null && nutr(f.carbs, 120) !== null)
     .map((f) => ({ id: f.id, name: shortName(f.name), kcal: f.kcal, protein: f.protein, fat: f.fat, carbs: f.carbs }));
 }
@@ -175,8 +191,8 @@ function sanitizeCustomFoods(list) {
 function sanitizeMeals(list) {
   if (!Array.isArray(list)) return [];
   const ids = new Set();
-  return list.slice(0, 30).filter((m) => isObj(m) && id100(m.id) && !ids.has(m.id) && ids.add(m.id) && shortName(m.name) && Array.isArray(m.items))
-    .map((m) => ({ id: m.id, name: shortName(m.name), items: m.items.slice(0, 15).filter((it) => isObj(it) && id100(it.food) && keyOf(UNITS, it.unit) && nutr(it.amount, 5000) > 0)
+  return list.slice(0, MAX_MEALS).filter((m) => isObj(m) && id100(m.id) && !ids.has(m.id) && ids.add(m.id) && shortName(m.name) && Array.isArray(m.items))
+    .map((m) => ({ id: m.id, name: shortName(m.name), items: m.items.slice(0, MAX_MEAL_ITEMS).filter((it) => isObj(it) && id100(it.food) && keyOf(UNITS, it.unit) && nutr(it.amount, MAX_ITEM_AMOUNT) > 0)
       .map((it) => ({ food: it.food, amount: it.amount, unit: it.unit })) }))
     .filter((m) => m.items.length);
 }
@@ -206,7 +222,8 @@ export function sanitizeFinishedDays(list) {
 
 /** Whitelist and coerce settings (never trust stored or restored values). */
 export function sanitizeSettings(s) {
-  const out = { ...DEFAULT_SETTINGS, barByUnit: {}, customBar: {}, plateMeasured: { kg: {}, lb: {} }, blockStarts: {}, dayWeekdays: { ...DEFAULT_SETTINGS.dayWeekdays }, customFoods: [], meals: [] };
+  const out = { ...DEFAULT_SETTINGS, barByUnit: {}, customBar: {}, plateMeasured: { kg: {}, lb: {} }, blockStarts: {}, dayWeekdays: { ...DEFAULT_SETTINGS.dayWeekdays }, customFoods: [], meals: [],
+    exerciseSwaps: {}, sessionSwaps: {}, skippedDays: {} };
   if (!isObj(s)) return out;
   for (const k of ['keepAwake', 'vibrate', 'weeklySummary']) if (typeof s[k] === 'boolean') out[k] = s[k];
   if (['transparent', 'dark', 'light'].includes(s.shareBg)) out.shareBg = s.shareBg;
@@ -239,5 +256,13 @@ export function sanitizeSettings(s) {
   out.programmeStart = isStrictDate(s.programmeStart) ? s.programmeStart : null;
   if (isObj(s.blockStarts)) for (const [k, v] of Object.entries(s.blockStarts)) if (/^\d{1,3}$/.test(k) && isStrictDate(v)) out.blockStarts[k] = v;
   if (isObj(s.dayWeekdays)) for (const [k, v] of Object.entries(s.dayWeekdays)) if (/^\d{1,2}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= 7) out.dayWeekdays[k] = v;
+  // Catalogue ids only for a standing swap; a planned entry without one ("custom:Name") can still be swapped for a session.
+  const catId = (v) => typeof v === 'string' && /^[a-z0-9_]{1,60}$/.test(v);
+  const exId = (v) => typeof v === 'string' && v.length >= 1 && v.length <= 220;
+  const gen = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
+  const entries = (o) => (isObj(o) ? Object.entries(o).slice(-MAX_SWAPS) : []); // full: the oldest record makes room for the new one
+  for (const [k, v] of entries(s.exerciseSwaps)) if (catId(k) && catId(v) && k !== v) out.exerciseSwaps[k] = v;
+  for (const [k, v] of entries(s.sessionSwaps)) if (/^\d{1,3}:\d{1,3}:\d{1,2}:\d{1,3}$/.test(k) && isObj(v) && exId(v.from) && (catId(v.to) || v.to === v.from)) out.sessionSwaps[k] = { from: v.from, to: v.to, gen: gen(v.gen) };
+  for (const [k, v] of entries(s.skippedDays)) if (/^\d{1,3}:\d{1,3}:\d{1,2}$/.test(k) && isObj(v) && isStrictDate(v.on)) out.skippedDays[k] = { on: v.on, gen: gen(v.gen) };
   return out;
 }

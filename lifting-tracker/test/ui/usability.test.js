@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { trainView } from '../../src/ui/views/train.js';
 import { todayIso } from '../../src/ui/dom.js';
 import { setDraftToken } from '../../src/ui/drafts.js';
 import { stopRest } from '../../src/ui/rest-timer.js';
+import { createApp } from '../../src/ui/state.js';
 
 function fixture(draft = null) {
   const app = {
@@ -219,5 +221,104 @@ test('editing a logged set keeps its stored date and ordinary Save exposes recei
     fake.toastAction()();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(undone, 'edit-receipt');
+  } finally { stopRest(); globalThis.document = prior; }
+});
+
+// ---- the set form under exercise swaps, against the real app state ----
+globalThis.fetch = async (path) => ({ ok: true, status: 200, json: async () => JSON.parse(await readFile(new URL('../../' + path, import.meta.url), 'utf8')) });
+const squatRef = { blockNumber: 1, weekNumber: 1, dayNumber: 1, entryIndex: 0 };
+const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve)); };
+async function squatApp({ completed = false } = {}) {
+  const app = await createApp();
+  const set = { load: { value: 140, unit: 'kg' }, repsMin: 5, repsMax: 5, targetRpe: 8 };
+  await app.setProgramme({ blocks: [{ number: 1, name: 'Synthetic', weeks: [{ number: 1, days: [{ number: 1, entries: [{ exerciseId: 'low_bar_squat', name: 'Low Bar Squat', sets: [{ ...set, completed }, set] }] }] }] }] });
+  return app;
+}
+/** Tap set 1 in Train, fill the form and optionally save it. Returns the form's title. */
+async function fillSet(app, fake, { w, r, save = false }) {
+  const row = control(); row.dataset = { set: '0:0' };
+  trainView(app, { train: { block: 1, week: 1, day: 1 } }).bind(rootFor({ '[data-set]': [row] }), () => {});
+  row.fire('click');
+  for (const [id, value] of [['w', w], ['r', r], ['e', '8'], ['d', '2026-11-10']]) fake.field('#' + id).value = value;
+  fake.field('#w').fire('input');
+  if (save) fake.field('#save').fire('click');
+  await settle();
+  return fake.html().match(/<h2>(.*?)<\/h2>/)[1];
+}
+
+test('the day picker offers the next session only while one is open', async () => {
+  const app = await squatApp();
+  const fake = sheetDocument(), prior = globalThis.document;
+  globalThis.document = fake.document;
+  Object.assign(fake.field('#picker'), { querySelector: () => null, querySelectorAll: () => [] });
+  const picker = () => {
+    const pick = control();
+    trainView(app, {}).bind(rootFor({ '#pick': pick }), () => {});
+    pick.fire('click');
+    return fake.field('#picker').innerHTML;
+  };
+  try {
+    assert.match(picker(), /id="go-next">Next session/);
+    await app.skipDay(squatRef, '2026-11-10');
+    assert.match(picker(), /Day 1<small>skipped/);
+    assert.doesNotMatch(picker(), /go-next/);
+  } finally { globalThis.document = prior; }
+});
+
+test('unsaved inputs only resume for the exercise they were typed for', async () => {
+  const app = await squatApp();
+  const banner = () => { const { html } = trainView(app, {}); return html.includes('id="resume-draft"') ? 'resume' : html.includes('This draft no longer matches the programme or set.') ? 'stale' : 'none'; };
+  const fake = sheetDocument(), prior = globalThis.document;
+  globalThis.document = fake.document;
+  try {
+    // Typed for the planned lift, then swapped.
+    assert.equal(await fillSet(app, fake, { w: '147.5', r: '5' }), 'Low Bar Squat');
+    await app.reload();
+    assert.equal(banner(), 'resume');
+    await app.swapExercise(squatRef, 'high_bar_squat');
+    assert.equal(banner(), 'stale', '147.5 was not typed for the high bar squat');
+    await app.swapExercise(squatRef, 'low_bar_squat');
+    assert.equal(banner(), 'resume', 'back on the plan the inputs fit again');
+    // Typed for the substitute, then swapped back.
+    await app.swapExercise(squatRef, 'high_bar_squat');
+    assert.equal(await fillSet(app, fake, { w: '60', r: '5' }), 'High Bar Squat');
+    await app.reload();
+    assert.equal(banner(), 'resume');
+    await app.swapExercise(squatRef, 'low_bar_squat');
+    assert.equal(banner(), 'stale', '60 was not typed for the low bar squat');
+    // A draft from a version without the field was made for the planned exercise.
+    const { resolvedId, ...old } = app.getDraft('set').value;
+    await app.saveDraft('set', old);
+    assert.equal(banner(), 'resume');
+    await app.swapExercise(squatRef, 'high_bar_squat', { always: true });
+    assert.equal(banner(), 'stale');
+  } finally { globalThis.document = prior; }
+});
+
+test('unsaved edits of a logged set resume whatever the swap says now', async () => {
+  const app = await squatApp();
+  await app.swapExercise(squatRef, 'high_bar_squat');
+  const fake = sheetDocument(), prior = globalThis.document;
+  globalThis.document = fake.document;
+  try {
+    await fillSet(app, fake, { w: '100', r: '5', save: true });
+    assert.equal(app.sets[0].exerciseId, 'high_bar_squat');
+    assert.equal(await fillSet(app, fake, { w: '105', r: '5' }), 'High Bar Squat');
+    await app.swapExercise(squatRef, 'low_bar_squat');
+    assert.match(trainView(app, {}).html, /id="resume-draft"/, 'the set keeps the exercise it was logged with');
+    const { resolvedId, ...old } = app.getDraft('set').value;
+    await app.saveDraft('set', old);
+    assert.match(trainView(app, {}).html, /id="resume-draft"/);
+  } finally { stopRest(); globalThis.document = prior; }
+});
+
+test('a set the workbook marks done is edited as the planned exercise under a standing swap', async () => {
+  const app = await squatApp({ completed: true });
+  await app.swapExercise({ ...squatRef }, 'high_bar_squat', { always: true });
+  const fake = sheetDocument(), prior = globalThis.document;
+  globalThis.document = fake.document;
+  try {
+    assert.equal(await fillSet(app, fake, { w: '140', r: '5', save: true }), 'Low Bar Squat');
+    assert.deepEqual(app.sets.map((s) => [s.exerciseId, s.weight.value]), [['low_bar_squat', 140]]);
   } finally { stopRest(); globalThis.document = prior; }
 });
