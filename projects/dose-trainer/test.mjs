@@ -143,6 +143,10 @@ function sums(kind) {
     say(q.way.length >= 1 && q.way.length <= 3, `${q.way.length} lines`);
     for (const l of q.way.map(plain)) { const m = /^(.+?) = ([^=]+?)(?:, so (.+))?$/.exec(l); if (!m) { say(/^[\d,]+ mL in [\d,]+ minutes$/.test(l), `${T}: line "${l}"`); continue; }
       try { const a = read(m[1]), b = read(m[2].replace(/ (left|gone)$/, '')), base = v => Object.entries(v.dim).reduce((x, [u, p]) => x * (SCALE[u] || 1) ** p, num(v.lo)); say(meets(a, b) || (!/[×÷[]/.test(m[1]) && Math.abs(base(a) / base(b) - 1) < 1e-9), `${T}: "${l}" is not true`); if (m[3]) say(same(near(me.E, me.p ?? 9), read(m[3]).lo), `${T}: "${l}"`); } catch (e) { say(false, `${T}: ${e.message}`); } }
+    /* the units on both sides of every line are the same: 2 mg per kg × 8 kg = 16 mg, never 2 mg × 8 kg. Bare numbers say nothing and are left out */
+    for (const l of q.way.map(plain)) { const m = /^(.+?) = ([^=]+?)(?: (?:left|gone))?(?:, so .+)?$/.exec(l); if (!m || !/[×÷[]/.test(m[1]) || /^tabs$/.test(kind) || / [×÷] \d+$/.test(m[1])) continue;
+      const sort = v => { const o = {}; for (const x in v.dim) if (!/^(dose|lot)$/.test(x)) { const k = SORT[x] || x; o[k] = (o[k] || 0) + v.dim[x]; if (!o[k]) delete o[k]; } return JSON.stringify(Object.entries(o).filter(([k]) => k !== 'day').sort()); }, a = read(m[1].replace(/ a day(?= ×)/, '')), b = read(m[2].replace(/ a day$/, ''));
+      if (sort(a) !== '[]' && sort(b) !== '[]') say(sort(a) === sort(b) || /^drops/.test(kind), `${T}: units of "${l}" do not fit: ${sort(a)} and ${sort(b)}`); if (/kg/.test(l)) say(/per kg/.test(l), `${T}: "${l}" hides "per kg"`); if (/= [\d,]+ drops$/.test(l)) say(/drops per mL/.test(l), `${T}: "${l}" hides "drops per mL"`); }
     { const l = plain(q.way.at(-1)).split(' = '); say(meets(read(l[0]), { lo: me.E, hi: me.E }), `${T}: last line ${l}`); }
     say(sensible(kind, me, q.sense), `${T} = ${me.right}: not a true estimate: ${plain(q.sense)}`);
     { const more = kind === 'inject' && num(me.r) > 1; say(!!q.stop === more && (!more || q.stop.startsWith(`This takes ${['', '', 'two', 'three'][Math.ceil(num(me.r))]} ampoules.`)), `${T}: ${q.stop}`); }
@@ -181,6 +185,14 @@ async function main() {
 let bad = 0;
 const ok = (name, good, seen = '') => { if (!good) bad++; console.log(`${good ? 'ok   ' : 'WRONG'} ${name}${good ? '' : '  <- ' + (typeof seen === 'string' ? seen : JSON.stringify(seen)).slice(0, 900)}`); };
 const big = x => x.toLocaleString('en-AU'), J = (k, seed, x) => { const q = dose.make(k, seed), j = dose.judge(q, x); return { q, j, T: plain(q.text), ids: j.slips.map(s => s.id), cards: j.slips.map(s => `${plain(s.t)} | ${plain(s.a).replace(/[{}]/g, '')} | ${plain(s.made)}`) }; };
+
+/* ---- a guess is not given a name: 1 for 16 mg is not "ten times too small" (1.6 is), and "÷ 4 mg per mL" keeps its unit ---- */
+{
+  const a = J('kgdose', 0, '1'), b = J('kgdose', 0, '1.6'), c = J('inject', 10, '3.2');
+  ok('1 instead of 16 mg gets no name, 1.6 does', /2 mg per kg .* 8 kg/.test(a.T) && !a.j.right && !a.ids.length && b.ids.join() === 'little', [a.T, a.ids, b.ids]);
+  ok('the right step divides by mg per mL', /÷} 4 mg per mL$/.test(plain(c.j.slips[0].b)), c.j.slips[0].b);
+  ok('the way multiplies mg per kg by kg', plain(a.q.way[0]) === '2 mg per kg × 8 kg = 16 mg', a.q.way);
+}
 
 /* ---- the cases a stranger found, one by one: question, number typed, what the cards must say ---- */
 {

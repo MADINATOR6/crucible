@@ -282,7 +282,7 @@ function volume(r, S, V, D, unit, mix, text, min, max) {
   const E = cl(D / S * V), p = E < 1 ? 2 : 1, o = order(r, D, unit, mix), ratio = D / S, vol = u(V, 'mL'), tail = ' × ' + vol, need = u(D, unit), have = u(S, unit), key = fr(need, have), one = S / V;
   if (!o || E < min || E > max || (mix && dec(o.od) > 3) || ratio === 1) return null;
   const exact = dec(E) <= p; if (!exact && r() < .4) return null;
-  const s = lots(o, D, S, unit, tail, E, V), strength = V === 1 ? have : dec(one) <= 2 ? `${u(one, unit + ' per mL')}` : fr(have, vol);
+  const s = lots(o, D, S, unit, tail, E, V), strength = dec(one) <= 2 ? `${u(one, unit + ' per mL')}` : fr(have, vol);
   s.push({ id: 'mult', fam: 'mult', x: cl(D * one), t: 'Multiplied instead of divided', w: `Each mL holds ${dec(one) <= 2 ? '' : 'about '}${u(rnd(one, 2), unit)}. How often does that fit into ${need}? Divide.`, a: `${need} ${hi('×')} ${strength}`, b: `${need} ${hi('÷')} ${strength}`, un: '' });
   if (V !== 1) s.push(
     { id: 'novol', fam: 'volume', x: cl(ratio), t: `The ${vol} is missing`, w: `The fraction says how many lots. One lot is ${vol}.`, a: key, b: key + ' ' + hi(tail.trim()), un: 'lots' },
@@ -328,13 +328,13 @@ const BUILD = {
     const child = r() < .5, kg = child ? 8 + Math.floor(r() * 30) : 45 + Math.floor(r() * 56), who = child ? 'The child weighs' : 'The patient weighs', KG = u(kg, 'kg');
     if (r() < .5) {
       const per = pick(r, child ? [1.5, 2, 2.5, 4, 5, 7.5, 10, 12, 15, 20] : [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]), E = cl(per * kg), a = u(per, 'mg'); if (dec(E) || E > 1500 || per === kg) return null;
-      return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: `${a} × ${KG}`, way: [`${a} × ${KG} = @`], n: { per, kg }, sense: byWeight(kg, per, 'mg'), slips: [
+      return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: `${a} per kg × ${KG}`, way: [`${a} per kg × ${KG} = @`], n: { per, kg }, sense: byWeight(kg, per, 'mg'), slips: [
         { id: 'nokg', fam: 'weight', x: per, t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: a + ' per kg', b: a + ' ' + hi('× ' + KG), un: 'mg per kg' },
-        { id: 'kgdiv', fam: 'mult', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a}`, b: `${KG} ${hi('×')} ${a}`, un: '' },
-        { id: 'divkg', fam: 'mult', x: cl(per / kg), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${a} ${hi('÷')} ${KG}`, b: `${a} ${hi('×')} ${KG}`, un: '' }] };
+        { id: 'kgdiv', fam: 'mult', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a} per kg`, b: `${KG} ${hi('×')} ${a} per kg`, un: '' },
+        { id: 'divkg', fam: 'mult', x: cl(per / kg), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${a} per kg ${hi('÷')} ${KG}`, b: `${a} per kg ${hi('×')} ${KG}`, un: '' }] };
     }
     const per = pick(r, [2, 4, 5, 10, 15, 20, 25, 40, 50, 100]), all = per * kg, E = cl(all / 1000), a = u(per, 'microgram'), sum = `${per} × ${kg}`; if (dec(E) > 2 || E < .1) return null;
-    return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding. The answer is in mg.', unit: 'mg', p: 2, E, key: sum + ' ÷ 1,000', way: [`${u(per, 'microgram')} × ${KG} = ${u(all, 'microgram')}`, `${fmt(all)} ÷ 1,000 = @`], n: { per, kg }, sense: byWeight(kg, cl(per / 1000), 'mg'), slips: [
+    return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding. The answer is in mg.', unit: 'mg', p: 2, E, key: sum + ' ÷ 1,000', way: [`${a} per kg × ${KG} = ${u(all, 'microgram')}`, `${fmt(all)} ÷ 1,000 = @`], n: { per, kg }, sense: byWeight(kg, cl(per / 1000), 'mg'), slips: [
       { id: 'raw', fam: 'units', x: all, t: 'That is microgram, not mg', w: `1,000 microgram make 1${NB}mg, so divide by 1,000.`, a: sum, b: sum + ' ' + hi('÷ 1,000'), un: 'microgram' },
       { id: 'hundred', fam: 'units', x: cl(all / 100), t: 'From microgram to mg is 1,000, not 100', w: 'The point moves three places.', a: sum + ' ' + hi('÷ 100'), b: sum + ' ' + hi('÷ 1,000'), un: '' },
       { id: 'back', fam: 'units', x: all * 1000, t: 'Multiplied instead of divided by 1,000', w: 'mg is the bigger unit, so the number gets smaller.', a: sum + ' ' + hi('× 1,000'), b: sum + ' ' + hi('÷ 1,000'), un: '' },
@@ -355,7 +355,7 @@ const BUILD = {
       ...earlies('early', per / n, [1, 2, 0], x => x * kg, '', ` × ${kg}`)];
     if (hours) slips.push({ id: 'hours', fam: 'split', x: cl(day / h), t: 'Divided by the hours, not the doses', w: `Every ${h} hours makes 24 ÷ ${h} = ${n} doses a day.`, a: sum + ' ' + hi('÷ ' + h), b: sum + ' ' + hi('÷ ' + n), un: '' });
     return { text: `The order is **${a} per kg per day**, ${hours ? `one dose **every ${h}${NB}hours**` : `in **${n} equal doses**`}. The ${child ? 'child' : 'patient'} weighs **${KG}**. How many mg is each dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: sum + ' ÷ ' + n, slips, n: { per, kg, n }, sense: byWeight(kg, per / n, 'mg a dose'),
-      way: [`${a} × ${KG} = ${u(day, 'mg')} a day`, hours ? `24 hours ÷ ${h} = ${n} doses a day` : '', `${u(day, 'mg')} ÷ ${n} = @`].filter(Boolean) };
+      way: [`${a} per kg a day × ${KG} = ${u(day, 'mg')} a day`, hours ? `24 hours ÷ ${h} = ${n} doses a day` : '', `${u(day, 'mg')} ÷ ${n} = @`].filter(Boolean) };
   },
   rate(r) {
     if (r() < .5) {
@@ -415,7 +415,7 @@ const BUILD = {
         : { id: 'gone', fam: 'left', x: ran, t: 'That is how long it has run', w: `${L} is still in the bag. How long does that take?`, a: u(ran, 'hours'), b: hi(ex(L)) }];
     if (part) slips.push({ id: 'clock', fam: 'time', x: cl(whole + part / 100), t: 'Minutes written as a decimal', w: `${whole ? u(whole, 'hours') + ' ' : ''}${part} minutes are ${fmt(E)} hours: ${part} of 60 is ${fmt(cl(part / 60))}.`, a: `${whole}${hi('.' + part)}${NB}hours`, b: `${whole}${hi('.' + fmt(cl(part / 60)).slice(2))}${NB}hours` });
     return { text: `A **${u(B, 'mL')}** bag runs at **${low}**. ${form === 1 ? `It has run for **${u(ran, 'hours')}**` : `**${u(g, 'mL')}** has gone in`}. How many hours are left?`, rule: 'No rounding. Type half an hour as 0.5.', unit: 'hours', p: 2, E, key: ex(L), slips, n: { B, R, g }, sense: sense(B, R, 1, 'hours'),
-      way: [form === 1 ? `${R} mL × ${u(ran, 'hours')} = ${u(g, 'mL')} gone` : '', `${u(B, 'mL')} − ${u(g, 'mL')} = ${L} left`, `${ex(L)} = @`].filter(Boolean) };
+      way: [form === 1 ? `${low} × ${u(ran, 'hours')} = ${u(g, 'mL')} gone` : '', `${u(B, 'mL')} − ${u(g, 'mL')} = ${L} left`, `${ex(L)} = @`].filter(Boolean) };
   }
 };
 /* a 60-drop set is for small or slow volumes: at most 60 mL per hour here */
@@ -436,7 +436,7 @@ function drops(r, f) {
     { id: 'hundred', fam: 'units', x: cl(E / 10), t: 'From L to mL is 1,000, not 100', w: `${u(V / 1000, 'L')} = ${mL}: the point moves three places.`, a: fr(`${hi(u(V / 10, 'mL'))} × ${f}`, T), b: fr(`${hi(mL)} × ${f}`, T) });
   slips.push(...earlies('early', per, [1, 2, 0], x => x * f, '', ' × ' + f), ...earlies('earlyh', ph, [0], x => x * f / 60, '', ` × ${f} ÷ 60`));
   return { text: `**${litre ? u(V / 1000, 'L') : mL}** runs in over **${short ? M : u(h, 'hours')}**. The giving set makes **${f}${NB}drops per${NB}mL**. How many drops per minute?`, rule: 'Round to the nearest whole drop.', unit: 'drops per minute', p: 0, E, key: fr(top, T), slips, n: { V, m, f },
-    way: [short ? '' : litre ? `${mL} in ${M}` : `${u(h, 'hours')} = ${M}`, `${top} = ${drop}`, (short ? fr(drop, M) : fr(fmt(all), fmt(m))) + ' = @'].filter(Boolean),
+    way: [short ? '' : litre ? `${mL} in ${M}` : `${u(h, 'hours')} = ${M}`, `${top} drops per mL = ${drop}`, fr(drop, M) + ' = @'].filter(Boolean),
     sense: `${mL} in ${short ? M : u(h, 'hours')} is ${dec(ph) ? 'about ' : ''}${u(rnd(ph, 0), 'mL per hour')}. With ${f} drops per mL, drops per minute is ${f === 60 ? 'the same number' : 'a third of that number'}.` };
 }
 
@@ -485,7 +485,9 @@ function parse(raw) {
 function judge(q, raw) {
   const t = parse(raw); if (!t) return null;
   const right = t.v === q.A, n = fmt(t.v), gives = (x, v, unit) => cl(x) === v ? `gives **${u(v, unit)}**` : `gives ${long(x)}, ${v === rnd(x, dec(v)) || v === rnd(x, t.d) || v === rnd(x, q.p) ? 'so' : 'cut to'} **${u(v, unit)}**`;
-  const slips = right ? [] : q.slips.filter(s => hit(s, t, q)).map(s => ({ ...s, t: s.id === 'less' && t.v > rnd(q.E, dec(t.v)) ? 'Rounded up, and too far' : s.t, a: s.a.replace('@', n), made: gives(s.m ? t.v : s.x, t.v, s.un ?? q.unit) }));
+  /* where the question says "no rounding", a number far from the slip and with fewer places than it is a guess at a name: 1 is not "ten times too small" for 16 */
+  const guess = s => !s.m && /^No/.test(q.rule) && t.d < Math.min(2, dec(s.x)) && Math.abs(t.v / s.x - 1) > .05;
+  const slips = right ? [] : q.slips.filter(s => hit(s, t, q) && !guess(s)).map(s => ({ ...s, t: s.id === 'less' && t.v > rnd(q.E, dec(t.v)) ? 'Rounded up, and too far' : s.t, a: s.a.replace('@', n), made: gives(s.m ? t.v : s.x, t.v, s.un ?? q.unit) }));
   const write = t.bare && t.v ? `Write a zero before the point: ${n}, not ${n.slice(1)}.` : t.tail ? `Write no zero at the end: ${n}.` : t.comma ? `Write it with a point: ${n}.` : '';
   return { right, typed: t, slips, good: gives(q.E, q.A, q.unit), note: right && q.unit === 'tablets' && q.A % 1 ? `On a chart write it in words: ${q.answer}.` : write };
 }

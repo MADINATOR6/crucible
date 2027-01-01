@@ -166,5 +166,11 @@ async function sizes() {
 }
 const run = (f, n) => f().catch(e => ok(false, n + ' stopped', e.message.split('\n').slice(0, 4).join(' ')));
 await Promise.all([run(own, 'own bill'), run(async () => { await rare(); await nobody(); }, 'rare bills'), run(many, 'many bills'), run(async () => { await broken(); await message(); await sizes(); }, 'the rest')]);
+{ /* two amounts in one box are no amount; half a cent goes up in the price of a day too */
+  const p = await open(), two = [P('Ana', { all: true }), P('Ben')], at = total => save({ total, fixed: '', from: '2026-08-01', to: '2026-08-02' }, two);
+  for (const t of ['$12 $34', '12 34', '1 2', '$$5']) { await put(p, at(t)); const r = await see(p); ok(!r.lines.length && /Check the total/.test(r.needs.join()), `"${t}" is asked for again`, [r.top, r.needs, r.lines]); }
+  for (const t of ['$1,234.50', ' $ 1234.50 ', '1234.50$']) { await put(p, at(t)); const r = await see(p); ok(money(r.sum.split('=')[1]) === 123450, `"${t}" is $1,234.50`, r.sum); }
+  await put(p, at('4.02')); { const r = await see(p); ok(money(r.prices[0]) === 101, '$4.02 over four days is $1.01 a day, as half a cent goes up', r.prices); } await p.context().close();
+}
 ok(!noise.length, 'no error in the page, and nothing asked from the network', noise.slice(0, 4)); await browser.close();
 console.log(`${good} right, ${bad} wrong`); process.exit(bad ? 1 : 0);

@@ -22,14 +22,17 @@ const DAY = 864e5, WEEK = 7 * DAY, p2 = x => String(x).padStart(2, '0');
 const U = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +(s.slice(11, 13) || 0), +(s.slice(14, 16) || 0));
 const iso = u => new Date(u).toISOString().slice(0, 10), stamp = u => new Date(u).toISOString().slice(0, 16);
 const monday = u => { const d = new Date(u); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY; };
+const FALL = ['2026-04-05', '2027-04-04', '2028-04-02'];
 function slow(shifts, breaks) {
   const min = new Map(), seen = [], off = new Set(breaks);
   for (const s of shifts) {
     const by = new Map();
     for (let t = U(s.start); t < U(s.end); t += 6e4) by.set(monday(t), (by.get(monday(t)) || 0) + 1);
     seen.push(...by.keys()); if (s.placement) continue;
-    let most = null; for (const [m, c] of by) if (most === null || c > by.get(most)) most = m;
-    for (const [m, c] of by) min.set(m, (min.get(m) || 0) + Math.max(0, c - (m === most ? s.unpaid || 0 : 0)));
+    /* the night daylight saving ends in Sydney: 2:00 to 3:00 comes twice. Over Sunday midnight the unpaid break could lie in either week, so it is not taken off */
+    const first = monday(U(s.start)), back = U(FALL.find(d => s.start < d + 'T03:00' && s.end >= d + 'T02:00') || '1970-01-01') > 0;
+    if (back) by.set(first, by.get(first) + 60);
+    for (const [m, c] of by) min.set(m, (min.get(m) || 0) + Math.max(0, c - (by.size === 1 ? s.unpaid || 0 : 0)));
   }
   const h = m => min.get(m) || 0, lim = m => !(off.has(iso(m)) && off.has(iso(m + WEEK))), sum = m => h(m) + h(m + WEEK), over = m => lim(m) && sum(m) > 2880;
   const can = m => { const c = []; if (lim(m - WEEK)) c.push(2880 - sum(m - WEEK)); if (lim(m)) c.push(2880 - sum(m)); return c.length ? Math.max(0, Math.min(...c)) : null; };
@@ -54,6 +57,7 @@ const txt = async sel => (await p.locator(sel).first().innerText()).replace(/\u0
 const memory = () => p.evaluate(() => JSON.parse(localStorage.getItem('visa-hours-1')));
 const offer = async (day, a, b, unpaid = 0, place = false) => { await p.fill('#fDate', day); await p.fill('#fStart', a); await p.fill('#fEnd', b); await p.fill('#fBreak', String(unpaid)); await p.setChecked('#fPlace', place); };
 const cell = d => `[data-cell="${U(d) / DAY - 4}"]`;
+const finish = async () => { for (const b of await p.$$('[data-sun][aria-pressed=false]:not([disabled])')) await b.click(); await press('done'); };      // no night shift ran into the first of the weeks
 const press = act => p.click(`[data-act=${act}]`);
 const quiet = []; for (let m = U('2026-09-28'); m < U('2028-04-01'); m += WEEK) quiet.push(iso(m));      // rosters below are whole: every other week has "no shifts"
 const file = (shifts, breaks = [], none = quiet) => ({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'visa-hours', version: 1, shifts, breaks, none })) });
@@ -77,8 +81,9 @@ async function agree(name) {
     };
   });
   const day = iso((see.day + 4) * DAY), has = see.start && see.end && see.start !== see.end, o = has ? T(day, see.start, see.end, see.unpaid, see.place) : null, counted = o && !o.placement;
-  const base = mem.shifts.filter((s, i) => i !== mem.draft.editAt), before = slow(base, mem.breaks), after = slow(o ? [...base, o] : base, mem.breaks), now = U('2027-03-01');
-  const told = m => mem.none.includes(iso(m)) || mem.shifts.some(s => monday(U(s.start)) === m), open = ms => ms.filter(m => after.lim(m)).flatMap(m => [m, m + WEEK]).filter(m => !told(m));   // weeks nobody has told the page about
+  const base = mem.shifts.filter((s, i) => i !== mem.draft.editAt || !o), before = slow(base, mem.breaks), after = slow(o ? [...base, o] : base, mem.breaks), now = U('2027-03-01');
+  const told = m => !mem.part.includes(iso(m)) && (mem.none.includes(iso(m)) || mem.shifts.some(s => monday(U(s.start)) === m)), night = m => told(m - WEEK) || mem.sun.includes(iso(m)) || mem.shifts.some(s => s.start.slice(0, 10) === iso(m - DAY));
+  const open = ms => { const w = ms.filter(m => after.lim(m)).flatMap(m => [m, m + WEEK]); return w.filter(m => !told(m) || !w.includes(m - WEEK) && !night(m)); };   // weeks nobody has told the page about
   const js = await p.evaluate(([s, b]) => countWeeks(s, b), [o ? [...base, o] : base, mem.breaks]); say(same(js, after.rows), 'countWeeks differs from the slow count');
   for (const w of see.weeks) {
     const m = U(w.m), free = /([\d.]+ h(?: \d+ min)?|\d+ min) free/.exec(w.text), can = after.can(m), over = after.over(m) || after.over(m - WEEK), changed = can !== before.can(m) || after.h(m) !== before.h(m) || over !== (before.over(m) || before.over(m - WEEK));
@@ -130,7 +135,7 @@ p = await open();
   const c = {
     '15, 30, 30, 10: the middle fortnight has 60 h': [[...roster('2027-03-01', 15), ...roster('2027-03-08', 30), ...roster('2027-03-15', 30), ...roster('2027-03-22', 10)]],
     'exactly 48 h': [[...roster('2027-03-01', 24), ...roster('2027-03-08', 24)]], 'two break weeks beside term': [[...roster('2027-03-29', 20), ...roster('2027-04-05', 40), ...roster('2027-04-12', 45), ...roster('2027-04-19', 20)], ['2027-04-05', '2027-04-12']],
-    'Sunday night, break off the longer part': [[T('2027-03-07', '20:00', '06:00', 30)]], 'Sunday night, both parts equal': [[T('2027-03-07', '20:00', '04:00', 30)]], 'Sunday shift until midnight': [[T('2027-03-07', '16:00', '00:00', 30)]],
+    'Sunday night, the unpaid break is not taken off': [[T('2027-03-07', '20:00', '06:00', 30)]], 'Sunday night, both parts equal': [[T('2027-03-07', '20:00', '04:00', 30)]], 'Sunday shift until midnight': [[T('2027-03-07', '16:00', '00:00', 30)]],
     'placement': [[T('2027-03-02', '07:00', '15:30', 30, true), T('2027-03-04', '09:00', '17:00', 30)]], 'empty weeks between': [[...roster('2027-03-01', 10), ...roster('2027-03-22', 12)]], 'over new year': [[T('2026-12-31', '20:00', '04:00', 30)]], 'nothing': [[]], 'unsorted, odd minutes': [[T('2027-03-20', '09:00', '12:20'), T('2027-03-01', '09:00', '12:40')]]
   };
   for (const [name, [s, b = []]] of Object.entries(c)) { const got = await p.evaluate(([s, b]) => countWeeks(s, b), [s, b]); ok('countWeeks, ' + name, same(got, slow(s, b).rows), got); }
@@ -155,7 +160,7 @@ p = await open();
 ok('opening the page writes nothing', await p.evaluate(() => localStorage.length) === 0); await p.fill('#fEnd', '17:30');
 const ex = await agree('example, offer breaks only the fortnight before');
 ok('the trap: No, one fortnight looks fine, a shorter shift fits', /^No/.test(ex.verdict) && /Easy to miss/.test(ex.body) && /finish by 1:30 pm/.test(ex.fit) && /I could work 7:00 am–1:30 pm\. That is 6 hours after a 30-minute unpaid break/.test(ex.msg), ex); await shot('s-example');
-ok('the No itself says it is an example', /^No ?Example/.test(ex.verdict), ex.verdict); ok('the answer says what it counts as term', /Example counted as term time. Uni break\?/.test(ex.body) && await p.locator('#term [role=switch][aria-checked=false]').count() === 3, ex.body);
+ok('the No itself says it is an example', /^No ?Example/.test(ex.verdict), ex.verdict); ok('the answer says what it counts as term', /Example counted as term time\. Full uni break week\?/.test(ex.body) && await p.locator('#term [role=switch][aria-checked=false]').count() === 3, ex.body);
 ok('a week card blames the fortnight, not the week', /^22 h, its fortnight is over 48 h with offer/.test(ex.weeks.find(x => x.m === '2027-03-01').text), ex.weeks);
 await p.click('#term [role=switch] >> nth=0'); await p.click('#term [role=switch] >> nth=1'); { const s = await agree('two weeks switched to uni break beside the answer'); ok('uni break is one tap beside the answer and changes it', /^Yes/.test(s.verdict) && /weeks ticked as uni break/.test(s.body), s.verdict); await shot('s-term'); } await p.click('#undo'); await p.click('#undo'); await agree('uni break undone');
 await press('fit'); { const s = await agree('the shorter shift'); ok('after "Try it" the answer is Yes', /^Yes/.test(s.verdict) && s.end === '13:30', s.verdict); await shot('s-fits'); }
@@ -177,21 +182,21 @@ await press('fit'); { const s = await agree('the shorter shift'); ok('after "Try
 {
   const [A, B, C, D] = ['2027-02-22', '2027-03-01', '2027-03-08', '2027-03-15'], n = async () => (await memory()).shifts.length;
   await p.click('#clearEx'); ok('own shifts in one step', await n() === 0 && !await p.isVisible('#example')); { const s = await agree('empty page'); ok('asks for last week, this week and next week', s.asks.join() === [A, B, C].join(), s.asks); }
-  ok('each step has seven days, "No shifts" and "Uni break"', await p.evaluate(() => [...document.querySelectorAll('[data-step]')].every(e => e.querySelectorAll('[data-tap]').length === 7 && /No shifts/.test(e.innerText) && /Uni break/.test(e.innerText)))); await shot('n1-start');
+  ok('each step has seven days, "No shifts" and "Uni break"', await p.evaluate(() => [...document.querySelectorAll('[data-step]')].every(e => e.querySelectorAll('.cells [data-tap]').length === 7 && /No shifts/.test(e.innerText) && /Full uni break/.test(e.innerText)))); await shot('n1-start');
   await p.reload(); await agree('empty page after a reload'); ok('nothing to finish yet', await p.isDisabled('[data-act=done]') && /last week, this week and next week/.test(await txt('.done')), await txt('.done'));
   await tapDay('2027-02-23'); ok('a day tapped before the times waits for them', await n() === 0 && /Now put in the times/.test(await txt('#brushT'))); await times('16:00', '21:00'); await press('put'); ok('and then goes in', await n() === 1);
   await tapDay('2027-02-25'); await tapDay('2027-02-26'); ok('the same times take one tap each', await n() === 3 && /15 h/.test(await txt(inStep(A, 'h3'))), await txt(inStep(A, 'h3'))); await tapDay('2027-02-26'); ok('a second tap takes the shift out', await n() === 2); await tapDay('2027-02-26'); await agree('one of three weeks filled');
   await tick(B, 'same'); ok('"Same as the week before" copies the week', JSON.stringify((await memory()).shifts.map(s => s.start).sort().slice(3)) === '["2027-03-02T16:00","2027-03-04T16:00","2027-03-05T16:00"]', (await memory()).shifts); await agree('two of three weeks filled'); await shot('n2-half');
   ok('still no way to an answer', await p.isDisabled('[data-act=done]') && /next week/.test(await txt('.done'))); await tapDay('2027-03-05'); await tapDay('2027-03-05'); await times('08:00', '14:30', 30); await tapDay('2027-03-04'); ok('a tap on a day with other times shows its shift', /4:00 pm–9:00 pm/.test(await txt('.panel'))); await p.keyboard.press('Escape'); await tapDay('2027-03-06'); ok('other times go in the same way', (await memory()).shifts.some(s => s.start === '2027-03-06T08:00' && s.unpaid === 30));
-  await tick(C, 'none'); ok('"No shifts" closes a week', !await p.isDisabled('[data-act=done]')); await agree('all three told, not finished'); await press('done');
+  await tick(C, 'none'); ok('the night before the first week is still asked', await p.isDisabled('[data-act=done]') && /began on Sun 21 Feb 2027 run past midnight/.test(await txt('.sunq'))); await p.click('[data-sun]'); ok('"No shifts" closes a week', !await p.isDisabled('[data-act=done]')); await agree('all three told, not finished'); await finish();
   { const s = await agree('own shifts'); ok('now the free hours are shown, without the word example', /^12 h/.test(s.verdict) && !/Example/.test(s.verdict), s.verdict); }
   await offer('2027-03-07', '09:00', '15:00', 30); { const s = await agree('own shifts, an offer'); ok('and a Yes', /^Yes/.test(s.verdict) && !/Example/.test(s.verdict), s.verdict); await shot('n3-yes'); await shot('n3-yes-full', true); }
   await offer('2027-03-17', '09:00', '15:00', 30); { const s = await agree('an offer two weeks on'); ok('asks for the weeks around a later offer', s.asks.join() === [D, '2027-03-22'].join() && /Wed 17 Mar 2027/.test(s.verdict), s); await shot('n4-later'); }
-  await tick(D, 'none'); await agree('one of them told'); await tick('2027-03-22', 'none'); await press('done'); { const s = await agree('later offer'); ok('then answers', /^Yes/.test(s.verdict), s.verdict); } await press('skip');
+  await tick(D, 'none'); await agree('one of them told'); await tick('2027-03-22', 'none'); await finish(); { const s = await agree('later offer'); ok('then answers', /^Yes/.test(s.verdict), s.verdict); } await press('skip');
   await start(roster(B, 20), [], []); { const s = await agree('a file from before this question'); ok('older data is asked for the weeks around it', s.asks.join() === [A, C].join(), s.asks); }
   await tick(A, 'sbrk'); { const s = await agree('uni break beside a term week'); ok('uni break beside a term week still needs its shifts', await p.isDisabled('[data-act=done]') && /hours in a uni break still count/.test(await txt(inStep(A, '.note'))), s.asks); }
-  await tick(A, 'none'); await tick(C, 'none'); await press('done'); await agree('answered'); await p.click('[data-cell="' + (U(B) / DAY - 4) + '"]'); await p.click('.panel [data-out]'); await p.click('[data-cell="' + (U('2027-03-02') / DAY - 4) + '"]'); await p.click('.panel [data-out]'); { const s = await agree('the last shift of a finished week taken out'); ok('a finished week without shifts stays finished', /^48 h/.test(s.verdict), s.verdict); }
-  await p.click('#wipe'); for (const m of [A, B, C]) await tick(m, 'sbrk'); await press('done'); { const s = await agree('three weeks of uni break'); ok('three weeks of uni break need no shifts', /^No limit/.test(s.verdict), s.verdict); }
+  await tick(A, 'none'); await tick(C, 'none'); await finish(); await agree('answered'); await p.click('[data-cell="' + (U(B) / DAY - 4) + '"]'); await p.click('.panel [data-out]'); await p.click('[data-cell="' + (U('2027-03-02') / DAY - 4) + '"]'); await p.click('.panel [data-out]'); { const s = await agree('the last shift of a finished week taken out'); ok('a finished week without shifts stays finished', /^48 h/.test(s.verdict), s.verdict); }
+  await p.click('#wipe'); for (const m of [A, B, C]) await tick(m, 'sbrk'); await finish(); { const s = await agree('three weeks of uni break'); ok('three weeks of uni break need no shifts', /^No limit/.test(s.verdict), s.verdict); }
 
   /* a blind student: thousands of random taps from the empty page. Whenever an answer or free hours show, every week they rest on must have been told */
   const walk = await p.evaluate(({ seeds, steps }) => {
@@ -206,7 +211,7 @@ await press('fit'); { const s = await agree('the shorter shift'); ok('after "Try
         else if (what === 1 && !form.hidden) { put('fStart', ['07:00', '20:00'][R(2)]); put('fEnd', ['15:00', '04:00'][R(2)]); log.push('offer'); }
         else if (what === 2 && !form.hidden && R(3) === 0) { const h = R(2) ? nextW : prevW; h.click(); log.push(h.id); }
         else { const all = [...document.querySelectorAll('#undo,#ask button,#body button,#tail button,#days button,#weeks button')].filter(b => !b.disabled && b.offsetParent && b.dataset.act !== 'example'), b = all[R(all.length)], q = document.querySelector('.done:not([disabled])'), h = q && R(3) === 0 ? q : b; h.click(); log.push(h.dataset.k || h.id); }
-        const m = JSON.parse(localStorage.getItem('visa-hours-1')), off = w => m.breaks.includes(iso(w)), told = w => m.none.includes(iso(w)) || m.shifts.some(s => mon(U(s.start)) === w), holes = ps => ps.filter(w => !(off(w) && off(w + W))).flatMap(w => [w, w + W]).filter(w => !told(w));
+        const m = JSON.parse(localStorage.getItem('visa-hours-1')), off = w => m.breaks.includes(iso(w)), told = w => !m.part.includes(iso(w)) && (m.none.includes(iso(w)) || m.shifts.some(s => mon(U(s.start)) === w)), holes = ps => { const ws = ps.filter(w => !(off(w) && off(w + W))).flatMap(w => [w, w + W]); return ws.filter(w => !told(w) || !ws.includes(w - W) && !told(w - W) && !m.sun.includes(iso(w)) && !m.shifts.some(s => s.start.slice(0, 10) === iso(w - DAY))); };
         const says = verdict.innerText.replace(/\u00a0/g, ' '), ask = /^(First|Change)/.test(says), at = mon((+document.querySelector('#days [aria-pressed=true]').dataset.day + 4) * DAY), sums = [...document.querySelectorAll('[data-sum]')].map(e => U(e.dataset.sum));
         const bad = t => { if (out.wrong.length < 3) out.wrong.push(`seed ${seed}, step ${i}: ${t} [${log.slice(-8)}]`); };
         if (ask) { out.asked++; if (!reply.hidden || sums.length) bad('a message or sums while asking'); }
@@ -217,19 +222,19 @@ await press('fit'); { const s = await agree('the shorter shift'); ok('after "Try
     return out;
   }, { seeds: 12, steps: 250 });
   ok(`3000 random taps from the empty page: ${walk.yes} Yes, ${walk.no} No, ${walk.free} free weeks, ${walk.asked} times asked, never before the weeks are known`, !walk.wrong.length && walk.yes > 20 && walk.no > 5 && walk.free > 100 && walk.asked > 100, walk);
-  await p.click('#wipe'); await tick(A, 'none'); await times('08:00', '18:00'); for (const d of ['2027-03-01', '2027-03-02', '2027-03-08', '2027-03-09', '2027-03-10']) await tapDay(d); await press('done');
+  await p.click('#wipe'); await tick(A, 'none'); await times('08:00', '18:00'); for (const d of ['2027-03-01', '2027-03-02', '2027-03-08', '2027-03-09', '2027-03-10']) await tapDay(d); await finish();
 }
 
 /* ---- 5. the cases of the rule, entered by hand ---- */
 await agree('20 h this week, 30 h next week, tapped in');
 await offer('2027-03-05', '09:00', '17:00', 30); { const s = await agree('offer breaks only the fortnight after'); ok('No, because of next week alone', /^No/.test(s.verdict) && /over/.test(s.sums[1].res) && /under/.test(s.sums[0].res), s.sums); await shot('s-after'); }
-await offer('2027-03-05', '09:00', '15:30', 0); await agree('6.5 h, 8 h 30 min over'); await offer('2027-02-24', '09:00', '15:20', 0); await agree('last week, the week before it unknown'); await tick('2027-02-15', 'none'); await press('done'); await agree('last week, odd minutes'); await press('skip');
+await offer('2027-03-05', '09:00', '15:30', 0); await agree('6.5 h, 8 h 30 min over'); await offer('2027-02-24', '09:00', '15:20', 0); await agree('last week, the week before it unknown'); await tick('2027-02-15', 'none'); await finish(); await agree('last week, odd minutes'); await press('skip');
 await start([...roster('2027-02-22', 28), ...roster('2027-03-01', 10), ...roster('2027-03-08', 5)]);
 await offer('2027-03-06', '08:00', '18:00'); { const s = await agree('exactly 48 h'); ok('exactly 48 h is a Yes, nothing left', /^Yes/.test(s.verdict) && /^0 h/.test(s.side) && /exactly full/.test(s.sums[0].res), s); await shot('s-48'); }
 await p.fill('#fEnd', '18:01'); { const s = await agree('one minute more'); ok('one minute more is a No', /^No/.test(s.verdict) && /1 min over/.test(s.verdict), s.verdict); }
 await offer('2027-03-04', '09:00', '14:00'); { const s = await agree('offer that fits'); ok('a shift that fits is a Yes', /^Yes/.test(s.verdict) && /yes, I can take/.test(s.msg) && /up to 5 more hours/.test(s.msg), s.msg); }
-await offer('2027-03-07', '22:00', '06:00', 30); { const s = await agree('Sunday night to Monday'); ok('the night is split between two weeks', s.sums.length === 3 && s.sums[1].lime.join() === '2,5.5' && /counts for the new week/.test(s.body), s.sums); await shot('s-night'); }
-await press('add'); await agree('night added'); await p.click(cell('2027-03-08')); ok('the Monday shows its part of the Sunday shift', /from Sunday/.test(await txt('.panel')) && /5.5 h counts in this week/.test(await txt('.panel')), await txt('.panel')); await p.keyboard.press('Escape');
+await offer('2027-03-07', '22:00', '06:00', 30); { const s = await agree('Sunday night to Monday'); ok('the night is split between two weeks', s.sums.length === 3 && s.sums[1].lime.join() === '2,6' && /counts for the new week/.test(s.body), s.sums); await shot('s-night'); }
+await press('add'); await agree('night added'); await p.click(cell('2027-03-08')); ok('the Monday shows its part of the Sunday shift', /from Sunday/.test(await txt('.panel')) && /\b6 h counts in this week.*not taken off/.test(await txt('.panel')), await txt('.panel')); await p.keyboard.press('Escape');
 await start([...roster('2027-03-01', 5), ...roster('2027-03-08', 30), ...roster('2027-03-15', 12)]); await offer('2027-03-07', '22:00', '07:00'); { const s = await agree('a night that breaks only the new week\'s fortnight'); ok('says it is the new week', /^No/.test(s.verdict) && /new week/.test(s.side), s.side); }
 await start([...roster('2027-02-22', 40), ...roster('2027-03-01', 8)]); await offer('2027-03-05', '07:00', '15:00', 0, true); { const s = await agree('placement'); ok('placement is a Yes and takes no hours', /^Yes/.test(s.verdict) && /not counted/.test(s.verdict) && !s.sums.some(x => x.lime.length), s); await shot('s-placement'); }
 await press('add'); await agree('placement added'); ok('placement is shown, not counted', /and 8 h placement, not counted/.test(await txt('[data-week="2027-03-01"] .h')), await txt('[data-week="2027-03-01"] .h'));
@@ -242,6 +247,39 @@ await start([...roster('2027-02-22', 30), ...roster('2027-03-01', 25)]); { const
 await offer('2027-03-05', '09:00', '14:00'); { const s = await agree('already over, one more offer'); ok('no shorter shift is promised', !s.fit && /can’t take any more hours/.test(s.msg) && /even without this shift/.test(s.side), s.msg); }
 await offer('2027-04-03', '22:00', '06:00'); ok('tells when the clocks change in the shift', /You really work 1 h more/.test(await txt('#body')), await txt('#body')); await press('skip');
 await start([...roster('2026-10-05', 10), ...roster('2027-03-01', 10), ...roster('2028-02-07', 50)]); { const s = await agree('shifts a year apart'); ok('far weeks stay folded and overs are named', s.weeks.length < 12 && /over the limit/.test(await txt('#warn') + await txt('#later')), s.weeks.length); await p.click('[data-act=later]'); await p.click('[data-act=earlier]'); await agree('unfolded'); }
+
+/* ---- 5b. cases in which the page once said Yes above 48 h ---- */
+{
+  const verdict = async (name, want, more = /./) => { const v = await agree(name); ok(name + ': ' + want.source, want.test(v.verdict) && more.test(v.body + v.msg + ' '), [v.verdict, v.body, v.msg]); return v; };
+  const five = [0, 1, 2, 3, 4].map(i => T(iso(U('2027-03-29') + i * DAY), '08:00', '16:00'));
+  await start(five); await offer('2027-04-03', '22:00', '06:00'); await verdict('40 h and a 9-hour night when the clocks go back', /^No ?1 h over/, /You really work 1 h more than the clock shows. It is counted here/);
+  await start([...five.slice(1), T('2027-04-03', '22:00', '06:00')]); await offer('2027-04-04', '10:00', '18:00'); await verdict('the same night, already saved', /^No ?1 h over/);
+  await start(roster('2027-05-10', 1)); await offer('2027-04-03', '20:00', '02:30'); { const s = await agree('a finish in the hour that comes twice'); ok('a finish at 2:30 that night is the later one', /7.5/.test(s.sums[0].lime.join()), s.sums); }
+  await start(roster('2027-05-10', 1)); await offer('2027-10-02', '22:00', '06:00'); await verdict('the clocks go forward', /^Yes/, /1 h less than counted here/);
+  await start([...['2027-03-08', '2027-03-09', '2027-03-10', '2027-03-15', '2027-03-16'].map(d => T(d, '08:00', '16:30'))]); await offer('2027-03-07', '22:00', '06:00', 30);
+  await verdict('42.5 h and a Sunday night with an unpaid break', /^No ?0.5 h over/, /unpaid break is counted as work here/);
+  await offer('2027-03-07', '22:00', '00:00', 30); await press('add'); await offer('2027-03-08', '00:00', '06:00'); await verdict('the same night as two shifts, break before midnight', /^No ?0.5 h over/);
+  await start([...['2027-03-08', '2027-03-09', '2027-03-10', '2027-03-15', '2027-03-16'].map(d => T(d, '08:00', '16:30')), T('2027-03-07', '22:00', '00:00')]); await offer('2027-03-08', '00:00', '06:00', 30); await verdict('as two shifts, break after midnight', /^Yes/);
+
+  await p.click('#wipe'); await times('08:00', '16:00'); for (const d of ['2027-02-22', '2027-02-23', '2027-02-24', '2027-03-01', '2027-03-02']) await tapDay(d); await tick('2027-03-08', 'none');
+  ok('no answer before the Sunday night before is known', await p.isDisabled('[data-act=done]')); await times('22:00', '04:00'); await shot('n5-sunday'); await p.click('.sunq [data-tap]'); ok('Yes puts the night in', /Yes, it is in/.test(await txt('.sunq')) && /28 h/.test(await txt(inStep('2027-02-22', 'h3'))), await txt('.sunq')); await press('done');
+  await offer('2027-03-06', '08:00', '16:00'); await verdict('24 + 4 + 16 h and 8 more', /^No ?4 h over/);
+  await offer('2027-02-20', '08:00', '12:00'); { const s = await agree('the week of that Sunday'); ok('a week of which only the Sunday is known is still asked for', s.asks.includes('2027-02-15') && /^First/.test(s.verdict), s.asks); }
+  await tick('2027-02-15', 'none'); await tick('2027-02-08', 'none'); await finish(); await verdict('after "No other shifts"', /^(Fits|Over)/); await press('skip');
+
+  const six = [0, 1, 2, 3, 4, 5].map(i => T(iso(U('2027-03-01') + i * DAY), '08:00', '16:00'));
+  await start(six); await p.click(cell('2027-03-06')); await p.click('.panel [data-edit]'); await p.fill('#fEnd', ''); { const s = await agree('a change without a finish'); ok('a half-made change frees no hours', /^0 h/.test(s.verdict) && /can’t take any more hours/.test(s.msg), [s.verdict, s.msg]); } await press('cancel');
+  await p.click(cell('2027-03-06')); await p.click('.panel [data-edit]'); await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('visa-hours-1')); m.none = []; localStorage.setItem('visa-hours-1', JSON.stringify(m)); }); await p.reload(); await p.fill('#fDate', '2027-03-26'); await press('save');
+  ok('a shift moved into a week nobody knows does not make that week known', (await memory()).part.join() === '2027-03-22', (await memory()).part);
+
+  for (const [name, hurt] of [['a finish that is no time', { end: 'broken' }], ['a month 13', { start: '2027-13-05T09:00' }]]) {
+    await p.evaluate(() => localStorage.removeItem('visa-hours-1-unreadable')); await start(six); await offer('2027-03-07', '08:00', '16:00'); ok('before: No', /^No/.test(await txt('#verdict')));
+    await p.evaluate(h => { const m = JSON.parse(localStorage.getItem('visa-hours-1')); Object.assign(m.shifts[5], h); localStorage.setItem('visa-hours-1', JSON.stringify(m)); }, hurt); await p.reload();
+    await verdict('a saved shift with ' + name + ' gives no answer, it asks again', /^First/); ok('and the others are still there', (await memory()).shifts.length === 5 && !p.trouble.length, p.trouble); await p.reload(); await agree('the same after another reload');
+  }
+  await p.evaluate(() => localStorage.removeItem('visa-hours-1-unreadable'));
+  ok('a uni break is asked for as a full week, and the page says what a mixed week is', /Full uni break/.test(await p.evaluate(() => document.body.textContent)) && /A week in which term ends or starts is a term week here/.test(await p.evaluate(() => document.body.textContent)));
+}
 
 /* ---- 6. message, file, broken data ---- */
 await start([...roster('2027-02-22', 30), ...roster('2027-03-01', 12)]); await offer('2027-03-06', '07:00', '17:30', 30);
@@ -281,7 +319,7 @@ p = await open(); await p.addInitScript(() => { navigator.share = async d => { w
   ok('the law as checked: compilation, 40 read as 48, research degrees, placement, no official rule on mixed weeks', ['compilation of 5 December 2026, read on 23 December 2026', '“fortnight means the period of 14 days commencing on a Monday”', "“more than 40 hours a fortnight during any fortnight when the holder's course of study or training is in session”; for a Subclass 500 student visa (and its bridging visa) the same condition says to read 48 hours instead of 40.", 'For a master’s by research or a doctorate the limit does not apply once that course has started. Before your course starts you must not work, unless the visa you held when you applied let you work.', 'we found no official rule on how to count', 'A break in which you take another course that counts towards your main course may still be limited to 48 hours: ask your university.', 'Placement that was a requirement of your course when it was registered (CRICOS) is shown but not counted. Unpaid work counts if it is the kind of activity that is normally paid in Australia.'].every(x => all.includes(x)) && !/20 May|more than 48 hours|law does not say/.test(all));
 }
 await p.context().close();
-p = await open(); await p.clock.setFixedTime(new Date('2026-12-23T10:00:00+11:00')); await p.reload(); ok('in the week before Christmas the example says that many courses have a break', /Example counted as term time. Uni break\? Many courses have one then\./.test(await txt('#term')) && await p.evaluate(() => copy.getBoundingClientRect().bottom <= 740 && document.documentElement.scrollWidth === 360), await txt('#term')); await p.context().close();
+p = await open(); await p.clock.setFixedTime(new Date('2026-12-23T10:00:00+11:00')); await p.reload(); ok('in the week before Christmas the example says that many courses have a break', /Example counted as term time\. Full uni break week\? Many courses have one then\./.test(await txt('#term')) && await p.evaluate(() => copy.getBoundingClientRect().bottom <= 740 && document.documentElement.scrollWidth === 360), await txt('#term')); await p.context().close();
 } catch (e) { ok('the test ran to its end', false, e.message.split('\n').slice(0, 3).join(' ') + ' ' + (e.stack.match(/test\.mjs:\d+/g) || []).pop()); }
 await browser.close(); server.close();
 console.log(`${n - bad} of ${n} right`); process.exit(bad ? 1 : 0);

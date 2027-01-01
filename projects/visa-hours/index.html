@@ -139,6 +139,7 @@ mark{white-space:nowrap;background:var(--offer);color:var(--offer-ink);border-ra
 .term{display:grid;gap:5px;font-size:14px;line-height:1.3}
 .term div{display:flex;flex-wrap:wrap;gap:5px}
 .term .pill{padding:3px 6px;gap:5px}
+.sunq{margin-top:6px}.sunq .note{margin:0 0 4px}
 .pill{border:1.5px solid var(--edge);background:var(--card);border-radius:8px;min-height:32px;padding:3px 9px;font-size:13px;font-weight:650;line-height:1.2;display:inline-flex;align-items:center;gap:6px;position:relative}
 .pill::after{content:"";position:absolute;inset:-6px -3px}
 .pill:hover{border-color:var(--ink)}
@@ -174,13 +175,13 @@ mark{white-space:nowrap;background:var(--offer);color:var(--offer-ink);border-ra
 .wk{--c:var(--wkA);--ci:var(--wkA-ink);background:var(--card);border-radius:12px;padding:6px 8px 8px 9px;border-left:6px solid var(--c)}
 .wk.odd{--c:var(--wkB);--ci:var(--wkB-ink)}
 .wk.brk{background:repeating-linear-gradient(135deg,var(--card) 0 9px,var(--field) 9px 18px)}
-.wk header{all:unset;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
+.wk header{all:unset;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 4px}
 .wk h3{font-size:15px;line-height:1.3;font-weight:700}
 .wk h3 em{font-style:normal;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap}
 .wk .h{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--mute);margin-bottom:4px}
 .wk .h b{font-size:16px;color:var(--ink);font-weight:780}
 .wk .h mark{font-size:13px;font-weight:650;box-shadow:none;white-space:nowrap}
-.switch{border:0;background:none;font-size:13px;font-weight:600;min-height:26px;padding:0 1px 0 6px;display:flex;align-items:center;gap:6px;position:relative;border-radius:6px}
+.switch{border:0;background:none;font-size:13px;letter-spacing:-.02em;font-weight:600;min-height:26px;white-space:nowrap;padding:0 1px 0 2px;display:flex;align-items:center;gap:4px;position:relative;border-radius:6px}
 .switch::after{content:"";position:absolute;inset:-6px -8px -12px -10px}
 .sw{width:30px;height:18px;border-radius:9px;border:1.5px solid var(--edge);position:relative;flex:none;background:var(--card)}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:6px;background:var(--edge)}
@@ -356,11 +357,12 @@ details p:last-child{padding-bottom:14px}
       <details><summary>What exactly is the rule?</summary>
         <p>Condition 8105 does not allow “more than 40 hours a fortnight during any fortnight when the holder's course of study or training is in session”; for a Subclass 500 student visa (and its bridging visa) the same condition says to read 48 hours instead of 40. A fortnight is 14 days from a Monday, any Monday, so your pay fortnight is only one of them. Exactly 48 hours is allowed.</p></details>
       <details><summary>What if one week is term and one is uni break?</summary>
+        <p>Tick “Full uni break” only when all seven days, Monday to Sunday, are a scheduled uni break. A week in which term ends or starts is a term week here.</p>
         <p>There is no limit only when both weeks of a fortnight are uni break. For one term week and one uni break week we found no official rule on how to count. This page takes the strict reading: the hours of both weeks count towards the 48.</p>
         <p>A break in which you take another course that counts towards your main course may still be limited to 48 hours: ask your university.</p></details>
       <details><summary>Unpaid breaks, nights and daylight saving</summary>
-        <p>Taking unpaid break minutes off your hours is this page’s assumption. Work after midnight on Sunday goes to the new week, and the unpaid break comes off the longer part of the shift (the first part if they are equal).</p>
-        <p>Hours go by the clock on the wall. On the night daylight saving ends you really work an hour more than counted here, and on the night it starts an hour less.</p></details>
+        <p>Home Affairs does not count rostered unpaid breaks as work (read on 1&nbsp;January&nbsp;2027), so its minutes come off. Work after midnight on Sunday goes to the new week. In such a shift the unpaid break is not taken off, because the page does not know whether it was before or after midnight. You know it? Put the shift in as two: until midnight, and from midnight.</p>
+        <p>On the night daylight saving ends, the hour the clock repeats is counted. On the night it starts, you really work an hour less than counted here. Both go by the time zone set on your device: set it to the place where you work.</p></details>
       <details><summary>Placement and unpaid work</summary>
         <p>Placement that was a requirement of your course when it was registered (CRICOS) is shown but not counted. Unpaid work counts if it is the kind of activity that is normally paid in Australia.</p></details>
     </section>
@@ -369,7 +371,13 @@ details p:last-child{padding-bottom:14px}
 <div class="toast" id="toast" hidden><p id="toastT" role="status"></p><button type="button" id="toastU">Undo</button></div>
 
 <script>
-/* ---- The counting. Pure: no clock, no time zone, no storage. ---- */
+/* ---- The counting. Where a Yes could be wrong it takes the higher number. No storage, no today. ---- */
+/* The extra hour of the night daylight saving ends, in the device's time zone: latest possible finish minus earliest possible start.
+   A time the clock shows twice (2:30 am) is ambiguous, so a finish there is the second one. An hour lost in spring is not taken off. */
+window.extraHour = function extraHour(s) {
+  const a = new Date(s.start), b = new Date(s.end), later = new Date(+b + 36e5), same = later.getHours() === b.getHours() && later.getMinutes() === b.getMinutes();
+  return Math.max(0, ((same ? later : b) - a - (Date.parse(s.end.slice(0, 16) + 'Z') - Date.parse(s.start.slice(0, 16) + 'Z'))) / 6e4) || 0;
+};
 window.countWeeks = function countWeeks(shifts, breaks) {
   const WEEK = 7 * 1440, FIRST_MONDAY = 4 * 1440, LIMIT = 48 * 60; // minutes; 5 Jan 1970 was a Monday
   const at = s => {
@@ -385,8 +393,8 @@ window.countWeeks = function countWeeks(shifts, breaks) {
     const parts = [];
     for (let w = Math.floor(a / WEEK); w * WEEK < b; w++)
       parts.push({ w, m: Math.min(b, (w + 1) * WEEK) - Math.max(a, w * WEEK) });
-    const most = parts.reduce((x, y) => y.m > x.m ? y : x);
-    most.m = Math.max(0, most.m - Math.max(0, +s.unpaid || 0));
+    parts[0].m += window.extraHour(s);                        // the clocks change on a Sunday, the last day of the first week
+    if (parts.length === 1) parts[0].m = Math.max(0, parts[0].m - Math.max(0, +s.unpaid || 0));   // over Sunday midnight nobody knows which week the unpaid break was in: not taken off
     for (const p of parts) mins.set(p.w, (mins.get(p.w) || 0) + (s.placement ? 0 : p.m));
   }
   if (!mins.size) return [];
@@ -462,13 +470,13 @@ function example() {
       mk(d(8), '08:00', '14:00', 0, true), mk(d(9), '15:00', '22:00'), mk(d(11), '15:00', '22:00'), mk(d(13), '21:00', '05:00', 30), // 17 h, and 4.5 h after midnight
       mk(d(15), '08:00', '16:30', 30), mk(d(17), '08:00', '16:30', 30), mk(d(21), '08:00', '16:30', 30), mk(d(22), '08:00', '16:30', 30), mk(d(24), '08:00', '16:30', 30), mk(d(25), '08:00', '16:30', 30)
     ],
-    breaks: [monIso(w + 2), monIso(w + 3)], none: [monIso(w - 3), monIso(w + 4)], ask: [], setup: false, brush: { ...noTimes },
+    breaks: [monIso(w + 2), monIso(w + 3)], none: [monIso(w - 3), monIso(w + 4)], sun: [], part: [], ask: [], setup: false, brush: { ...noTimes },
     draft: { ...blank(d(5)), start: '07:00', end: '17:30' }
   };
 }
 
 /* ---- what comes from a file or from the browser's memory: trust nothing ---- */
-const okIso = s => typeof s === 'string' && /^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d/.test(s) && isoOf(dayOf(s)) === s.slice(0, 10);
+const okIso = s => typeof s === 'string' && /^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d/.test(s) && Number.isFinite(dayOf(s)) && isoOf(dayOf(s)) === s.slice(0, 10);
 function okShift(s) {
   if (!s || !okIso(s.start) || !okIso(s.end)) return null;
   const start = s.start.slice(0, 16), end = s.end.slice(0, 16), len = Date.parse(end + 'Z') - Date.parse(start + 'Z');
@@ -478,7 +486,7 @@ function okShift(s) {
 function clean(o) {
   if (!o || !Array.isArray(o.shifts) || (o.breaks && !Array.isArray(o.breaks))) return null;
   const shifts = o.shifts.map(okShift).filter(Boolean), days = (o.breaks || []).filter(b => okIso(b + 'T00:00'));
-  return { shifts, breaks: okWeeks(o.breaks), none: okWeeks(o.none), lost: o.shifts.length - shifts.length + (o.breaks || []).length - days.length };
+  return { shifts, breaks: okWeeks(o.breaks), none: okWeeks(o.none), sun: okWeeks(o.sun), part: okWeeks(o.part), lost: o.shifts.length - shifts.length + (o.breaks || []).length - days.length };
 }
 const okWeeks = a => [...new Set((Array.isArray(a) ? a : []).filter(b => okIso(b + 'T00:00')).map(b => monIso(wkOf(dayOf(b)))))].sort();
 const okTimes = d => { const t = x => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : ''; d = d && typeof d === 'object' ? d : {};
@@ -499,7 +507,8 @@ function restore() {
   if (!c || c.lost) try { localStorage.setItem(ASIDE, raw); } catch (e) {}    // never write over what could not be read
   if (!c) return null;
   if (o.example === true && !o.touched && !(o.draft && o.draft.mine) && o.exWk !== example().exWk) return null;   // an untouched example moves on with the weeks
-  return { shifts: c.shifts, breaks: c.breaks, none: c.none, ask: okWeeks(o.ask), setup: o.setup === true, brush: okTimes(o.brush), example: o.example === true, touched: o.touched === true, exWk: o.exWk, draft: okDraft(o.draft, c.shifts), stash: o.stash ? okDraft(o.stash, []) : null };
+  if (c.lost) { c.none = []; c.sun = []; c.part = okWeeks(c.shifts.map(s => s.start.slice(0, 10))); }        // a shift is missing and nobody knows from which week: ask for every week again
+  return { shifts: c.shifts, breaks: c.breaks, none: c.none, sun: c.sun, part: c.part, ask: okWeeks(o.ask), setup: o.setup === true, brush: okTimes(o.brush), example: o.example === true, touched: o.touched === true, exWk: o.exWk, draft: okDraft(o.draft, c.shifts), stash: o.stash ? okDraft(o.stash, []) : null };
 }
 function persist() {
   try {
@@ -513,7 +522,7 @@ function commit(text, fn, quiet) {
   history.push(JSON.stringify(S)); if (history.length > 90) history.shift();
   const was = asking(judge()) ? [] : S.shifts.map(s => wkOf(dayOf(s.start))), old = S;
   fn(); S.touched = true;
-  if (S === old) for (const w of was) if (!isTold(w)) S.none.push(monIso(w));      // the weeks were complete: taking out the last shift leaves "no shifts"
+  if (S === old) for (const w of was) if (!isTold(w) && !isPart(w)) S.none.push(monIso(w));      // the weeks were complete: taking out the last shift leaves "no shifts"
   S.none = S.none.filter(m => !own(wkOf(dayOf(m))).length); told = quiet ? text : ''; persist(); render(); if (quiet) $('toast').hidden = true; else toast(text, true);
 }
 function undo() {
@@ -542,10 +551,14 @@ const isOver = (get, w) => limited(w) && get(w).withNext > 48;
 
 /* ---- which weeks has the student told us about? Without them there is no yes, no no and no number of free hours ---- */
 const own = w => S.shifts.filter(s => wkOf(dayOf(s.start)) === w);
-const isTold = w => S.none.includes(monIso(w)) || own(w).length > 0;
+/* part: weeks with a shift in them that the student has not gone through as a whole. sun: Mondays into which no Sunday night shift ran */
+const isPart = w => S.part.includes(monIso(w)), leave = (list, w) => list.filter(m => m !== monIso(w));
+const isTold = w => !isPart(w) && (S.none.includes(monIso(w)) || own(w).length > 0);
+const sunday = w => w * 7 - 1, sunKnown = w => isTold(w - 1) || S.sun.includes(monIso(w)) || own(w - 1).some(s => dayOf(s.start) === sunday(w));
 const weeksOf = pairs => [...new Set(pairs.flatMap(k => [k, k + 1]))].sort((a, b) => a - b);
 /* a uni break week is excused only where its fortnight has no limit: beside a term week its hours count, so they have to be known */
-const missing = pairs => weeksOf(pairs.filter(limited)).filter(w => !isTold(w));
+/* the first of them also needs the Sunday before it: a night shift from there has hours in it */
+const missing = pairs => { const ws = weeksOf(pairs.filter(limited)); return ws.filter(w => !isTold(w) || (!ws.includes(w - 1) && !sunKnown(w))); };
 function asking(J) {                                        // the weeks to fill in first, or null; they stay until "That is all"
   if (S.setup) { const n = thisWk(); return { weeks: [n - 1, n, n + 1], miss: missing([n - 1, n]) }; }
   const miss = missing(J.pairs);
@@ -561,10 +574,10 @@ function offered(d = S.draft) {                             // the shift in the 
   const s = shiftOn(d.day, d);
   const len = (Date.parse(s.end + 'Z') - Date.parse(s.start + 'Z')) / 6e4;
   if (s.unpaid >= len) return { why: 'The unpaid break is as long as the shift. It is in minutes.' };
-  return { s, len: (len - s.unpaid) / 60 };
+  return { s, len: net(s) };
 }
 function judge() {
-  const d = S.draft, w = wkOf(d.day), base = S.shifts.filter(s => s.id !== d.editId), o = offered();
+  const d = S.draft, w = wkOf(d.day), o = offered(), base = S.shifts.filter(s => s.id !== d.editId || !o.s);      // a half-made change frees no hours: the saved shift stands until then
   const last = o.s && wkOf(dayOf(o.s.end)) > w && o.s.end.slice(11) !== '00:00' ? w + 1 : w;
   const before = look(base, w - 2, w + 3), after = o.s ? look([...base, o.s], w - 2, w + 3) : before;
   const pairs = []; for (let k = w - 1; k <= last; k++) pairs.push(k);
@@ -575,7 +588,7 @@ function judge() {
     const a = Date.parse(o.s.start + 'Z'), b = Date.parse(o.s.end + 'Z');
     for (let t = Math.floor((b - 6e4) / 3e5) * 3e5; t - a - o.s.unpaid * 6e4 >= 36e5; t -= 3e5) {
       const s = { ...o.s, end: new Date(t).toISOString().slice(0, 16) }, g = look([...base, s], w - 2, w + 3);
-      if (!pairs.some(k => isOver(g, k))) { fit = { ...s, len: (t - a) / 36e5 - s.unpaid / 60 }; break; }
+      if (!pairs.some(k => isOver(g, k))) { fit = { ...s, len: net(s) }; break; }
     }
   }
   return { w, base, o, before, after, pairs, bad, clash, fit, past: o.s ? o.s.end.slice(0, 10) < nowIso() : w < thisWk() };
@@ -644,6 +657,7 @@ function drawAsk({ weeks, miss }, J) {
   $('body').innerHTML = edit ? `<div class="acts">${J.o.s ? button('save', 'Save change', true) : ''}${button('drop', 'Take it out')}${button('cancel', 'Cancel')}</div>` : '';
   $('brushT').innerHTML = b.why && S.brush.start && S.brush.end ? `<b class="badtext">${b.why}</b>` : pend.length && !b.s ? '<b>Now put in the times of the days you tapped.</b>' : b.s ? '<b>Tap every day you work these times.</b> Other times? Change them here, then tap on.' : 'Put in the times of a shift once, then tap every day you work them.';
   chips('bChips', usual(timesKey(S.brush)), 'brush');
+  J.shown = weeks;
   $('askRows').innerHTML = weeks.map((w, i) => step(w, i, miss, J)).join('')
     + (pend.length && b.s ? button('put', `Put in ${plural(pend.length, 'day')}`, true) : `<button type="button" class="btn main done" data-act="done" data-k="done" ${miss.length || pend.length ? 'disabled' : ''}>${miss.length ? `Still to do: ${listed(miss.map(weekName))}` : 'That is all, show my answer'}</button>`)
     + (S.setup && !S.shifts.length ? '<button type="button" class="lone" data-act="example">Show the example again</button>' : '');
@@ -651,20 +665,21 @@ function drawAsk({ weeks, miss }, J) {
   $('say').textContent = told.replace(/\u00a0/g, ' ');
 }
 function step(w, i, miss, J) {
-  const parts = partsOf(J.o.s && !S.draft.editId ? [...S.shifts, J.o.s] : S.shifts, J.o.s).filter(p => p.by.has(w)), mine = own(w), none = S.none.includes(monIso(w)), br = isBreak(w);
+  const parts = partsOf(J.o.s && !S.draft.editId ? [...S.shifts, J.o.s] : S.shifts, J.o.s).filter(p => p.by.has(w)), mine = own(w), none = S.none.includes(monIso(w)), br = isBreak(w), part = isPart(w), sd = sunday(w), night = own(w - 1).some(s => dayOf(s.start) === sd);
+  const asks = !isTold(w - 1) && !J.shown.includes(w - 1);
   const saved = parts.filter(p => !p.offer), h = saved.reduce((t, p) => t + (p.s.placement ? 0 : p.by.get(w)), 0), tail = saved.length > mine.length, lime = parts.some(p => p.offer);
-  const state = miss.includes(w) ? '<b>to do</b>' : `<b class="ok">✓ ${mine.length || (none && tail) ? (h ? fH(h) : 'placement only') : none ? 'no shifts' : 'uni break'}</b>`;
+  const state = miss.includes(w) ? `<b>${h ? fH(h) + ', ' : ''}to do</b>` : `<b class="ok">✓ ${mine.length || (none && tail) ? (h ? fH(h) : 'placement only') : none ? 'no shifts' : 'uni break'}</b>`;
   return `<section class="step ${w & 1 ? 'odd' : ''}" data-step="${monIso(w)}"><h3>${i + 1}. ${cap(weekName(w))}<span>${/^week/.test(weekName(w)) ? bits(w * 7).y : fDate(w * 7)}</span>${state}</h3>
 <div class="cells">${dayCells(w, parts, 'tap', 'q', askDay)}</div>
-<div class="opts"><button type="button" class="pill" data-none="${w}" data-k="n${w}" aria-pressed="${none}" ${mine.length ? 'disabled' : ''}>${tail ? 'No other shifts' : 'No shifts'}</button><button type="button" class="pill" data-sbrk="${w}" data-k="r${w}" aria-pressed="${br}">Uni break</button>${!mine.length && own(w - 1).length ? `<button type="button" class="pill text" data-same="${w}" data-k="s${w}">Same as the week before</button>` : ''}</div>
-${br && miss.includes(w) ? '<p class="note">Beside a term week, hours in a uni break still count: tap the days you work, or “No shifts”.</p>' : ''}${lime ? '<p class="note">Lime is the offered shift. Leave it out here.</p>' : ''}${askDay !== null && wkOf(askDay) === w ? dayPanel(askDay, w, parts, 'a') : ''}</section>`;
+<div class="opts"><button type="button" class="pill" data-none="${w}" data-k="n${w}" aria-pressed="${none}" ${mine.length && !part ? 'disabled' : ''}>${tail || part ? 'No other shifts' : 'No shifts'}</button><button type="button" class="pill" data-sbrk="${w}" data-k="r${w}" aria-pressed="${br}">Full uni break</button>${!mine.length && own(w - 1).length && !isPart(w - 1) ? `<button type="button" class="pill text" data-same="${w}" data-k="s${w}">Same as the week before</button>` : ''}</div>
+${br && !isTold(w) ? '<p class="note">Beside a term week, hours in a uni break still count: tap the days you work, or “No shifts”.</p>' : ''}${asks ? `<div class="sunq"><p class="note">Did a shift that began on <b>${fDate(sd)}</b> run past midnight into this week?</p><div class="opts"><button type="button" class="pill" data-sun="${w}" data-k="u${w}" aria-pressed="${S.sun.includes(monIso(w)) && !night}" ${night ? 'disabled' : ''}>No</button><button type="button" class="pill" data-tap="${sd}" data-k="q${sd}" aria-pressed="${night || pend.includes(sd)}">${night ? 'Yes, it is in' : pend.includes(sd) ? 'Yes: now put in its times above' : 'Yes, with the times above'}</button></div></div>` : ''}${lime ? '<p class="note">Lime is the offered shift. Leave it out here.</p>' : ''}${askDay !== null && wkOf(askDay) === w ? dayPanel(askDay, w, parts, 'a') : asks && night && askDay === sd ? dayPanel(sd, w - 1, partsOf(S.shifts), 'a') : ''}</section>`;
 }
 /* the weeks around the answer: term time or uni break, asked where it matters */
 const offSeason = w => { const m = isoOf(w * 7 + 3).slice(5); return m >= '12-01' || m <= '02-14' || (m >= '06-22' && m <= '07-18'); };
 function termLine(pairs) {
   const weeks = weeksOf(pairs), n = weeks.filter(isBreak).length;
-  const text = n === weeks.length ? 'Counted as uni break.' : n ? 'Counted as term time, except the weeks ticked as uni break:' : `${S.example ? 'Example counted' : 'Counted'} as term time. Uni break?${weeks.some(offSeason) ? ' Many courses have one then.' : ''}`;
-  return `<div class="term" id="term"><p>${text}</p><div>${weeks.map(w => `<button type="button" class="pill" role="switch" aria-checked="${isBreak(w)}" data-brk="${w}" data-k="t${w}" aria-label="Uni break, week of ${fDate(w * 7)}"><i></i>${cap(weekName(w)).replace(/^Week of./, '')}</button>`).join('')}</div></div>`;
+  const text = n === weeks.length ? 'Counted as uni break.' : n ? 'Counted as term time, except the weeks ticked as uni break:' : `${S.example ? 'Example counted' : 'Counted'} as term time. Full uni break week?${weeks.some(offSeason) ? ' Many courses have one then.' : ''}`;
+  return `<div class="term" id="term"><p>${text}</p><div>${weeks.map(w => `<button type="button" class="pill" role="switch" aria-checked="${isBreak(w)}" data-brk="${w}" data-k="t${w}" aria-label="Full uni break, week of ${fDate(w * 7)}"><i></i>${cap(weekName(w)).replace(/^Week of./, '')}</button>`).join('')}</div></div>`;
 }
 
 /* one fortnight as a bar: week k, week k+1, the offered hours in lime, what is too much in red; the upright line is 48 h */
@@ -702,8 +717,10 @@ function drawAnswer(J) {
     }
     if (clash) notes.push(`<p class="note"><b class="badtext">Overlaps</b> your shift on ${fDate(dayOf(clash.start))}, ${spanOf(clash)}.</p>`);
     if (o.s.end.slice(0, 10) !== o.s.start.slice(0, 10)) notes.push(`<p class="note">Finishes ${fDate(dayOf(o.s.end))}.${pairs.length > 2 ? ' The part after midnight counts for the new week.' : ''}</p>`);
-    const real = (new Date(o.s.end) - new Date(o.s.start)) / 6e4, clock = (Date.parse(o.s.end + 'Z') - Date.parse(o.s.start + 'Z')) / 6e4;
-    if (real !== clock) notes.push(`<p class="note"><b>The clocks change during this shift.</b> You really work ${fH(Math.abs(real - clock) / 60)} ${real > clock ? 'more' : 'less'} than counted here.${real > clock ? ' Put the finish that much later to count it.' : ''}</p>`);
+    if (pairs.length > 2 && o.s.unpaid && counted) notes.push('<p class="note"><b>The unpaid break is counted as work here,</b> because it may fall before or after midnight, and that decides its week. You know which? Put the shift in as two: until midnight, and from midnight.</p>');
+    const more = window.extraHour(o.s) / 60, real = (new Date(o.s.end) - new Date(o.s.start)) / 6e4, clock = (Date.parse(o.s.end + 'Z') - Date.parse(o.s.start + 'Z')) / 6e4;
+    if (more) notes.push(`<p class="note"><b>The clocks go back during this shift.</b> You really work ${fH(more)} more than the clock shows. It is counted here.</p>`);
+    else if (real < clock) notes.push(`<p class="note"><b>The clocks go forward during this shift.</b> You really work ${fH((clock - real) / 60)} less than counted here.</p>`);
     if (!yes && !already && !fit) notes.push('<p class="note">A shorter shift from this start does not fit either.</p>');
     if (!yes && fit) go = `<button type="button" class="btn main fit" data-act="fit" data-k="go">It fits if you finish by ${fTime(fit.end.slice(11))}. <span>Try it</span></button>`;
   }
@@ -773,7 +790,7 @@ function drawWeeks(J) {
   $('weeks').innerHTML = html;
 }
 
-const net = s => (Date.parse(s.end + 'Z') - Date.parse(s.start + 'Z')) / 36e5 - s.unpaid / 60;
+const net = s => (Date.parse(s.end + 'Z') - Date.parse(s.start + 'Z')) / 36e5 + window.extraHour(s) / 60 - s.unpaid / 60;     // really worked
 const partsOf = (all, offer) => all.map(s => ({ s, offer: s === offer, by: new Map(countWeeks([s], []).map(r => [wkOf(dayOf(r.monday)), r.hours])) })).sort((a, b) => a.s.start < b.s.start ? -1 : 1);
 const spot = (p, k) => wkOf(dayOf(p.s.start)) === k ? dayOf(p.s.start) : k * 7;      // the part after midnight on Sunday stands on the Monday
 function dayCells(k, mine, act, key, openAt) {
@@ -790,7 +807,7 @@ function dayPanel(day, k, mine, key) {
   const its = mine.filter(p => spot(p, k) === day), saved = its.filter(p => !p.offer), b = key === 'a' && offered({ ...S.brush, day });
   return `<div class="panel" data-panel="${day}"><p><b>${fDate(day)}</b>${its.length ? '' : ': no shift'}</p>${its.length ? `<ul>${its.map(p => {
       const split = p.by.size > 1, sun = wkOf(dayOf(p.s.start)) < k;
-      const more = [p.s.placement ? 'placement, not counted' : split ? `${fH(p.by.get(k))} counts in this week, the rest in the ${sun ? 'week before' : 'week after'}` : fH(net(p.s)), p.s.unpaid ? `${p.s.unpaid} min unpaid break` : ''].filter(Boolean).join(', ');
+      const more = [p.s.placement ? 'placement, not counted' : split ? `${fH(p.by.get(k))} counts in this week, the rest in the ${sun ? 'week before' : 'week after'}` : fH(net(p.s)), p.s.unpaid ? `${p.s.unpaid} min unpaid break${split && !p.s.placement ? ', not taken off' : ''}` : ''].filter(Boolean).join(', ');
       return `<li><span>${spanOf(p.s)}${sun ? ', from Sunday' : ''}<small>${p.offer ? (S.draft.editId ? 'As changed above: ' : 'Offered, not added yet: ') : ''}${more}</small></span>${p.offer ? '' : `<button type="button" class="btn" data-edit="${p.s.id}" data-k="${key}e${p.s.id}" aria-label="Change ${shiftName(p.s)}">Change</button><button type="button" class="btn" data-out="${p.s.id}" data-k="${key}x${p.s.id}" aria-label="Take out ${shiftName(p.s)}">Take out</button>`}</li>`; }).join('')}</ul>` : ''}
       ${key === 'a' ? (b.s ? `<div><button type="button" class="btn" data-too="${day}" data-k="too">Add ${fSpan(S.brush.start, S.brush.end)} too</button></div>` : '')
         : S.draft.editId ? '' : `<div><button type="button" class="btn" data-try="${day}" data-k="try">${saved.length ? 'Try another shift on this day' : 'Try a shift on this day'}</button></div>`}</div>`;
@@ -803,7 +820,7 @@ function weekCard(k, get, was, parts, now, counted) {
   const state = k < now ? '' : over ? `, <span class="badtext">${over > 1 ? 'both its fortnights are' : 'its fortnight is'} over 48${NB}h</span>` : miss.length ? '' : r.canTake === null ? ', no limit' : r.canTake ? `, ${fH(r.canTake)} free` : ', full';
   return `<article class="wk ${k & 1 ? 'odd' : ''} ${br ? 'brk' : ''}" data-week="${monIso(k)}"><header>
 <h3>${fDate(k * 7)}${rel ? ` <em>${rel}</em>` : ''}</h3>
-<button type="button" class="switch" role="switch" aria-checked="${br}" data-brk="${k}" data-k="b${k}" aria-label="Uni break, week of ${fDate(k * 7)}">Uni break<span class="sw"></span></button>
+<button type="button" class="switch" role="switch" aria-checked="${br}" data-brk="${k}" data-k="b${k}" aria-label="Full uni break, week of ${fDate(k * 7)}">Full uni break<span class="sw"></span></button>
 <p class="h">${miss.includes(k) && !r.hours ? '<b>Not filled in yet</b>' : `<b>${fH(r.hours)}</b>${!state && k >= now && miss.length ? `, ${listed(miss.map(weekName))} not filled in yet` : ''}`}${state}${state && counted && r.canTake !== null ? (touched ? ` <mark>${S.draft.editId ? 'with change' : 'with offer'}</mark>` : ` with or without ${S.draft.editId ? 'the change' : 'the offer'}`) : ''}${plc ? `<br>and ${fH(plc)} placement, not counted` : ''}</p></header>
 <div class="cells">${dayCells(k, mine, 'cell', 'c', openDay)}</div>${openDay !== null && wkOf(openDay) === k ? dayPanel(openDay, k, mine, '') : ''}</article>`;
 }
@@ -819,8 +836,9 @@ function fillForm() { const d = S.draft; $('fStart').value = d.start; $('fEnd').
   const b = S.brush; $('bStart').value = b.start; $('bEnd').value = b.end; $('bBreak').value = b.unpaid; $('bPlace').checked = b.placement; }
 function setBrush(p) { Object.assign(S.brush, p); persist(); render(); }
 function putIn(days) {                                      // the same times on every day tapped
-  const add = days.map(x => shiftOn(x, S.brush)); pend = []; askDay = null;
-  commit(`Added ${listed(add.map(shiftName))}.`, () => S.shifts.push(...add.map(s => ({ id: newId(), ...s }))), true);
+  const add = days.map(x => shiftOn(x, S.brush)), A = asking(judge()), shown = A ? A.weeks : []; pend = []; askDay = null;
+  const lone = [...new Set(days.map(wkOf))].filter(w => !shown.includes(w) && !isTold(w));       // only its Sunday was asked for, not the week
+  commit(`Added ${listed(add.map(shiftName))}.`, () => { for (const x of days) S.part = leave(S.part, wkOf(x)); S.part.push(...lone.map(monIso)); S.shifts.push(...add.map(s => ({ id: newId(), ...s }))); }, true);
 }
 function tap(day) {
   const b = offered({ ...S.brush, day }).s, its = S.shifts.filter(s => dayOf(s.start) === day), same = b && its.find(s => timesKey(s) === timesKey(b) && s.placement === b.placement);
@@ -856,7 +874,8 @@ const acts = {
     toVerdict(); },
   skip() { commit('Offer removed.', () => { S.draft = blank(S.draft.day); fillForm(); }); toVerdict(); },
   save() { const { s } = offered(), id = S.draft.editId; if (!s) return;
-    commit(`Changed to ${shiftName(s)}.`, () => { S.shifts = S.shifts.map(x => x.id === id ? { id, ...s } : x); endEdit(S.draft.day); }); toVerdict(); },
+    const w = wkOf(dayOf(s.start)), lone = !isTold(w) && !isPart(w);                                // moved into a week nobody has gone through
+    commit(`Changed to ${shiftName(s)}.`, () => { if (lone) { S.none = leave(S.none, w); S.part.push(monIso(w)); } S.shifts = S.shifts.map(x => x.id === id ? { id, ...s } : x); endEdit(S.draft.day); }); toVerdict(); },
   drop() { takeOut(S.draft.editId); toVerdict(); },
   cancel() { endEdit(S.draft.day); persist(); render(); toVerdict(); },
   fit() { const { fit } = judge(); if (fit) { setDraft({ end: fit.end.slice(11) }); fillForm(); toVerdict(); } },
@@ -870,7 +889,7 @@ const acts = {
   example() { commit('This is the example.', () => { S = example(); fillForm(); }); }
 };
 function clearAll(text) {
-  commit(text, () => { const keep = S.example && S.draft.mine && !S.draft.editId; S = { shifts: [], breaks: [], none: [], ask: [], setup: true, brush: { ...noTimes }, example: false, stash: null, draft: keep ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; extra = earlier = 0; fillForm(); });
+  commit(text, () => { const keep = S.example && S.draft.mine && !S.draft.editId; S = { shifts: [], breaks: [], none: [], sun: [], part: [], ask: [], setup: true, brush: { ...noTimes }, example: false, stash: null, draft: keep ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; extra = earlier = 0; fillForm(); });
   scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); toVerdict();
 }
 
@@ -884,13 +903,15 @@ document.addEventListener('click', e => {
   else if (d.brush) { const [start, end, u] = d.brush.split('|'); setBrush({ start, end, unpaid: +u, placement: false }); fillForm(); }
   else if (d.tap) tap(+d.tap);
   else if (d.too) putIn([+d.too]);
+  else if (d.sun) { const m = monIso(+d.sun), on = S.sun.includes(m); commit(on ? 'Open again.' : 'No night shift from that Sunday.', () => { S.sun = on ? S.sun.filter(x => x !== m) : [...S.sun, m].sort(); }, true); }
+  else if (d.none && isPart(+d.none)) commit('No other shifts.', () => { S.part = leave(S.part, +d.none); if (!own(+d.none).length && !S.none.includes(monIso(+d.none))) S.none.push(monIso(+d.none)); }, true);
   else if (d.none) { const m = monIso(+d.none), on = S.none.includes(m); commit(on ? 'Open again.' : 'No shifts.', () => { S.none = on ? S.none.filter(x => x !== m) : [...S.none, m].sort(); }, true); }
   else if (d.same) { const add = own(+d.same - 1).map(s => ({ ...s, id: newId(), start: isoOf(dayOf(s.start) + 7) + s.start.slice(10), end: isoOf(dayOf(s.end) + 7) + s.end.slice(10) })); commit(`Copied ${plural(add.length, 'shift')}.`, () => S.shifts.push(...add), true); }
   else if (d.edit) startEdit(d.edit);
   else if (d.out) { const c = b.dataset.k[0] === 'a' ? `[data-tap="${askDay}"]` : `[data-cell="${openDay}"]`; askDay = null; takeOut(d.out); const e2 = document.querySelector(c); if (e2) e2.focus({ preventScroll: true }); }
   else if (d.try) { openDay = null; setDay(+d.try); toForm($('fStart')); }
   else if (d.brk || d.sbrk) { const w = +(d.brk || d.sbrk), m = monIso(w), on = S.breaks.includes(m);
-    commit(`Week of ${fDate(w * 7)} is now ${on ? 'term time' : 'uni break'}.`, () => { S.breaks = on ? S.breaks.filter(x => x !== m) : [...S.breaks, m].sort(); }, !!d.sbrk); }
+    commit(`Week of ${fDate(w * 7)} is now ${on ? 'term time' : 'uni break, all 7 days. Is one of them a term day? Then undo this'}.`, () => { S.breaks = on ? S.breaks.filter(x => x !== m) : [...S.breaks, m].sort(); }, !!d.sbrk); }
 });
 $('form').addEventListener('submit', e => e.preventDefault());
 $('prevW').onclick = () => setDay(S.draft.day - 7);
@@ -933,7 +954,7 @@ function give(text, name) {
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000);
   toast('Saving the file. Look in your downloads.', false);
 }
-$('save').onclick = () => give(JSON.stringify({ app: APP, version: 1, example: S.example, shifts: S.shifts.map(({ id, ...s }) => s), breaks: S.breaks, none: S.none }, null, 1), `my-shifts-${nowIso()}.json`);
+$('save').onclick = () => give(JSON.stringify({ app: APP, version: 1, example: S.example, shifts: S.shifts.map(({ id, ...s }) => s), breaks: S.breaks, none: S.none, sun: S.sun, part: S.part }, null, 1), `my-shifts-${nowIso()}.json`);
 $('rescue').onclick = () => give(aside() || '', `unreadable-shifts-${nowIso()}.json`);
 $('load').onclick = () => $('file').click();
 $('file').onchange = async e => {
@@ -942,7 +963,7 @@ $('file').onchange = async e => {
   if (!c || c.lost || o.app !== APP || o.version !== 1) return toast('That is not a whole file saved by this page. Nothing was changed.', false);
   if (!c.shifts.length && !c.breaks.length) return toast('There are no shifts in that file. Nothing was changed.', false);
   commit(`Brought back ${plural(c.shifts.length, 'shift')}.`, () => {
-    S = { shifts: c.shifts, breaks: c.breaks, none: c.none, ask: [], setup: false, brush: { ...noTimes }, example: o.example === true, exWk: example().exWk, stash: null, draft: S.draft.mine && !S.draft.editId ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; fillForm(); });
+    S = { shifts: c.shifts, breaks: c.breaks, none: c.none, sun: c.sun, part: c.part, ask: [], setup: false, brush: { ...noTimes }, example: o.example === true, exWk: example().exWk, stash: null, draft: S.draft.mine && !S.draft.editId ? S.draft : blank(today()) }; openDay = askDay = null; pend = []; fillForm(); });
 };
 window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) { const r = restore(); if (r) { S = r; history = []; fillForm(); render(); } } });
 let seen = nowIso();

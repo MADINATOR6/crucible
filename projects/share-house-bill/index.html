@@ -482,7 +482,7 @@ td button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
   const k = () => KIND[S.kind];
   // "1,234.50", "$412.37", "412,37" -> text for the count; '' when empty, null when it is no amount
   function amount(s) {
-    let t = String(s).replace(/[\s$]/g, ''); if (!t) return '';
+    let t = String(s).trim().replace(/^\$\s*|\s*\$$/, ''); if (!t) return '';                  // "$12 $34" is two amounts: left as it is, it is none
     if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.'); else if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) t = t.replace(/,/g, '');
     return /^(\d{1,7}(\.\d{0,2})?|\.\d{1,2})$/.test(t) ? t : null;
   }
@@ -816,7 +816,7 @@ td button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
   function showSum(id) { whyId = id; const m = render(); if (!m.r) return; go($('why').querySelector('h3'), $('whychips').querySelector('[aria-pressed=true]')); }
   function drawWhy(m) {
     if (!m.r) { whyId = null; return; }
-    const d = m.d, rate = v => v > 0 && v < .5 ? 'under 1c' : cash(v / 100), day = (c, price, t) => h('li', { style: `--c:var(--${c})` }, h('i'), h('b', { className: 'num' }, price), t);
+    const d = m.d, rate = v => v > 0 && v < .5 ? 'under 1c' : cash(Math.floor(v + .5 + 1e-9) / 100), day = (c, price, t) => h('li', { style: `--c:var(--${c})` }, h('i'), h('b', { className: 'num' }, price), t);
     const L = d.fixed / d.lived, H = d.byLived ? d.usage / d.lived : d.usage / d.home;
     setText($('whylead'), 'A day costs everyone the same. Only the number of days is different.');
     $('prices').replaceChildren(...(d.byLived ? [day('dim', rate(L + H), 'a day living here')] : [day('lamp', rate(L + H), 'a day at home'), day('dim', rate(L), 'a day away')]), day('dark', '$0.00', 'a day not living here'));
