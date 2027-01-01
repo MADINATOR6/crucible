@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c2b28"><title>First drive atlas · Kerbfolio</title>
+<link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="model.js"></script><script defer src="app.js"></script>
+<noscript><style>#mapstate,.cta{display:none}.stop,#car{pointer-events:none}.map-meta:after{content:"Static preview";font-size:14px}</style></noscript></head>
+<body>
+<header class="mast"><div class="mast-inner">
+<div class="brand"><svg viewBox="0 0 42 38" width="37" height="34" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round"><path d="M2 34V5h11v14l15-14h10L21 21l17 13H22L13 26v8Z"/></g></svg><span>Kerbfolio</span><span class="badge">Example</span></div><span class="mast-right"><span class="school">Driving school</span><i></i>NSW</span>
+</div></header>
+<main id="town">
+<div class="hero"><div class="hero-a"><div class="eyebrow"><span class="rule"></span> LEARNER FIELD GUIDE</div><h1>First drive atlas<span>.</span></h1></div><p>Which streets make you nervous? Pick them on the map and take a first-lesson note to an instructor.</p></div>
+<div class="map-band"><div class="map-meta"><span class="map-id"><b class="crosshair"></b> Practice town</span><span id="mapstate">Drag the car or tap a stop.</span></div></div>
+<div class="mat" id="mat" role="group" aria-label="Interactive practice town">
+<picture><source media="(max-width:760px)" srcset="town-small.svg"><source media="(min-width:901px), (max-height:600px)" srcset="town-pano.svg"><img src="town-wide.svg" alt="Printed overhead map of a fictional town, with a roundabout, parking bays, a hill road, a merge and a street with lamps."></picture>
+<div id="dusk" aria-hidden="true"></div>
+<svg id="metrics" focusable="false" aria-hidden="true" width="1" height="1"><path id="lane" fill="none"/></svg>
+<button class="stop s0" data-stop="0" aria-pressed="false"><span class="marker-num">01</span>Roundabout</button>
+<button class="stop s1" data-stop="1" aria-pressed="false"><span class="marker-num">02</span>Reverse park</button>
+<button class="stop s2" data-stop="2" aria-pressed="false"><span class="marker-num">03</span>Hill start</button>
+<button class="stop s3" data-stop="3" aria-pressed="false"><span class="marker-num">04</span>Merging</button>
+<button class="stop s4" data-stop="4" aria-pressed="false"><span class="marker-num">05</span>Night driving</button>
+<button id="car" class="car" aria-label="Yellow car. Use arrow keys to aim at a stop, then Enter or Space to add it." title="Drag to a stop or use the arrow keys">
+<span class="beacon"></span>
+<svg class="car-graphic" viewBox="0 0 36 20" aria-hidden="true"><path d="M6 2h4v3H6zM26 2h4v3h-4zM6 15h4v3H6zM26 15h4v3h-4z" fill="#182523"/><rect x="1" y="2.5" width="34" height="15" rx="5" fill="#fbd444" stroke="#18312c" stroke-width="1.4"/><path d="M5 4.5h4l2 2v7l-2 2H5zM20 5l5 1v8l-5 1z" fill="#355754" stroke="#243e39" stroke-width=".7"/><path d="M11 5h8v10h-8z" fill="#ffe46b"/><path d="M15 7v4h3" fill="none" stroke="#23362f" stroke-width="1.7"/><path d="M32 5v3m0 4v3" stroke="#fff5ca" stroke-width="2"/><path d="M3 6v2m0 4v2" stroke="#b8614a" stroke-width="1.7"/></svg>
+</button>
+</div>
+<noscript><div class="nojs">This printed map is a preview. Turn on JavaScript to choose places and build a note.</div></noscript>
+<section class="shelf" aria-labelledby="listhead"><div class="shelf-inner"><div class="route-title"><div class="eyebrow"><span class="inkblock"></span> YOUR ROUTE</div><h2 id="listhead">My lesson list<span id="count">00</span></h2></div><div class="chosen"><p id="empty">No places picked yet.</p><ol id="picks" aria-label="Lesson places, in the order picked"></ol></div><button class="cta" id="make" aria-controls="desk" aria-expanded="false">Write my note <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M6 4h10v10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div></section>
+<section id="desk" class="desk" hidden aria-labelledby="notehead">
+<div class="desk-head"><div><div class="eyebrow">INSTRUCTOR NOTE</div><h2 id="notehead" tabindex="-1">Make it yours.</h2></div><button class="textbtn" id="back">↑ Back to town</button></div>
+<p class="intro">Add only what you want to share. This example doesn’t send or store anything.</p>
+<div class="desk-grid"><form id="form" autocomplete="off" onsubmit="return false">
+<div class="fields"><label>Licence stage<select id="stage"><option value="">Not specified</option><option>Not licensed yet</option><option>Learner licence</option><option>Provisional P1</option><option>Provisional P2</option><option>Full licence</option><option>Overseas licence</option></select></label><label>Hours driven <span>(optional)</span><input id="hours" type="number" inputmode="decimal" min="0" step="any" max="99999" aria-describedby="hour-error" placeholder="e.g. 12.5"><small id="hour-error" hidden>Use 0–99999 hours or leave blank.</small></label>
+<label>Transmission<select id="gear"><option value="">Not specified</option><option>Manual</option><option>Automatic</option><option>No preference</option></select></label><label>Pick-up suburb<input id="suburb" maxlength="80" placeholder="Suburb only"></label></div>
+<fieldset><legend>Free days</legend><div class="days" id="days"></div></fieldset>
+<p class="field-foot">Change your worrying places on the map. Pick them in the order you’d like to discuss them.</p></form>
+<div class="draft"><div class="draft-head"><h3>Your draft</h3><span>NOT SENT</span></div><pre id="message"></pre><div class="exp"><button id="copy" class="dark">Copy note</button><a id="email">Email draft</a><a id="sms">Text draft</a></div><p class="small" id="feedback" aria-live="polite">Drafts open without a recipient.</p></div></div>
+</section>
+</main><footer><strong>Kerbfolio <span>/</span> Driving school</strong><span>Fictional NSW town · Lesson interests, not a driving test.</span></footer>
+<div class="sr" id="announce" role="status" aria-live="polite"></div>
+</body></html>

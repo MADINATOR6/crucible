@@ -1,0 +1,16 @@
+# Cool rooms · Sill & Kestrel (Example)
+
+Open **index.html**. No server, installation or connection is needed. The house and fonts are local. The concept is a room-selection aid, not an airflow simulation.
+
+Tap room switches or the illustrated doors. Drag a door right to open or left to close. With a door or switch focused, use Space/Enter to toggle, or Left/Right to choose the state directly. Choose **Make my brief** to add details; **Back to house** returns to the same choices. The page starts with a labelled example, not a pre-filled enquiry. The first room you choose starts your own list. Nothing survives a reload.
+
+## Verification · Fri 25 Dec 2026
+
+- Original entry point opened as a local file. Chromium through Qt WebEngine 83 was available; Playwright’s current Chromium binary and the system Chromium executable were not. The guide's current-Chrome checker did not run. The available renderer produced the seven viewport screenshots at 360×740, 390×844, 720×900, 1440×900, 1200×560, 1920×940 and 844×390. The WebP files are lossless, full-size, with decoded pixels checked against the captured PNGs.
+- After opening the full-size captures, corrected crowded control text, the room depth, bed construction and the house’s relationship to the ground, then rechecked. No horizontal overflow, visible controls below 44×44 px or visible text below 14 px in any of the seven house viewports.
+- Real Qt keyboard and mouse dispatch: Space on the room control; drag on the illustrated study door; tap on the illustrated living-room door. A screen-coordinate test found and verified the fix for a misplaced hit area in the older engine. DOM interaction checks covered each direction, screen state, selected room list, removal of orphan sizes, matching mail/SMS bodies, returning to the house and the empty example. No page runtime errors or rejected promises observed. Host warnings about missing system locales, netlink and udev were not page errors.
+- The introduction opened the example bedroom once and restored it; a first pointer press cancelled the remaining steps. Chromium's forced reduced-motion preference disabled both the show and CSS transitions. JavaScript disabled in the engine retained the finished drawing, static example note and manual enquiry checklist.
+- Verified the device clipboard contained the exact chosen brief after a user-initiated copy in a clipboard-enabled test. With clipboard denied the page selects the text and provides manual instructions. Confirmed the mail and SMS links have no recipient and match the preview; no application was launched and nothing was sent.
+- Run **node check.mjs** to check all eight possible door combinations, room counts, selected-only sizes, omitted details and export round-trips. **data.js** contains the room/editorial model. **artwork.py** can regenerate the inline house from its original geometry; it is not needed at runtime. See **sources.md** and **five-lines.md**.
+
+**Least resolved:** at 360 px the window louvres and furniture read as silhouettes. The large room controls remain clearer than grabbing the illustrated handles. Not tested on physical iOS/Android devices, with a screen reader or in native mail/SMS apps; SMS draft support depends on the visitor’s application.

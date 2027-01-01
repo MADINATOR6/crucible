@@ -1,0 +1,5 @@
+Who: An NSW homeowner on a phone sketches what needs to fit and takes an editable enquiry to a wardrobe maker; the maker gets their room details, not the illustrative dimensions.
+Sentence: Chosen: You hang your clothes on the rail, and the wardrobe builds itself around them. Alternatives: You unfold a knit and its shelf appears. You slip in a shoe and the plinth makes a place for its pair.
+Value: Count of each chosen item group; those same counts drive the bays, drawing, rail and storage tally, illustrative width and enquiry. Example pieces never become the visitor’s choices.
+Five seconds: A complete labelled sample is visible without JavaScript; one coat joins the example then it settles. The first touch or key stops the demonstration; reduced motion shows the still.
+World: Pale birch cut edges, brushed brass rails and creased fabric against a forest-green bedroom wall. Heddlebank is an invented example, not a real maker. Storage distinctions: https://kwilkyncarpentry.co.uk/blog/fitted-dressing-rooms-luxury-walk-in ; all sizing is invented illustration, not construction guidance.

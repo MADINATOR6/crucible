@@ -1,0 +1,4 @@
+# Source notes
+- Film is available in gloss and matt finishes and can cover specific panels or an entire vehicle: [3M Wrap Film Series 2080](https://www.3m.com/3M/en_XW/p/d/b5005081006/).
+- Finish condition matters; the enquiry asks about paint rather than diagnosing whether film will adhere: [3M Australia and New Zealand, installation FAQ](https://multimedia.3m.com/mws/media/2331492O/2023-anz-2080-faq-installation.pdf).
+- Name check, 25 Dec 2026: searched “Rillfold” alongside vehicle wrap, vinyl and workshop; results included unrelated print/gift retail, not a matching wrap workshop. This is not trade mark clearance. Rillfold Film Works, the mark, coupe, swatches and inspection bay are illustrative. No association with a real installer or film supplier. The coverage readout is a fraction of the graphic panel sweep, not a physical material or area estimate.
