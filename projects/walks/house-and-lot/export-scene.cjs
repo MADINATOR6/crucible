@@ -1,0 +1,1 @@
+const fs=require('fs'),plan=require('./plan.json'),build=require('./model.js');for(const mode of ['couple','family','grandparents'])fs.writeFileSync('render-'+mode+'.json',JSON.stringify(build(plan,mode).items));

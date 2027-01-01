@@ -1,0 +1,513 @@
+{
+ "name": "Purlin Nine",
+ "units": "mm",
+ "width": 14400,
+ "depth": 15600,
+ "ceiling": {
+  "valley": 3900,
+  "ridge": 5250,
+  "period": 3900
+ },
+ "eye": 1600,
+ "fov": 58,
+ "radius": 220,
+ "walls": [
+  [
+   "front-left",
+   0,
+   -180,
+   6490,
+   0,
+   0,
+   3900
+  ],
+  [
+   "front-right",
+   7510,
+   -180,
+   14400,
+   0,
+   0,
+   3900
+  ],
+  [
+   "front-header",
+   6490,
+   -180,
+   7510,
+   0,
+   2160,
+   3900
+  ],
+  [
+   "rear",
+   0,
+   15600,
+   14400,
+   15800,
+   0,
+   3900
+  ],
+  [
+   "west",
+   -180,
+   0,
+   0,
+   15600,
+   0,
+   3900
+  ],
+  [
+   "east",
+   14400,
+   0,
+   14580,
+   15600,
+   0,
+   3900
+  ],
+  [
+   "change-side",
+   3450,
+   0,
+   3600,
+   1400,
+   0,
+   2660
+  ],
+  [
+   "change-side2",
+   3450,
+   2380,
+   3600,
+   4400,
+   0,
+   2660
+  ],
+  [
+   "change-header",
+   3450,
+   1400,
+   3600,
+   2380,
+   2160,
+   2660
+  ],
+  [
+   "change-rear",
+   0,
+   4250,
+   3450,
+   4400,
+   0,
+   2660
+  ]
+ ],
+ "doors": [
+  {
+   "id": "front",
+   "axis": "x",
+   "line": 0,
+   "a": 6490,
+   "b": 7510,
+   "frame": 30,
+   "height": 2160,
+   "clearWithOpenLeaf": 917
+  },
+  {
+   "id": "change",
+   "axis": "z",
+   "line": 3525,
+   "a": 1400,
+   "b": 2380,
+   "frame": 30,
+   "height": 2160,
+   "clearWithOpenLeaf": 910
+  }
+ ],
+ "objects": [
+  [
+   "desk",
+   "desk",
+   4300,
+   1600,
+   5790,
+   2750,
+   1050
+  ],
+  [
+   "rack-a",
+   "rack",
+   3900,
+   5550,
+   6460,
+   7170,
+   2320
+  ],
+  [
+   "rack-b",
+   "rack",
+   4350,
+   10500,
+   6910,
+   12120,
+   2320
+  ],
+  [
+   "bench-a",
+   "bench",
+   8690,
+   4100,
+   9510,
+   5740,
+   540
+  ],
+  [
+   "bench-b",
+   "incline",
+   8850,
+   8330,
+   9670,
+   9970,
+   1120
+  ],
+  [
+   "machine-a",
+   "cable",
+   720,
+   7500,
+   2550,
+   8790,
+   2190
+  ],
+  [
+   "machine-b",
+   "pulldown",
+   1000,
+   12400,
+   2830,
+   14000,
+   2270
+  ],
+  [
+   "platform",
+   "platform",
+   7740,
+   12250,
+   10300,
+   14350,
+   70
+  ],
+  [
+   "barbell",
+   "groundbar",
+   8020,
+   13160,
+   10220,
+   13610,
+   525
+  ],
+  [
+   "lockers",
+   "lockers",
+   250,
+   500,
+   2350,
+   1070,
+   2050
+  ],
+  [
+   "change-bench",
+   "changebench",
+   420,
+   2600,
+   2380,
+   3060,
+   470
+  ],
+  [
+   "plate-tree",
+   "tree",
+   3060,
+   4600,
+   3810,
+   5370,
+   1160
+  ],
+  [
+   "dumbbells",
+   "dumbbells",
+   360,
+   10050,
+   980,
+   11530,
+   980
+  ]
+ ],
+ "turf": [
+  11400,
+  4000,
+  13400,
+  15200
+ ],
+ "zones": {
+  "entry": {
+   "name": "Entrance",
+   "at": [
+    7000,
+    1250
+   ],
+   "look": [
+    6400,
+    1470,
+    9700
+   ],
+   "note": "Through the front door: reception to the left, the lifting floor straight ahead."
+  },
+  "desk": {
+   "name": "Front desk",
+   "at": [
+    6900,
+    3200
+   ],
+   "look": [
+    4770,
+    1020,
+    2100
+   ],
+   "note": "The check-in counter sits just inside the door, opposite the changing room."
+  },
+  "rack": {
+   "name": "Rack bay",
+   "at": [
+    7500,
+    6320
+   ],
+   "look": [
+    5050,
+    1170,
+    6450
+   ],
+   "note": "Two full-height racks share a central rubber bay. The bar ends face away from the aisle."
+  },
+  "platform": {
+   "name": "Platforms",
+   "at": [
+    10000,
+    11100
+   ],
+   "look": [
+    8640,
+    640,
+    13400
+   ],
+   "note": "The timber deck and rubber landing strips mark the platform at the back."
+  },
+  "bench": {
+   "name": "Benches",
+   "at": [
+    10900,
+    6600
+   ],
+   "look": [
+    9050,
+    660,
+    4950
+   ],
+   "note": "The movable flat and incline benches stand between the rack bay and turf."
+  },
+  "machine": {
+   "name": "Machine wall",
+   "at": [
+    3700,
+    9900
+   ],
+   "look": [
+    1550,
+    1130,
+    8130
+   ],
+   "note": "The cable tower and pulldown station sit against the old brick wall."
+  },
+  "turf": {
+   "name": "Turf lane",
+   "at": [
+    12300,
+    4400
+   ],
+   "look": [
+    12300,
+    800,
+    14720
+   ],
+   "note": "The long marked strip runs beside the high windows, clear of the lifting bays."
+  },
+  "change": {
+   "name": "Changing room",
+   "at": [
+    2880,
+    1870
+   ],
+   "look": [
+    960,
+    1200,
+    900
+   ],
+   "note": "Through the side door: lockers, a timber bench and a little space to change."
+  }
+ },
+ "routes": {
+  "first": {
+   "name": "First day",
+   "stops": [
+    "desk",
+    "change",
+    "rack"
+   ]
+  },
+  "strong": {
+   "name": "Strong already",
+   "stops": [
+    "rack",
+    "platform",
+    "machine"
+   ]
+  },
+  "short": {
+   "name": "Short on time",
+   "stops": [
+    "desk",
+    "bench",
+    "turf"
+   ]
+  }
+ },
+ "frontDoor": [
+  7000,
+  300
+ ],
+ "objectBoundsMM": {
+  "desk": [
+   4300,
+   1598,
+   20,
+   5790,
+   2750,
+   1247
+  ],
+  "rack-a": [
+   3900,
+   5475,
+   0,
+   6460,
+   7180,
+   2320
+  ],
+  "rack-b": [
+   4350,
+   10425,
+   0,
+   6910,
+   12130,
+   2320
+  ],
+  "bench-a": [
+   8690,
+   4200,
+   25,
+   9510,
+   5640,
+   538
+  ],
+  "bench-b": [
+   8850,
+   8430,
+   25,
+   9670,
+   9870,
+   1115
+  ],
+  "machine-a": [
+   730,
+   7500,
+   0,
+   2540,
+   8790,
+   2175
+  ],
+  "machine-b": [
+   1010,
+   12400,
+   0,
+   2820,
+   14000,
+   2255
+  ],
+  "platform": [
+   7740,
+   12250,
+   0,
+   10300,
+   14350,
+   71
+  ],
+  "barbell": [
+   8020,
+   13160,
+   74,
+   10220,
+   13610,
+   520
+  ],
+  "lockers": [
+   256,
+   500,
+   0,
+   2344,
+   1099,
+   2050
+  ],
+  "change-bench": [
+   420,
+   2600,
+   0,
+   2380,
+   3060,
+   470
+  ],
+  "plate-tree": [
+   3060,
+   4600,
+   0,
+   3810,
+   5370,
+   1160
+  ],
+  "dumbbells": [
+   360,
+   10076,
+   2,
+   980,
+   11504,
+   1047
+  ]
+ },
+ "clearanceChecks": [
+  {
+   "label": "Cable tower approach",
+   "at": [
+    3220,
+    8100
+   ],
+   "diameter": 1320
+  },
+  {
+   "label": "Changing doorway",
+   "at": [
+    3525,
+    1890
+   ],
+   "diameter": 800
+  }
+ ]
+}

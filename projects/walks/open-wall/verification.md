@@ -1,0 +1,10 @@
+# Verification — 25 Dec 2026 UTC
+
+Started 00:47; final export and checks 01:00. All work was on the Dot cloud computer. No publishing or external delivery tested or performed.
+
+- Offline Qt Chromium: opened the actual file; validated all three room choices in picture mode, both wall endpoints, blank form and single grouped omission, edited choices, preserved choices on Back, unaddressed mail/SMS bodies and the Copy button with a trusted local mouse click. No JavaScript errors or unhandled rejections in the instrumented test. No external runtime resources. The checked live engine was not downloaded in this browser because WebGL2 was unavailable.
+- Captured all seven exact viewport sizes in `shots/`, plus each room, the existing wall, enquiry and draft. Document widths stayed within each viewport. Early phone capture loads the 1180 × 702 picture with both application scripts withheld.
+- `node check.mjs`: original coordinate plan matches geometry payload. Circular 170 mm radius in a 100 mm grid: 3,307/3,382/3,445 passable centres (existing/half/open). Front path to all three rooms; direct crossing fails with wall and works without it. Knee and head tests include wall, furniture and retained beam. Door 820 mm; bench tops 900 mm; eye 1,600 mm; vertical field of view 57°.
+- The actual local Three r188 library constructed every material batch. At the three checked positions: 50/51/43 batches; 148,752/139,140/138,260 visible triangles. Even a full extra shadow pass stays below 250 calls and 300,000 triangles in all five sampled states. The recording-surface tests use real Three camera/ray math: tap target reached; drag turns; keyboard wall stop then walk through; room shortcuts; 60 idle steps drew zero frames.
+- Two visual passes: strengthened side sunlight, joinery/oven detail and garden; then corrected phone control spacing and the desktop picture crop with a live plan rail, and cleaned up the CPU render grain. The garden still reads as an architectural model rather than a natural landscape.
+- Not tested: physical phone, GPU shader output/frame time, or forwarding a real email/text. No native message was opened or sent.

@@ -1,0 +1,1 @@
+import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync(new URL('plan.json',import.meta.url)));fs.writeFileSync(new URL('plan-data.js',import.meta.url),'window.HOUSE_PLAN='+JSON.stringify(p)+';\n');

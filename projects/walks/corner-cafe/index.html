@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6eddb"><title>Tessera Elbow · Corner café study</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="brandbar"><div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M40 21A19 19 0 1 1 20 2v19Z" fill="currentColor"/><path d="M26 2q10 2 13 13H26Z" fill="currentColor"/></svg><strong>Tessera Elbow</strong><span class="sample">Example</span></div><div class="truth"><i></i>3D model, not a photo</div></header>
+<main id="work">
+<section class="gallery" aria-label="Walk through the example café">
+<div id="viewport" tabindex="0" aria-label="Café model at eye level. Use room buttons for still views; when live, drag to look and use arrows or WASD to move.">
+<img id="plate" src="pictures/view-0-0.webp" alt="The tomato-red espresso counter, zinc top and terrazzo floor seen from the corner café entrance.">
+<div id="canvasHost"></div>
+<div class="zoneTag"><span id="roomNum">01 / 05</span><b id="roomName">Entrance</b></div>
+<span id="viewHint">Rendered room view</span>
+</div>
+<nav id="zoneBar" aria-label="Jump to a café zone"><button data-zone="0" aria-pressed="true">Entrance</button><button data-zone="1" aria-pressed="false">Counter</button><button data-zone="2" aria-pressed="false">Kitchen</button><button data-zone="3" aria-pressed="false">Footpath</button><button data-zone="4" aria-pressed="false">Tables</button></nav>
+</section>
+<aside class="sheet">
+<div class="intro"><div class="kicker"><span class="rule"></span> SHOPFITTER'S SPACE STUDY</div>
+<h1>Shift the counter.</h1><p class="dek">See where people queue, sit and carry a plate.</p></div>
+<div class="study"><figure class="diagram"><figcaption><span>Plan / 70 m²</span><span class="north">↑ Rear</span></figcaption>
+<svg id="plan" viewBox="-350 -220 10700 10220" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schematic plan with customer queue and route plate carry"><g transform="translate(0,7120) scale(1,-1)"><path fill="#eadbbd" d="M0 0H10000V7000H0Z"/><path fill="none" stroke="#393b31" stroke-width="95" d="M6560 0H0V7000H10000V0H7380 M8000 0V2980 M8000 3800V7000"/><g id="marks"><path d="M0 -2580H10000V-35H0Z" fill="#e1d5b9"/><path d="M0 -2450H10000" stroke="#847e6c" stroke-width="45"/><rect x="850" y="5150" width="3400" height="870" rx="70" fill="#b73829"/><rect x="7820" y="4460" width="360" height="1670" fill="#5c6960"/><path d="M3900 6250L7430 6250L7430 5295L8000 5295" fill="none" stroke="#444a3c" stroke-width="115" stroke-dasharray="210 130"/><circle cx="1050" cy="1300" r="310" fill="#d4ad76" stroke="#514b39" stroke-width="60"/><circle cx="3400" cy="1300" r="310" fill="#d4ad76" stroke="#514b39" stroke-width="60"/><circle cx="5550" cy="1300" r="310" fill="#d4ad76" stroke="#514b39" stroke-width="60"/><circle cx="1500" cy="-1360" r="310" fill="#d4ad76" stroke="#514b39" stroke-width="60"/><circle cx="4200" cy="-1360" r="310" fill="#d4ad76" stroke="#514b39" stroke-width="60"/><rect x="865" y="600" width="370" height="330" rx="70" fill="#666851"/><rect x="865" y="1670" width="370" height="330" rx="70" fill="#666851"/><rect x="3215" y="600" width="370" height="330" rx="70" fill="#666851"/><rect x="3215" y="1670" width="370" height="330" rx="70" fill="#666851"/><rect x="5365" y="600" width="370" height="330" rx="70" fill="#666851"/><rect x="5365" y="1670" width="370" height="330" rx="70" fill="#666851"/><rect x="1315" y="-2060" width="370" height="330" rx="70" fill="#666851"/><rect x="1315" y="-990" width="370" height="330" rx="70" fill="#666851"/><rect x="4015" y="-2060" width="370" height="330" rx="70" fill="#666851"/><rect x="4015" y="-990" width="370" height="330" rx="70" fill="#666851"/><circle cx="1850" cy="3800" r="150" fill="#a9521d"/><circle cx="2650" cy="3800" r="150" fill="#a9521d"/><circle cx="3450" cy="3800" r="150" fill="#a9521d"/></g><circle id="you" cx="7000" cy="420" r="155" fill="#fff6e5" stroke="#282e28" stroke-width="83"/></g></svg>
+<div class="legend"><span><i class="q"></i>Queue</span><span><i class="r"></i>Plate carry</span></div></figure>
+<div class="studyChoices"><h2>Slide the counter</h2><div class="switch" role="group" aria-label="Slide the counter along the back wall"><button data-mode="0" aria-pressed="true">Street end</button><button data-mode="1" aria-pressed="false">Kitchen end</button></div><input id="rail" aria-label="Slide the counter between street and kitchen ends" type="range" min="0" max="1" step="1" value="0">
+<div class="readings" aria-live="polite"><div><strong id="seatVal">6 + 4</strong><span>seats, in + out</span></div><div><strong id="routeVal">5.1 m</strong><span>plate carry</span></div></div>
+</div></div>
+<div class="action"><button id="openBrief" class="major">Make my fit-out note <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M6 5h13v13"/></svg></button><p>Illustrative layout only. Not an approval or access assessment.</p></div>
+</aside>
+</main>
+<noscript><p>Javascript is off. This is the entrance view of the street-end example. Enable Javascript to change the layout or write a note.</p></noscript>
+<section id="brief" hidden aria-labelledby="noteTitle"><div class="noteHeader"><button class="back" id="back">← Back</button><span class="stamp">YOUR FIT-OUT NOTE</span></div>
+<div class="noteBody"><div class="noteLead"><div class="kicker"><span class="rule"></span> OWNER'S WORKSHEET</div><h2 id="noteTitle">Your own corner.</h2><p id="noteIntro">Use your shop, not the example. Leave anything you don’t know blank.</p></div>
+<form id="fields" autocomplete="off"><div class="fieldGrid">
+<label>Actual shop size<input id="area" maxlength="60" placeholder="Area or dimensions"></label><label>Seats wanted<input id="seats" maxlength="60" placeholder="Inside and outside"></label>
+<label>Service<select id="service"><option value="">Choose if known</option><option>Kitchen and coffee</option><option>Coffee only</option><option>Still deciding</option></select></label><label>Target date<input id="date" type="text" maxlength="65" placeholder="A date or a rough window"></label>
+<label>Existing fit-out<input id="existing" maxlength="200" placeholder="What stays or goes?"></label><label>Site photos<select id="photos"><option value="">Choose if known</option><option>Available on request</option><option>Not available yet</option></select></label></div>
+<label class="check"><input id="reference" type="checkbox"><span>Mention the <strong id="refMode">street-end</strong> example as a layout reference.</span></label>
+<button class="major" type="submit">Review my note <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16m-7-7 7 7-7 7"/></svg></button></form>
+<div id="review" hidden><label for="draft">Message to a shopfitter</label><textarea id="draft" readonly></textarea><div class="exports"><button id="copy" class="major">Copy note</button><a id="email">Email draft</a><a id="sms">Text draft</a></div><p id="copyState" role="status"></p></div>
+<p class="private">Nothing is sent or stored here. Email and text open an unaddressed draft.</p></div></section>
+<script src="plan.js"></script><script src="model.js"></script><script src="nav.js"></script><script src="app.js"></script>
+</body></html>

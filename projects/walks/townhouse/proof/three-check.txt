@@ -1,0 +1,1 @@
+Three 0.188 real scene: 29 material meshes, 173248 visible triangles, 296256 including shadow pass. Real Raycaster picked a reachable floor; keyboard climbed all 16 risers; sun position changed; no frames at rest. Renderer stub: GPU drawing/shaders NOT tested.

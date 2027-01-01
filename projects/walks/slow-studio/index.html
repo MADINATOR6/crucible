@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f0e6"><title>Pleatmere Studio · First visit</title><link rel="stylesheet" href="style.css"><noscript><style>.enquire,.rooms,.practice,.bottomnote{display:none}.noscript a{display:inline-flex;align-items:center;padding:6px 7px}</style></noscript></head>
+<body>
+<header><div class="identity"><svg class="mark" width="46" height="44" viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M3 39V21a18 18 0 0 1 36 0v18M8 39V21a13 13 0 0 1 26 0v18M13 39V21a8 8 0 0 1 16 0v18M18 39V21a3 3 0 0 1 6 0v18"/><path d="M39 39h6"/></g></svg><b>Pleatmere</b><span class="example">Example</span></div><span class="mastnotes">REFORMER PILATES &amp; YOGA<br><strong>Pre-opening studio study</strong></span><button class="primary enquire">Build enquiry <i>↗</i></button></header>
+<main>
+<section class="stage" aria-label="Studio walkthrough" id="stage" tabindex="0">
+<img class="picture" id="picture" src="art/reformer.webp" alt="Original model of the Carriage room, with maple reformers and pleated linen in morning light.">
+<div id="surface"></div><div class="shade"></div>
+<div class="topline"><span class="disclosure">3D model, not a photo</span><button class="walk" id="walk" hidden>Enter 3D walk <i>↗</i></button></div>
+<div class="legend"><div class="studynum"><span class="pip"></span><span id="issue">STUDIO STUDY &nbsp; / &nbsp; 01 OF 06</span></div><h1 id="heading">Carriage room</h1><div class="scenecredit" id="caption">Eight maple carriages, two quiet rows.</div></div>
+<button class="rooms" id="rooms"><svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h18v16H1zM12 1v6m0 3v7M1 11h5m3 0h3m0-3h7"/></svg> Rooms <span id="roomcount">01 / 06</span></button>
+<div class="walkhelp" id="walkhelp" hidden>Tap floor to move · drag to look · WASD / arrows</div>
+</section>
+<div class="selvedge" aria-hidden="true"></div>
+<section class="practice" aria-label="Set up a practice">
+<div class="practice-title"><div class="eyebrow">THE PRACTICE EDIT</div><h2>Set the room.</h2></div>
+<div class="modes" id="modes">
+<button data-mode="reformer" aria-pressed="false"><svg viewBox="0 0 42 23" aria-hidden="true"><path d="M2 15h37v4H2zM5 19v3m30-3v3M7 15l2-10h4M13 13h17l3-6m-2 5h4"/></svg>Reformer</button>
+<button data-mode="mat" aria-pressed="false"><svg viewBox="0 0 42 23" aria-hidden="true"><path d="M3 16l13-9h21l-13 9H3zM7 14h13m-5-5h16"/><path d="M4 18h21l13-9"/></svg>Mat</button>
+<button data-mode="stretch" aria-pressed="false"><svg viewBox="0 0 42 23" aria-hidden="true"><path d="M4 17l12-8h22l-12 8H4zM12 12l10 0"/><path d="M18 8l8-5c4-2 8 4 4 6l-8 5"/><ellipse cx="20" cy="11" rx="3.1" ry="3.6" transform="rotate(-36 20 11)"/></svg>Stretch</button>
+</div>
+<div class="availability" aria-live="polite"><b id="places">3 of 8 places free</b><span>Example only · not a booking</span></div>
+</section>
+<p class="bottomnote"><span id="hint">Choose a practice to rearrange the studio.</span><span id="viewkind">Rendered room views</span></p>
+<noscript><section class="noscript"><h2>Room pictures</h2><p>JavaScript is off. Explore the model in stills; the draft builder needs JavaScript.</p><a href="art/entry.webp">Arrival shelf</a> · <a href="art/reformer.webp">Reformer</a> · <a href="art/mat.webp">Mat</a> · <a href="art/stretch.webp">Stretch</a> · <a href="art/quiet.webp">Quiet corner</a> · <a href="art/change-a.webp">Changing A</a> · <a href="art/change-b.webp">Changing B</a></section></noscript>
+</main>
+<div class="veil" id="roomveil" hidden><section class="book directory" role="dialog" aria-labelledby="dtitle" aria-modal="true"><div class="bookhead"><div><span class="eyebrow">ROOM DIRECTORY</span><small class="modelnote">3D model, not a photo</small></div><button class="x" data-close="roomveil" aria-label="Close room directory">×</button></div><h2 id="dtitle">Walk the studio.</h2><p class="sub">Jump straight to a room.</p><div id="roomlist"></div><span class="paperfoot">Pleatmere · Example &nbsp; / &nbsp; Pre-opening study</span></section></div>
+<div class="veil" id="formveil" hidden><section class="book formbook" role="dialog" aria-labelledby="ftitle" aria-modal="true"><div class="bookhead"><div><span class="eyebrow">FIRST VISIT NOTE</span><small class="modelnote">3D model, not a photo</small></div><button class="x" data-close="formveil" aria-label="Close enquiry">×</button></div><h2 id="ftitle">Your first class.</h2><p class="sub" id="introform">Make a private enquiry draft. Skip anything you prefer.</p>
+<div id="questions">
+<label for="experience">Experience</label><select id="experience"><option value="">Choose if you like</option><option>New to this practice</option><option>Some experience</option><option>Regular practice</option></select>
+<label for="class">Class</label><select id="class"><option value="">Choose if you like</option><option>Reformer</option><option>Mat</option><option>Stretch</option></select>
+<fieldset><legend>Which days suit you?</legend><div id="days" class="days"></div></fieldset>
+<label for="injury">An injury you’d like to discuss privately?</label><select id="injury"><option value="">Choose if you like</option><option>Yes</option><option>No</option></select>
+<label for="first">First class at this studio?</label><select id="first"><option value="">Choose if you like</option><option>Yes</option><option>No</option></select>
+<p class="privacy">No injury details needed. Choices clear on reload. Nothing is sent or saved.</p><button class="primary wide" id="review">Review my draft <i>↗</i></button></div>
+<div id="draftbox" hidden><pre id="draft" tabindex="0"></pre><div class="draftbuttons"><button id="copy" class="primary">Copy draft</button><a id="email">Email draft</a><a id="sms">SMS draft</a></div><button id="back" class="back">← Back to choices</button><p role="status" id="draftstatus">No recipient is set. You decide whether to send.</p></div><span class="paperfoot">Pleatmere · Example &nbsp; / &nbsp; Pre-opening study</span></section></div>
+<script src="scene.js" defer></script><script src="navigation.js" defer></script><script src="app.js" defer></script>
+</body></html>

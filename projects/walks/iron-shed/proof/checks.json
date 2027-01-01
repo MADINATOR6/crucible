@@ -1,0 +1,198 @@
+[
+ {
+  "file": "entry-360x740.webp",
+  "viewport": [
+   360,
+   740
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 360,
+  "height": 740
+ },
+ {
+  "file": "entry-390x844.webp",
+  "viewport": [
+   390,
+   844
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 390,
+  "height": 844
+ },
+ {
+  "file": "entry-720x900.webp",
+  "viewport": [
+   720,
+   900
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 720,
+  "height": 900
+ },
+ {
+  "file": "entry-1440x900.webp",
+  "viewport": [
+   1440,
+   900
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "file": "entry-1200x560.webp",
+  "viewport": [
+   1200,
+   560
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 1200,
+  "height": 560
+ },
+ {
+  "file": "entry-1920x940.webp",
+  "viewport": [
+   1920,
+   940
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 1920,
+  "height": 940
+ },
+ {
+  "file": "entry-844x390.webp",
+  "viewport": [
+   844,
+   390
+  ],
+  "zone": "entry",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 844,
+  "height": 390
+ },
+ {
+  "file": "zone-desk.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "desk",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-rack.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "rack",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-platform.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "platform",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-bench.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "bench",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-machine.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "machine",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-turf.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "turf",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ },
+ {
+  "file": "zone-change.webp",
+  "viewport": [
+   960,
+   640
+  ],
+  "zone": "change",
+  "overflow": false,
+  "label": true,
+  "controls": true,
+  "mode": "Room views \u00b7 3D unavailable",
+  "width": 960,
+  "height": 640
+ }
+]
