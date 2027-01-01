@@ -6,8 +6,9 @@
          --size 1080x1920 fills an upright frame, what is too wide is cut off
    python scripts/video-check.py shot.mp4 out.mp4 --match master.mp4   gives a shot the light and colour of the best one; --box, --box2 x,y,width,height: the parts that are alike
    python scripts/video-check.py shot.mp4 --spot 300,200,40,40 --at 2   red, green, blue of one grey thing, to match shots
-   python scripts/video-check.py film.mp4                the finished film: export, colour tags, light and colour at every cut, sound
+   python scripts/video-check.py film.mp4                the finished film: export, colour tags, light and colour at every cut, flashes, sound
    python scripts/video-check.py film.mp4 --joins j.jpg  also a sheet with the picture before and after every cut, side by side: look at it
+   python scripts/video-check.py film.mp4 --speech voice.wav --bed bed.wav   also: is the voice 12 dB above everything else (bed)? Both as they went into the film
    python scripts/video-check.py film.mp4 --table        light and colour of every shot
    python scripts/video-check.py --test                  proves it on this machine
 FIX = repair it. LOOK = open the film there and decide; a night scene is meant to be dark. Exit 1 when there is a FIX.
@@ -88,6 +89,52 @@ def flashes(p, least=10.):
     return [i for i, k in zip(hard, hard[1:]) if k - i <= 3]
 
 
+# idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
+def strobe(path, pic, p):
+    """the count of WCAG 2.2, success criterion 2.3.1 (w3.org/TR/WCAG22, "general flash and red flash thresholds"): a flash is two opposing changes of 10 % of full light, the darker side
+    below 0.80, or in and out of a saturated red; it counts where more than a quarter of a 341 x 256 window of a 1024 x 768 screen flashes. For general and red: [(second, flashes in the second before it)]"""
+    # ponytail: fields of 0.1 degree, the size below which WCAG excepts a pattern; one between 0.1 and 0.2 degree can come out weaker than it is. Not a certified test for photosensitive viewers.
+    w, h, window, patch = 300, 225, (75, 100), (20, 20); size = w * h * 3; job = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '4', '-i', path, '-map', f"0:{pic['index']}", '-an', '-vf',
+        f'scale={w}:{h}:force_original_aspect_ratio=decrease:flags=area,format=rgb24,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    to_light = np.arange(256) / 255; to_light = np.where(to_light <= .04045, to_light / 12.92, ((to_light + .055) / 1.055) ** 2.4).astype(np.float32); share = np.array([.2126, .7152, .0722], np.float32)
+    to_uv = np.array([[4 * .4124, 9 * .2126, .4124 + 15 * .2126 + 3 * .0193], [4 * .3576, 9 * .7152, .3576 + 15 * .7152 + 3 * .1192], [4 * .1805, 9 * .0722, .1805 + 15 * .0722 + 3 * .9505]], np.float32)      # u', v' of CIE 1976
+    def boxes(m, a, b):                                            # the sum in every window of a x b fields
+        s = np.zeros((m.shape[0] + 1, m.shape[1] + 1), np.int32); np.cumsum(np.cumsum(m, 0, np.int32), 1, out=s[1:, 1:]); return s[a:, b:] - s[:-a, b:] - s[a:, :-b] + s[:-a, :-b]
+    def together(m, part, a, b):                                   # the fields of all windows in which more than this part changes
+        hit = boxes(m, a, b) > part * a * b
+        return boxes(np.pad(hit, ((a - 1,) * 2, (b - 1,) * 2)), a, b) > 0 if hit.any() else None
+    far2 = lambda a, b: ((a - b) ** 2).sum(-1); pure = np.array([.4507, .5229], np.float32); white = np.array([.1978, .4683], np.float32)
+    way = np.zeros((h, w), np.int8); high = low = red = far = None; out = [], []; kept = [[[], np.zeros((h, w), np.int16), np.zeros((h, w), np.int16)] for _ in out]         # way: the last change went up (1) or down (-1)
+    for t in p[:, 0]:
+        raw = job.stdout.read(size)
+        if len(raw) < size: break
+        c = to_light[np.frombuffer(raw, np.uint8).reshape(h, w, 3)]; light = c @ share
+        if high is None: high, low = light, light
+        high, low = np.maximum(high, light), np.minimum(low, light)
+        fell = (way >= 0) & (high - light >= .1) & (light < .8); rose = (way <= 0) & (light - low >= .1) & (low < .8) & ~fell
+        new = fell | rose; way = np.where(fell, -1, np.where(rose, 1, way)).astype(np.int8); high, low = np.where(new, light, high), np.where(new, light, low)
+        dark = c.max(-1) < .0025; full = (c[..., 0] >= .8 * c.sum(-1)) & ~dark; uv = c @ to_uv; uv = np.where(dark[..., None], white, uv[..., :2] / np.maximum(uv[..., 2:], 1e-6))      # dark: under 8 of 255, black has no colour of its own and counts as grey
+        if red is None: red, far = full, uv
+        turn = (red != full) & (far2(uv, far) > .04)                # far: while red the last red, otherwise the colour farthest from red since then
+        keep = np.where(red, full, far2(uv, pure) > far2(far, pure)) | turn; red = red ^ turn; far = np.where(keep[..., None], uv, far)
+        for one, now, got in zip(kept, (rose.astype(np.int8) - fell, np.where(turn, np.where(red, 1, -1), 0).astype(np.int8)), out):
+            old, up, down = one; old.append([t, now, np.zeros((h, w), bool)])
+            while t - old[0][0] > 1.0001: _, x, good = old.pop(0); up -= good & (x > 0); down -= good & (x < 0)
+            if now.any():
+                # what counts is fields that change together, whichever way each of them goes: over a quarter of a window or a whole patch at once, or a soft flash all one way within a tenth of a second
+                last = [q for q in old if t - q[0] < .099]; soft = sum(q[1] for q in last)
+                for m, d, whole, those in ((now != 0, 0, .6, old[-1:]), (soft, 1, .75, last), (-soft, -1, .75, last)):
+                    for near in (together(m, .25, *window), together(m, whole, *patch)):
+                        for q in those if near is not None else ():
+                            more = near & ~q[2] & (q[1] == d if d else q[1] != 0); q[2] |= more; up += more & (q[1] > 0); down += more & (q[1] < 0)
+            n = np.minimum(up, down); k = int(n.max())
+            while k and boxes(n >= k, *window).max() <= .25 * window[0] * window[1]: k -= 1          # the highest count that fills more than a quarter of one window
+            got.append((t, k))
+    job.stdout.close(); job.wait()
+    if len(out[0]) < .9 * len(p): sys.exit(f'flashes: only {len(out[0])} of {len(p)} pictures could be read')
+    return out
+
+
 def sound(path):
     a = np.frombuffer(run('ffmpeg', '-v', 'error', '-t', str(MOST), '-i', path, '-map', '0:a:0', '-af', START + ',aformat=channel_layouts=stereo', '-ar', str(R), '-f', 'f32le', '-').stdout, np.float32).reshape(-1, 2)
     t = run('ffmpeg', '-hide_banner', '-nostats', '-i', path, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-').stderr.decode(errors='replace').split('Summary:')[-1]
@@ -163,6 +210,10 @@ def measure(path, raw=False, table=False, joins=None):
     if twice: look(f'every {twice}. picture stands still while the rest moves: a slower recording was filled up with doubles, and that stutters (drawn films do it on purpose)')
     short = flashes(p)
     if short and not raw: look('a flash of 1 to 3 pictures, often a cutting mistake: ' + ', '.join(f'{p[i, 0]:.2f}' for i in short[:8]) + ' s')
+    for kind, got in zip(('flashes', 'flashes of saturated red'), strobe(path, pic, p) if not raw and trc not in HDR else ()):
+        many = [x for x in got if x[1] >= 3]; top = max((x[1] for x in many), default=0); spans = []
+        for t, _ in many: spans[-1:] = [(spans[-1][0], t)] if spans and t - spans[-1][1] < 1 else [*spans[-1:], (max(0, t - 1), t)]
+        if many: (fix if top > 3 else look)(f"{top} {kind} within one second, or a pattern that moves fast ({'more than 3 can hurt' if top > 3 else '3 are the most allowed for'} photosensitive viewers): " + ', '.join(f'{a:.1f} to {b:.1f}' for a, b in spans[:8]) + ' s')
     if joins: sheet(path, p, cuts, joins)
 
     return hear(path, snd, raw, p, cuts, out, fix, look)
@@ -195,6 +246,23 @@ def hear(path, snd, raw, p, cuts, out, fix, look):
         gone = [f'{s:.1f}' for (x, _) in cuts[1:] for s in [p[x, 0]] for k in [int(s * 20)] if 6 < k < len(lev) - 6 and lev[k - 1:k + 2].min() < -65 and min(np.median(lev[k - 6:k - 2]), np.median(lev[k + 2:k + 6])) > -55]
         if gone: look('a hole in the sound at the cut: ' + ', '.join(gone[:8]) + ' s')
     return out
+
+
+# idea: Bloodshot qa.md, MIT, (c) 2026 Anomaly, github.com/anomalyco/bloodshot
+def clear(speech, bed, least=12.):
+    """is the voice far enough above everything else? Both as they go into the film, from its first second on. Every quarter of a second, in the band that carries speech"""
+    h = R // 20; f = np.fft.rfftfreq(h, 1 / R); band = (f >= 300) & (f <= 4000); win = np.hanning(h)[:, None]
+    def level(path):                                               # 20 values a second, both ears together
+        if not probe(path, True)[1]: sys.exit('no sound track in ' + path)
+        a = sound(path)[0]; a = a[:len(a) // h * h].reshape(-1, h, 2)
+        return np.concatenate([(np.abs(np.fft.rfft(a[i:i + 1000] * win, axis=1)[:, band]) ** 2).sum((1, 2)) for i in range(0, len(a), 1000)] or [np.zeros(0)]) / h ** 2 + 1e-12
+    v, b = level(speech), level(bed); b = np.r_[b, np.full(max(0, len(v) - len(b)), 1e-12)]; low = []
+    if not len(v) or v.max() < 1e-8: return [('LOOK', 'the voice file is silent: nothing to compare')]
+    on = v > np.percentile(v[v > 1e-8], 95) / 10 ** 2.4             # she speaks: down to 24 dB under her loud words, so that weak little words count too
+    for i in range(0, len(v), 2):                                  # the windows overlap, so no word falls between two. Only the pieces with voice in them, or the start and the end of a word would seem too weak
+        k = np.flatnonzero(on[i:i + 5]) + i
+        if len(k) >= 2 and (d := 10 * np.log10(v[k].mean() / b[k].mean())) < least: low[-1:] = [(low[-1][0], k[-1] + 1, min(low[-1][2], d))] if low and k[0] - low[-1][1] <= 5 else [*low[-1:], (k[0], k[-1] + 1, d)]
+    return [('LOOK', f'the voice is less than {least:.0f} dB above the rest: ' + ', '.join(f'{a / 20:.2f} to {z / 20:.2f} s ({d:.0f} dB)' for a, z, d in low[:8]) + (f' and {len(low) - 8} more places' if len(low) > 8 else ''))] if low else []
 
 
 def sheet(path, p, cuts, to):
@@ -370,6 +438,24 @@ def test():
         sheet(f('good.mp4'), np.zeros((100, 9)), [(0, 1)] + [(i, i + 1) for i in range(3, 81, 3)], f('many.jpg')); ok(os.path.exists(f('many-2.jpg')), 'more than 24 cuts: a second sheet')
         # a stray picture, 30000/1001 in odd clothes, somebody who never stops talking, a box of colour, a new size
         make(f('fl.mp4'), scene('gray', "drawbox=c=white:t=fill:enable='between(n,20,21)'"), talk.format(2), (*tags, *aac, '-movflags', '+faststart')); s = say(f('fl.mp4')); ok('a flash of 1 to 3 pictures' in s and '0.80 s' in s, 'a stray picture is found: ' + s)
+        # flashes: white five times and three times a second, and a red as light as the grey beside it; not hard cuts, a slow fade, or a dull red
+        blink = lambda name, c, every, on, base='gray': (make(f(name), f"color={base}:s=320x180:r=30:d=2,format=rgb24,drawbox=c={c}:t=fill:enable='lt(mod(n,{every}),{on})',scale=out_color_matrix=bt709:out_range=tv,setparams=colorspace=bt709", talk.format(2), (*tags, *aac)), [x for x in say(f(name)).split('\n') if 'photosensitive' in x])[1]
+        s = blink('five.mp4', 'white', 6, 3); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'five a second: {s}'); s = blink('three.mp4', 'white', 10, 5); ok(len(s) == 1 and s[0].startswith('LOOK 3 flashes within'), f'three a second: {s}')
+        s = blink('red.mp4', '0xff0000', 6, 3, '0x7f7f7f'); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes of saturated red'), f'red: {s}'); s = blink('dull.mp4', '0xa07070', 6, 3, '0x7f7f7f'); ok(not s, f'a dull red is none: {s}')
+        make(f('soft.mp4'), "color=gray:s=320x180:r=30:d=2,eq=eval=frame:brightness='.3*sin(2*PI*5*t)'", talk.format(2), (*tags, *aac)); s = say(f('soft.mp4')); ok('FIX 5 flashes within' in s, 'soft flashes, no hard cut in them: ' + s)
+        make(f('ribs.mp4'), "color=gray:s=320x180:r=30:d=2,format=gray,geq=lum='if(lt(mod(Y+N*5,40),20),40,220)'", talk.format(2), (*tags, *aac)); s = say(f('ribs.mp4')); ok('photosensitive' not in s, 'broad stripes that pass by are none: ' + s)
+        # two fields side by side that take turns, a dark red, bars 0.2 degree wide, eight changes in just under a second
+        flash = lambda name, vf: (make(f(name), vf, talk.format(2), (*tags, *aac, '-crf', '10')), [x for x in say(f(name)).split('\n') if 'photosensitive' in x])[1]; turn = lambda k: f":t=fill:enable='{k}(mod(n,6),3)'"
+        s = flash('turns.mp4', f"color=black:s=320x240:r=30:d=2,format=rgb24,drawbox=100:90:35:50:white{turn('lt')},drawbox=135:90:35:50:white{turn('gte')}"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'fields that take turns: {s}')
+        s = flash('dred.mp4', f"color=0x1b1b1b:s=320x180:r=30:d=2,format=rgb24,drawbox=c=0x400000{turn('lt')}"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes of saturated red'), f'a dark red: {s}')
+        s = flash('bars.mp4', "color=gray:s=512x384:r=30:d=2,format=gray,geq=lum='255*mod(floor(X/4)+floor(N/3),2)'"); ok(len(s) == 1 and s[0].startswith('FIX 5 flashes within'), f'narrow bars: {s}')
+        make(f('nine.mp4'), "color=black:s=320x180:r=30:d=0.3,drawbox=c=white:t=fill:enable='mod(n,2)'", talk.format(1)); s = strobe(f('nine.mp4'), probe(f('nine.mp4'))[0], np.arange(9)[:, None] * .9995 / 7); ok(s[0][-1][1] == 4, f'a full second: {s[0]}')
+        make(f('calm.mp4'), "testsrc2=s=320x180:r=30:d=4,eq=eval=frame:brightness='if(lt(t,2),.4*mod(floor(t*4),2)-.2,-.4*sin(PI*(t-2)))'", talk.format(4), (*tags, *aac)); s = say(f('calm.mp4')); ok('photosensitive' not in s, 'four cuts a second and a slow fade are none: ' + s)
+        # the rest of the sound against the voice: too loud under the words of second 2; loud only in the pauses, or loud but deep, disturbs nobody
+        wav = lambda name, what: run('ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f"aevalsrc='{what}':s=48000:d=4", f(name)); wav('says.wav', '.25*sin(2*PI*1000*t)*lt(mod(t,1),.6)')
+        wav('loud.wav', '(.01+.09*between(t,2,3))*sin(2*PI*700*t)'); s = clear(f('says.wav'), f('loud.wav')); ok(len(s) == 1 and s[0][0] == 'LOOK' and s[0][1].endswith(': 2.00 to 2.60 s (8 dB)'), f'a bed that is too loud: {s}')
+        wav('word.wav', '.2*sin(2*PI*1000*t)*between(t,.2,.3)'); wav('under.wav', '.2*sin(2*PI*700*t)*between(t,.2,.3)'); s = clear(f('word.wav'), f('under.wav')); ok(len(s) == 1 and s[0][1].endswith(': 0.20 to 0.30 s (0 dB)'), f'a short word on the edge of two windows: {s}')
+        wav('pause.wav', '.01*sin(2*PI*700*t)+.2*sin(2*PI*700*t)*gt(mod(t,1),.65)+.2*sin(2*PI*60*t)'); s = clear(f('says.wav'), f('pause.wav')); ok(not s, f'a bed that gives way: {s}')
         make(f('ntsc.mp4'), 'testsrc2=s=320x180:r=30000/1001:d=3', talk.format(3), aac); ok(pace(f('ntsc.mp4'), probe(f('ntsc.mp4'))[0]) == ('30000/1001', False), 'an even 29.97 is even'); ok(pace(f('a.mp4'), probe(f('a.mp4'))[0])[1], 'an uneven film is uneven')
         make(f('talks.mp4'), scene('gray', d=4), "aevalsrc='(.2+.1*sin(2*PI*3.1*t))*sin(2*PI*190*t)':s=48000:d=4", aac)
         try: voice(f('talks.mp4'), f('t2.mp4')); ok(False, 'speech without a pause must be left alone')
@@ -394,9 +480,10 @@ def test():
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); q.add_argument('film', nargs='?'); q.add_argument('out', nargs='?'); [q.add_argument(x, action='store_true') for x in ('--ready', '--voice', '--finish')]; q.add_argument('--lufs', type=float, default=-14); q.add_argument('--size'); q.add_argument('--spot'); q.add_argument('--match'); q.add_argument('--box'); q.add_argument('--box2'); q.add_argument('--at', type=float, default=1)
-    q.add_argument('--raw', action='store_true'); q.add_argument('--table', action='store_true'); q.add_argument('--joins'); q.add_argument('--test', action='store_true'); o = q.parse_args()
+    q.add_argument('--raw', action='store_true'); q.add_argument('--table', action='store_true'); q.add_argument('--joins'); q.add_argument('--bed'); q.add_argument('--speech'); q.add_argument('--test', action='store_true'); o = q.parse_args()
     if o.test: test(); sys.exit()
     if not o.film: q.error('which film?')
+    if bool(o.bed) != bool(o.speech): q.error('--bed and --speech belong together: everything but the voice, and the voice alone')
     o.film, o.out, o.joins = [x and os.path.abspath(x) for x in (o.film, o.out, o.joins)]                         # so a name that begins with a dash is no option
     whole = lambda x, sign, n, what: [int(k) for k in x.split(sign)] if re.fullmatch(sign.join([r'\d+'] * n), x) else q.error(what)
     size = o.size and whole(o.size, 'x', 2, '--size wants 1080x1920'); box = o.spot and whole(o.spot, ',', 4, '--spot wants x,y,width,height')
@@ -407,6 +494,6 @@ if __name__ == '__main__':
         match(o.film, os.path.abspath(o.match), o.out, *[x and whole(x, ',', 4, 'a box is x,y,width,height') for x in (o.box, o.box2)]); sys.exit()
     for name, job in (('ready', ready), ('voice', voice), ('finish', lambda a, b: finish(a, b, o.lufs, size))):
         if getattr(o, name): job(o.film, o.out) if o.out else q.error(f'--{name} wants two names: the old file and the new one'); sys.exit()
-    found = sorted(measure(o.film, o.raw, o.table, o.joins))
+    found = sorted(measure(o.film, o.raw, o.table, o.joins) + (clear(os.path.abspath(o.speech), os.path.abspath(o.bed)) if o.bed else []))
     for kind, what in found: print(kind, what)
     k = sum(x[0] == 'FIX' for x in found); print(f'{k} to fix, {len(found) - k} to look at'); sys.exit(1 if k else 0)
