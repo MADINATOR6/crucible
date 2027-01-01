@@ -480,14 +480,14 @@ const okIso = s => typeof s === 'string' && /^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[
 function okShift(s) {
   if (!s || !okIso(s.start) || !okIso(s.end)) return null;
   const start = s.start.slice(0, 16), end = s.end.slice(0, 16), len = Date.parse(end + 'Z') - Date.parse(start + 'Z');
-  const unpaid = s.unpaid === undefined ? 0 : s.unpaid;
+  const unpaid = s.unpaid === undefined ? 0 : Math.round(typeof s.unpaid === 'number' ? s.unpaid : NaN);
   if (len <= 0 || len > 864e5 || !Number.isFinite(unpaid) || unpaid < 0 || unpaid * 6e4 >= len) return null;      // an unpaid break as long as the shift would hide its hours
-  return { id: newId(), start, end, unpaid: Math.round(unpaid), placement: s.placement === true };
+  return { id: newId(), start, end, unpaid, placement: s.placement === true };
 }
 function clean(o) {
   if (!o || !Array.isArray(o.shifts) || (o.breaks && !Array.isArray(o.breaks))) return null;
   const slots = o.shifts.map(okShift), shifts = slots.filter(Boolean);                        // slots keep the places, because a change in progress names its shift by place
-  const odd = ['breaks', 'none', 'sun', 'part', 'ask'].reduce((n, k) => n + (o[k] === undefined || o[k] === null ? 0 : Array.isArray(o[k]) ? o[k].filter(b => !okIso(b + 'T00:00')).length : 1), 0);
+  const odd = ['breaks', 'none', 'sun', 'part', 'ask'].reduce((n, k) => n + (o[k] === undefined ? 0 : Array.isArray(o[k]) ? o[k].filter(b => !okIso(b + 'T00:00')).length : 1), 0);
   return { shifts, slots, breaks: okWeeks(o.breaks), none: okWeeks(o.none), sun: okWeeks(o.sun), part: okWeeks(o.part), lost: o.shifts.length - shifts.length + odd };
 }
 const okWeeks = a => [...new Set((Array.isArray(a) ? a : []).filter(b => okIso(b + 'T00:00')).map(b => monIso(wkOf(dayOf(b)))))].sort();
@@ -529,7 +529,8 @@ function commit(text, fn, quiet) {
 }
 function undo() {
   if (!history.length) return;
-  S = JSON.parse(history.pop()); pend = []; askDay = null;
+  S = JSON.parse(history.pop()); askDay = null; const A = asking(judge());
+  pend = A ? pend.filter(x => A.weeks.includes(wkOf(x)) || A.weeks.includes(wkOf(x + 1))) : [];      // a day that waits for its times is not forgotten
   fillForm(); persist(); render(); toast('Undone.', false);
 }
 let tt;
@@ -839,7 +840,7 @@ function fillForm() { const d = S.draft; $('fStart').value = d.start; $('fEnd').
   const b = S.brush; $('bStart').value = b.start; $('bEnd').value = b.end; $('bBreak').value = b.unpaid; $('bPlace').checked = b.placement; }
 function setBrush(p) { Object.assign(S.brush, p); persist(); render(); }
 function putIn(days) {                                      // the same times on every day tapped
-  const add = days.map(x => shiftOn(x, S.brush)), A = asking(judge()), shown = A ? A.weeks : []; pend = []; askDay = null;
+  const add = days.map(x => shiftOn(x, S.brush)), A = asking(judge()), shown = A ? A.weeks : []; pend = pend.filter(x => !days.includes(x)); askDay = null;       // other days tapped still wait for their times
   const lone = [...new Set(days.map(wkOf))].filter(w => !shown.includes(w) && !isTold(w));       // only its Sunday was asked for, not the week
   commit(`Added ${listed(add.map(shiftName))}.`, () => { for (const x of days) S.part = leave(S.part, wkOf(x)); S.part.push(...lone.map(monIso)); S.shifts.push(...add.map(s => ({ id: newId(), ...s }))); }, true);
 }
