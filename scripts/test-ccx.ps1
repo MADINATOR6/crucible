@@ -1135,6 +1135,9 @@ try {
         Assert ($r.Stdout -match 'independent-verifier') 'the user stood in although Gemini was free to verify'
       } }
     Set-Verification 'TK8'
+    Check-Code (Run-Cli @('task','done','-Id','TK8')) 8 # That yes was for the files as Claude left them.
+    $id = Pending-Id 'task-accept' 'TK8'
+    Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Approve synthetic task TK8 again')) 0
     Check-Code (Run-Cli @('task','done','-Id','TK8')) 0
   }
   Case 'human task-accept stands in for an unavailable cross-model review' {
@@ -1144,6 +1147,54 @@ try {
     $id = Pending-Id 'task-accept' 'T1'
     Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Let Claude finish it as codex hit its limits')) 0
     Check-Code (Run-Cli @('task','done','-Id','T1')) 0
+  }
+  Case 'a task-accept ends when the files change: before the yes, after it, after its use, and one from before fingerprints (ACCEPT-1)' {
+    Add-Task
+    $file = Join-Path $script:repo 'src/accept.txt'
+    Write-Utf8File $file 'one'
+    $first = Pending-Id 'task-accept' 'T1'
+    Assert ((Pending-Id 'task-accept' 'T1') -eq $first) 'asking twice for the same files made a second question'
+    Write-Utf8File $file 'two'
+    $second = Pending-Id 'task-accept' 'T1'
+    Assert ($second -ne $first) 'the question for the old files was used for the new ones'
+    Check-Code (Run-Cli @('approve','-Id',$first,'-Chat','-Quote','Approve synthetic task T1')) 11
+    Check-Code (Run-Cli @('approve','-Id',$second,'-Chat','-Quote','Approve synthetic task T1')) 0
+    Write-Utf8File $file 'three'
+    Set-Verification
+    $r = Run-Cli @('task','done','-Id','T1'); Check-Code $r 8
+    Assert ($r.Stdout -match 'cross-model-review' -and $r.Stdout -match 'yes was for older files') 'an old yes counted for new files, or the reason is missing'
+    Write-Utf8File $file 'two'
+    Check-Code (Run-Cli @('gate','-Action','task-accept','-Target','T1')) 0 # The very files the yes was for: it is used now.
+    Write-Utf8File $file 'four'
+    Set-Verification
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 8
+    $third = Pending-Id 'task-accept' 'T1'
+    Check-Code (Run-Cli @('approve','-Id',$third,'-Chat','-Quote','Approve synthetic task T1')) 0
+    Invoke-CcxLocked { param($state) $state.approvals[$third].Remove('fingerprint') | Out-Null } | Out-Null
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 8
+    $fourth = Pending-Id 'task-accept' 'T1'
+    Check-Code (Run-Cli @('approve','-Id',$fourth,'-Chat','-Quote','Approve synthetic task T1')) 0
+    Write-Utf8File (Join-Path $script:repo 'elsewhere.txt') 'not a file of this task'
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 0
+    Check-Code (Run-Cli @('gate','-Action','task-accept','-Target','NOPE')) 2
+  }
+  Case 'a task-accept sees a new film in a folder Git ignores, and a deletion counts once, not again at its commit (ACCEPT-1)' {
+    Add-Task 'T1' 'ignored/film/'
+    [void][IO.Directory]::CreateDirectory((Join-Path $script:repo 'ignored/film'))
+    Write-Utf8File (Join-Path $script:repo 'ignored/film/a.mp4') 'one'
+    $id = Pending-Id 'task-accept' 'T1'
+    Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Approve synthetic film')) 0
+    Set-Verification
+    Write-Utf8File (Join-Path $script:repo 'ignored/film/a.mp4') 'a new render'
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 8
+    $id = Pending-Id 'task-accept' 'T1'
+    Check-Code (Run-Cli @('approve','-Id',$id,'-Chat','-Quote','Approve synthetic film again')) 0
+    Check-Code (Run-Cli @('task','done','-Id','T1')) 0
+    $task = @{ owns = @('src/') }; $gone = Join-Path $script:repo 'src/gone.txt'
+    Write-Utf8File $gone 'x'; & $git -C $script:repo add src/gone.txt | Out-Null; $with = Get-CcxFingerprint -Task $task -Root $script:repo
+    [IO.File]::Delete($gone); $deleted = Get-CcxFingerprint -Task $task -Root $script:repo
+    & $git -C $script:repo add -A src | Out-Null; $staged = Get-CcxFingerprint -Task $task -Root $script:repo
+    Assert ($with -ne $deleted -and $deleted -eq $staged) 'a deletion is not seen, or counts again when it is staged'
   }
   Case 'verify scope names a missing baseline instead of listing unrelated files (CRU-AUDIT-F3b)' {
     # Older registrations had a baselines map with no entry for this checkout.
