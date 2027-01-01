@@ -6,6 +6,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');                    
 const keep = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
 // DRAWING. loop(draw) calls draw(seconds since the last picture, clock in seconds) while draw answers true, "something still moves".
+// At most .25 s at once: a smaller limit shows a slow computer slow motion, a larger one lets a long pause jump.
 // It draws slower when nobody has touched the page for 8 seconds and never in a hidden tab. wake() starts it again.
 let kitDraw = () => false, kitRequest = 0, kitLast = 0, kitTouched = 0, kitTimes = [], kitSharp = 1; const kitFits = [];
 const wake = () => { kitRequest ||= requestAnimationFrame(kitFrame); };
@@ -18,7 +19,7 @@ function kitFrame(now) {
     const mean = kitTimes.reduce((a, b) => a + b) / 40, next = mean > 23 ? Math.max(.5, kitSharp * .86) : mean < 17.6 ? Math.min(1, kitSharp * 1.12) : kitSharp;
     kitTimes = []; if (next !== kitSharp) { kitSharp = next; for (const fit of kitFits) fit(); }
   }
-  if (kitDraw(Math.min(.05, ms / 1000), now / 1000)) wake(); else kitLast = 0;
+  if (kitDraw(Math.min(.25, ms / 1000), now / 1000)) wake(); else kitLast = 0;
 }
 // surface(canvas, size) keeps a canvas as sharp as the screen and the machine allow, and calls size(width, height, ratio) at every change.
 // 2D: size = (w, h, r) => { canvas.width = w * r; canvas.height = h * r; pen.setTransform(r, 0, 0, r, 0, 0); }
@@ -48,9 +49,9 @@ function drag(element, move, tap) {
   element.addEventListener('dragstart', e => e.preventDefault());   // else a mouse carries the picture away and the browser ends the drag
 }
 
-// THE SHOW. show([700, () => …], [3200, () => …]): the page shows itself once and stops for good at the first real touch, key or
-// wheel. With less motion only the last step happens, at once.
-const FIRST = ['pointerdown', 'keydown', 'wheel'];
+// THE SHOW. show([700, () => …], [3200, () => …]): the page shows itself once and stops for good at the first real touch, key, click
+// or wheel. With less motion only the last step happens, at once.
+const FIRST = ['pointerdown', 'keydown', 'wheel', 'click'];   // click: a screen reader sends nothing else
 for (const t of FIRST) addEventListener(t, () => { kitTouched = performance.now(); wake(); }, { capture: true, passive: true });
 function show(...steps) {
   if (calm.matches) return steps.at(-1)[1]();

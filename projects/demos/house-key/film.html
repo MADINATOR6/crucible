@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Film: show me the hot water</title>
+<!-- A 16.8 second film for the owner of a holiday house. node projects/demos/tools/film.mjs projects/demos/house-key/film.html
+ 0 to 2.8    an evening in three clock times; each hangs up another question from the guests
+ 2.8 to 6    the guest taps "Hot water": the page walks there and turns the lever
+ 6 to 9.3    the guest taps "Leaving": sunrise, and the jobs hang on their things, one is ticked, a tap on the next
+ 9.3 to 10.2 the postcard, a tap on its Send button
+ 10.2 to 13.5 the next morning: the words of the postcard, read from the page, on the owner's phone
+ 13.5 to 16.8 the house turns slowly above, benefit and one request on a key tag -->
+<style>
+@font-face{font-family:Bricolage;src:url(bricolage.woff2) format("woff2");font-weight:200 800}
+@font-face{font-family:"Instrument Sans";src:url(instrument-sans.woff2) format("woff2");font-weight:400 700}
+*{margin:0;box-sizing:border-box}html,body{width:405px;height:720px;overflow:hidden;background:#10161b}
+iframe{position:absolute;inset:0;width:405px;height:720px;border:0}body>:not(iframe),body>:not(iframe) *{pointer-events:none}
+.sky{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 88px,#0a0f14 88px 92px),linear-gradient(#202a33,#141b22);color:#fff4dd;text-align:center}
+.sky h2{position:absolute;left:0;right:0;top:58px;font:600 26px/1 "Instrument Sans";color:#ffd9a0}
+.sky .clock{position:absolute;left:0;right:0;top:92px;font:700 90px/1 Bricolage;letter-spacing:-.05em;color:#ffb650;text-shadow:0 0 34px #ffb65066;white-space:nowrap}
+.slip{position:absolute;width:326px;padding:15px 18px 17px 52px;text-align:left;background:linear-gradient(#f7e6c2,#ecd3a0);color:#17324a;font:650 28px/1.1 Bricolage;letter-spacing:-.02em;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 calc(100% - 18px),0 18px);transform-origin:20px 50%;text-wrap:balance}
+.slip:before{content:"";position:absolute;left:16px;top:50%;width:17px;height:17px;margin-top:-9px;border-radius:50%;background:#1b242c;box-shadow:0 0 0 4px #b9793f}
+.say{position:absolute;left:12px;right:12px;font:700 37px/1.05 Bricolage;letter-spacing:-.03em;color:#fff4dd;text-align:center;text-wrap:balance;text-shadow:0 2px 14px #10161b}
+#shade{position:absolute;left:0;right:0;top:0;height:210px;background:linear-gradient(#152540 58%,#15254000)}#band{position:absolute;left:0;right:0;top:0;height:148px;background:#1b242c;box-shadow:0 10px 24px #000a}
+#morning{position:absolute;inset:0;background:linear-gradient(#8fc3d8,#f3cfa0 62%,#e8b48c);color:#17324a}
+#card{position:absolute;left:16px;right:16px;top:176px;background:#fffaf0;border-radius:5px;padding:20px 20px 24px;box-shadow:0 20px 34px #7a4a2a66;transform-origin:50% 100%}
+#who{display:flex;align-items:center;gap:11px;font:700 25px/1 "Instrument Sans";padding-bottom:16px;border-bottom:2px solid #d9c69c}#who i{width:42px;height:42px;border-radius:50%;background:#2c5160;display:grid;place-items:center}
+#card #who+p{font-size:26px;font-weight:700;white-space:nowrap;letter-spacing:-.02em}#who small{display:block;font:600 17px/1.2 "Instrument Sans";margin-top:5px;color:#2c5160}#card p{font:600 29px/1.24 "Instrument Sans";letter-spacing:-.015em;margin-top:16px}#card mark{color:inherit;background:linear-gradient(#ffb650,#ffb650) 0 92%/calc(var(--on)*100%) 34% no-repeat}
+#end{position:absolute;left:14px;right:14px;top:286px;height:520px;padding:56px 50px 0 26px;background:linear-gradient(#f2dcae,#e3c48c);color:#17324a;clip-path:polygon(60px 0,calc(100% - 60px) 0,100% 60px,100% 100%,0 100%,0 60px)}
+#end:before{content:"";position:absolute;left:50%;top:16px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#1b242c;box-shadow:0 0 0 6px #b9793f}
+#end h1{text-wrap:balance;font:750 38px/1 Bricolage;letter-spacing:-.035em}#end p{font:650 25px/1.18 "Instrument Sans";margin-top:11px;letter-spacing:-.01em}
+#end .do{display:block;width:max-content;margin-top:14px;background:#17324a;color:#fff4dd;padding:12px 18px 15px;font:700 29px/1.06 Bricolage;letter-spacing:-.02em}#end small{display:block;margin-top:11px;font:600 16px/1.2 "Instrument Sans"}
+</style></head><body>
+<iframe src="index.html"></iframe>
+<div id="shade"></div>
+<div class="sky" id="night"><h2>Your holiday house, tonight</h2><b class="clock"></b>
+<p class="slip" style="left:14px;top:212px">We’re in! How do we get hot&nbsp;water?</p><p class="slip" style="left:64px;top:324px">Where is the Wi&#8209;Fi&nbsp;box?</p><p class="slip" style="left:26px;top:436px">How does the blind go&nbsp;down?</p>
+<h1 class="say" style="top:560px;font-size:40px" data-from="1.65" data-to="3.1">And you answer.<br>All night.</h1></div>
+<h1 class="say" style="top:58px" data-from="3.05" data-to="5.95">On your page, the house shows&nbsp;them.</h1>
+<h1 class="say" style="top:58px" data-from="6.05" data-to="9.3">Leaving? The house lists the jobs.</h1>
+<div id="band" data-from="9.3" data-to="10.5" data-way="cut"><h1 class="say" style="top:58px">And after the stay? They press&nbsp;Send.</h1></div>
+<section id="morning" data-from="10.2" data-to="13.85" data-way="own"><h1 class="say" style="top:58px;color:#17324a;text-shadow:none;font-size:41px">Morning. They want to come&nbsp;back.</h1><div id="card"><div id="who"><i><svg width="26" height="26" viewBox="0 0 26 26" fill="#fff4dd"><circle cx="13" cy="8.500" r="5"/><path d="M3 24c0-6 4.500-9 10-9s10 3 10 9z"/></svg></i><span>Customer<small>from your own website</small></span></div></div></section>
+<section id="end" data-from="13.5" data-way="own"><h1>Let the house answer at night.</h1><p>Your name, your rooms, made from your&nbsp;photos.</p><span class="do">Reply and I’ll<br>make yours.</span><small>Gullwhistle House is an example, not a real business.</small></section>
+<script src="../tools/film.js"></script>
+<script>
+const app = page(document.querySelector('iframe')), $ = s => app.el(s), id = s => document.getElementById(s), slips = [...document.querySelectorAll('.slip')], AT = [-1, .6, 1.15], TIME = ['9:52 pm', '10:31 pm', '11:48 pm'];
+let stage = 0, sent = ''; const once = (n, f) => { if (stage < n) { stage = n; f(); } }, pop = x => x <= 0 ? 0 : 1 - Math.exp(-8 * x) * Math.cos(12 * x);
+const tag = k => app.point(`#tags [data-go=${k}]`), key = k => app.point(`#keys [data-state=${k}]`);
+film({ seconds: 16.8, size: [1080, 1920], date: '2027-02-12T21:30:00',
+  hands: [
+    { from: 3.6, to: 3.72, at: () => tag('water') },
+    { from: 6.15, to: 6.27, at: () => key('leaving') },
+    { from: 8.4, to: 8.52, at: () => tag('towels') },
+    { from: 9.75, to: 9.87, at: () => app.point('#share') }],
+  draw(t) {
+    once(1, () => { Object.defineProperty(app.win.navigator, 'share', { configurable: true, value: async d => { sent = d.text; } }); $('#who-name').value = 'Kim'; $('#who-phone').value = '0491 570 006'; $('#when').value = 'a long weekend in autumn'; app.run(`L.mine('when', 'guests')`); app.doc.head.append(Object.assign(app.doc.createElement('style'), { textContent: `*{-webkit-tap-highlight-color:transparent!important}.name,#return,#private,.owner{visibility:hidden!important}#ask{visibility:hidden!important}label:has(#own),#rest{display:none!important}` })); });
+    app.run('kitTouched = performance.now(); lastPaint = 0; wake()');   // the page rests between pictures; the recorder would then photograph an empty canvas
+    const n = AT.filter(a => t >= a).length - 1; document.querySelector('.clock').textContent = TIME[n]; document.querySelector('.clock').style.scale = 1 + .1 * Math.exp(-9 * (t - Math.max(0, AT[n])));
+    slips.forEach((e, i) => { const k = pop(t - AT[i]); e.style.visibility = k ? 'inherit' : 'hidden'; e.style.transform = `translateY(${-60 * (1 - Math.min(1, k))}px) rotate(${(1 - k) * -14 + [-1.6, 1.2, -.8][i]}deg)`; });
+    const r = 560 * ramp(t, 2.6, 3.15); id('night').style.maskImage = r ? `radial-gradient(circle at 210px 330px,#0000 ${r}px,#000 ${r + 40}px)` : ''; id('night').style.visibility = t < 3.15 ? 'visible' : 'hidden'; id('shade').style.visibility = t < 9.3 ? 'visible' : 'hidden'; id('shade').style.opacity = Math.max(1 - .5 * ramp(t, 6.2, 6.8), .9 * ramp(t, 8.6, 9));
+    if (t >= 5 && t < 6) app.run(`done.has('dishes') || finish('dishes')`);   // one job is ticked already when the list comes up, by the page's own tick
+    if (t >= 10.25) once(2, () => { const all = sent.split('\n').filter(l => /^From|loved|free/.test(l)), when = $('#when').value, many = $('#guests').textContent + ' '; for (const l of all) { const p = document.createElement('p'); p.textContent = l; for (const w of ['stay again', when, /^From/.test(l) ? '' : many + l.split(many)[1]?.replace('.', '')]) if (w) p.innerHTML = p.innerHTML.replace(w, m => `<mark>${m}</mark>`); id('card').append(p); } });
+    if (t >= 10.6) once(3, () => { app.win.scrollTo({ top: 0, behavior: 'instant' }); app.run(`be('arriving')`); app.doc.body.style.visibility = ''; for (const s of ['#card', '#ask', '#tags', '#keys', '#strings', '#rooms']) $(s).style.visibility = 'hidden'; });
+    if (t >= 13.7) once(4, () => app.run(`go.turn.set(.26, [.8, 1])`));
+    if (t < 9.3) app.zoom(1, [0, 0], 0, -72 * (ramp(t, 5.7, 6.2) - ramp(t, 6.4, 6.8))); else if (t < 10.6) { app.win.scrollBy({ top: $('#share').getBoundingClientRect().top - 500, behavior: 'instant' }); app.zoom(1); } else app.zoom(1.05, [200, 330], 0, -165);
+    id('morning').style.transform = `translateY(${103 * (1 - ramp(t, 10.2, 10.5)) - 103 * ramp(t, 13.45, 13.8)}%)`; id('end').style.transform = `translateY(${105 * (1 - ramp(t, 13.5, 13.9))}%)`;
+    id('card').querySelectorAll('mark').forEach((e, i) => e.style.setProperty('--on', ramp(t, 11.2 + i * .45, 11.5 + i * .45)));
+  } });
+</script></body></html>

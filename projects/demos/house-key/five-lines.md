@@ -11,7 +11,7 @@
 - Five rooms, 16 things, each with one instruction and one movement: door, taps, kettle, router, blind, lamps, cooktop, television, fan, outdoor shower, blankets, dishwasher, towels, bins, window.
 - Leaving counts what is done: dishwasher, towels, bins, window, door.
 - No code, password or address on the page. The page says that they are sent privately.
-- A postcard with the house as you last saw it carries the request to stay again. It is copied, never sent.
+- A postcard with the house as you last saw it carries the request to stay again. The guest sends it from their own app; the page sends nothing. Only the dates, number and words the guest set go into it, and they are still there after a reload (name and phone are not kept).
 
 ## Files
 

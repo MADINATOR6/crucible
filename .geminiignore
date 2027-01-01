@@ -1,5 +1,6 @@
 # Gemini CLI never reads these, even when a brief asks (privacy.excludePaths and private data).
 nursing-a2/
+My notes/
 *.xlsx
 *.xls
 *.xlsm
