@@ -329,7 +329,7 @@ const BUILD = {
     if (r() < .5) {
       const per = pick(r, child ? [1.5, 2, 2.5, 4, 5, 7.5, 10, 12, 15, 20] : [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]), E = cl(per * kg), a = u(per, 'mg'); if (dec(E) || E > 1500 || per === kg) return null;
       return { text: `The order is **${a} per kg** for one dose. ${who} **${KG}**. How many mg is the dose?`, rule: 'No rounding.', unit: 'mg', p: 0, E, key: `${a} per kg × ${KG}`, way: [`${a} per kg × ${KG} = @`], n: { per, kg }, sense: byWeight(kg, per, 'mg'), slips: [
-        { id: 'nokg', fam: 'weight', x: per, t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: a + ' per kg', b: a + ' ' + hi('× ' + KG), un: 'mg per kg' },
+        { id: 'nokg', fam: 'weight', x: per, t: 'The weight is missing', w: `${a} is for each kg, and there are ${kg}.`, a: a + ' per kg', b: a + ' per kg ' + hi('× ' + KG), un: 'mg per kg' },
         { id: 'kgdiv', fam: 'mult', x: cl(kg / per), t: 'Divided instead of multiplied', w: `Every one of the ${KG} gets ${a}.`, a: `${KG} ${hi('÷')} ${a} per kg`, b: `${KG} ${hi('×')} ${a} per kg`, un: '' },
         { id: 'divkg', fam: 'mult', x: cl(per / kg), t: 'Divided by the weight', w: `Every one of the ${KG} gets ${a}, so multiply.`, a: `${a} per kg ${hi('÷')} ${KG}`, b: `${a} per kg ${hi('×')} ${KG}`, un: '' }] };
     }
@@ -485,8 +485,8 @@ function parse(raw) {
 function judge(q, raw) {
   const t = parse(raw); if (!t) return null;
   const right = t.v === q.A, n = fmt(t.v), gives = (x, v, unit) => cl(x) === v ? `gives **${u(v, unit)}**` : `gives ${long(x)}, ${v === rnd(x, dec(v)) || v === rnd(x, t.d) || v === rnd(x, q.p) ? 'so' : 'cut to'} **${u(v, unit)}**`;
-  /* where the question says "no rounding", a number far from the slip and with fewer places than it is a guess at a name: 1 is not "ten times too small" for 16 */
-  const guess = s => !s.m && /^No/.test(q.rule) && t.d < Math.min(2, dec(s.x)) && Math.abs(t.v / s.x - 1) > .05;
+  /* where the question says "no rounding", a number far from the slip and with fewer places is a guess. "The digits are right" needs the digits: 0.02 is not that for 0.16 */
+  const guess = s => !s.m && /^No/.test(q.rule) && (s.id === 'big' || s.id === 'little' || t.d < Math.min(2, dec(s.x))) && Math.abs(t.v / s.x - 1) > .05;
   const slips = right ? [] : q.slips.filter(s => hit(s, t, q) && !guess(s)).map(s => ({ ...s, t: s.id === 'less' && t.v > rnd(q.E, dec(t.v)) ? 'Rounded up, and too far' : s.t, a: s.a.replace('@', n), made: gives(s.m ? t.v : s.x, t.v, s.un ?? q.unit) }));
   const write = t.bare && t.v ? `Write a zero before the point: ${n}, not ${n.slice(1)}.` : t.tail ? `Write no zero at the end: ${n}.` : t.comma ? `Write it with a point: ${n}.` : '';
   return { right, typed: t, slips, good: gives(q.E, q.A, q.unit), note: right && q.unit === 'tablets' && q.A % 1 ? `On a chart write it in words: ${q.answer}.` : write };

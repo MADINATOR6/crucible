@@ -190,6 +190,9 @@ const big = x => x.toLocaleString('en-AU'), J = (k, seed, x) => { const q = dose
 {
   const a = J('kgdose', 0, '1'), b = J('kgdose', 0, '1.6'), c = J('inject', 10, '3.2');
   ok('1 instead of 16 mg gets no name, 1.6 does', /2 mg per kg .* 8 kg/.test(a.T) && !a.j.right && !a.ids.length && b.ids.join() === 'little', [a.T, a.ids, b.ids]);
+  const d = J('kgdose', 16, '0.02'), e = J('kgdose', 0, '2');
+  ok('20 microgram per kg × 8 kg: 0.02 is the missing weight alone', d.j.slips.length === 1 && /20 microgram per kg .* 8 kg/.test(d.T), [d.T, d.ids]);
+  ok('the corrected step keeps "per kg"', plain(e.j.slips[0].b) === '2 mg per kg {× 8 kg}', e.j.slips.map(s => s.b));
   ok('the right step divides by mg per mL', /÷} 4 mg per mL$/.test(plain(c.j.slips[0].b)), c.j.slips[0].b);
   ok('the way multiplies mg per kg by kg', plain(a.q.way[0]) === '2 mg per kg × 8 kg = 16 mg', a.q.way);
 }
